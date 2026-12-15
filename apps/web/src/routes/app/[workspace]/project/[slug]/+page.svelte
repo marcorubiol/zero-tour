@@ -111,7 +111,7 @@
   let crumbs = $derived([
     { label: t('lens.desk', locale), href: '/app/today' },
     spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug),
-    { label: t('hall.projects', locale), href: `/app/${workspaceSlug}/` },
+    { label: t('hall.projects', locale), href: '/app/projects' },
     { label: displayName },
   ]);
 
