@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
   clockText,
+  dayMark,
+  dayShift,
   endFor,
   inputsOf,
   instantFor,
@@ -335,5 +337,82 @@ describe('KIND_WORDS', () => {
       for (const locale of LOCALES)
         for (const voice of ['stage', 'music', 'mixed'] as const)
           expect(kindWordIn(key, locale, voice), `${key} ${locale} ${voice}`).toBe(t(key, locale, undefined, voice));
+  });
+});
+
+describe('the night that runs past midnight (ADR-349 § 4: «+1»)', () => {
+  const DAY = '2026-10-10';
+  /** Type the moments one after another, as a person fills the day in. */
+  function fill(typed: ReadonlyArray<readonly [kind: string, h: number, m: number]>): ScheduleSlotInput[] {
+    let order: ScheduleSlotInput[] = [];
+    for (const [kind, h, m] of typed) {
+      const at = instantFor(DAY, { h, m }, TZ, order, { kind });
+      expect(at).not.toBeNull();
+      order = placeByTime(order, { kind, label: null, at: at!, ends_at: null, notes: null });
+    }
+    return order;
+  }
+
+  test('a concert at 23h30: the load-out at 1h30 and the end at 2h are the next day, at the end of the day', () => {
+    const order = fill([
+      ['load_in', 18, 0],
+      ['soundcheck', 20, 0],
+      ['start', 23, 30],
+      ['loadout', 1, 30],
+      ['wrap', 2, 0],
+    ]);
+    expect(order.map((s) => s.kind)).toEqual(['load_in', 'soundcheck', 'start', 'loadout', 'wrap']);
+    expect(order.map((s) => clockText(s.at, TZ))).toEqual(['18h', '20h', '23h30', '1h30', '2h']);
+    expect(order.map((s) => dayMark(s.at, DAY, TZ))).toEqual(['', '', '', '+1', '+1']);
+    expect(order.every((_, i) => !outOfTime(order, i))).toBe(true);
+  });
+
+  test('typed out of order, the small hours still never jump above the load-in', () => {
+    const order = fill([
+      ['start', 23, 30],
+      ['loadout', 1, 30],
+      ['load_in', 17, 0],
+      ['soundcheck', 19, 30],
+    ]);
+    expect(order.map((s) => s.kind)).toEqual(['load_in', 'soundcheck', 'start', 'loadout']);
+    expect(dayMark(order[0]!.at, DAY, TZ)).toBe('');
+    expect(dayMark(order[3]!.at, DAY, TZ)).toBe('+1');
+  });
+
+  test('a club night: the show at 1h30 +1 pulls its doors at 0h30 into the same night', () => {
+    const order = fill([
+      ['soundcheck', 20, 0],
+      ['start', 1, 30],
+      ['doors', 0, 30],
+    ]);
+    expect(order.map((s) => s.kind)).toEqual(['soundcheck', 'doors', 'start']);
+    expect(order.map((s) => dayMark(s.at, DAY, TZ))).toEqual(['', '+1', '+1']);
+  });
+
+  test('doors at 0h30 after an evening soundcheck are that night, not the morning before the load-in', () => {
+    const order = [{ kind: 'soundcheck', at: '2026-10-10T18:00:00.000Z' }]; // 20h
+    expect(instantFor(DAY, { h: 0, m: 30 }, TZ, order, { kind: 'doors' })).toBe('2026-10-10T22:30:00.000Z');
+  });
+
+  test('an early setup with nothing of the night before it is still the morning', () => {
+    const order = [{ kind: 'start', at: '2026-10-10T21:30:00.000Z' }]; // 23h30
+    expect(instantFor(DAY, { h: 5, m: 0 }, TZ, order, { kind: 'load_in' })).toBe('2026-10-10T03:00:00.000Z');
+    expect(dayMark('2026-10-10T03:00:00.000Z', DAY, TZ)).toBe('');
+  });
+
+  test('a moment that ends after midnight ends the next day, and says so', () => {
+    const start = instantFor(DAY, { h: 23, m: 30 }, TZ)!;
+    const end = endFor(start, { h: 2, m: 0 }, TZ)!;
+    expect(end).toBe('2026-10-11T00:00:00.000Z');
+    expect(dayMark(start, DAY, TZ)).toBe('');
+    expect(dayMark(end, DAY, TZ)).toBe('+1');
+  });
+
+  test('dayShift counts whole days in the running order\'s zone; the eve reads −1', () => {
+    expect(dayShift('2026-10-10T21:59:00.000Z', DAY, TZ)).toBe(0); // 23h59
+    expect(dayShift('2026-10-10T22:00:00.000Z', DAY, TZ)).toBe(1); // 0h
+    expect(dayShift('2026-10-12T10:00:00.000Z', DAY, TZ)).toBe(2);
+    expect(dayMark('2026-10-09T10:00:00.000Z', DAY, TZ)).toBe('−1');
+    expect(dayMark(null, DAY, TZ)).toBe('');
   });
 });

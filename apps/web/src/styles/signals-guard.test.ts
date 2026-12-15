@@ -65,6 +65,7 @@ const CLASH_PIECES = new Set([
   'lib/components/planner/SeasonRows.svelte',
   'lib/components/create/CreateEventDialog.svelte',
   'lib/components/record/RecordPass.svelte',
+  'lib/components/record/PerfClash.svelte',
   'routes/app/planner/+page.svelte',
 ]);
 

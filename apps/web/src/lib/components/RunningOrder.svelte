@@ -60,6 +60,7 @@
     KIND_WORD_KEYS,
     NAMED_KINDS,
     clockText,
+    dayMark,
     dayOf,
     endFor,
     inputsOf,
@@ -851,6 +852,14 @@
 
 </script>
 
+<!-- ADR-349 § 4: the night that runs past midnight keeps its place at the
+     end of the day and says so beside the hour, quietly («1h30 +1»). -->
+{#snippet plus(mark: string)}{#if mark}<sup
+      class="hours__plus"
+      data-testid="ro-day-mark"
+      title={t(mark.startsWith('+') ? 'planner.ro_next_day' : 'planner.ro_prev_day', locale)}>{mark}</sup
+    >{/if}{/snippet}
+
 {#snippet quietAdd(foot = false)}
   {#if canEdit && stops && !adding && foot === addAtFoot}
     <span class="hours__row--add ro__add">
@@ -1005,7 +1014,7 @@
       {#each ghostBefore as g (g.kind)}
         <li class="hours__row ro__ghost" data-ghost={g.kind}>
           <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-            <span class="hours__at">{g.clock}</span>
+            <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
             <span class="hours__body"><span class="hours__w">{g.label}</span></span>
           </button>
         </li>
@@ -1015,7 +1024,7 @@
           {#each ghostAfter as g (g.kind)}
             <li class="hours__row ro__ghost" data-ghost={g.kind}>
               <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-                <span class="hours__at">{g.clock}</span>
+                <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
                 <span class="hours__body"><span class="hours__w">{g.label}</span></span>
               </button>
             </li>
@@ -1025,7 +1034,7 @@
           <li class="hours__row ro__extra" class:ro__past={itemPast(pos, item)} data-stop={item.stop.kind}>
             <div class="ro__xline">
               <span class="hours__at"
-                >{#if item.stop.at}{clockText(item.stop.at, tz)}{:else if item.stop.kind === 'night'}{t('pass.night', locale)}{:else}–{/if}</span
+                >{#if item.stop.at}{clockText(item.stop.at, tz)}{@render plus(dayMark(item.stop.at, dayIso, tz))}{:else if item.stop.kind === 'night'}{t('pass.night', locale)}{:else}–{/if}</span
               >
               <span class="hours__body">{@render extra?.(item.stop)}</span>
             </div>
@@ -1036,7 +1045,8 @@
         {:else}
         {@const i = item.index}
         {@const s = order[i]}
-        {@const tomorrow = dayOf(s.at, tz) !== dayIso}
+        {@const mark = dayMark(s.at, dayIso, tz)}
+        {@const endMark = s.ends_at ? dayMark(s.ends_at, dayIso, tz) : ''}
         {@const alt = viewerClock(s.at)}
         {@const off = outOfTime(order, i)}
         {@const where = isMeal(s.kind) ? whereOf(s) : null}
@@ -1167,10 +1177,9 @@
                 : {}}
             >
               <span class="hours__at" class:ro__at--off={off} title={off ? t('planner.ro_out_of_time', locale) : undefined}
-                >{clockText(s.at, tz)}{#if tomorrow}<sup
-                    class="hours__plus"
-                    title={t('planner.ro_next_day', locale)}>+1</sup
-                  >{/if}{#if s.ends_at}<span class="hours__end">–{clockText(s.ends_at, tz)}</span>{/if}{#if alt}<span
+                >{clockText(s.at, tz)}{@render plus(mark)}{#if s.ends_at}<span class="hours__end"
+                      >–{clockText(s.ends_at, tz)}{#if endMark !== mark}{@render plus(endMark)}{/if}</span
+                    >{/if}{#if alt}<span
                     class="ro__alt"
                     title={t('planner.ro_yours', locale)}>{alt}</span
                   >{/if}</span
@@ -1291,7 +1300,7 @@
         {#each ghostAfter as g (g.kind)}
           <li class="hours__row ro__ghost" data-ghost={g.kind}>
             <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-              <span class="hours__at">{g.clock}</span>
+              <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
               <span class="hours__body"><span class="hours__w">{g.label}</span></span>
             </button>
           </li>

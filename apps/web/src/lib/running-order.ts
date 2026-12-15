@@ -109,6 +109,35 @@ const NIGHT_ENDS_AT = 6;
 const MORNING_SETUP_KINDS = new Set(['load_in', 'soundcheck', 'doors', 'lunch']);
 
 /**
+ * The stage order of the kinds a show night runs through: a setup kind
+ * typed early is the morning only while nothing of the night already
+ * precedes it (ADR-349 § 4).
+ */
+const STAGE_ORDER: readonly string[] = ['load_in', 'soundcheck', 'doors', 'start', 'loadout', 'wrap', 'curfew'];
+
+/** A moment of the order as `instantFor` reads it: its instant, and its kind when it has one. */
+type OrderedAt = Pick<ScheduleSlotInput, 'at'> & { kind?: string | null };
+
+/**
+ * Whether an early setup moment belongs to the night that runs long, not to
+ * the morning: a stage before it already sits in the afternoon («Prueba de
+ * sonido 20h», then «Puertas 0h30»), or a stage after it already ran past
+ * midnight («Concierto 1h30 +1», then «Puertas 0h30»). Either way the morning
+ * would put it before the load-in.
+ */
+function setupRunsLong(kind: string, order: readonly OrderedAt[], noon: string | null, midnight: string | null): boolean {
+  const stage = STAGE_ORDER.indexOf(kind);
+  if (stage < 0) return false;
+  return order.some((s) => {
+    const other = s.kind ? STAGE_ORDER.indexOf(s.kind) : -1;
+    if (other < 0) return false;
+    const at = Date.parse(s.at);
+    if (other < stage) return noon !== null && at >= Date.parse(noon);
+    return midnight !== null && at >= Date.parse(midnight);
+  });
+}
+
+/**
  * A typed clock on the day being looked at → the instant to store.
  *
  * THE NIGHT RUNS LONG, it does not go back (the strip's rule, `day-strip.ts`):
@@ -116,6 +145,9 @@ const MORNING_SETUP_KINDS = new Set(['load_in', 'soundcheck', 'doors', 'lunch'])
  * noon is half past one TOMORROW, not this morning before the load-in. Without
  * an afternoon to hold on to, an early hour is just early — as is a morning
  * setup kind (`5h Carga`) or an edit of a slot already on `dayIso` (`keepDay`).
+ * A setup kind of a night that already runs long (`setupRunsLong`: the doors
+ * of a concert at 1h30) is that night's too, never the morning before the
+ * load-in.
  *
  * Returns null when the wall hour does not exist (a DST gap the conversion
  * refuses) or the day is not a day.
@@ -124,20 +156,46 @@ export function instantFor(
   dayIso: string,
   clock: Clock,
   tz: string,
-  order: ReadonlyArray<Pick<ScheduleSlotInput, 'at'>> = [],
+  order: readonly OrderedAt[] = [],
   opts?: { kind?: string | null; keepDay?: string | null },
 ): string | null {
   if (opts?.keepDay) {
     return wallClockToInstant(`${opts.keepDay}T${pad(clock)}`, tz);
   }
-  const setupMorning = Boolean(opts?.kind && MORNING_SETUP_KINDS.has(opts.kind));
   const noon = wallClockToInstant(`${dayIso}T12:00`, tz);
+  const kind = opts?.kind ?? null;
+  const setupMorning =
+    Boolean(kind && MORNING_SETUP_KINDS.has(kind)) &&
+    !(clock.h < NIGHT_ENDS_AT && setupRunsLong(kind!, order, noon, wallClockToInstant(`${nextDay(dayIso)}T00:00`, tz)));
   const reachesAfternoon =
     !setupMorning &&
     noon !== null &&
     order.some((s) => new Date(s.at).getTime() >= new Date(noon).getTime());
   const day = clock.h < NIGHT_ENDS_AT && reachesAfternoon ? nextDay(dayIso) : dayIso;
   return wallClockToInstant(`${day}T${pad(clock)}`, tz);
+}
+
+/**
+ * How many days after the day being looked at an instant falls, in `tz`:
+ * 0 on the day, 1 for the night that ran past midnight, -1 for the eve.
+ */
+export function dayShift(iso: string, dayIso: string, tz: string): number {
+  const day = dayOf(iso, tz);
+  if (!day || !dayIso || day === dayIso) return 0;
+  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${dayIso}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * The quiet mark beside an hour that is not on the day (ADR-349 § 4): `+1`
+ * for the night that ran past midnight (`1h30 +1`), `−1` for the eve, and
+ * nothing on the day itself. The order stays one operating day: the hour
+ * never jumps to the top before the load-in.
+ */
+export function dayMark(iso: string | null | undefined, dayIso: string, tz: string): string {
+  if (!iso) return '';
+  const n = dayShift(iso, dayIso, tz);
+  if (n === 0) return '';
+  return n > 0 ? `+${n}` : `−${-n}`;
 }
 
 /**

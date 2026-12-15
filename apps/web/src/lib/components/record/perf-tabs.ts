@@ -1,0 +1,118 @@
+/**
+ * The tabs of a performance's ficha (ADR-349, block 4): Hoja de ruta · Viaje ·
+ * Comidas · Equipo · Materiales · Gestión. The head, «Qué falta» and the day
+ * (the running order and its generator) stay above them, whole; the tabs
+ * only sort what used to be one long column of blocks.
+ *
+ * On the page, which one is open is a fact of the URL:
+ *
+ *   `?tab=equipo`  the tab, written by the tab bar (no param is Hoja de ruta);
+ *   `#who-goes`    a link to a block from before the tabs (`#who-goes`,
+ *                  `#details`, `#papers`…): its block lives in a tab now, so
+ *                  its hash opens that tab. The hash wins over the param: it
+ *                  names a place, the param a view.
+ *
+ * In the vistazo the URL belongs to the lens under it (the project's page
+ * already uses `?tab=`), so the vistazo keeps the tab as its own state and
+ * reads nothing of the URL. Without network or DOM: the record asks here.
+ */
+
+export const PERF_TABS = ['hoja', 'viaje', 'comidas', 'equipo', 'materiales', 'gestion'] as const;
+export type PerfTab = (typeof PERF_TABS)[number];
+
+export const DEFAULT_PERF_TAB: PerfTab = 'hoja';
+export const PERF_TAB_PARAM = 'tab';
+
+/** The dictionary key of each tab's word (a voice may say it otherwise). */
+export const PERF_TAB_WORD: Record<PerfTab, string> = {
+  hoja: 'perf_tabs.hoja',
+  viaje: 'perf_tabs.viaje',
+  comidas: 'perf_tabs.comidas',
+  equipo: 'perf_tabs.equipo',
+  materiales: 'perf_tabs.materiales',
+  gestion: 'perf_tabs.gestion',
+};
+
+/** The id of each tab's panel. */
+export function perfPanelId(tab: PerfTab): string {
+  return `perf-panel-${tab}`;
+}
+
+/** The id of a tab's button, which names its panel (`aria-labelledby`). */
+export function perfTabId(tab: PerfTab): string {
+  return `perf-tab-${tab}`;
+}
+
+/**
+ * The anchors of the blocks that lived in the long column, by the tab that
+ * holds them now. A link written before the tabs still lands on its block.
+ */
+const ANCHOR_TAB: Readonly<Record<string, PerfTab>> = {
+  'running-order': 'hoja',
+  venue: 'hoja',
+  trips: 'viaje',
+  stay: 'viaje',
+  eat: 'comidas',
+  'who-goes': 'equipo',
+  team: 'equipo',
+  clash: 'equipo',
+  papers: 'materiales',
+  notes: 'materiales',
+  details: 'gestion',
+  money: 'gestion',
+  roadsheet: 'gestion',
+};
+
+export function isPerfTab(value: string | null | undefined): value is PerfTab {
+  return (PERF_TABS as readonly string[]).includes(value ?? '');
+}
+
+/** The tab a hash names (`#who-goes` is Equipo, `#perf-panel-viaje` is Viaje), or null. */
+export function perfTabOfHash(hash: string): PerfTab | null {
+  const id = hash.replace(/^#/, '');
+  if (!id) return null;
+  const panel = PERF_TABS.find((tab) => perfPanelId(tab) === id);
+  return panel ?? ANCHOR_TAB[id] ?? null;
+}
+
+/** The open tab of a URL: its hash's, else its `?tab=`, else Hoja de ruta. */
+export function perfTabOf(url: Pick<URL, 'searchParams' | 'hash'>): PerfTab {
+  const param = url.searchParams.get(PERF_TAB_PARAM);
+  return perfTabOfHash(url.hash) ?? (isPerfTab(param) ? param : DEFAULT_PERF_TAB);
+}
+
+/**
+ * The address of a tab from the page it is on: the same path and params
+ * (`?share=1` stays), the tab in `?tab=` (Hoja de ruta is the bare address)
+ * and no hash, so a hash that opened another tab does not hold the page there.
+ */
+export function perfTabHref(url: Pick<URL, 'pathname' | 'search'>, tab: PerfTab): string {
+  const params = new URLSearchParams(url.search);
+  if (tab === DEFAULT_PERF_TAB) params.delete(PERF_TAB_PARAM);
+  else params.set(PERF_TAB_PARAM, tab);
+  const search = params.toString();
+  return `${url.pathname}${search ? `?${search}` : ''}`;
+}
+
+/**
+ * The tab a key moves to in the tab bar (the tablist pattern: the arrows step
+ * and wrap, Home and End go to the ends), or null when the key is not one of
+ * the bar's.
+ */
+export function perfTabByKey(current: PerfTab, key: string): PerfTab | null {
+  const i = PERF_TABS.indexOf(current);
+  const last = PERF_TABS.length - 1;
+  if (key === 'ArrowRight') return PERF_TABS[i === last ? 0 : i + 1]!;
+  if (key === 'ArrowLeft') return PERF_TABS[i === 0 ? last : i - 1]!;
+  if (key === 'Home') return PERF_TABS[0];
+  if (key === 'End') return PERF_TABS[last]!;
+  return null;
+}
+
+/** The doors of the phone's dock (ADR-344 § 8) open the tab that holds their block now. */
+export const DOOR_TAB: Readonly<Record<'roadsheet' | 'venue' | 'papers' | 'money', PerfTab>> = {
+  roadsheet: 'gestion',
+  venue: 'hoja',
+  papers: 'materiales',
+  money: 'gestion',
+};

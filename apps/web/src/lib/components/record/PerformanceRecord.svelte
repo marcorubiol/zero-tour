@@ -38,7 +38,6 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Field from '$lib/components/Field.svelte';
   import Menu from '$lib/components/Menu.svelte';
-  import ProductionStub from '$lib/components/ProductionStub.svelte';
   import PerformanceCopyDialog from './PerformanceCopyDialog.svelte';
   import RunningOrder from '$lib/components/RunningOrder.svelte';
   import { pieceFor, pieceInfo } from '$lib/piece.svelte';
@@ -56,7 +55,6 @@
   import {
     HOLD_NOTICE_DEFAULT,
     PERFORMANCE_MENU_STATUSES,
-    SHARED_NOTE_MAX,
     holdDeadlineLabel,
     isHoldStatus,
     isValidHoldNotice,
@@ -84,10 +82,8 @@
   import { closerFirstName, readManual, readManualStates, readPreparation, thingRank, type ManualEstado, type Preparation } from '$lib/preparation';
   import { goingPersonIds, type GoingPerson } from '$lib/bolo-access';
   import RecordHead from '$lib/components/RecordHead.svelte';
-  import BlockHead from '$lib/components/BlockHead.svelte';
   import { spaceCrumb, type Crumb } from '$lib/record-crumbs';
   import { isGuestIn } from '$lib/workspace-role';
-  import Fold from '$lib/components/Fold.svelte';
   import RecordPass, { passToneVar, type PassAct, type PassBox, type PassClosed, type PassLine } from './RecordPass.svelte';
   import Ficha from './Ficha.svelte';
   import FichaTalk from './FichaTalk.svelte';
@@ -135,6 +131,23 @@
   import RoadsheetShareList from './RoadsheetShare.svelte';
   import RoadsheetPreview from './RoadsheetPreview.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
+  import { page } from '$app/state';
+  import JsonKV from '$lib/components/JsonKV.svelte';
+  import { setCommitment } from '$lib/commitments';
+  import PerfTabs, { type PerfTabItem } from './PerfTabs.svelte';
+  import PerfClash, { type ClashItem } from './PerfClash.svelte';
+  import {
+    DEFAULT_PERF_TAB,
+    DOOR_TAB,
+    PERF_TABS,
+    PERF_TAB_WORD,
+    perfPanelId,
+    perfTabHref,
+    perfTabId,
+    perfTabOf,
+    type PerfTab,
+  } from './perf-tabs';
+  import { clashFeed, clashKey, perfClashes, readAcknowledged, writeAcknowledged } from './perf-clash';
 
   type PersonEmbed = {
     id: string;
@@ -435,33 +448,6 @@
   $effect(() => {
     if (perf) fHoldNotice = perf.hold_notice_days;
   });
-
-  // ADR-226 — «Nota para quien recibe la hoja»: a plain field, saved through
-  // the PATCH when it loses focus (not the live notes doc: this one is not
-  // collaborative). Empty is null; the draft follows the row until it is edited.
-  let fSharedNote = $state('');
-  let sharedNoteFocused = $state(false);
-  /** What was sent and has not come back yet. While it is out, the draft is
-      the person's: a failed save must not put the old text over it (they
-      come back to the field and leaving it saves again). */
-  let sharedNoteSent = $state<{ value: string | null } | null>(null);
-  $effect(() => {
-    if (!perf) return;
-    const row = perf.shared_note ?? null;
-    if (sharedNoteSent && sharedNoteSent.value === row) sharedNoteSent = null;
-    if (!sharedNoteFocused && !sharedNoteSent) fSharedNote = row ?? '';
-  });
-  function onSharedNoteBlur() {
-    sharedNoteFocused = false;
-    if (!perf) return;
-    const next = fSharedNote.trim() || null;
-    if (next === (perf.shared_note ?? null)) {
-      sharedNoteSent = null;
-      return;
-    }
-    sharedNoteSent = { value: next };
-    savePatch({ shared_note: next });
-  }
 
   /** Focus a field the moment it appears (the date opened in place). */
   function focusNow(node: HTMLInputElement) {
@@ -1464,6 +1450,14 @@
   function openStayDraft() {
     stayDraftFor = perf?.id ?? null;
   }
+  /** «+ Alojamiento» in «Viaje»: the night opens on the day above, its form open, and comes into view. */
+  async function openStayInDay() {
+    openStayDraft();
+    await tick();
+    document
+      .querySelector<HTMLElement>('[data-testid="stay-form"], [data-testid="stay-block"]')
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   /** A trip of this performance leaves or returns another day and no stay is written: the blue proposal asks once. */
   let staySuggest = $derived(Boolean(perf?.project) && hotelAsked && !sleepsHere && dayStays.length === 0 && !stayDraftOpen);
   /** Neither a stay nor a reason to ask: «+ Alojamiento» stays one quiet tap away. */
@@ -1626,7 +1620,6 @@
   );
   let perfRider = $derived($perfRiderQuery.data ?? null);
 
-  let activeDossier = $state<DossierSectionKey | null>(null);
   let papersAutoAdd = $state(false);
   let whoPickerOpen = $state(false);
   let directExpenseOpen = $state(false);
@@ -1634,23 +1627,144 @@
     perf ? [{ value: `performance:${perf.id}`, label: fichaTitle, workspaceId: perf.workspace_id }] : [],
   );
 
-  // Reset right-column drill-in when jumping to another performance.
+  /* THE TABS (ADR-349, block 4): Hoja de ruta · Viaje · Comidas · Equipo ·
+     Materiales · Gestión, under the head, «Qué falta» and the day. On the
+     page the open one is the URL's (`?tab=`, a hash of a block that lives in
+     one); in the vistazo the URL is the lens's, so the tab is the sheet's own. */
+  let peekTab = $state<PerfTab>(DEFAULT_PERF_TAB);
+  let tab = $derived<PerfTab>(inPeek ? peekTab : perfTabOf(page.url));
+  async function selectTab(next: PerfTab) {
+    if (inPeek) {
+      peekTab = next;
+      return;
+    }
+    if (next === tab) return;
+    await goto(perfTabHref(page.url, next), { replaceState: true, noScroll: true, keepFocus: true });
+  }
+  /** Open a tab and bring its panel up (under the sheet's fixed head in the vistazo). */
+  async function openTab(next: PerfTab) {
+    await selectTab(next);
+    await tick();
+    const panel = document.getElementById(perfPanelId(next));
+    if (!panel) return;
+    if (inPeek) revealUnderHead(panel, true);
+    else panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // Another performance: the sheet starts again on the road sheet.
   $effect(() => {
     void perf?.id;
-    activeDossier = null;
+    peekTab = DEFAULT_PERF_TAB;
     papersAutoAdd = false;
     whoPickerOpen = false;
   });
   $effect(() => {
-    if (activeDossier !== 'papers') papersAutoAdd = false;
+    if (tab !== 'materiales') papersAutoAdd = false;
   });
-  /** A door of the dock (ADR-344 § 8): its detail, brought up under the fixed head. */
-  async function openDoor(key: DossierSectionKey) {
-    activeDossier = key;
-    await tick();
-    const drill = document.querySelector<HTMLElement>(`[data-testid="ficha-drill-${key}"]`);
-    if (drill) revealUnderHead(drill, true);
+  /** The dock's door lit for the tab that is open (the road sheet and the money share Gestión). */
+  let activeDoor = $derived<DossierSectionKey | null>(
+    tab === 'hoja' ? 'venue' : tab === 'materiales' ? 'papers' : tab === 'gestion' ? 'money' : null,
+  );
+
+  /* THE CLASH (ADR-349, block 4): who of this performance is somewhere else
+     that day, or away, read by the Planner's own engine from this side.
+     Live, never kept on the device (`persist: false`): an old answer would
+     say a clash that was already solved. */
+  const clashQuery = createQuery(
+    ownedStore(() => ({
+      queryKey: ['perf-clash', perf?.id ?? '', dayIso] as const,
+      enabled: Boolean(perf?.id && dayIso && perf?.status !== 'cancelled'),
+      staleTime: 60_000,
+      meta: { persist: false },
+      queryFn: ({ signal }: { signal: AbortSignal }) => clashFeed(dayIso, signal),
+    })),
+  );
+  /** Whoever said «no voy» here has left this call: their other date is not this one's clash. */
+  let retired = $derived(new Set((perf?.commitments ?? []).filter((c) => c.state === 'not_going').map((c) => c.person_id)));
+  let clashes = $derived(
+    perf && $clashQuery.data
+      ? perfClashes(perf.id, $clashQuery.data.performances, $clashQuery.data.dates, $clashQuery.data.blackouts, dayTz, retired)
+      : [],
+  );
+  /** Kept knowingly this session («Mantener»): said quietly, never in red again until undone. */
+  let acknowledged = $state<Set<string>>(new Set());
+  $effect(() => {
+    acknowledged = readAcknowledged();
+  });
+  function keepClash(key: string) {
+    const next = new Set(acknowledged);
+    next.add(key);
+    acknowledged = next;
+    writeAcknowledged(next);
   }
+  function unkeepClash(key: string) {
+    const next = new Set(acknowledged);
+    next.delete(key);
+    acknowledged = next;
+    writeAcknowledged(next);
+  }
+  function clashWhere(id: string): string {
+    const data = $clashQuery.data;
+    const p = data?.performances.find((x) => x.id === id);
+    if (p) return [p.project?.name, p.venue?.name ?? p.venue_name ?? p.city].filter(Boolean).join(' · ') || t('perf.label', locale);
+    const d = data?.dates.find((x) => x.id === id);
+    if (d) return [d.project?.name, d.title ?? d.city].filter(Boolean).join(' · ') || t('perf.dates', locale);
+    return '—';
+  }
+  let clashItems = $derived<ClashItem[]>(
+    perf
+      ? clashes.map((c) => {
+          const key = clashKey(perf!.id, c);
+          return {
+            key,
+            personId: c.personId,
+            name: c.personId ? (teamNames.get(c.personId) ?? rosterNames.get(c.personId) ?? '—') : '',
+            where: c.others.map(clashWhere),
+            away: c.away,
+            acknowledged: acknowledged.has(key),
+          };
+        })
+      : [],
+  );
+  let clashOpen = $derived(clashItems.some((c) => !c.acknowledged));
+  let clashBusy = $state<string | null>(null);
+  /** «Retirar» (and «Sustituir», which then opens the team's picker): one «no voy» here. */
+  async function retireFromClash(personId: string, replace = false) {
+    if (!perf) return;
+    clashBusy = personId;
+    const name = teamNames.get(personId) ?? rosterNames.get(personId) ?? '—';
+    try {
+      await setCommitment(queryClient, 'performance', perf.id, personId, 'not_going');
+      void queryClient.invalidateQueries({ queryKey: ['perf-clash'] });
+      addToast({ tone: 'success', message: t(replace ? 'clash.replace_hint' : 'clash.retired', locale, { name }) });
+      if (replace) {
+        whoPickerOpen = true;
+        void openTab('equipo');
+      }
+    } catch (err) {
+      addToast({
+        tone: 'danger',
+        title: t('clash.not_saved', locale),
+        message: err instanceof Error ? err.message : t('perf.unexpected', locale),
+      });
+    } finally {
+      clashBusy = null;
+    }
+  }
+  /** «Mover fecha»: the date opens in place, on the head. */
+  function moveFromClash() {
+    editingDate = true;
+    if (!inPeek) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  let tabItems = $derived<PerfTabItem[]>(
+    PERF_TABS.map((id) => ({
+      id,
+      label: t(PERF_TAB_WORD[id], locale),
+      count: id === 'materiales' ? fichaMaterials.length : null,
+      flag: id === 'equipo' && clashOpen ? t('perf_tabs.clash_flag', locale) : null,
+    })),
+  );
 
   // Anti-cascade attention line (Opus + Marco 01-12): closed list of real
   // actionable blockers captured when the Ficha opens; resolving one only
@@ -1682,7 +1796,7 @@
           latest: perfRider.diff.latestVersion,
         }),
         verb: t('ficha.papers', locale),
-        onclick: () => (activeDossier = 'papers'),
+        onclick: () => void openTab('materiales'),
       });
     }
     const holdLine = prepLines.find((l) => l.id === 'hold_deadline');
@@ -1721,11 +1835,6 @@
   let visibleAttnItems = $derived(
     attnLocked ? rawAttnItems.filter((item) => attnSeenIds.has(item.id)) : rawAttnItems,
   );
-  /** Whether the warm paper below the dark card has anything to draw (on a
-      phone sheet with the team in the chat, no alerts and no open door, the
-      sheet stays focus-only without a blank white strip above the dock). */
-  let hasDossierPaper = $derived(Boolean(activeDossier || visibleAttnItems.length > 0 || !teamInChat || !phoneSheet));
-
   // Split other-day trips into chronological outbound (before show) vs return (after show).
   let outboundAsideTrips = $derived(
     asideTrips.filter((item) => item.trip.travel_direction === 'outbound' || item.day < dayIso),
@@ -1813,7 +1922,7 @@
               ariaLabel: t('ficha.add_material', locale).replace(/^\+\s*/, ''),
               onclick: () => {
                 papersAutoAdd = true;
-                activeDossier = 'papers';
+                void openTab('materiales');
               },
               testid: 'ficha-papers-upload-direct',
             }
@@ -1834,13 +1943,6 @@
     ];
   });
 
-  let dossierDetailTitle = $derived.by(() => {
-    if (activeDossier === 'roadsheet') return t('roadsheet.title', locale);
-    if (activeDossier === 'venue') return perf?.venue?.name ?? perf?.venue_name ?? t('ficha.venue_title', locale);
-    if (activeDossier === 'papers') return t('ficha.papers', locale);
-    if (activeDossier === 'money') return t('ficha.money', locale);
-    return '';
-  });
   let peekFocusSlot = $derived(
     peekSheet.focus && peekSheet.focus.key === `performance/${workspaceSlug}/${slug}` ? peekSheet.focus.row : null,
   );
@@ -1878,32 +1980,7 @@
     if (typeof location !== 'undefined' && location.hash === '#board') talkOpen = true;
   });
 
-  // «Detalles»: lo de consulta, plegado. Cerrado, dice lo que guarda.
-  let detailsOpen = $state(false);
   let copyOpen = $state(false);
-  let hasProduction = $derived(
-    Boolean(
-      perf &&
-        (perf.venue?.address ||
-          perf.venue?.capacity ||
-          perf.venue?.timezone ||
-          (Array.isArray(perf.venue?.contacts) && perf.venue.contacts.length > 0) ||
-          hasJsonContent(perf.logistics) ||
-          hasJsonContent(perf.hospitality) ||
-          hasJsonContent(perf.technical)),
-    ),
-  );
-  let detailsKeeps = $derived(
-    perf
-      ? [
-          hasProduction ? t('perf.production', locale) : null,
-          perf.date.length > 0 ? `${t('perf.dates', locale)} ${perf.date.length}` : null,
-          perf.asset_version.length > 0 ? `${t('perf.assets', locale)} ${perf.asset_version.length}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : '',
-  );
 </script>
 
 <!-- «Equipo de este bolo»: in the paper, or in the chat's Info on the phone of a today ficha (ADR-344 § 8). -->
@@ -2018,164 +2095,14 @@
         {/if}
     {/snippet}
 
-    {#snippet boloHeadBlock()}
-    {#if boloHead || withWhom}
-      <!-- S9: the bolo and who it is with, one tap each. -->
-      <p class="perf__bolo-head" data-testid="perf-bolo-head">
-        <span class="perf__bolo-eye">{t('perf.bolo', locale)}</span>{' '}
-        {#if boloHead}
-          {#if boloHead.href}<a href={boloHead.href} data-testid="perf-bolo-money">{boloHead.text} ›</a>{:else}<span>{boloHead.text}</span>{/if}
-        {/if}
-        {#if withWhom}<span class="perf__bolo-with"
-            ><a href={withWhom.href} data-testid="perf-bolo-with"
-              >{boloHead ? t('perf.with', locale).toLocaleLowerCase() : t('perf.with', locale)} {withWhom.name} ›</a
-            ></span
-          >{/if}
-      </p>
-    {/if}
-    {/snippet}
-
-    {#snippet whoBlock()}
-    <!-- Null-safe on purpose: jumping from one performance to the next drops
-         `perf` to null for a tick, and a child's effect may read its props
-         before the branch is gone (the `pageerror` of 29-11, 181). -->
-    {#if canEdit || hasTeam || (perf?.commitments?.length ?? 0) > 0}
-      <section class="perf__section" id="who-goes" data-slot="who">
-        <WhoGoes
-          target="performance"
-          id={perf?.id ?? ''}
-          workspaceId={perf?.workspace_id ?? ''}
-          commitments={perf?.commitments}
-          roster={bundle ? performanceRoster(bundle) : null}
-          showRoster={false}
-          compact
-          editable={canEdit}
-          {locale}
-        />
-      </section>
-    {/if}
-    {/snippet}
-
     {#snippet placesBlock()}
     <PlacesHere workspaceId={perf?.workspace_id ?? ''} venueId={perf?.venue?.id ?? perf?.venue_id} city={perf?.venue?.city ?? perf?.city} {locale} />
     {/snippet}
 
-    {#snippet notesBlock()}
-    {#if canEdit}
-      <section class="perf__section" aria-label={t('perf.notes', locale)} data-slot="notes">
-        <BlockHead title={t('perf.notes', locale)} />
-        <YNotes
-          targetTable="performance"
-          targetId={perf.id}
-          placeholder={t('perf.notes_placeholder', locale)}
-          {locale}
-        />
-        <!-- ADR-226: the other note. It leaves the house: every shared link
-             carries it (the notes above never do). -->
-        <Field
-          id="f-shared-note"
-          label={t('pass.shared_note', locale)}
-          helper={t('pass.shared_note_hint', locale)}
-          stack
-        >
-          <textarea
-            id="f-shared-note"
-            rows="3"
-            maxlength={SHARED_NOTE_MAX}
-            placeholder={t('pass.shared_note_placeholder', locale)}
-            bind:value={fSharedNote}
-            onfocus={() => (sharedNoteFocused = true)}
-            onblur={onSharedNoteBlur}
-            data-testid="pass-shared-note"
-          ></textarea>
-        </Field>
-      </section>
-    {/if}
-    {/snippet}
-
     {#snippet dayBlock()}
+    <!-- The day, whole and above the tabs (ADR-349 § 4): the running order
+         and its generator. The trips and the stays are in «Viaje». -->
     <div id="running-order" data-slot="day">
-      {#if asideTrips.length > 0 || (canBindTrips && (!hasBoloOutbound || !hasBoloReturn)) || stayAddQuiet}
-        <ul class="perf__other-trips" role="list" aria-label={t('pass.trips_other_days', locale)} data-testid="perf-other-trips">
-          {#each asideTrips as item (item.trip.id)}
-            <li class="perf__other-trip">
-              <a class="perf__other-trip-link" href={`/app/planner?peek=date/${item.trip.id}`}>
-                {tripLineLabel(item.trip, item.day)}
-              </a>
-              {#if item.trip.link_source === 'suggested'}
-                <span class="perf__other-trip-hint">{t('pass.trip_suggested', locale)}</span>
-                {#if canBindTrips}
-                  <button
-                    type="button"
-                    class="fact-act"
-                    data-testid="perf-trip-bind"
-                    disabled={$bindTripMutation.isPending}
-                    onclick={() => $bindTripMutation.mutate(item.trip.id)}>{t('trip.bolo_confirm', locale)}</button
-                  >
-                {/if}
-              {/if}
-            </li>
-          {/each}
-          {#if (canBindTrips && (!hasBoloOutbound || !hasBoloReturn)) || stayAddQuiet}
-            <li class="perf__other-trip perf__other-trip--add">
-              {#if canBindTrips && !hasBoloOutbound}
-                <button
-                  type="button"
-                  class="fact-act"
-                  data-testid="perf-trip-add-outbound"
-                  disabled={$addTripMutation.isPending}
-                  onclick={() => $addTripMutation.mutate('outbound')}>{t('trip.add_outbound', locale)}</button
-                >
-              {/if}
-              {#if canBindTrips && !hasBoloReturn}
-                <button
-                  type="button"
-                  class="fact-act"
-                  data-testid="perf-trip-add-return"
-                  disabled={$addTripMutation.isPending}
-                  onclick={() => $addTripMutation.mutate('return')}>{t('trip.add_return', locale)}</button
-                >
-              {/if}
-              {#if stayAddQuiet}
-                <button type="button" class="fact-act" data-testid="perf-stay-add" onclick={openStayDraft}>{t('stay.add', locale)}</button>
-              {/if}
-            </li>
-          {/if}
-        </ul>
-      {/if}
-      {#if dayTrips.length > 0}
-        <div class="perf__trips" data-testid="perf-trips">
-          {#each dayTrips as tr (tr.id)}
-            <TripGroup
-              title={tr.title}
-              legs={tr.stages.filter((st) => [st.depart_at, st.arrive_at].some((iso) => iso && dayOf(iso, dayTz) === dayIso))}
-              people={tr.going}
-              tz={tr.tz ?? dayTz}
-              {viewerTz}
-              {locale}
-              href={`/app/planner?peek=date/${tr.id}`}
-              route={[tr.origin_city, tr.destination_city].filter(Boolean).join(' → ') || null}
-              tickets={{
-                me: myPerson,
-                names: teamNames,
-                workspaceId: perf.workspace_id,
-                day: dayIso,
-                // Sure only once known (review M6): while it loads, nobody is production.
-                production: $editQuery.data?.can_edit === true,
-                canAdd: $editQuery.data?.can_edit === true || Boolean(myPerson && tr.going_ids?.includes(myPerson)),
-                going: tr.going_ids ?? [],
-              }}
-            />
-          {/each}
-        </div>
-      {/if}
-      {#if perf && perfStops.length > 0}
-        <div class="perf__stops" data-testid="perf-stops">
-          <!-- Its own head (Neon M2): the show's stops, not the last leg's. -->
-          <h3 class="block-title block-title--s">{t('stops.day_head', locale)}</h3>
-          <TripStops stops={perfStops} workspaceId={perf.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf.venue?.city ?? perf.city} {locale} />
-        </div>
-      {/if}
       <RunningOrder
         target="performance"
         id={perf.id}
@@ -2186,6 +2113,7 @@
         placing="stops"
         title={t(effectiveStart ? 'pass.day_title' : 'pass.day_title_open', locale)}
         extras={dayExtras}
+        onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
         onstart={(at) => (orderStart = at)}
         onstarts={(ats) => (orderStarts = ats)}
         extra={dayStop}
@@ -2235,143 +2163,6 @@
           />
         </div>
       {/if}
-    {/snippet}
-
-    {#snippet foldsBlock()}
-    <div data-slot="folds">
-    <Fold word={t('record.details', locale)} keeps={detailsKeeps} bind:open={detailsOpen} id="details" testid="record-details">
-      <!-- El dato del bolo y «Con…», que antes iban en la cabecera. -->
-      {#if withWhom || (boloReadable && currentBolo && perf.project)}
-        <p class="perf__bolo-line" data-testid="perf-bolo-line">{@render boloFacts()}</p>
-      {/if}
-    {#if hasTeam}
-      <ul class="perf__people" role="list" aria-label={t('perf.team', locale)}>
-        {#each bundle!.cast_members as m (m.id)}
-          <li>
-            <span class="perf__person-role">{t('perf.role_cast', locale)} · {m.role}</span>
-            <span class="perf__person-name">{m.person?.full_name ?? '—'}</span>
-          </li>
-        {/each}
-        {#each perf.cast_override as o (o.id)}
-          <li>
-            <span class="perf__person-role">{t('perf.role_cast', locale)} · {o.role}</span>
-            <span class="perf__person-name">
-              {o.person?.full_name ?? '—'}
-              {#if o.replaces_person}
-                <span class="perf__person-note">
-                  {t('perf.replaces', locale, { name: o.replaces_person.full_name })}{#if o.reason} · {o.reason}{/if}
-                </span>
-              {/if}
-            </span>
-          </li>
-        {/each}
-        {#each perf.crew_assignment as c (c.id)}
-          <li>
-            <span class="perf__person-role">{t('perf.role_crew', locale)} · {c.role}</span>
-            <span class="perf__person-name">
-              {c.person?.full_name ?? '—'}
-              {#if c.notes}<span class="perf__person-note">{c.notes}</span>{/if}
-            </span>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-      {@render outdoorToggle()}
-      {#if canEdit && showHoldNotice}
-        <!-- ADR-080 §2 — discreet, hold-only, saved when it changes. Empty =
-             default 30 (the placeholder says it), 0 = no notice. -->
-        <Field
-          id="f-hold-notice"
-          label={t('perf.hold_notice', locale)}
-          helper={fHoldNotice === 0 ? t('perf.hold_notice_none', locale) : undefined}
-          error={holdNoticeBad ? t('perf.hold_notice_invalid', locale) : undefined}
-        >
-          <input
-            id="f-hold-notice"
-            type="number"
-            min="0"
-            max="365"
-            step="1"
-            inputmode="numeric"
-            bind:value={fHoldNotice}
-            onchange={onHoldNoticeChange}
-            placeholder={String(HOLD_NOTICE_DEFAULT)}
-          />
-          {#snippet suffix()}{t('perf.hold_notice_suffix', locale)}{/snippet}
-        </Field>
-      {/if}
-      <ProductionStub
-        venue={perf.venue}
-        venueName={perf.venue_name}
-        city={perf.city}
-        country={perf.country}
-        logistics={perf.logistics}
-        hospitality={perf.hospitality}
-        technical={perf.technical}
-        {viewerTz}
-        fallbackTz={workspaceTz}
-        withSchedule={false}
-        {locale}
-        saveJson={canEdit ? saveJson : undefined}
-      />
-
-      {#if perf.date.length > 0}
-        <section class="perf__section" aria-label={t('perf.related_dates', locale)}>
-          <BlockHead title={t('perf.dates', locale)} level={3} />
-          <ul class="perf__dates" role="list">
-            {#each perf.date as d (d.id)}
-              <li>
-                <span class="perf__date-when">{formatDateRow(d)}</span>
-                <span class="perf__date-kind">{enumWord('perf.date_kind_', d.kind)}</span>
-                <span class="perf__date-title">{d.title ?? ''}</span>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-
-      {#if perf.asset_version.length > 0}
-        <section class="perf__section" aria-label={t('perf.assets', locale)}>
-          <BlockHead title={t('perf.assets', locale)} level={3} />
-          <ul class="perf__assets" role="list">
-            {#each perf.asset_version as a (a.id)}
-              <li>
-                <span class="perf__asset-dir">{enumWord('perf.asset_dir_', a.direction)}</span>
-                <span class="perf__asset-kind">{enumWord('perf.asset_kind_', a.kind)}</span>
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-    </Fold>
-    </div>
-    {/snippet}
-
-    {#snippet footBlock()}
-    {#if canEdit}
-      <!-- Al pie (ADR-213): copiar de otra función (ADR-169) y borrar la que
-           se creó por error (ADR-052). -->
-      <footer class="perf__foot" data-testid="perf-foot" data-slot="foot">
-        {#if perf.project}
-          <button type="button" class="perf__foot-act" onclick={() => (copyOpen = true)}>{t('perf_copy.open', locale)}</button>
-          <PerformanceCopyDialog
-            bind:open={copyOpen}
-            perf={{ ...perf, project_id: perf.project.id }}
-            {workspaceSlug}
-            tz={perf.venue?.timezone ?? workspaceTz ?? viewerTz}
-            fallbackTz={workspaceTz ?? viewerTz}
-            {locale}
-            oncopied={() => {
-              void queryClient.invalidateQueries({ queryKey: ['performance'] });
-              void queryClient.invalidateQueries({ queryKey: ['schedule'] });
-            }}
-          />
-        {/if}
-        <button type="button" class="perf__foot-act perf__foot-act--warn" onclick={() => (confirmDeleteOpen = true)}
-          >{t('perf.delete', locale)}</button
-        >
-      </footer>
-    {/if}
     {/snippet}
 
     <!-- THE FICHA v4 ("La tarjeta que crece" en móvil + 2 columnas en escritorio):
@@ -2487,37 +2278,6 @@
       {@const hasTopBookend = outboundAsideTrips.length > 0 || (canBindTrips && !hasBoloOutbound)}
       {@const hasBottomBookend = stayAddQuiet || returnAsideTrips.length > 0 || (canBindTrips && !hasBoloReturn)}
       <div id="running-order" data-slot="day">
-        {#if dayTrips.length > 0}
-          <div class="perf__trips" data-testid="perf-trips">
-            {#each dayTrips as tr (tr.id)}
-              <TripGroup
-                title={tr.title}
-                legs={tr.stages.filter((st) => [st.depart_at, st.arrive_at].some((iso) => iso && dayOf(iso, dayTz) === dayIso))}
-                people={tr.going}
-                tz={tr.tz ?? dayTz}
-                {viewerTz}
-                {locale}
-                href={`/app/planner?peek=date/${tr.id}`}
-                route={[tr.origin_city, tr.destination_city].filter(Boolean).join(' → ') || null}
-                tickets={{
-                  me: myPerson,
-                  names: teamNames,
-                  workspaceId: perf!.workspace_id,
-                  day: dayIso,
-                  production: $editQuery.data?.can_edit === true,
-                  canAdd: $editQuery.data?.can_edit === true || Boolean(myPerson && tr.going_ids?.includes(myPerson)),
-                  going: tr.going_ids ?? [],
-                }}
-              />
-            {/each}
-          </div>
-        {/if}
-        {#if perf && perfStops.length > 0}
-          <div class="perf__stops" data-testid="perf-stops">
-            <h3 class="block-title block-title--s">{t('stops.day_head', locale)}</h3>
-            <TripStops stops={perfStops} workspaceId={perf.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf.venue?.city ?? perf.city} {locale} />
-          </div>
-        {/if}
         {#if staySuggest}
           <Proposal
             what={t('ficha.stay_suggest', locale)}
@@ -2614,7 +2374,7 @@
       <Menu
         label={t('ficha.more_actions', locale)}
         align="end"
-        triggerClass="peek__x"
+        triggerClass={inPeek ? 'peek__x' : 'btn--quiet btn--s perf__more'}
         triggerAttrs={{ 'data-testid': 'ficha-more' }}
       >
         {#snippet trigger()}<MoreGlyph />{/snippet}
@@ -2631,7 +2391,7 @@
               {t('pass.change_venue', locale)}
             </button>
           </li>
-          {#if canInvite && !gigMode}
+          {#if inPeek && canInvite && !gigMode}
             <li role="none">
               <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); $invite.mutate(); }}>
                 {t('audience.invite_from_performance', locale)}
@@ -2640,7 +2400,7 @@
           {/if}
           <li class="menu-separator" role="separator"></li>
           <li role="none">
-            <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); confirmDeleteOpen = true; }}>
+            <button type="button" role="menuitem" class="menu__item" data-testid="perf-delete" onclick={() => { close(); confirmDeleteOpen = true; }}>
               {t('perf.delete', locale)}
             </button>
           </li>
@@ -2712,8 +2472,323 @@
       {/if}
     {/snippet}
 
-    {#snippet dossierDetail()}
-      {#if activeDossier === 'roadsheet'}
+    {#snippet fichaDoors()}
+      <!-- The dock's four doors (ADR-344 § 8) open the tab that holds their block. -->
+      <FichaDossier cells={dossierCells} doors activeSection={activeDoor} ondoor={(k) => void openTab(DOOR_TAB[k])} {locale} />
+    {/snippet}
+
+    {#snippet fichaDossier()}
+      {#if visibleAttnItems.length > 0}
+        <section class="perf__attn" class:perf__attn--single={visibleAttnItems.length === 1} aria-label={t('ficha.prep', locale)} data-testid="ficha-prep">
+          {#if visibleAttnItems.length === 1}
+            {@const item = visibleAttnItems[0]!}
+            <span class="perf__attn-text"><span class="perf__attn-dot" aria-hidden="true"></span><span>{item.text}</span></span>
+            {#if item.href}
+              <a class="perf__attn-chip hit" href={item.href}>{item.verb}</a>
+            {:else if item.onclick}
+              <button type="button" class="perf__attn-chip hit" onclick={item.onclick}>{item.verb}</button>
+            {/if}
+          {:else}
+            <span class="perf__attn-head">
+              <span class="perf__attn-dot" aria-hidden="true"></span>
+              <span>{t('ficha.pending_many', locale, { n: visibleAttnItems.length })}</span>
+            </span>
+            <div class="perf__attn-chips">
+              {#each visibleAttnItems.slice(0, 2) as item (item.id)}
+                {#if item.href}
+                  <a class="perf__attn-chip hit" href={item.href}>{item.text}</a>
+                {:else if item.onclick}
+                  <button type="button" class="perf__attn-chip hit" onclick={item.onclick}>{item.text}</button>
+                {/if}
+              {/each}
+            </div>
+          {/if}
+        </section>
+      {/if}
+      {@render tabsBlock()}
+    {/snippet}
+
+    <!-- THE TABS (ADR-349, block 4): one bar, six panels; only the open one
+         is drawn (each reads its own feeds). -->
+    {#snippet tabsBlock()}
+      <div class="perf__tabs" data-testid="perf-tabbed">
+        <PerfTabs tabs={tabItems} active={tab} label={t('perf_tabs.label', locale)} onselect={(next) => void selectTab(next)} />
+        {#each PERF_TABS as id (id)}
+          <div
+            class="perf__panel"
+            role="tabpanel"
+            id={perfPanelId(id)}
+            aria-labelledby={perfTabId(id)}
+            hidden={id !== tab}
+            data-testid={`perf-panel-${id}`}
+          >
+            {#if id === tab}
+              {#if id === 'hoja'}{@render panelHoja()}
+              {:else if id === 'viaje'}{@render panelViaje()}
+              {:else if id === 'comidas'}{@render panelComidas()}
+              {:else if id === 'equipo'}{@render panelEquipo()}
+              {:else if id === 'materiales'}{@render panelMateriales()}
+              {:else}{@render panelGestion()}{/if}
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/snippet}
+
+    <!-- 1 · Hoja de ruta: the room and its address (with what the room
+         gives: load access, hospitality, technical), the sun in the open air,
+         and the quick thread. The day itself is above the tabs. -->
+    {#snippet panelHoja()}
+      <section class="perf__block" id="venue" aria-label={t('ficha.venue_title', locale)}>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{perf!.venue?.name ?? perf!.venue_name ?? t('ficha.venue_title', locale)}</h3>
+          {#if canEdit}
+            <button type="button" class="btn--secondary btn--s" data-testid="perf-change-venue" onclick={openVenueDialog}
+              >{t('pass.change_venue', locale)}</button
+            >
+          {/if}
+        </div>
+        <FichaVenue
+          venue={perf!.venue}
+          logistics={perf!.logistics}
+          hospitality={perf!.hospitality}
+          technical={perf!.technical}
+          {canEdit}
+          hideHeading
+          saveJson={canEdit ? saveJson : null}
+          onChangeVenue={null}
+          {locale}
+        />
+        <div class="perf__sheet-sun">
+          {@render outdoorToggle()}
+          {@render sunBlock()}
+        </div>
+      </section>
+      {#if boardView?.bolo || withWhom}
+        <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
+          <FichaTalk
+            performanceId={perf!.id}
+            project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials } : null}
+            venueName={perf!.venue?.name ?? perf!.venue_name ?? null}
+            city={perf!.venue?.city ?? perf!.city ?? null}
+            people={goingPeople}
+            conversation={withWhom}
+            onboard={boardView?.bolo ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
+            onvenue={venueChat && boardView?.bolo ? () => { talkTab = 'venue'; talkOpen = true; } : null}
+            {locale}
+          />
+        </section>
+      {/if}
+    {/snippet}
+
+    <!-- 2 · Viaje: the day's trips with their legs, the show's stops, the
+         bolo's trips of other days, and where you sleep. In the vistazo the
+         day's bookends already offer «+ ida», «+ vuelta» and the night: here
+         they are only listed, so nothing is offered twice. -->
+    {#snippet panelViaje()}
+      {@const offerTrips = !inPeek && canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
+      <section class="perf__block" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
+        <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
+        {#if dayTrips.length > 0}
+          <div class="perf__trips" data-testid="perf-trips">
+            {#each dayTrips as tr (tr.id)}
+              <TripGroup
+                title={tr.title}
+                legs={tr.stages.filter((st) => [st.depart_at, st.arrive_at].some((iso) => iso && dayOf(iso, dayTz) === dayIso))}
+                people={tr.going}
+                tz={tr.tz ?? dayTz}
+                {viewerTz}
+                {locale}
+                href={`/app/planner?peek=date/${tr.id}`}
+                route={[tr.origin_city, tr.destination_city].filter(Boolean).join(' → ') || null}
+                tickets={{
+                  me: myPerson,
+                  names: teamNames,
+                  workspaceId: perf!.workspace_id,
+                  day: dayIso,
+                  // Sure only once known (review M6): while it loads, nobody is production.
+                  production: $editQuery.data?.can_edit === true,
+                  canAdd: $editQuery.data?.can_edit === true || Boolean(myPerson && tr.going_ids?.includes(myPerson)),
+                  going: tr.going_ids ?? [],
+                }}
+              />
+            {/each}
+          </div>
+        {/if}
+        {#if perfStops.length > 0}
+          <div class="perf__stops" data-testid="perf-stops">
+            <!-- Its own head (Neon M2): the show's stops, not the last leg's. -->
+            <h4 class="block-title block-title--s">{t('stops.day_head', locale)}</h4>
+            <TripStops stops={perfStops} workspaceId={perf!.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf!.venue?.city ?? perf!.city} {locale} />
+          </div>
+        {/if}
+        {#if asideTrips.length > 0 || offerTrips}
+          <ul class="perf__other-trips" role="list" aria-label={t('pass.trips_other_days', locale)} data-testid="perf-other-trips">
+            {#each asideTrips as item (item.trip.id)}
+              <li class="perf__other-trip">
+                <a class="perf__other-trip-link" href={`/app/planner?peek=date/${item.trip.id}`}>
+                  {tripLineLabel(item.trip, item.day)}
+                </a>
+                {#if item.trip.link_source === 'suggested'}
+                  <span class="perf__other-trip-hint">{t('pass.trip_suggested', locale)}</span>
+                  {#if canBindTrips && !inPeek}
+                    <button
+                      type="button"
+                      class="btn--secondary btn--s"
+                      data-testid="perf-trip-bind"
+                      disabled={$bindTripMutation.isPending}
+                      onclick={() => $bindTripMutation.mutate(item.trip.id)}>{t('trip.bolo_confirm', locale)}</button
+                    >
+                  {/if}
+                {/if}
+              </li>
+            {/each}
+            {#if offerTrips}
+              <li class="perf__other-trip perf__other-trip--add">
+                {#if !hasBoloOutbound}
+                  <button
+                    type="button"
+                    class="btn--secondary btn--s"
+                    data-testid="perf-trip-add-outbound"
+                    disabled={$addTripMutation.isPending}
+                    onclick={() => $addTripMutation.mutate('outbound')}>+ {t('trip.add_outbound', locale)}</button
+                  >
+                {/if}
+                {#if !hasBoloReturn}
+                  <button
+                    type="button"
+                    class="btn--secondary btn--s"
+                    data-testid="perf-trip-add-return"
+                    disabled={$addTripMutation.isPending}
+                    onclick={() => $addTripMutation.mutate('return')}>+ {t('trip.add_return', locale)}</button
+                  >
+                {/if}
+              </li>
+            {/if}
+          </ul>
+        {/if}
+        {#if dayTrips.length === 0 && perfStops.length === 0 && asideTrips.length === 0 && !offerTrips}
+          <p class="perf__empty">{t('perf_tabs.travel_none', locale)}</p>
+        {/if}
+      </section>
+      <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>
+          {#if !inPeek && (stayAddQuiet || staySuggest)}
+            <button type="button" class="btn--secondary btn--s" data-testid="perf-stay-add" onclick={openStayInDay}>{t('stay.add', locale)}</button>
+          {/if}
+        </div>
+        {#if dayStays.length > 0}
+          <ul class="perf__stays" role="list" data-testid="perf-stays">
+            {#each dayStays as st (st.id)}
+              <li class="ficha-kv">
+                <span class="ficha-kv__key">{st.name}</span>
+                <span class="ficha-kv__val ficha-kv__val--quiet">{[st.address, st.city].filter(Boolean).join(' · ')}</span>
+                <span class="ficha-kv__act"><MapLink class="btn--secondary btn--s" parts={stayMapParts(st)} route changeIn="settings">{t('stay.map', locale)}</MapLink></span>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="perf__empty">{t('perf_tabs.stay_none', locale)}</p>
+        {/if}
+      </section>
+    {/snippet}
+
+    <!-- 3 · Comidas: where to eat near the venue or the hotel, the space's
+         own places here, and the catering and per diems the venue gives. -->
+    {#snippet panelComidas()}
+      <section class="perf__block" id="eat" aria-label={t('eat.title', locale)}>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{t('eat.title', locale)}</h3>
+          {#if eatTargets.length > 0}
+            <button type="button" class="btn--secondary btn--s" data-testid="perf-eat-open" aria-haspopup="dialog" onclick={() => void openEat()}
+              >{t('perf_tabs.eat_open', locale)}</button
+            >
+          {/if}
+        </div>
+        {@render placesBlock()}
+      </section>
+      <section class="perf__block" aria-label={t('perf_tabs.hospitality', locale)} data-testid="perf-meals-hospitality">
+        <h3 class="block-title block-title--s">{t('perf_tabs.hospitality', locale)}</h3>
+        {#if hasJsonContent(perf!.hospitality)}
+          <JsonKV value={perf!.hospitality} />
+        {:else}
+          <p class="perf__empty">{t('perf_tabs.hospitality_none', locale)}</p>
+        {/if}
+      </section>
+    {/snippet}
+
+    <!-- 4 · Equipo: the clash said once with its four ways out, then who
+         goes (roster, «voy», roles and notes) with «+ Añadir». -->
+    {#snippet panelEquipo()}
+      {#if clashItems.length > 0}
+        <PerfClash
+          items={clashItems}
+          {canEdit}
+          busy={clashBusy}
+          onretire={(pid) => void retireFromClash(pid)}
+          onreplace={(pid) => void retireFromClash(pid, true)}
+          onmove={moveFromClash}
+          onkeep={keepClash}
+          onunkeep={unkeepClash}
+          {locale}
+        />
+      {/if}
+      <section class="perf__team-card" id="who-goes" data-slot="who" aria-label={t('ficha.team_of_gig', locale)} data-testid="ficha-people">
+        {@render teamWho()}
+      </section>
+    {/snippet}
+
+    <!-- 5 · Materiales: the papers (technical sheets sent and received, the
+         rider and its differences with the master) and the team's notes. -->
+    {#snippet panelMateriales()}
+      <section class="perf__block" id="papers" aria-label={t('ficha.papers', locale)}>
+        <FichaPapers
+          performanceId={perf!.id}
+          workspaceId={perf!.workspace_id}
+          materials={fichaMaterials}
+          {canEdit}
+          section="papers"
+          hideHeading
+          autoAdd={papersAutoAdd}
+          {locale}
+        />
+      </section>
+      {#if canEdit}
+        <section class="perf__block" id="notes" aria-label={t('perf_tabs.notes_private', locale)} data-slot="notes">
+          <h3 class="block-title block-title--s">{t('perf_tabs.notes_private', locale)}</h3>
+          <YNotes targetTable="performance" targetId={perf!.id} placeholder={t('perf.notes_placeholder', locale)} {locale} />
+        </section>
+      {/if}
+    {/snippet}
+
+    <!-- 6 · Gestión: the bolo and its money in Cuentas, the expenses, the
+         road sheet's links and its shared note, the hold's notice, related
+         dates, and the record's actions as buttons. «Borrar» is in «···». -->
+    {#snippet panelGestion()}
+      {#if boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
+        <section class="perf__block" id="money" aria-label={t('perf.bolo', locale)}>
+          <div class="ficha-kv" data-testid="perf-bolo-head">
+            <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
+            <span class="ficha-kv__val">{@render boloFacts()}</span>
+            {#if boloHead?.href}<span class="ficha-kv__act"
+                ><a class="btn--secondary btn--s" href={boloHead.href} data-testid="perf-bolo-money">{t('peek.open_books', locale)}</a></span
+              >{/if}
+          </div>
+        </section>
+      {/if}
+      <section class="perf__block" aria-label={t('ficha.money', locale)}>
+        <FichaExpenses
+          anchorKind="performance"
+          anchorId={perf!.id}
+          anchorLabel={fichaTitle}
+          workspaceId={perf!.workspace_id}
+          canManageMoney={boloReadable}
+          {locale}
+        />
+      </section>
+      <section class="perf__block" id="roadsheet" aria-label={t('roadsheet.title', locale)}>
+        <h3 class="block-title block-title--s">{t('roadsheet.title', locale)}</h3>
         <FichaPapers
           performanceId={perf!.id}
           workspaceId={perf!.workspace_id}
@@ -2727,131 +2802,31 @@
           onSaveSharedNote={canEdit ? saveSharedNoteValue : null}
           {locale}
         />
-      {:else if activeDossier === 'venue'}
-        <FichaVenue
-          venue={perf!.venue}
-          logistics={perf!.logistics}
-          hospitality={perf!.hospitality}
-          technical={perf!.technical}
-          {canEdit}
-          hideHeading
-          saveJson={canEdit ? saveJson : null}
-          onChangeVenue={null}
-          {locale}
-        />
-        <!-- 217 in the sheet, inside «Sala» (Marco, 04-12: appended under the
-             ficha it sat outside the sheet's columns and squeezed them). -->
-        <div class="perf__sheet-sun">
-          {@render outdoorToggle()}
-          {@render sunBlock()}
-        </div>
-      {:else if activeDossier === 'papers'}
-        <FichaPapers
-          performanceId={perf!.id}
-          workspaceId={perf!.workspace_id}
-          materials={fichaMaterials}
-          {canEdit}
-          section="papers"
-          hideHeading
-          autoAdd={papersAutoAdd}
-          technical={canEdit && showHoldNotice ? fichaHoldNotice : undefined}
-          {locale}
-        />
-      {:else if activeDossier === 'money'}
-        {#if boloHead || (boloReadable && currentBolo && perf!.project)}
-          <div class="ficha-kv" data-testid="perf-bolo-head">
-            <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
-            <span class="ficha-kv__val">{@render boloFacts()}</span>
-            {#if boloHead?.href}<span class="ficha-kv__act"><a class="verb hit" href={boloHead.href} data-testid="perf-bolo-money">{t('peek.open_books', locale)} ›</a></span>{/if}
-          </div>
-        {/if}
-        <FichaExpenses
-          anchorKind="performance"
-          anchorId={perf!.id}
-          anchorLabel={fichaTitle}
-          workspaceId={perf!.workspace_id}
-          canManageMoney={boloReadable}
-          {locale}
-        />
+      </section>
+      {#if canEdit && showHoldNotice}
+        <section class="perf__block" aria-label={t('perf.hold_notice', locale)}>{@render fichaHoldNotice()}</section>
       {/if}
-    {/snippet}
-
-    {#snippet dossierDetailAct()}
-      {#if activeDossier === 'venue' && canEdit}
-        <button type="button" class="fact-act hit" onclick={openVenueDialog}>{t('pass.change_venue', locale)}</button>
-      {/if}
-    {/snippet}
-
-    {#snippet fichaDoors()}
-      <FichaDossier cells={dossierCells} doors activeSection={activeDossier} ondoor={(k) => void openDoor(k)} {locale} />
-    {/snippet}
-
-    {#snippet fichaDossier()}
-      {#if activeDossier}
-        <FichaDossier
-          cells={dossierCells}
-          bind:activeSection={activeDossier}
-          detailTitle={dossierDetailTitle}
-          detailAct={activeDossier === 'venue' && canEdit ? dossierDetailAct : undefined}
-          detail={dossierDetail}
-          {locale}
-        />
-      {:else}
-        {#if visibleAttnItems.length > 0}
-          <section class="perf__attn" class:perf__attn--single={visibleAttnItems.length === 1} aria-label={t('ficha.prep', locale)} data-testid="ficha-prep">
-            {#if visibleAttnItems.length === 1}
-              {@const item = visibleAttnItems[0]!}
-              <span class="perf__attn-text"><span class="perf__attn-dot" aria-hidden="true"></span><span>{item.text}</span></span>
-              {#if item.href}
-                <a class="perf__attn-chip hit" href={item.href}>{item.verb}</a>
-              {:else if item.onclick}
-                <button type="button" class="perf__attn-chip hit" onclick={item.onclick}>{item.verb}</button>
-              {/if}
-            {:else}
-              <span class="perf__attn-head">
-                <span class="perf__attn-dot" aria-hidden="true"></span>
-                <span>{t('ficha.pending_many', locale, { n: visibleAttnItems.length })}</span>
-              </span>
-              <div class="perf__attn-chips">
-                {#each visibleAttnItems.slice(0, 2) as item (item.id)}
-                  {#if item.href}
-                    <a class="perf__attn-chip hit" href={item.href}>{item.text}</a>
-                  {:else if item.onclick}
-                    <button type="button" class="perf__attn-chip hit" onclick={item.onclick}>{item.text}</button>
-                  {/if}
-                {/each}
-              </div>
-            {/if}
-          </section>
-        {/if}
-
-        {#if !teamInChat}
-        <section
-          class="perf__team-card" id="who-goes" data-slot="who" aria-label={t('ficha.team_of_gig', locale)} data-testid="ficha-people">
-          {@render teamWho()}
-          {#if boardView?.bolo || withWhom}
-            <div class="perf__team-chat">
-              <FichaTalk
-                performanceId={perf!.id}
-                project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials } : null}
-                venueName={perf!.venue?.name ?? perf!.venue_name ?? null}
-                city={perf!.venue?.city ?? perf!.city ?? null}
-                people={goingPeople}
-                conversation={withWhom}
-                onboard={boardView?.bolo ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
-                onvenue={venueChat && boardView?.bolo ? () => { talkTab = 'venue'; talkOpen = true; } : null}
-                {locale}
-              />
-            </div>
-          {/if}
+      {#if perf!.date.length > 0}
+        <section class="perf__block" id="details" aria-label={t('perf.related_dates', locale)}>
+          <h3 class="block-title block-title--s">{t('perf.dates', locale)}</h3>
+          <ul class="perf__dates" role="list">
+            {#each perf!.date as d (d.id)}
+              <li>
+                <span class="perf__date-when">{formatDateRow(d)}</span>
+                <span class="perf__date-kind">{enumWord('perf.date_kind_', d.kind)}</span>
+                <span class="perf__date-title">{d.title ?? ''}</span>
+              </li>
+            {/each}
+          </ul>
         </section>
-        {/if}
-
-        <!-- On the phone the venue's thread is a tab of the chat
-             (ADR-345 § 2, ADR-348): no row for it on the paper. -->
-        {#if !phoneSheet}
-          <FichaDossier cells={dossierCells} bind:activeSection={activeDossier} {locale} />
-        {/if}
+      {/if}
+      {#if canEdit}
+        <div class="perf__admin-acts" role="group" aria-label={t('perf_tabs.admin_actions', locale)} data-testid="perf-admin-acts">
+          {#if perf!.project}
+            <button type="button" class="btn--secondary btn--s" data-testid="perf-copy-open" onclick={() => (copyOpen = true)}>{t('perf_copy.open', locale)}</button>
+          {/if}
+          <button type="button" class="btn--secondary btn--s" onclick={openVenueDialog}>{t('pass.change_venue', locale)}</button>
+        </div>
       {/if}
     {/snippet}
 
@@ -2876,51 +2851,19 @@
         acts={card?.acts ?? (footKeys.length > 0 || boardView?.bolo ? ownActs : undefined)}
         pinned={inPeek}
         dock={phoneSheet ? fichaDoors : undefined}
-        dossier={hasDossierPaper ? fichaDossier : undefined}
+        dossier={fichaDossier}
       />
       {#if perf!.workspace_id && perf!.id}
         <ExpenseDialog bind:open={directExpenseOpen} anchors={expenseAnchors} anchor={`performance:${perf!.id}`} lockAnchor />
       {/if}
-      {#if pocketLine}<p class="perf__pocket" class:perf__pocket--focus={!hasDossierPaper} data-testid="perf-pocket">{pocketLine}</p>{/if}
-      {#if canEdit && perf!.project}
-        <PerformanceCopyDialog
-          bind:open={copyOpen}
-          perf={{ ...perf!, project_id: perf!.project.id }}
-          {workspaceSlug}
-          tz={perf!.venue?.timezone ?? workspaceTz ?? viewerTz}
-          fallbackTz={workspaceTz ?? viewerTz}
-          {locale}
-          oncopied={() => {
-            void queryClient.invalidateQueries({ queryKey: ['performance'] });
-            void queryClient.invalidateQueries({ queryKey: ['schedule'] });
-          }}
-        />
-      {/if}
-      {#if Eat && eatOpen && eatTargets.length > 0}
-        <Eat
-          open={eatOpen}
-          onclose={() => (eatOpen = false)}
-          targets={eatTargets}
-          workspaceId={perf!.workspace_id}
-          workspaceIds={[perf!.workspace_id]}
-          day={perf!.performed_at.slice(0, 10)}
-          performanceId={perf!.id}
-          meal={canEdit ? { target: 'performance', id: perf!.id } : null}
-          mealChoice={eatChoice}
-          tz={perf!.venue?.timezone ?? workspaceTz ?? viewerTz}
-          {viewerTz}
-          now={new Date()}
-          {locale}
-        />
-      {/if}
+      {#if pocketLine}<p class="perf__pocket" data-testid="perf-pocket">{pocketLine}</p>{/if}
     {/snippet}
 
     {#if inPeek}
       {@render fichaView()}
     {:else}
     <!-- Una sola cabecera: la pieza del pase ya dice qué es y de quién, así
-         que aquí solo quedan las migas y «Invitar al público». «Abrir la hoja
-         de ruta» es el botón Hoja del pase; el bolo y «Con…» van al pliegue. -->
+         que aquí solo quedan las migas, «Invitar al público» y «···». -->
     <RecordHead
       slim
       {crumbs}
@@ -2928,6 +2871,7 @@
       tools={canInvite && !gigMode
         ? [{ label: t('audience.invite_from_performance', locale), loading: $invite.isPending, onclick: () => $invite.mutate() }]
         : []}
+      actions={canEdit ? fichaMore : undefined}
     />
     {#if pocketLine}<p class="perf__pocket" data-testid="perf-pocket">{pocketLine}</p>{/if}
 
@@ -2957,19 +2901,44 @@
     >
       {#snippet tag()}{@render statusTag()}{/snippet}
     </RecordPass>
-
-    {@render boloHeadBlock()}
-    {@render whoBlock()}
-    {@render placesBlock()}
-    {@render notesBlock()}
       </div>
       <div class="pass-grid__right">
     {@render dayBlock()}
-    {@render sunBlock()}
-    {@render foldsBlock()}
-    {@render footBlock()}
       </div>
     </div>
+    {@render tabsBlock()}
+    {/if}
+
+    {#if canEdit && perf.project}
+      <PerformanceCopyDialog
+        bind:open={copyOpen}
+        perf={{ ...perf, project_id: perf.project.id }}
+        {workspaceSlug}
+        tz={perf.venue?.timezone ?? workspaceTz ?? viewerTz}
+        fallbackTz={workspaceTz ?? viewerTz}
+        {locale}
+        oncopied={() => {
+          void queryClient.invalidateQueries({ queryKey: ['performance'] });
+          void queryClient.invalidateQueries({ queryKey: ['schedule'] });
+        }}
+      />
+    {/if}
+    {#if Eat && eatOpen && eatTargets.length > 0}
+      <Eat
+        open={eatOpen}
+        onclose={() => (eatOpen = false)}
+        targets={eatTargets}
+        workspaceId={perf.workspace_id}
+        workspaceIds={[perf.workspace_id]}
+        day={perf.performed_at.slice(0, 10)}
+        performanceId={perf.id}
+        meal={canEdit ? { target: 'performance', id: perf.id } : null}
+        mealChoice={eatChoice}
+        tz={perf.venue?.timezone ?? workspaceTz ?? viewerTz}
+        {viewerTz}
+        now={new Date()}
+        {locale}
+      />
     {/if}
 
     {#snippet dateEdit()}
@@ -3293,11 +3262,6 @@
       font-size: var(--text-xs);
       color: var(--text-faint);
     }
-    .perf__pocket--focus {
-      margin: 0;
-      padding: var(--space-xs) var(--space-xs) var(--space-s);
-      color: var(--surface-focus-faint);
-    }
     .perf__pocket-back a {
       display: inline-flex;
       align-items: center;
@@ -3307,46 +3271,6 @@
       margin-block: var(--space-l);
       font-size: var(--text-m);
       color: var(--text-muted);
-    }
-    /* S9: the bolo under the pass, one line, each part a door. */
-    /* Each part its own box, apart by the gap: a wrapped line never starts
-       with a loose «·» (review B7). */
-    .perf__bolo-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: var(--space-m);
-      margin: 0;
-      line-height: 1.6;
-      font-size: var(--text-s);
-      color: var(--text-muted);
-    }
-    .perf__bolo-with {
-      white-space: nowrap;
-    }
-    .perf__bolo-head a {
-      display: inline-block;
-      min-block-size: var(--touch-target);
-      padding-block: var(--space-xs);
-      color: var(--text-color);
-      text-decoration: none;
-    }
-    .perf__bolo-head a:hover {
-      opacity: 0.75;
-    }
-    .perf__bolo-eye {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
-    .perf__bolo-line {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs) var(--space-m);
-      margin: 0;
-      font-size: var(--text-s);
     }
     .perf__bolo-fact {
       display: inline-flex;
@@ -3374,31 +3298,6 @@
     }
 
 
-    /* Al pie: two quiet verbs, the second one in the warning ink. */
-    .perf__foot {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-s) var(--space-l);
-      margin-block-start: var(--space-l);
-      padding-block-start: var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-    }
-    .perf__foot-act {
-      padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
-      font-size: var(--text-s);
-      color: var(--text-muted);
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .perf__foot-act:hover {
-      color: var(--text-color);
-    }
-    .perf__foot-act--warn {
-      color: var(--signal-error);
-    }
 
     /* The place, changed in place on the piece. */
     .perf__place-fields {
@@ -3736,11 +3635,75 @@
       gap: var(--space-s);
     }
 
+    /* THE TABS (ADR-349, block 4): under the pass and the day on the page,
+       under «Qué falta» on the sheet's paper. The bar scrolls inside itself;
+       the panel is a column of plain blocks, each with its word. */
+    .perf__tabs {
+      display: grid;
+      gap: var(--space-m);
+      min-inline-size: 0;
+      margin-block-start: var(--space-l);
+    }
+    .perf--peek .perf__tabs {
+      margin-block-start: 0;
+    }
+    .perf__panel {
+      display: grid;
+      gap: var(--space-l);
+      min-inline-size: 0;
+    }
+    .perf__panel[hidden] {
+      display: none;
+    }
+    .perf__block {
+      display: grid;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .perf__block-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs) var(--space-m);
+    }
+    .perf__block-bar > .block-title {
+      margin: 0;
+    }
+    .perf__empty {
+      margin: 0;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
+    .perf__stays {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    /* The record's acts, as buttons you recognise (never grey loose links). */
+    .perf__admin-acts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding-block-start: var(--space-m);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .perf__admin-acts > button,
+    .perf__other-trip > button,
+    .perf__block-bar > button {
+      min-block-size: var(--touch-target);
+    }
+    .perf__other-trip--add {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
 
 
-    .perf__people li,
-    .perf__dates li,
-    .perf__assets li {
+
+    .perf__dates li {
       display: flex;
       gap: var(--space-m);
       align-items: baseline;
@@ -3748,9 +3711,7 @@
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
 
-    .perf__person-role,
-    .perf__date-kind,
-    .perf__asset-dir {
+    .perf__date-kind {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       letter-spacing: var(--tracking-s);
@@ -3758,17 +3719,9 @@
       min-inline-size: var(--record-label-inline);
     }
 
-    .perf__person-name,
-    .perf__date-title,
-    .perf__asset-kind {
+    .perf__date-title {
       font-size: var(--text-s);
       color: var(--text-color);
-    }
-
-    .perf__person-note {
-      display: block;
-      font-size: var(--text-xs);
-      color: var(--text-faint);
     }
 
     .perf__date-when {
