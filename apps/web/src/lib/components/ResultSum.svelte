@@ -3,6 +3,10 @@
    * «Ha quedado» written out (K3, ADR-259): collected, to collect and spent,
    * one per line, so the result is a subtraction anyone can check. Always in
    * base, without taxes (ADR-258). Cuentas' card and a tour's page draw it.
+   *
+   * It says so itself (ADR-349, bloque 6): «Sin IVA · No es caja» under the
+   * sum, in ink, so what is left is never read as the bank's balance. A host
+   * that already says it beside its own figure (Cuentas' card) turns it off.
    */
   import type { ResultFigures } from '$lib/books-front';
   import { fmtAmount } from '$lib/money';
@@ -12,9 +16,11 @@
     figures: ResultFigures;
     /** Also «Queda» at the end, when the figure is not said above it. */
     withLeft?: boolean;
+    /** The fiscal word under the sum; off where the host says it itself. */
+    fiscal?: boolean;
   }
 
-  let { figures: f, withLeft = false }: Props = $props();
+  let { figures: f, withLeft = false, fiscal = true }: Props = $props();
   const locale = appLocale();
 </script>
 
@@ -25,6 +31,7 @@
   <div><dt>{t('books.res_spent', locale)}</dt><dd>− {fmtAmount(f.spent, f.currency)}</dd></div>
   {#if withLeft}<div class="rsum__left"><dt>{t('books.res_left', locale)}</dt><dd>{fmtAmount(f.left, f.currency)}</dd></div>{/if}
 </dl>
+{#if fiscal}<p class="rsum__tax" data-testid="result-sum-tax">{t('books.tax_result', locale)}</p>{/if}
 
 <style>
   @layer components {
@@ -42,5 +49,7 @@
     .rsum .rsum__sub dd { color: var(--text-muted); }
     .rsum .rsum__left { border-block-start-color: var(--text-color); font-weight: 500; }
     .rsum .rsum__left :is(dt, dd) { color: var(--heading-color); }
+    /* The fiscal word: a label's size, the body face, in ink (never the margin's faint voice). */
+    .rsum__tax { margin: var(--space-xs) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; color: var(--text-color); }
   }
 </style>

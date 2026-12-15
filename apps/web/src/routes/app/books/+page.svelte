@@ -3,10 +3,15 @@
    * Cuentas (`/app/books`): four questions on top, the book below (ADR-259,
    * after ADR-117).
    *
+   *   0. The company and its tax id (ADR-349, bloque 6): Cuentas stands on
+   *      ONE company at a time; with several in the scope the bar on top is
+   *      where you change. No figure, row or export adds two tax ids
+   *      (`$lib/books-company`).
    *   1. Me deben · Tengo que facturar · Debo · Ha quedado (`$lib/books-front`).
-   *      The bank with its taxes, the business without (ADR-258).
+   *      The bank with its taxes, the business without (ADR-258); each card
+   *      says which under its figure.
    *   2. Pide atención: what the cards do not say (contract, no fee).
-   *   3. Por espectáculo y gira: the result of the season, per show and tour.
+   *   3. Por proyecto: the margin of the season, per show (and its tours).
    *   4. The book (tabs Bolos · Documentos · Gastos · Otros ingresos), a table
    *      whose filters are the cards' questions. A row opens the bolo's ONE
    *      sheet, its vistazo (K7); `#bolo-<id>` marks the row and opens it.
@@ -41,6 +46,10 @@
   import { spaceName } from '$lib/utils/identity';
   import { REQUIRED_FISCAL } from '$lib/proforma';
   import ResultSum from '$lib/components/ResultSum.svelte';
+  import CompanyBar, { type BarCompany } from '$lib/components/books/CompanyBar.svelte';
+  import ProjectMargins, { type MarginRow } from '$lib/components/books/ProjectMargins.svelte';
+  import { bookCompanies, boloSpace, companyActivity, companyFeedIds, companyFeeds, companyTax, resolveCompany } from '$lib/books-company';
+  import type { WorkspaceFiscalResponse } from '$lib/fiscal';
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
   import FirstVisitCard from '$lib/components/FirstVisitCard.svelte';
@@ -60,8 +69,8 @@
   import { localDayISO, localeDayMonthNear, localeWeekdayShort, formatDay, formatMonth } from '$lib/datetime';
   import { DASH } from '$lib/glyphs';
   import { categoryLabel, owedToTeam, parseAmountInput, type ExpenseItem } from '$lib/expense';
-  import { INCOME_CURRENCY, INCOME_KINDS, actFits, expensesInScope, frontEmpty, moneyResult, remindKey, settleAll, owedRows, teamDebts, toInvoiceRows, type IncomeKind, type OtherIncome, type ResultScope, type TeamDebt, type ToInvoiceRow } from '$lib/books-front';
-  import { seasonAt, seasonLabel, seasonYearOf } from '$lib/season-year';
+  import { INCOME_CURRENCY, INCOME_KINDS, actFits, expensesInScope, frontEmpty, marginFigures, moneyResult, projectMargins, remindKey, settleAll, owedRows, teamDebts, toInvoiceRows, type IncomeKind, type OtherIncome, type TeamDebt, type ToInvoiceRow } from '$lib/books-front';
+  import { seasonAt, seasonLabel, seasonStartFor, seasonYearOf } from '$lib/season-year';
   import { screenSeasonStart, seasonStarts } from '$lib/season-start.svelte';
   import {
     applyTaxLines,
@@ -119,7 +128,7 @@
   import { page } from '$app/state';
   import { peekFromLink } from '$lib/peek';
   import { openPeek } from '$lib/peek.svelte';
-  import { tick, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import {
     QUARTER_COLUMNS,
     defaultQuarter,
@@ -131,7 +140,7 @@
     type QuarterData,
   } from '$lib/quarter-export';
 
-  type WorkspaceLite = { id: string; slug: string; name: string; invoicing_mode: InvoicingMode | null };
+  type WorkspaceLite = { id: string; slug: string; name: string; invoicing_mode: InvoicingMode | null; mark_url?: string | null };
 
   const pins = usePins();
   const locale = appLocale();
@@ -142,6 +151,7 @@
     return `${formatDay(iso, { locale: localeTag, today: localDayISO() })}`;
   }
 
+  const queryClient = useQueryClient();
   const accessQuery = createQuery(moneyAccessAnyQueryOptions());
   /** Only an explicit «no» closes the lens; pending or failed, it draws. */
   let noAccess = $derived($accessQuery.data?.read_money === false);
@@ -246,33 +256,124 @@
     },
   });
 
-  let bolos = $derived(($bolosQuery.data?.items ?? []).filter((b) => boloInScope(scope, b)));
-  let invoices = $derived($invoicesQuery.data?.items ?? []);
+  let lineNames = $derived(new Map(lineIndex.map((l) => [l.id, { name: l.name, projectId: l.projectId }])));
+  let projectNames = $derived(new Map(projectIndex.map((p) => [p.id, { name: p.name }])));
+  /** Which space each show is of: a bolo's company when it comes without its show. */
+  let projectSpace = $derived(new Map(projectIndex.map((p) => [p.id, p.workspaceId])));
+
+  // What the scope brings, every company in it together. NOTHING BELOW SUMS
+  // THESE: Cuentas stands on one company (ADR-349, bloque 6) and each feed is
+  // cut to it first (`companyFeeds`). The feeds keep the scope's own keys.
+  let scopeBolos = $derived(($bolosQuery.data?.items ?? []).filter((b) => boloInScope(scope, b)));
+  let scopeInvoices = $derived($invoicesQuery.data?.items ?? []);
   // A pinned tour sees its own expenses, not its show's other tours' (review 2).
-  let expenses = $derived(
+  let scopeExpenses = $derived(
     expensesInScope(
       ($expensesQuery.data?.items ?? []).filter((e) => !removals.hidden.has(e.id)),
       scope,
-      new Set(bolos.map((b) => b.id)),
+      new Set(scopeBolos.map((b) => b.id)),
       new Map(lineIndex.map((l) => [l.id, { projectId: l.projectId }])),
     ),
   );
-  let payers = $derived($payersQuery.data?.items ?? []);
+  let scopePayers = $derived($payersQuery.data?.items ?? []);
+  /** Other income (K4): grants, sponsors, co-productions, hung from a project or a line. */
+  let scopeIncomes = $derived(
+    ($incomesQuery.data?.items ?? []).filter((i) => {
+      if (removals.hidden.has(i.id)) return false;
+      if (scope.isEmpty || scope.workspaceIds.includes(i.workspace_id)) return true;
+      const projectId = i.project_id ?? lineNames.get(i.line_id ?? '')?.projectId ?? null;
+      if (projectId && scope.projects.some((p) => p.id === projectId)) return true;
+      return Boolean(i.line_id && scope.lineIds.includes(i.line_id));
+    }),
+  );
 
-  // The company's fiscal data, per space that has bolos here and bills
-  // legally (ADR-295): Cuentas says it is missing before anyone tries to
-  // issue, and every draft says what it lacks.
+  // ── The company on screen (ADR-349, bloque 6) ─────────────────────────
+  // One company, one tax id: the one the address asks for (`?company=<slug>`)
+  // or the one picked last, while the scope still holds it; else the first
+  // with bolos. The global scope is not touched: this is Cuentas' own cut.
+  const COMPANY_KEY = 'zerotour_books_company';
+  let companies = $derived(bookCompanies($workspacesQuery.data?.items ?? [], scope));
+  let companyAsk = $state<string | null>(page.url.searchParams.get('company'));
+  onMount(() => {
+    if (companyAsk) return;
+    try {
+      companyAsk = localStorage.getItem(COMPANY_KEY);
+    } catch {
+      // Storage disabled: the default company.
+    }
+  });
+  let companyAsked = $derived(companies.some((c) => c.slug === companyAsk || c.id === companyAsk));
+  // With several companies and none asked for, the default is the first that
+  // has bolos: it waits for them, so the page never opens on one company and
+  // jumps to another.
+  let companySettled = $derived(companies.length <= 1 || companyAsked || $bolosQuery.status !== 'pending');
+  let activeCompany = $derived(
+    companySettled
+      ? resolveCompany(
+          companies,
+          companyAsk,
+          companyActivity({ bolos: scopeBolos, invoices: scopeInvoices, expenses: scopeExpenses, incomes: scopeIncomes }, projectSpace),
+        )
+      : null,
+  );
+  let own = $derived(
+    companyFeeds(
+      activeCompany?.id,
+      { bolos: scopeBolos, invoices: scopeInvoices, expenses: scopeExpenses, incomes: scopeIncomes, payers: scopePayers },
+      projectSpace,
+    ),
+  );
+  let bolos = $derived(own.bolos);
+  let invoices = $derived(own.invoices);
+  let expenses = $derived(own.expenses);
+  let payers = $derived(own.payers);
+  function pickCompany(c: { slug: string }) {
+    if (c.slug === activeCompany?.slug) return;
+    companyAsk = c.slug;
+    // What was marked and filtered was the other company's.
+    ledgerProjectPick = null;
+    markedId = null;
+    focusInvoiceId = null;
+    try {
+      localStorage.setItem(COMPANY_KEY, c.slug);
+    } catch {
+      // Storage full or disabled: the choice holds while the page is open.
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('company', c.slug);
+    replaceState(url, page.state);
+  }
+
+  // The companies' fiscal data. Each company's tax id, for the bar; and for
+  // the one on screen, when it bills legally and has bolos (ADR-295), whether
+  // it can issue: Cuentas says it is missing before anyone tries to, and
+  // every draft says what it lacks. Read by the space's id, never by its
+  // place in the list: a tax id is not shown beside another company's name.
+  const fiscalQueries = createQueries({
+    queries: ownedStore(() => companies.map((w) => workspaceFiscalQueryOptions(w.id))),
+  });
+  let fiscalById = $derived.by(() => {
+    void $fiscalQueries;
+    return new Map(
+      companies.map((w) => [w.id, queryClient.getQueryData<WorkspaceFiscalResponse>(workspaceFiscalQueryOptions(w.id).queryKey)]),
+    );
+  });
+  let barCompanies = $derived<BarCompany[]>(
+    companies.map((w) => ({ id: w.id, slug: w.slug, name: w.name, mark: w.mark_url ?? null, tax: companyTax(fiscalById.get(w.id)) })),
+  );
+  /** «NIF B12345678» of the company on screen, for the quarter's dialog; empty when not on file. */
+  let activeTaxWords = $derived.by(() => {
+    const tax = companyTax(fiscalById.get(activeCompany?.id ?? ''));
+    return tax.kind === 'set' ? t('books.company_tax_id', locale, { id: tax.taxId }) : tax.kind === 'missing' ? t('books.company_tax_missing', locale) : '';
+  });
   let billingSpaces = $derived.by(() => {
     const withBolos = new Set(bolos.map((b) => b.project?.workspace_id).filter((id): id is string => !!id));
     return ($workspacesQuery.data?.items ?? [])
       .filter((w) => withBolos.has(w.id) && (w.invoicing_mode ?? 'legal') === 'legal')
       .map((w) => ({ id: w.id, name: spaceName(w.name), mode: 'legal' as const }));
   });
-  const issuerQueries = createQueries({
-    queries: ownedStore(() => billingSpaces.map((w) => workspaceFiscalQueryOptions(w.id))),
-  });
   let issuerById = $derived(
-    new Map<string, IssuerReadiness | null>(billingSpaces.map((w, i) => [w.id, issuerReadiness($issuerQueries[i]?.data)])),
+    new Map<string, IssuerReadiness | null>(billingSpaces.map((w) => [w.id, issuerReadiness(fiscalById.get(w.id))])),
   );
   function issuerOf(workspaceId: string | null | undefined): IssuerReadiness | null {
     return issuerById.get(workspaceId ?? '') ?? null;
@@ -283,7 +384,9 @@
   }
   // From the spaces, not the bolos: they answer first, so the Documentos tab
   // is there from the start instead of appearing once the feed lands.
-  let anyDocMode = $derived(($workspacesQuery.data?.items ?? []).some((w) => (w.invoicing_mode ?? 'legal') !== 'off'));
+  let anyDocMode = $derived(
+    (activeCompany ? [activeCompany] : ($workspacesQuery.data?.items ?? [])).some((w) => (w.invoicing_mode ?? 'legal') !== 'off'),
+  );
 
   // Live "today" so aging re-derives across midnight on a dashboard left open.
   let nowMs = $state(Date.now());
@@ -303,7 +406,8 @@
   // ── Season ────────────────────────────────────────────────────────────
   // The season starts in the month of the spaces on screen (tarea 78); each
   // bolo counts in its own space's (`seasonStarts`).
-  let startMonth = $derived(screenSeasonStart());
+  // With a company on screen, its own month (ADR-349): one company, one season.
+  let startMonth = $derived(activeCompany ? seasonStartFor(seasonStarts(), activeCompany.id) : screenSeasonStart());
   let currentSeason = $derived(seasonYearOf(localDayISO(today), startMonth));
   let seasons = $derived(seasonsOf(bolos, today, seasonStarts(), startMonth));
   let pickedSeason = $state<number | null>(null);
@@ -327,21 +431,17 @@
   /** What the cards do not already say: an unsigned contract, a deal with no fee. */
   let attentionRest = $derived(attention.filter((a) => a.kind === 'contract' || a.kind === 'no_fee'));
   const CARD_ROWS = 3;
+  /** What each figure is for the taxman (ADR-349, bloque 6). Literal keys: the dictionaries' guard reads them. */
+  const TAX_WORD = {
+    owed: 'books.tax_owed',
+    to_invoice: 'books.tax_to_invoice',
+    debts: 'books.tax_debts',
+    result: 'books.tax_result',
+  } as const;
   let owedList = $derived(owedRows(bolos, moneyOf));
   let invoiceList = $derived(toInvoiceRows(bolos, moneyOf));
   let debts = $derived(teamDebts(expenses));
-  let lineNames = $derived(new Map(lineIndex.map((l) => [l.id, { name: l.name, projectId: l.projectId }])));
-  let projectNames = $derived(new Map(projectIndex.map((p) => [p.id, { name: p.name }])));
-  /** Other income (K4): grants, sponsors, co-productions, hung from a project or a line. */
-  let incomes = $derived(
-    ($incomesQuery.data?.items ?? []).filter((i) => {
-      if (removals.hidden.has(i.id)) return false;
-      if (scope.isEmpty || scope.workspaceIds.includes(i.workspace_id)) return true;
-      const projectId = i.project_id ?? lineNames.get(i.line_id ?? '')?.projectId ?? null;
-      if (projectId && scope.projects.some((p) => p.id === projectId)) return true;
-      return Boolean(i.line_id && scope.lineIds.includes(i.line_id));
-    }),
-  );
+  let incomes = $derived(own.incomes);
   function incomeHome(i: OtherIncome): string {
     if (i.line_id) return lineNames.get(i.line_id)?.name ?? DASH;
     return projectNames.get(i.project_id ?? '')?.name ?? DASH;
@@ -361,12 +461,14 @@
   let incHome = $state('');
   let incNote = $state('');
   let incKey = $state('');
-  /** Where an income can hang: the projects on screen and their lines. */
+  /** Where an income can hang: the projects on screen and their lines, of the company on screen. */
   let incomeHomes = $derived([
     ...projectIndex
+      .filter((p) => p.workspaceId === activeCompany?.id)
       .filter((p) => scope.isEmpty || scope.workspaceIds.includes(p.workspaceId) || scope.projects.some((x) => x.id === p.id))
       .map((p) => ({ value: `project:${p.id}`, label: p.name })),
     ...lineIndex
+      .filter((l) => l.workspaceId === activeCompany?.id)
       .filter((l) => scope.isEmpty || scope.workspaceIds.includes(l.workspaceId) || scope.projects.some((x) => x.id === l.projectId) || scope.lineIds.includes(l.id))
       .map((l) => ({ value: `line:${l.id}`, label: `${projectNames.get(l.projectId)?.name ?? ''} · ${l.name}` })),
   ]);
@@ -422,6 +524,27 @@
   }
   let result = $derived(
     moneyResult({ bolos, moneyOf, expenses, incomes, lines: lineNames, projects: projectNames, season, today, seasonStarts: seasonStarts() }),
+  );
+  // «Por proyecto» (ADR-349, bloque 6): the margin of each show of the company.
+  let seasonBoloCount = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const b of seasonBolos) if (b.status !== 'cancelled') counts.set(b.project_id, (counts.get(b.project_id) ?? 0) + 1);
+    return counts;
+  });
+  let marginRows = $derived<MarginRow[]>(
+    projectMargins(result.projects, seasonBoloCount).map((p) => {
+      const nav = projectIndex.find((x) => x.id === p.projectId);
+      return {
+        ...p,
+        accent: nav?.mark?.accent ?? null,
+        initials: nav?.mark?.initials ?? null,
+        href: nav ? `/app/${nav.workspaceSlug}/project/${nav.slug}/` : null,
+        voice: tradeFor(nav?.workspaceId ?? activeCompany?.id),
+        lines: result.lines
+          .filter((l) => l.projectId === p.projectId && l.id)
+          .map((l) => ({ id: l.id, name: l.name || DASH, href: lineHref(l.id), figures: l.figures.map((f) => marginFigures(f)) })),
+      };
+    }),
   );
   /** Per currency, the largest first: a card says its main figure big and the others after it. */
   function sums<T>(rows: readonly T[], currency: (r: T) => string, amount: (r: T) => number): [string, number][] {
@@ -481,7 +604,7 @@
   }
   async function showExpenses() {
     calm.set(false);
-    tab = 'expenses';
+    tabPick = 'expenses';
     await tick();
     document.getElementById('mny-ledger')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -489,8 +612,9 @@
   let owedNote = $derived.by(() => {
     const docs = bolos.map((b) => moneyOf(b)).filter((m) => m.owed > 0 && m.doc).map((m) => m.doc!);
     if (docs.length === 0) return null;
-    const note = sharedTaxNote(docs, locale);
-    return note === null ? t('books.with_taxes', locale) : note || null;
+    // «IVA incluido» is the card's own word; this adds which taxes, when
+    // every document carries the same.
+    return sharedTaxNote(docs, locale) || null;
   });
 
   // The welcome card's extra line is for whoever can turn Books off (ADR-132):
@@ -582,8 +706,39 @@
 
   // ── The ledger ────────────────────────────────────────────────────────
   type Tab = 'bolos' | 'documents' | 'expenses' | 'income';
-  let tab = $state<Tab>('bolos');
+  let tabPick = $state<Tab>('bolos');
+  // A company that does not bill here has no Documentos tab to stand on.
+  let tab = $derived<Tab>(tabPick === 'documents' && !anyDocMode ? 'bolos' : tabPick);
   let filter = $state<LedgerFilter>('all');
+  // «Por proyecto» is a door to the book: a show pressed there cuts every tab
+  // to it, until pressed again or its chip is taken off.
+  let ledgerProjectPick = $state<string | null>(null);
+  let ledgerProject = $derived(marginRows.find((p) => p.projectId === ledgerProjectPick) ?? null);
+  function inLedgerProject(projectId: string | null | undefined): boolean {
+    return !ledgerProject || projectId === ledgerProject.projectId;
+  }
+  let ledgerInvoices = $derived(
+    ledgerProject
+      ? invoices.filter((i) => inLedgerProject(i.project_id ?? bolos.find((b) => i.lines.some((l) => l.bolo_id === b.id))?.project_id))
+      : invoices,
+  );
+  let ledgerExpenses = $derived(
+    ledgerProject
+      ? expenses.filter((e) => inLedgerProject(e.bolo_id ? bolos.find((b) => b.id === e.bolo_id)?.project_id : lineNames.get(e.line_id ?? '')?.projectId))
+      : expenses,
+  );
+  let ledgerIncomes = $derived(
+    ledgerProject ? incomes.filter((i) => inLedgerProject(i.project_id ?? lineNames.get(i.line_id ?? '')?.projectId)) : incomes,
+  );
+  async function pickLedgerProject(projectId: string) {
+    if (ledgerProjectPick === projectId) {
+      ledgerProjectPick = null;
+      return;
+    }
+    ledgerProjectPick = projectId;
+    await tick();
+    document.getElementById('mny-ledger')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
   /** The row the address points at (`#bolo-<id>`): marked, and scrolled to. */
   let markedId = $state<string | null>(null);
   let focusInvoiceId = $state<string | null>(null);
@@ -592,7 +747,7 @@
   // invoice are debts and read every season, so a chip counts exactly what
   // its figure says.
   function ledgerSource(f: LedgerFilter): MoneyBolo[] {
-    return f === 'all' || f === 'in_progress' ? seasonBolos : bolos;
+    return (f === 'all' || f === 'in_progress' ? seasonBolos : bolos).filter((b) => inLedgerProject(b.project_id));
   }
   let filterCounts = $derived(
     Object.fromEntries(
@@ -643,7 +798,7 @@
   async function showLedger(f: LedgerFilter) {
     calm.set(false);
     filter = f;
-    tab = 'bolos';
+    tabPick = 'bolos';
     await tick();
     document.getElementById('mny-ledger')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -706,7 +861,7 @@
   }
   async function showDocument(invoiceId: string) {
     calm.set(false);
-    tab = 'documents';
+    tabPick = 'documents';
     focusInvoiceId = invoiceId;
     await tick();
     document.getElementById('mny-ledger')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -719,13 +874,17 @@
    */
   let pendingFocus = $state<string | null>(null);
   function focusBolo(id: string, sheet: boolean) {
-    const target = bolos.find((b) => b.id === id);
+    // The address names a bolo: its company comes with it (ADR-349).
+    const target = scopeBolos.find((b) => b.id === id);
     if (!target) return;
+    const home = companies.find((c) => c.id === boloSpace(target, projectSpace));
+    if (home && home.id !== activeCompany?.id) companyAsk = home.slug;
+    ledgerProjectPick = null;
     calm.set(false);
     const s = boloSeason(target, today, seasonStarts());
     pickedSeason = s === currentSeason ? null : s;
     filter = 'all';
-    tab = 'bolos';
+    tabPick = 'bolos';
     markedId = id;
     pendingFocus = id;
     if (sheet) openBolo(target);
@@ -796,11 +955,8 @@
   let capped = $derived(
     ($bolosQuery.data?.items.length ?? 0) >= BOLOS_CAP || ($invoicesQuery.data?.items.length ?? 0) >= INVOICES_CAP,
   );
-  let expenseTotals = $derived(totalsByCurrency(expenses, (e) => e.currency, (e) => Number(e.amount)));
+  let expenseTotals = $derived(totalsByCurrency(ledgerExpenses, (e) => e.currency, (e) => Number(e.amount)));
   let seasonEmpty = $derived(resultReady && frontEmpty({ bolos, expenses, incomes }));
-
-  const queryClient = useQueryClient();
-
 
   // ── Fee editor (ADR-043) — writes the bolo fee ────────────────────────
   let feeOpen = $state(false);
@@ -1076,10 +1232,10 @@
   }
 
   // ── Se debe al equipo (79, ADR-170): advances not yet given back ──────
-  let owed = $derived(owedToTeam(expenses));
+  let owed = $derived(owedToTeam(ledgerExpenses));
   // What «Se debe al equipo» already lists is not listed again below it (A5).
   let owedIds = $derived(new Set(owed.flatMap((o) => o.items.map((e) => e.id))));
-  let otherExpenses = $derived(expenses.filter((e) => !owedIds.has(e.id)));
+  let otherExpenses = $derived(ledgerExpenses.filter((e) => !owedIds.has(e.id)));
   const setReimbursed = createMutation({
     mutationFn: ({ id, reimbursed }: { id: string; reimbursed: boolean }) =>
       mutateJSON('POST', `/api/expenses/${id}/reimbursed`, { reimbursed }),
@@ -1147,13 +1303,17 @@
 
   // ── New deal — a bolo by hand (ADR-087), the shell's dialog (163) ───────
   function openDeal(projectId?: string) {
-    creation.openDeal({ projectId: projectId ?? scope.projects[0]?.id ?? null, currency: currencies[0] ?? 'EUR' });
+    // With several companies, a new deal starts in the one on screen.
+    const here = (p: { workspaceId: string }) => !activeCompany || p.workspaceId === activeCompany.id;
+    const start = projectId ?? scope.projects.find(here)?.id ?? (companies.length > 1 ? projectIndex.find(here)?.id : null) ?? null;
+    creation.openDeal({ projectId: start, currency: currencies[0] ?? 'EUR' });
   }
 
   // ── El trimestre para la gestoría (ADR-168) ─────────────────────────────
-  // Facturas emitidas y cobros del trimestre elegido, del ámbito de la lente,
-  // en un CSV (`$lib/quarter-export`). Se pide al pulsar, no antes: no es
-  // algo que la lente pinte.
+  // Facturas emitidas y cobros del trimestre elegido, de la compañía en
+  // pantalla y de nadie más (ADR-349, bloque 6: un CSV, un NIF), en un CSV
+  // (`$lib/quarter-export`). Se pide al pulsar, no antes: no es algo que la
+  // lente pinte.
   let quarterOpen = $state(false);
   let quarterPick = $state('');
   let quarterBusy = $state(false);
@@ -1169,10 +1329,12 @@
   }
   async function downloadQuarter() {
     const picked = parseQuarterKey(quarterPick);
-    if (!picked || quarterBusy) return;
+    // Without a company there is nothing to export: an empty filter would read every space.
+    const ids = companyFeedIds(filterIds, activeCompany?.id, projectSpace);
+    if (!picked || !ids || quarterBusy) return;
     quarterBusy = true;
     try {
-      const params = feedParams(filterIds, { year: String(picked.year), q: String(picked.q) });
+      const params = feedParams(ids, { year: String(picked.year), q: String(picked.q) });
       const data = await fetchJSON<QuarterData & { capped?: boolean }>(`/api/money/quarter?${params}`);
       const csv = quarterCsv(data, {
         headers: QUARTER_COLUMNS.map((c) => t(`books.csv_${c}`, locale)),
@@ -1194,7 +1356,8 @@
       const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = href;
-      a.download = quarterFileName(picked);
+      // Two companies' quarters must not overwrite each other in Downloads.
+      a.download = companies.length > 1 && activeCompany ? `${activeCompany.slug}-${quarterFileName(picked)}` : quarterFileName(picked);
       a.click();
       URL.revokeObjectURL(href);
       quarterOpen = false;
@@ -1348,11 +1511,25 @@
               <span>{t('books.season_sub', locale, { season: seasonLabel(season, startMonth) })}</span>
             {/if}
           </span>
-          <Button size="xs" variant="quiet" onclick={openQuarter}>{t('books.quarter_export', locale)}</Button>
+          <Button size="xs" variant="quiet" onclick={openQuarter} disabled={!activeCompany}>{t('books.quarter_export', locale)}</Button>
         </span>
       {/if}
     {/snippet}
   </LensHeader>
+
+  <!-- 0 · La compañía y su NIF (ADR-349, bloque 6): de quién son estas cuentas, siempre a la vista. -->
+  {#if !noAccess && !scopeFailed}
+    <CompanyBar
+      companies={barCompanies}
+      activeId={activeCompany?.id ?? null}
+      onpick={pickCompany}
+      onfill={(c) => openIssuerSheet({ id: c.id, name: spaceName(c.name) })}
+    />
+    <!-- With several companies, said once and in words: these figures are one company's. -->
+    {#if companies.length > 1 && activeCompany}
+      <p class="mny__only" data-testid="books-company-only">{t('books.company_only', locale, { name: spaceName(activeCompany.name) })}</p>
+    {/if}
+  {/if}
 
   {#if !noAccess}
     <FirstVisitCard
@@ -1391,20 +1568,13 @@
       {/each}
     {:else}
       <!-- 1 · Las cuatro preguntas (K1, ADR-259): Me deben · Tengo que facturar · Debo · Ha quedado -->
-      {#snippet resultRow(scope: ResultScope, nested: boolean)}
-        {#each scope.figures as f, i (f.currency)}
-          <tr class="res__row" class:res__row--line={nested} data-scope={scope.kind}>
-            <th scope="row">{#if i === 0}{#if nested}<a class="res__link hit" href={lineHref(scope.id)}>{scope.name}</a>{:else}{scope.name}{/if}{/if}</th>
-            <td class="res__num" data-label={t('books.res_collected', locale)}>{fmtAmount(f.collected, f.currency)}</td>
-            <td class="res__num" data-label={t('books.res_pending', locale)}>{fmtAmount(f.pending, f.currency)}</td>
-            <td class="res__num" data-label={t('books.res_spent', locale)}>{fmtAmount(f.spent, f.currency)}</td>
-            <td class="res__num res__left" data-label={t('books.res_left', locale)}>{fmtAmount(f.left, f.currency)}</td>
-          </tr>
-        {/each}
-      {/snippet}
-      {#snippet cardFigure(rows: [string, number][], note: string | null, ready: boolean)}
+      <!-- Under each figure, what it is for the taxman (ADR-349, bloque 6): the
+           bank's with its VAT, the business' without, and what is left is
+           not cash. Always there, in ink, at a label's size. -->
+      {#snippet cardFigure(rows: [string, number][], card: 'owed' | 'to_invoice' | 'debts' | 'result', note: string | null, ready: boolean)}
         {@const f = figure(rows)}
         <p class="card__num stat">{ready ? f.main : DASH}{#if ready && f.rest}<span class="card__rest">{` · ${f.rest}`}</span>{/if}</p>
+        <p class="card__tax" data-testid={`books-tax-${card}`}>{t(TAX_WORD[card], locale)}</p>
         {#if ready && note}<p class="card__note">{note}</p>{/if}
       {/snippet}
       {#if seasonEmpty}
@@ -1415,7 +1585,7 @@
       <div class="cards" class:cards--calm={calm.on} aria-busy={loading} data-help-step="books-figs">
         <section class="card" data-card="owed" aria-label={t('books.card_owed', locale)}>
           <BlockHead title={t('books.card_owed', locale)}  />
-          {@render cardFigure(owedSums, owedSums.length > 0 ? owedNote : null, documentsReady)}
+          {@render cardFigure(owedSums, 'owed', owedSums.length > 0 ? owedNote : null, documentsReady)}
           {#if documentsReady}
             <p class="card__sub">
               <!-- The one amber of the screen (S1): what is late. -->
@@ -1452,7 +1622,7 @@
 
         <section class="card" data-card="to_invoice" aria-label={t('books.card_to_invoice', locale)}>
           <BlockHead title={t('books.card_to_invoice', locale)}  />
-          {@render cardFigure(invoiceSums, invoiceList.length > 0 ? t('books.card_to_invoice_note', locale) : null, documentsReady)}
+          {@render cardFigure(invoiceSums, 'to_invoice', null, documentsReady)}
           {#if invoicesError}
             {@render failed('books.err_invoices', () => $invoicesQuery.refetch())}
           {:else if documentsLoading}
@@ -1482,7 +1652,7 @@
         {#if shows('books', 'debts', calm.on)}
         <section class="card" data-card="debts" aria-label={t('books.card_debts', locale)} data-testid="books-owed">
           <BlockHead title={t('books.card_debts', locale)}  />
-          {@render cardFigure(debtSums, null, !expensesLoading && !expensesError)}
+          {@render cardFigure(debtSums, 'debts', null, !expensesLoading && !expensesError)}
           {#if expensesError}
             {@render failed('books.err_expenses', () => $expensesQuery.refetch())}
           {:else if expensesLoading}
@@ -1516,7 +1686,7 @@
             {#snippet inline()}<span class="card__season">{seasonLabel(season, startMonth)}</span>{/snippet}
             <button type="button" class="block-head__act hit" onclick={openIncome} disabled={incomeHomes.length === 0}>{t('books.income_add_short', locale)}</button>
           </BlockHead>
-          {@render cardFigure([[r.currency, r.left], ...result.total.slice(1).map((x): [string, number] => [x.currency, x.left])], t('books.no_taxes', locale), resultReady)}
+          {@render cardFigure([[r.currency, r.left], ...result.total.slice(1).map((x): [string, number] => [x.currency, x.left])], 'result', null, resultReady)}
           {#if resultFailures.length}
             {#each resultFailures as { retry, key } (key)}
               {@render failed(key, () => retry())}
@@ -1525,7 +1695,8 @@
             {@render ghost(3)}
           {:else}
             <!-- A subtraction anyone can check: collected + to collect − spent (K3). -->
-            <div class="card__sum"><ResultSum figures={r} /></div>
+            <!-- The card says «Sin IVA · No es caja» under its figure: not twice. -->
+            <div class="card__sum"><ResultSum figures={r} fiscal={false} /></div>
           {/if}
         </section>
         {/if}
@@ -1555,34 +1726,15 @@
         </section>
       {/if}
 
-      <!-- 3 · Por gira y espectáculo (K3): cobrado, por cobrar, gastado y queda, sin impuestos -->
-      {#if shows('books', 'result', calm.on) && resultReady && result.projects.length > 0}
-        <section class="res" aria-label={t('books.res_by', locale)} data-testid="books-result">
-          <BlockHead title={t('books.res_by', locale)}>
-            <span class="res__season">{t('books.res_by_note', locale, { season: seasonLabel(season, startMonth) })}</span>
-          </BlockHead>
-          <div class="res__wrap">
-          <table class="res__table">
-            <thead>
-              <tr>
-                <th scope="col"><span class="visually-hidden">{t('books.res_what', locale)}</span></th>
-                <th scope="col" class="res__num">{t('books.res_collected', locale)}</th>
-                <th scope="col" class="res__num">{t('books.res_pending', locale)}</th>
-                <th scope="col" class="res__num">{t('books.res_spent', locale)}</th>
-                <th scope="col" class="res__num">{t('books.res_left', locale)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each result.projects as p (p.id)}
-                {@render resultRow(p, false)}
-                {#each result.lines.filter((l) => l.projectId === p.id && l.id) as l (l.id)}
-                  {@render resultRow(l, true)}
-                {/each}
-              {/each}
-            </tbody>
-          </table>
-          </div>
-        </section>
+      <!-- 3 · Por proyecto (ADR-349, bloque 6; K3): ingresos sin IVA − gastos directos = margen, por espectáculo.
+           Una fila es una puerta al libro: lo corta a ese proyecto. -->
+      {#if shows('books', 'result', calm.on) && resultReady && marginRows.length > 0}
+        <ProjectMargins
+          rows={marginRows}
+          selectedId={ledgerProject?.projectId ?? null}
+          onpick={(id) => void pickLedgerProject(id)}
+          note={t('books.by_project_note', locale, { season: seasonLabel(season, startMonth) })}
+        />
       {/if}
 
       {#if capped}
@@ -1596,13 +1748,21 @@
       <section class="ledger" id="mny-ledger" aria-label={t('books.ledger', locale)} data-help-step="books-ledger">
         <div class="ledger__tabrow">
         <div class="ledger__tabs" role="tablist" aria-label={t('books.ledger', locale)}>
-          <button type="button" class="hit" role="tab" aria-selected={tab === 'bolos'} onclick={() => (tab = 'bolos')}>{t('books.tab_bolos', locale)}</button>
+          <button type="button" class="hit" role="tab" aria-selected={tab === 'bolos'} onclick={() => (tabPick = 'bolos')}>{t('books.tab_bolos', locale)}</button>
           {#if anyDocMode}
-            <button type="button" class="hit" role="tab" aria-selected={tab === 'documents'} onclick={() => (tab = 'documents')}>{t('books.documents', locale)}</button>
+            <button type="button" class="hit" role="tab" aria-selected={tab === 'documents'} onclick={() => (tabPick = 'documents')}>{t('books.documents', locale)}</button>
           {/if}
-          <button type="button" class="hit" role="tab" aria-selected={tab === 'expenses'} onclick={() => (tab = 'expenses')}>{t('books.expenses', locale)}</button>
-          <button type="button" class="hit" role="tab" aria-selected={tab === 'income'} onclick={() => (tab = 'income')}>{t('books.income_tab', locale)}</button>
+          <button type="button" class="hit" role="tab" aria-selected={tab === 'expenses'} onclick={() => (tabPick = 'expenses')}>{t('books.expenses', locale)}</button>
+          <button type="button" class="hit" role="tab" aria-selected={tab === 'income'} onclick={() => (tabPick = 'income')}>{t('books.income_tab', locale)}</button>
         </div>
+        {#if ledgerProject}
+          <!-- The book cut to one show, from «Por proyecto»: said here, and taken off here. -->
+          <span class="ledger__project" data-testid="books-project-filter">
+            <Chip size="xs" selected onRemove={() => (ledgerProjectPick = null)} removeLabel={t('books.project_filter_clear', locale, { name: ledgerProject.name })}>
+              {t('books.project_filter', locale, { name: ledgerProject.name })}
+            </Chip>
+          </span>
+        {/if}
         </div>
 
         {#if tab === 'bolos'}
@@ -1691,21 +1851,21 @@
           {:else if documentsLoading}
             {@render ghost(4)}
           {:else}
-            <MoneyInvoices {invoices} {payers} {credits} {issuerOf} focusId={focusInvoiceId} />
+            <MoneyInvoices invoices={ledgerInvoices} {payers} {credits} {issuerOf} focusId={focusInvoiceId} />
           {/if}
         {:else if tab === 'income'}
           <!-- Otros ingresos (K4): no bolo's, counted in collected and in what is left. -->
           <div class="mny__section-head">
-            <p class="mny__note">{t('books.income_lede', locale)} {t('books.all_seasons', locale)}{#if !incomeLoading && !$incomesQuery.isError && incomes.length > 0}{' '}<span class="mny__income-total">{t('books.income_total', locale, { amount: fmtAmount(incomes.reduce((sum, i) => sum + Number(i.amount), 0), INCOME_CURRENCY) })}</span>{/if}</p>
+            <p class="mny__note">{t('books.income_lede', locale)} {t('books.all_seasons', locale)}{#if !incomeLoading && !$incomesQuery.isError && ledgerIncomes.length > 0}{' '}<span class="mny__income-total">{t('books.income_total', locale, { amount: fmtAmount(ledgerIncomes.reduce((sum, i) => sum + Number(i.amount), 0), INCOME_CURRENCY) })}</span>{/if}</p>
             <Button size="xs" variant="secondary" onclick={openIncome} disabled={incomeHomes.length === 0}>{t('books.income_add', locale)}</Button>
           </div>
           {#if $incomesQuery.isError}
             {@render failed('books.err_income', () => $incomesQuery.refetch())}
-          {:else if incomeLoading || incomes.length === 0}
+          {:else if incomeLoading || ledgerIncomes.length === 0}
             <EmptyLine text={t('books.income_none', locale)} busy={incomeLoading} />
           {:else}
             <ul class="mny__expenses mny__expenses--rm" role="list" data-testid="books-income">
-              {#each [...incomes].sort((a, b) => b.received_on.localeCompare(a.received_on)) as i (i.id)}
+              {#each [...ledgerIncomes].sort((a, b) => b.received_on.localeCompare(a.received_on)) as i (i.id)}
                 <li>
                   <span class="mny__cell-date">{dayLabel(i.received_on)}</span>
                   <span class="mny__expense-description"><b>{i.counterparty ?? incomeKindLabel(i.category)}</b><span class="mny__expense-counter">{` · ${incomeHome(i)}`}</span>{#if i.notes}<span class="mny__expense-counter">{` · ${i.notes}`}</span>{/if}</span>
@@ -1729,7 +1889,7 @@
           </div>
           {#if expensesError}
             {@render failed('books.err_expenses', () => $expensesQuery.refetch())}
-          {:else if expensesLoading || expenses.length === 0}
+          {:else if expensesLoading || ledgerExpenses.length === 0}
             <EmptyLine busy={expensesLoading} text={t('books.no_expenses_scope', locale)} />
           {:else}
             {#if owed.length > 0}
@@ -1794,7 +1954,7 @@
 </Dialog>
 
 <IssueInvoiceDialog bind:open={issueOpen} invoiceId={issueId} />
-<IssuerFiscalDialog bind:open={issuerSheetOpen} workspaceId={issuerSheetId} spaceName={billingSpaces.length > 1 ? issuerSheetName : null} oncomplete={nextIssuer} />
+<IssuerFiscalDialog bind:open={issuerSheetOpen} workspaceId={issuerSheetId} spaceName={companies.length > 1 ? issuerSheetName : null} oncomplete={nextIssuer} />
 
 <Dialog bind:open={payOpen} title={t('books.paid_it', locale)} size="s" description={payBolo ? `${[payBolo.venue_name, payBolo.city].filter(Boolean).join(', ')}` : ''} onclose={() => (payBolo = null)}>
   <form class="mny__pay-form" novalidate oninput={formErrors.onedit} onsubmit={(e) => { e.preventDefault(); submitPay(); }}>
@@ -1883,13 +2043,17 @@
 </Dialog>
 
 <Dialog bind:open={quarterOpen} title={t('books.quarter_export', locale)} size="s" description={t('books.quarter_desc', locale)}>
+  <!-- One CSV, one tax id (ADR-349, bloque 6): whose quarter this is, before it is downloaded. -->
+  {#if activeCompany}
+    <p class="mny__dialog-who" data-testid="books-quarter-company">{[t('books.company_quarter', locale, { name: spaceName(activeCompany.name) }), activeTaxWords].filter(Boolean).join(' · ')}</p>
+  {/if}
   <form class="mny__pay-form" novalidate onsubmit={(e) => { e.preventDefault(); void downloadQuarter(); }}>
     <Select id="quarter-pick" label={t('books.quarter_pick', locale)} bind:value={quarterPick} options={quarterOptions} required />
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
   {#snippet actions()}
     <Button variant="quiet" onclick={() => (quarterOpen = false)}>{t('create.cancel', locale)}</Button>
-    <Button onclick={() => void downloadQuarter()} loading={quarterBusy}>{t('books.quarter_download', locale)}</Button>
+    <Button onclick={() => void downloadQuarter()} loading={quarterBusy} disabled={!activeCompany}>{t('books.quarter_download', locale)}</Button>
   {/snippet}
 </Dialog>
 
@@ -1910,6 +2074,8 @@
     .mny__seasons .status-caret { position: absolute; inset-inline-end: 0; pointer-events: none; font-size: inherit; }
     .mny__ghost { display: grid; gap: var(--space-xs); font-size: var(--text-s); }
     .mny__note { font-size: var(--text-xs); color: var(--text-faint); }
+    /* The company bar's own line: it hangs from the bar, not a block's gap away. */
+    .mny__only { margin: calc(var(--space-xs) - var(--space-l)) 0 0; font-size: var(--text-xs); color: var(--text-muted); }
     .mny__empty { display: flex; flex-direction: column; gap: var(--space-s); align-items: flex-start; }
     .mny__section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-m); }
     /* The tab's verb keeps its one line beside a lede that wraps (review M6). */
@@ -1931,7 +2097,11 @@
     .card__num { margin: 0; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
     .card__rest { font-family: var(--font-sans); font-size: var(--text-s); color: var(--text-muted); }
     .card__note, .card__sub { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
-    .card__num + .card__note, .card__num + .card__sub { margin-block-start: var(--space-xs); }
+    /* The fiscal word of a figure (ADR-349, bloque 6): a tag in ink under it,
+       in the body face at a label's size. Never the margin's faint voice:
+       «No es caja» has to be read. */
+    .card__tax { align-self: flex-start; margin: var(--space-xs) 0 0; padding: var(--space-2xs) var(--space-xs); border: var(--line-hairline) solid var(--border-color-dark); border-radius: var(--radius-s); font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; line-height: 1.2; color: var(--text-color); white-space: nowrap; }
+    .card__tax + .card__note, .card__tax + .card__sub { margin-block-start: var(--space-xs); }
     /* The one amber of the screen (S1), with its step of weight (rule 23): what is late and asks for a hand. */
     .card__urgent { color: var(--signal-urgent-strong); font-weight: var(--signal-urgent-weight); }
     /* The company's fiscal data missing (ADR-295): one line on top, its verb beside it. */
@@ -1976,26 +2146,6 @@
     }
     .card__more { appearance: none; border: 0; background: none; padding: 0; margin-block-start: var(--space-s); font: inherit; font-size: var(--text-xs); color: var(--text-muted); text-align: start; cursor: pointer; text-decoration: none;}
     .card__sum { margin-block-start: var(--space-s); }
-    /* ── 3 · by tour and show ── */
-    .res { display: flex; flex-direction: column; gap: var(--space-xs); }
-    .res__season { font-size: var(--text-xs); color: var(--text-muted); margin-inline-start: auto; }
-    .res__wrap { overflow-x: auto; }
-    .res__table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-s); }
-    /* A ledger page: the head ruled in the darker hairline, each show a ruled
-       line, its lines (tours) indented and muted under it, «Queda» the column
-       in ink. */
-    .res__table th, .res__table td { padding: var(--space-s); border-block-end: var(--line-hairline) solid var(--border-color-light); text-align: start; font-weight: 400; }
-    .res__table :is(th, td):first-child { padding-inline-start: 0; }
-    .res__table :is(th, td):last-child { padding-inline-end: 0; }
-    .res__table thead th { padding-block: var(--space-xs); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: var(--tracking-m); text-transform: uppercase; color: var(--text-faint); border-block-end-color: var(--border-color-dark); }
-    .res__table .res__num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .res__row th { font-family: var(--font-sans); font-size: var(--text-s); letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--text-color); }
-    .res__row td { color: var(--text-muted); }
-    .res__table .res__row--line th { padding-inline-start: var(--space-m); font-weight: 400; color: var(--text-muted); }
-    .res__row--line :is(th, td) { padding-block: var(--space-xs); }
-    .res__table .res__row .res__left { font-weight: 500; color: var(--heading-color); }
-    .res__table .res__row--line .res__left { font-weight: 400; color: var(--text-color); }
-    .res__link { color: inherit; text-decoration: none; }
     /* Calm (S8, ADR-283): one column at the reading measure, centred, as in every lens. */
     .mny--calm > :global(:not(.lenshead)) { inline-size: 100%; max-inline-size: var(--calm-measure); margin-inline: auto; }
     .mny--calm .cards { grid-template-columns: minmax(0, 1fr); }
@@ -2008,7 +2158,7 @@
     @media (hover: hover) {
       .att__row:hover, .book__row:hover, .card__row:hover, .mny__expenses li:hover { background: var(--row-hover, var(--bg-hover)); }
       .mny__season:hover, .card__more:hover { color: var(--text-color); }
-      .card__what:hover .card__who, .res__link:hover, .att__who:hover,
+      .card__what:hover .card__who, .att__who:hover,
       .book__toggle:hover, .book__fee:hover, .book__obra:not(:disabled):hover { opacity: 0.75; }
     }
     .att__what { min-inline-size: 0; display: flex; flex-wrap: wrap; column-gap: var(--space-2xs); align-items: baseline; }
@@ -2018,8 +2168,10 @@
     .att__amt { font-size: var(--text-s); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-color); white-space: nowrap; text-align: end; }
 
     /* ── 4 · the ledger ── */
-    .ledger { display: flex; flex-direction: column; gap: var(--space-s); scroll-margin-block-start: var(--space-l); }
-    .ledger__tabrow { display: flex; align-items: center; gap: var(--space-xs); border-block-end: var(--border-width) solid var(--border-color-light); }
+    /* The book lands under the shell's bar and the company's, both pinned. */
+    .ledger { display: flex; flex-direction: column; gap: var(--space-s); scroll-margin-block-start: calc(var(--header-height) + 6rem); }
+    .ledger__tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); border-block-end: var(--border-width) solid var(--border-color-light); }
+    .ledger__project { margin-inline-start: auto; }
     .ledger__tabs { display: flex; flex-wrap: wrap; gap: var(--space-m); }
     .ledger__tabs button { min-block-size: var(--touch-target); min-inline-size: var(--touch-target); appearance: none; border: 0; background: none; font: inherit; font-size: var(--text-s); color: var(--text-muted); padding: var(--space-xs) 0; border-block-end: var(--line) solid transparent; margin-block-end: calc(-1 * var(--line-hairline)); cursor: pointer; }
     .ledger__tabs button[aria-selected='true'] { color: var(--text-color); border-block-end-color: var(--text-color); }
@@ -2083,18 +2235,6 @@
     .mny__inv-total-preview { font-size: var(--text-s); margin-block-start: var(--space-s); }
     @media (max-width: 47.999rem) {
       .cards { grid-template-columns: minmax(0, 1fr); }
-      /* In a hand each show or tour is a block (review M4): its name and what
-         is left on top, the three amounts it comes from under it, each with
-         its word. */
-      .res__table, .res__table tbody { display: block; }
-      .res__table thead { display: none; }
-      .res__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xs) var(--space-s); padding-block: var(--space-xs); border-block-end: var(--line-hairline) solid var(--border-color-light); }
-      .res__table .res__row th, .res__table .res__row td { padding: 0; border: 0; }
-      .res__row th { grid-column: 1 / 3; grid-row: 1; overflow-wrap: anywhere; }
-      .res__table .res__row .res__left { grid-column: 3; grid-row: 1; }
-      .res__row--line { padding-inline-start: var(--space-s); }
-      .res__table .res__row td:not(.res__left) { grid-row: 2; text-align: start; font-size: var(--text-xs); color: var(--text-muted); }
-      .res__table .res__row td:not(.res__left)::before { content: attr(data-label); display: block; color: var(--text-faint); }
       .cards { gap: var(--space-l); }
       /* In a hand the verb goes under the amount, at the row's end (ADR-248). */
       .card__rows, .att__list { grid-template-columns: minmax(0, 1fr) auto; }

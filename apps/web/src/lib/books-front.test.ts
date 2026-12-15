@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boloMoney, invoicesByBolo, matchesLedgerFilter, type MoneyBolo, type MoneyContext, type MoneyInvoiceItem } from './money';
-import { actFits, expensesInScope, frontEmpty, moneyResult, owedRows, remindKey, settleAll, teamDebts, toInvoiceRows, type OtherIncome } from './books-front';
+import { actFits, expensesInScope, frontEmpty, marginFigures, moneyResult, owedRows, projectMargins, remindKey, settleAll, teamDebts, toInvoiceRows, type OtherIncome } from './books-front';
 import type { ExpenseItem } from './expense';
 
 // Saturday 28 November 2026, the day of the first Zaragoza function.
@@ -291,5 +291,77 @@ describe('«Recordar» says it right (review B3)', () => {
 		expect(remindKey(z)).toBe('books.remind_due_rest');
 		expect(remindKey({ ...z, overdue: true })).toBe('books.remind_late_rest');
 		expect(remindKey({ ...z, aging: null })).toBe('books.remind_due_rest_nodate');
+	});
+});
+
+describe('«Por proyecto»: the margin of each show (ADR-349, bloque 6)', () => {
+	const fig = (currency: string, collected: number, pending: number, spent: number) => ({ currency, collected, pending, spent, other: 0, left: collected + pending - spent });
+	const scope = (id: string, ...figures: ReturnType<typeof fig>[]) => ({ kind: 'project' as const, id, projectId: id, name: id, figures });
+
+	it('income, expenses, margin and its share of the income, to the cent', () => {
+		const m = marginFigures(fig('EUR', 7400.1, 2599.9, 3333.33));
+		expect(m).toMatchObject({ currency: 'EUR', income: 10000, spent: 3333.33, margin: 6666.67, pct: 66.7 });
+		// Alone, the row measures against itself: its bar is whole, two thirds of it in ink.
+		expect(m.share).toBe(1);
+		expect(m.kept).toBeCloseTo(0.6667, 4);
+	});
+	it('the season on the fixture: Vol Ras keeps what «Ha quedado» says', () => {
+		const result = moneyResult({
+			bolos: all, moneyOf, expenses: [expense({ id: 'van', bolo_id: 'olot', amount: 500 })], incomes: [],
+			lines: new Map(), projects: new Map([['vr', { name: 'Vol Ras' }]]), season: 2026, today: TODAY,
+		});
+		const [vr] = projectMargins(result.projects, new Map([['vr', 6]]));
+		expect(vr).toMatchObject({ projectId: 'vr', name: 'Vol Ras', bolos: 6 });
+		const [eur] = vr!.figures;
+		const total = result.total[0]!;
+		expect(eur!.income).toBe(total.collected + total.pending);
+		expect(eur!.spent).toBe(500);
+		expect(eur!.margin).toBe(total.left);
+		expect(eur!.pct).toBe(Math.round((total.left / (total.collected + total.pending)) * 1000) / 10);
+	});
+	it('no income: no percentage, no NaN, and the bar is all spent', () => {
+		const zero = marginFigures(fig('EUR', 0, 0, 0));
+		expect(zero).toEqual({ currency: 'EUR', income: 0, spent: 0, margin: 0, pct: null, share: 0, kept: 0 });
+		const onlySpent = marginFigures(fig('EUR', 0, 0, 820));
+		expect(onlySpent).toMatchObject({ income: 0, spent: 820, margin: -820, pct: null, share: 1, kept: 0 });
+		for (const m of [zero, onlySpent]) {
+			for (const n of [m.income, m.spent, m.margin, m.share, m.kept]) expect(Number.isFinite(n)).toBe(true);
+		}
+	});
+	it('a show that lost money: a negative margin and percentage, nothing kept', () => {
+		expect(marginFigures(fig('EUR', 1000, 0, 1250))).toMatchObject({ margin: -250, pct: -25, kept: 0, share: 1 });
+	});
+	it('figures that are not numbers count as nothing, never as NaN', () => {
+		const m = marginFigures({ currency: 'EUR', collected: Number.NaN, pending: 1000, spent: Number.POSITIVE_INFINITY });
+		expect(m).toMatchObject({ income: 1000, spent: 0, margin: 1000, pct: 100, kept: 1 });
+		expect(marginFigures(fig('EUR', 100, 0, 0), Number.NaN).share).toBe(1);
+	});
+	it('several currencies: one row each, each on its own scale, never added', () => {
+		const rows = projectMargins(
+			[
+				scope('vr', fig('EUR', 8000, 2000, 2500), fig('GBP', 900, 0, 300)),
+				scope('nit', fig('EUR', 2000, 500, 3000), fig('GBP', 0, 0, 0)),
+				scope('mx', fig('MXN', 40000, 0, 10000)),
+			],
+			new Map([['vr', 5], ['nit', 2]]),
+		);
+		expect(rows.map((r) => [r.projectId, r.bolos, r.figures.map((f) => f.currency)])).toEqual([
+			['vr', 5, ['EUR', 'GBP']],
+			['nit', 2, ['EUR', 'GBP']],
+			['mx', 0, ['MXN']],
+		]);
+		const [vr, nit, mx] = rows;
+		// Euros against euros: Vol Ras is the largest (10.000), Nit is 3.000 of expenses over 2.500 of income.
+		expect(vr!.figures[0]).toMatchObject({ income: 10000, spent: 2500, margin: 7500, pct: 75, share: 1, kept: 0.75 });
+		expect(nit!.figures[0]).toMatchObject({ income: 2500, spent: 3000, margin: -500, pct: -20, share: 0.3, kept: 0 });
+		// Pounds against pounds: 900 is the whole scale, whatever the euros say.
+		expect(vr!.figures[1]).toMatchObject({ income: 900, margin: 600, pct: 66.7, share: 1 });
+		expect(nit!.figures[1]).toMatchObject({ income: 0, margin: 0, pct: null, share: 0, kept: 0 });
+		// Pesos alone: 40.000 does not dwarf the euro rows, it has its own scale.
+		expect(mx!.figures[0]).toMatchObject({ income: 40000, margin: 30000, pct: 75, share: 1 });
+		for (const r of rows) for (const f of r.figures) for (const n of [f.income, f.spent, f.margin, f.share, f.kept]) expect(Number.isFinite(n)).toBe(true);
+	});
+	it('no projects, no rows', () => {
+		expect(projectMargins([])).toEqual([]);
 	});
 });

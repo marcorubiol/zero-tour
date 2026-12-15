@@ -374,6 +374,81 @@ export function moneyResult(input: ResultInput): MoneyResult {
 	};
 }
 
+// ── Por proyecto: el margen de cada espectáculo (ADR-349, bloque 6) ──────
+
+export interface MarginFigures {
+	currency: string;
+	/** Ingresos en base, sin impuestos: cobrado + por cobrar, otros ingresos dentro. */
+	income: number;
+	/** Gastos directos, por el importe apuntado. */
+	spent: number;
+	/** Lo que ha quedado: ingresos − gastos. No es caja. */
+	margin: number;
+	/** El margen sobre los ingresos, en %, con un decimal. Null sin ingresos: no hay sobre qué medirlo. */
+	pct: number | null;
+	/** 0..1: el tamaño de la fila (lo mayor de ingresos y gastos) frente a la mayor de su moneda. */
+	share: number;
+	/** 0..1: de su barra, lo que queda en tinta; el resto es lo gastado. */
+	kept: number;
+}
+
+export interface ProjectMargin {
+	projectId: string;
+	name: string;
+	/** Los bolos del proyecto en la temporada. */
+	bolos: number;
+	/** Una por moneda, la mayor primero: nunca se suman monedas. */
+	figures: MarginFigures[];
+}
+
+function finite(n: number): number {
+	return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * El margen de unas cifras de «Ha quedado»: ingresos (cobrado + por cobrar),
+ * gastos y lo que queda, con su porcentaje. `scale` es la fila mayor de su
+ * moneda, para la barra; sin ella la fila se mide contra sí misma.
+ */
+export function marginFigures(f: Pick<ResultFigures, 'currency' | 'collected' | 'pending' | 'spent'>, scale?: number): MarginFigures {
+	const income = cents(finite(f.collected) + finite(f.pending));
+	const spent = cents(finite(f.spent));
+	const margin = cents(income - spent);
+	const size = Math.max(income, spent, 0);
+	const top = scale !== undefined && Number.isFinite(scale) && scale > 0 ? scale : size;
+	return {
+		currency: f.currency,
+		income,
+		spent,
+		margin,
+		pct: income > 0 ? Math.round((margin / income) * 1000) / 10 : null,
+		share: top > 0 ? Math.min(1, size / top) : 0,
+		kept: income > 0 ? Math.min(1, Math.max(0, margin / income)) : 0,
+	};
+}
+
+/**
+ * El margen por proyecto (espectáculo) de la temporada: lo que `moneyResult`
+ * ya cuenta por proyecto, dicho como ingresos − gastos = margen. Cada moneda
+ * en su fila y con su propia escala: una barra en libras no se mide contra
+ * una en euros.
+ */
+export function projectMargins(projects: readonly ResultScope[], boloCount: ReadonlyMap<string, number> = new Map()): ProjectMargin[] {
+	const scale = new Map<string, number>();
+	for (const p of projects) {
+		for (const f of p.figures) {
+			const m = marginFigures(f);
+			scale.set(f.currency, Math.max(scale.get(f.currency) ?? 0, m.income, m.spent));
+		}
+	}
+	return projects.map((p) => ({
+		projectId: p.id,
+		name: p.name,
+		bolos: boloCount.get(p.id) ?? 0,
+		figures: p.figures.map((f) => marginFigures(f, scale.get(f.currency))),
+	}));
+}
+
 // ── Recordar (K7, review B3) ────────────────────────────────────────────
 
 /** The text a reminder says, by where the debt stands. Literal keys: the dictionaries' guard reads them. */
