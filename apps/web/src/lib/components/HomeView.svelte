@@ -30,6 +30,7 @@
     type NavProject,
     type NavWorkspace,
     type RawLine,
+    type RawProject,
   } from '$lib/nav';
   import {
     workspacesQueryOptions,
@@ -37,13 +38,17 @@
     allLinesQueryOptions,
   } from '$lib/nav-queries';
   import { appLocale, t, tradeFor } from '$lib/i18n';
+  import { dayMonthYear } from '$lib/datetime';
 
   const locale = appLocale();
-  import { accentVar } from '$lib/utils/accent';
+  import { accentVar, accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
   import RecordHead from '$lib/components/RecordHead.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
+  import IdentityMark from '$lib/components/IdentityMark.svelte';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
+  import StateBadge from '$lib/components/StateBadge.svelte';
   import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
   import { goto } from '$app/navigation';
   import { isGuestIn, writesSpaceIn } from '$lib/workspace-role';
@@ -88,8 +93,26 @@
   let guestHere = $derived(isGuestIn(currentWorkspace));
   let makesProjects = $derived(currentWorkspace ? writesSpaceIn(currentWorkspace) : true);
   let projectIndex = $derived(buildProjectIndex(workspaces, $projectsQuery.data?.items ?? []));
+  let rawProjectById = $derived(
+    new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, p] as const)),
+  );
   let lineIndex = $derived(buildLineIndex(workspaces, ($linesQuery.data?.items as RawLine[]) ?? []));
   let performances = $derived<Performance[]>($performancesQuery.data?.items ?? []);
+
+  function projectStatusLabel(status: string): string {
+    if (status === 'draft') return t('project.status_draft', locale);
+    if (status === 'active') return t('project.status_active', locale);
+    if (status === 'archived') return t('project.status_archived', locale);
+    return status;
+  }
+
+  function projectDateRange(raw: RawProject | undefined): string {
+    if (!raw || (!raw.starts_on && !raw.ends_on)) return '';
+    const from = raw.starts_on ? dayMonthYear(raw.starts_on) : '';
+    const to = raw.ends_on ? dayMonthYear(raw.ends_on) : '';
+    if (from && to) return `${from} → ${to}`;
+    return from || to;
+  }
 
   // ── Project cards ─────────────────────────────────────────────────────
   function perfsForLine(lineId: string): Performance[] {
@@ -195,12 +218,32 @@
     <div class="home__projects-head"><BlockHead  title={t('hall.projects', locale)} /></div>
     <div class="home__projects">
       {#each visibleProjects as unit (unit.id)}
-        <article class="pcard pcard--accent" style={`--c: ${unit.accent}`}>
-          <div class="pcard__space">
-            <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
+        {@const raw = rawProjectById.get(unit.id)}
+        {@const showAccent = unit.mark?.accent ?? accentVarFor(unit)}
+        {@const dateRange = projectDateRange(raw)}
+        <article class="pcard" style={`--c: ${showAccent}`}>
+          <ShowBanner variant="strip" accent={showAccent} seed={unit.slug || unit.id} />
+          <div class="pcard__head">
+            <div class="pcard__kicker">
+              <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
+              <StateBadge label={projectStatusLabel(unit.status)} tone={unit.status === 'archived' ? 'faint' : 'neutral'} />
+            </div>
+            <a class="pcard__name" href={projectUrl(unit)}>
+              <IdentityMark
+                variant="full"
+                accent={showAccent}
+                initials={unit.mark?.initials}
+                name={unit.name}
+                size="var(--scope-mark)"
+                decorative
+              /><span class="visually-hidden">{unit.name}</span>
+            </a>
+            <p class="pcard__meta">
+              <span>{projectStatLabel(unit) || t('hall.no_activity', locale)}</span>
+              {#if dateRange}<span>{dateRange}</span>{/if}
+              {#if raw?.outdoor}<span>{t('sun.outdoor', locale)}</span>{/if}
+            </p>
           </div>
-          <a class="pcard__name" href={projectUrl(unit)}>{unit.name}</a>
-          <p class="pcard__meta">{projectStatLabel(unit) || t('hall.no_activity', locale)}</p>
           <div class="pcard__lines">
             {#each linesOfProject(unit.id) as line (line.id)}
               <button type="button" class="pcard__line" onclick={() => openLine(line)}>
@@ -271,11 +314,23 @@
       align-content: start;
       transition: border-color var(--transition);
     }
-    /* Every card is this space, so a quiet "Project" tag + the space accent
-       as a left rule. */
-    .pcard--accent {
-      border-inline-start: var(--line-thick) solid var(--c, var(--border-color-dark));
+
+    .pcard__head {
+      display: grid;
+      gap: var(--space-xs);
+      padding-block: var(--space-s) var(--space-m);
+      padding-inline: var(--space-m);
+      min-inline-size: 0;
     }
+
+    .pcard__kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
     .pcard__tag {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
@@ -284,36 +339,37 @@
       color: var(--text-faint);
     }
 
-    .pcard__space {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xs);
-      padding-block-start: var(--space-s);
-      padding-inline: var(--space-m);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
     .pcard__name {
+      display: inline-flex;
+      align-items: center;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: var(--touch-target);
       font-family: var(--font-display);
       font-size: var(--text-l);
       font-weight: 500;
-      color: var(--text-color);
+      line-height: var(--display-line-height);
       text-decoration: none;
-      margin-block-start: var(--space-xs);
-      margin-inline: var(--space-m);
       justify-self: start;
+      --mark-name-ink: var(--heading-color);
+      --mark-name-gap: var(--space-s);
+      transition: opacity var(--transition);
     }
-    .pcard__name:hover {
-      text-decoration: none;
-    }
+
     .pcard__meta {
-      margin-block: var(--space-2xs) var(--space-s);
-      margin-inline: var(--space-m);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2xs) var(--space-xs);
+      margin: 0;
       font-size: var(--text-xs);
       color: var(--text-muted);
+    }
+
+    .pcard__meta > :not(:last-child)::after {
+      content: '·';
+      margin-inline-start: var(--space-xs);
+      color: var(--text-faint);
     }
 
     .pcard__lines {
@@ -325,7 +381,9 @@
       align-items: center;
       gap: var(--space-s);
       inline-size: 100%;
-      padding-block: var(--space-s);
+      /* Desktop row height floors at 2.25rem; touch screens expand to 44px (--touch-target). */
+      min-block-size: max(2.25rem, var(--touch-target));
+      padding-block: var(--space-xs);
       padding-inline: var(--space-s);
       border: 0;
       border-radius: var(--radius-m);
@@ -333,14 +391,13 @@
       text-align: start;
       cursor: pointer;
       font-family: inherit;
-    }
-    .pcard__line:hover {
-      background: var(--bg-light);
+      transition: background var(--transition);
     }
     .pcard__g {
+      /* Fixed narrow glyph column so line titles align vertically. */
       inline-size: 1.1rem;
       text-align: center;
-      color: var(--c, var(--text-muted));
+      color: oklch(from var(--c, var(--accent-1)) var(--identity-ink-l) c h);
       font-size: var(--text-s);
     }
     .pcard__ln {
@@ -361,11 +418,9 @@
     }
     .pcard__go {
       color: var(--text-faint);
-      opacity: 0;
+      opacity: 0.4;
       flex: none;
-    }
-    .pcard__line:hover .pcard__go {
-      opacity: 1;
+      transition: opacity var(--transition);
     }
 
     /* Creation affordances (ADR-056) — quiet by design. */
@@ -376,12 +431,16 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
       margin-block-start: var(--space-2xs);
     }
+    .pcard__new .creator {
+      min-block-size: var(--touch-target);
+    }
     /* Creators via the shared .creator class (base.css). */
     .pcard--ghost {
       display: flex;
       align-items: center;
       justify-content: center;
-      min-block-size: 6rem;
+      /* Empty-slot card height; always clears --touch-target. */
+      min-block-size: max(6rem, var(--touch-target));
       border-style: dashed;
       border-color: var(--border-color-dark);
       background: none;
@@ -392,9 +451,24 @@
       color: var(--text-faint);
       transition: color var(--transition), border-color var(--transition);
     }
-    .pcard--ghost:hover {
-      color: var(--text-color);
-      border-color: var(--text-muted);
+
+    @media (hover: hover) {
+      .pcard:hover {
+        border-color: var(--border-color-dark);
+      }
+      .pcard__name:hover {
+        opacity: 0.78;
+      }
+      .pcard__line:hover {
+        background: var(--bg-light);
+      }
+      .pcard__line:hover .pcard__go {
+        opacity: 1;
+      }
+      .pcard--ghost:hover {
+        color: var(--text-color);
+        border-color: var(--text-muted);
+      }
     }
   }
 </style>

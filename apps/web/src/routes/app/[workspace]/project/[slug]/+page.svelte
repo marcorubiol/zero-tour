@@ -23,6 +23,8 @@
     allLinesQueryOptions,
   } from '$lib/nav-queries';
   import RecordHead from '$lib/components/RecordHead.svelte';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
+  import { accentVarFor } from '$lib/utils/accent';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import { spaceCrumb } from '$lib/record-crumbs';
@@ -237,28 +239,33 @@
 </svelte:head>
 
 <article class="record project" aria-busy={projectLoading}>
-  <RecordHead {crumbs} title={projectLoading ? '…' : displayName}>
-    {#snippet mark()}
-      {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
-    {/snippet}
-    {#snippet facts()}
-      {#if project}
-        <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
-        {#if project.starts_on || project.ends_on}
-          <span
-            >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
-              → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
-          >
+  <ShowBanner accent={project ? accentVarFor(project) : null} seed={project?.slug ?? projectSlug} variant="hero">
+    <RecordHead {crumbs} title={projectLoading ? '…' : displayName}>
+      {#snippet mark()}
+        {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
+      {/snippet}
+      {#snippet facts()}
+        {#if project}
+          <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
+          {#if project.starts_on || project.ends_on}
+            <span
+              >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
+                → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
+            >
+          {/if}
+          {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
+          <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
+          {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
         {/if}
-        {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
-        <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
-        {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
-      {/if}
-    {/snippet}
-    {#snippet band()}
-      <MissingBand items={missingItems} {locale} />
-    {/snippet}
-  </RecordHead>
+      {/snippet}
+      {#snippet band()}
+        <MissingBand items={missingItems} {locale} />
+      {/snippet}
+    </RecordHead>
+    {#if project?.description}
+      <p class="project__about" data-testid="project-description">{project.description}</p>
+    {/if}
+  </ShowBanner>
 
   <RelationshipStub projectId={project?.id ?? null} {workspaceSlug} />
 
@@ -357,27 +364,47 @@
 </article>
 
 <style>
-  .project__notes,
-  .project__block {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-s);
-  }
-  .project__notes-text {
-    margin: 0;
-    font-size: var(--text-s);
-    line-height: var(--text-line-height);
-    white-space: pre-wrap;
-  }
-
-  .project__lines {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    margin: 0;
-    padding: 0;
-  }
   @layer components {
+    .project {
+      gap: var(--section-space-s);
+    }
+
+    .project__about {
+      /* Reading measure for a show's short logline inside the editorial header. */
+      max-inline-size: 42rem;
+      margin: var(--space-m) 0 0;
+      font-size: var(--text-s);
+      line-height: var(--text-line-height);
+      color: var(--text-muted);
+    }
+
+    .project__notes,
+    .project__block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+    }
+
+    :where(.project__notes, .project__block) + :where(.project__notes, .project__block) {
+      padding-block-start: var(--space-l);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+
+    .project__notes-text {
+      margin: 0;
+      font-size: var(--text-s);
+      line-height: var(--text-line-height);
+      white-space: pre-wrap;
+    }
+
+    .project__lines {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      margin: 0;
+      padding: 0;
+    }
+
     .project__outdoor {
       display: flex;
       flex-wrap: wrap;
