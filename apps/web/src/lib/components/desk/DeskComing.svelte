@@ -219,7 +219,7 @@
         >{/if}
     </BlockHead>
   </div>
-  {#if errored}
+  {#if errored && tiles.length === 0}
     <p class="load-fail" role="alert">
       <span>{t('desk.next_error', locale)}</span>
       {#if onretry}<Button size="xs" variant="secondary" onclick={onretry}>{t('ui.retry', locale)}</Button>{/if}
@@ -652,7 +652,8 @@
   }
   .coming__line--urgent {
     color: var(--missing-ink);
-    background: color-mix(in oklch, var(--bg), var(--missing-ink) 7%);
+    background: var(--signal-urgent-wash);
+    font-weight: var(--signal-urgent-weight);
   }
   .coming__line a {
     position: relative;

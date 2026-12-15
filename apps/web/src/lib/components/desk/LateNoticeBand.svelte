@@ -185,10 +185,6 @@
       font-size: var(--text-xs);
     }
 
-    .lateband__note {
-      font-style: italic;
-    }
-
     .lateband__acts {
       display: flex;
       flex-wrap: wrap;

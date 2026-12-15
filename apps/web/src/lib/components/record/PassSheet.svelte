@@ -263,14 +263,14 @@
   <!-- ADR-226: what the company wants said to whoever opens the sheet. Quiet, before the day. -->
   {#if sheet.shared_note}
     <section class="ps__shared" aria-label={t('pass.shared_note', locale)} data-testid="roadsheet-shared-note">
-      <h2 class="ps__label">{t('pass.shared_note', locale)}</h2>
+      <h2 class="ps__label block-title block-title--s">{t('pass.shared_note', locale)}</h2>
       <p class="ps__shared-text">{sheet.shared_note}</p>
     </section>
   {/if}
 
   {#if points.length > 0 || untimedTrips.length > 0}
     <section class="ps__day-block" aria-label={t('pass.day_stops', locale)} data-testid="roadsheet-day">
-      <h2 class="ps__label">{t('pass.day_stops', locale)}</h2>
+      <h2 class="ps__label block-title block-title--s">{t('pass.day_stops', locale)}</h2>
       {#each untimedTrips as trip (trip.id)}
         <p class="ps__trip-head" data-testid="roadsheet-travel">
           <strong>{tripWay(trip)}</strong>
@@ -324,7 +324,7 @@
   <!-- H2 (ADR-270): where the travelling party sleeps, with its own map. -->
   {#if sheet.stays && sheet.stays.length > 0}
     <section class="ps__shared" aria-label={t('ahora.hotel', locale)} data-testid="roadsheet-stays">
-      <h2 class="ps__label">{t('ahora.hotel', locale)}</h2>
+      <h2 class="ps__label block-title block-title--s">{t('ahora.hotel', locale)}</h2>
       {#each sheet.stays as st, i (i)}
         {@const n = stayNights(st)}
         <p class="ps__trip-head">
@@ -515,12 +515,6 @@
     }
     .ps__label {
       margin: 0 0 var(--space-s);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      font-weight: 400;
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
     }
 
     /* The shared note: a quiet block, the text in the body's ink on a faint ground. */

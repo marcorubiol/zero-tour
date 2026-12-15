@@ -1185,6 +1185,7 @@
                 <span class="hours__w" class:ro__w--show={showMarked && s.kind === 'start'}
                   >{slotWord(s, kindWord)}{#if where}{' · '}{where}{/if}</span
                 >
+                {#if off}<span class="hours__n">{t('planner.ro_out_of_time', locale)}</span>{/if}
                 {#if s.notes}<span class="hours__n">{s.notes}</span>{/if}
               </span>
               {#if canEdit && !unsynced}<span class="ro__grip" aria-hidden="true"></span>{/if}
@@ -1329,9 +1330,8 @@
       font-size: var(--text-xs);
       color: var(--text-faint);
     }
-    /* The hand put it after a later hour: allowed, and said quietly. */
+    /* The hand put it after a later hour: allowed, and said quietly (upright, rule 18). */
     .ro__at--off {
-      font-style: italic;
       color: var(--text-muted);
     }
     /* Moving: the grip says a row can be dragged; the line shows where
@@ -1346,9 +1346,13 @@
       cursor: grab;
       transition: opacity var(--duration-fast);
     }
-    .hours__row:hover .ro__grip,
     .hours__line:focus-visible .ro__grip {
       opacity: 1;
+    }
+    @media (hover: hover) {
+      .hours__row:hover .ro__grip {
+        opacity: 1;
+      }
     }
     .ro__row--dragging {
       opacity: 0.4;
@@ -1527,8 +1531,10 @@
       cursor: pointer;
       transition: color var(--transition);
     }
-    .ro__add-open:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ro__add-open:hover {
+        color: var(--text-color);
+      }
     }
     .ro__offer-no {
       appearance: none;
@@ -1545,14 +1551,18 @@
     .ro__offer-no::first-letter {
       text-transform: uppercase;
     }
-    .ro__offer-no:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ro__offer-no:hover {
+        color: var(--text-color);
+      }
     }
     .ro--focus .ro__offer-no {
       color: var(--surface-focus-muted);
     }
-    .ro--focus .ro__offer-no:hover {
-      color: var(--surface-focus-ink);
+    @media (hover: hover) {
+      .ro--focus .ro__offer-no:hover {
+        color: var(--surface-focus-ink);
+      }
     }
     /* The night is a stop like the others (ADR-270): amber is the stub's, once, for what is missing. */
 
@@ -1656,9 +1666,11 @@
     .ro--focus .ro__fill-w {
       color: var(--surface-focus-muted);
     }
-    .ro--focus .hours__line:hover {
-      background: var(--surface-focus-row-hover);
-      border-radius: var(--btn-border-radius);
+    @media (hover: hover) {
+      .ro--focus .hours__line:hover {
+        background: var(--surface-focus-row-hover);
+        border-radius: var(--btn-border-radius);
+      }
     }
     .ro--focus .hours__line > .hours__body::before,
     .ro--focus .ro__extra .hours__body::before {
@@ -1810,10 +1822,12 @@
       border-color: var(--surface-focus-faint);
       opacity: 0.65;
     }
-    .ro--focus .ro__ghost-line:hover .hours__at,
-    .ro--focus .ro__ghost-line:hover .hours__w {
-      color: var(--surface-focus-muted);
-      opacity: 1;
+    @media (hover: hover) {
+      .ro--focus .ro__ghost-line:hover .hours__at,
+      .ro--focus .ro__ghost-line:hover .hours__w {
+        color: var(--surface-focus-muted);
+        opacity: 1;
+      }
     }
     .ro__bar-acts {
       display: inline-flex;
@@ -1839,9 +1853,11 @@
       cursor: pointer;
       transition: background var(--transition), color var(--transition), border-color var(--transition);
     }
-    .ro__kind-pick:hover:not(:disabled) {
-      color: var(--heading-color);
-      border-color: var(--border-color-dark);
+    @media (hover: hover) {
+      .ro__kind-pick:hover:not(:disabled) {
+        color: var(--heading-color);
+        border-color: var(--border-color-dark);
+      }
     }
     .ro__kind-pick--on {
       background: var(--heading-color);
@@ -1852,9 +1868,11 @@
       border-color: var(--surface-focus-rule);
       color: var(--surface-focus-muted);
     }
-    .ro--focus .ro__kind-pick:hover:not(:disabled) {
-      color: var(--surface-focus-ink);
-      border-color: color-mix(in oklch, var(--surface-focus-ink) 28%, transparent);
+    @media (hover: hover) {
+      .ro--focus .ro__kind-pick:hover:not(:disabled) {
+        color: var(--surface-focus-ink);
+        border-color: color-mix(in oklch, var(--surface-focus-ink) 28%, transparent);
+      }
     }
     .ro--focus .ro__kind-pick--on {
       background: var(--surface-focus-act-commit);
@@ -1937,8 +1955,10 @@
     .ro--focus .ro__add-open {
       color: var(--surface-focus-faint);
     }
-    .ro--focus .ro__add-open:hover {
-      color: var(--surface-focus-muted);
+    @media (hover: hover) {
+      .ro--focus .ro__add-open:hover {
+        color: var(--surface-focus-muted);
+      }
     }
     .ro--focus .ro__ask {
       border-color: var(--surface-focus-rule);

@@ -1511,9 +1511,6 @@
   <LateNoticeBand {locale} />
 
   <StartList workspace={startSpace} bind:phase={startPhase} bind:holding={startHolding} />
-  {#if startPhase === 'none' && !startHolding}
-    <FirstVisitCard section="desk" steps={['desk-next', 'desk-coming', 'desk-waits']} />
-  {/if}
 
   <!-- «+»: a task is an occasional gesture; it lives in the head of «Te
        espera», where what it makes appears (ADR-203 § 1), on both desktop and
@@ -1662,27 +1659,34 @@
         />
         </div>
       {/if}
+      {#if startPhase === 'none' && !startHolding}
+        <div class="desk__slot" data-slot="day">
+          <FirstVisitCard section="desk" steps={['desk-next', 'desk-coming', 'desk-waits']} />
+        </div>
+      {/if}
       {#if besidePass}{@render sideBlocks()}{/if}
     </div>
     <div class="desk__col desk__col--read">
-      <div class="desk__slot" data-slot="coming">
-      <DeskComing
-        {tiles}
-        open={tilesOpen}
-        far={hollowSays ? null : farNext}
-        settled={feeds.settled && !scopeUnresolved}
-        errored={feeds.errored}
-        onretry={retryFailed}
-        {today}
-        {viewerTz}
-        {slipCtx}
-        {me}
-        {locale}
-        dots={comingDots}
-        urgentSaid={hollowSays && Boolean(hollow?.urgent)}
-        wide={wide.current}
-      />
-      </div>
+      {#if !feeds.errored || tiles.length > 0}
+        <div class="desk__slot" data-slot="coming">
+        <DeskComing
+          {tiles}
+          open={tilesOpen}
+          far={hollowSays ? null : farNext}
+          settled={feeds.settled && !scopeUnresolved}
+          errored={feeds.errored}
+          onretry={retryFailed}
+          {today}
+          {viewerTz}
+          {slipCtx}
+          {me}
+          {locale}
+          dots={comingDots}
+          urgentSaid={hollowSays && Boolean(hollow?.urgent)}
+          wide={wide.current}
+        />
+        </div>
+      {/if}
       {#if calm.on}
         <!-- S8 (ADR-283): calm is the block of now; what waits is said, never denied. -->
         <div class="desk__slot" data-slot="waits">
@@ -1741,7 +1745,6 @@
             <span class="desk__mobile-team-text"
               >{t(mobileUnreadThreads === 1 ? 'desk.mobile_unread_one' : 'desk.mobile_unread_many', locale, { n: mobileUnreadThreads })}</span
             >
-            <span class="desk__mobile-team-go">{t('conversations.view_team', locale)} <span aria-hidden="true">→</span></span>
           </a>
         </div>
       {/if}
@@ -1804,8 +1807,12 @@
     }
     @media (min-width: 64rem) {
       .desk:not(.desk--calm) .desk__col--pass {
+        --pin-top: calc(var(--header-height) + var(--space-l));
         position: sticky;
-        inset-block-start: calc(var(--header-height) + var(--space-l));
+        inset-block-start: var(--pin-top);
+        max-block-size: calc(100dvh - var(--pin-top) - var(--space-l));
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
     }
     /* Calm (S8, ADR-283): one column at a reading measure, CENTRED in the
@@ -1864,17 +1871,12 @@
       flex: none;
       inline-size: 0.4rem;
       block-size: 0.4rem;
-      border-radius: 50%;
-      background: var(--brand);
+      border-radius: var(--radius-circle);
+      background: var(--text-color);
     }
     .desk__mobile-team-text {
       flex: 1;
       min-inline-size: 0;
-    }
-    .desk__mobile-team-go {
-      flex: none;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
     }
     .desk--calm .desk__col {
       display: contents;

@@ -1445,10 +1445,13 @@
   <h2 id="desk-day-h" class="visually-hidden">{cap(t('desk.next_today', locale))}</h2>
 
   {#if errored}
-    <p class="load-fail" role="alert"><span>{t('desk.next_error', locale)}</span><Button size="xs" variant="secondary" onclick={onretry}>{t('ui.retry', locale)}</Button></p>
+    <div class="piece piece--hollow" data-testid="desk-error">
+      <span class="piece__eye">{cap(t('desk.next_today', locale))}</span>
+      <p class="load-fail" role="alert"><span>{t('desk.next_error', locale)}</span><Button size="xs" variant="secondary" onclick={onretry}>{t('ui.retry', locale)}</Button></p>
+    </div>
   {:else if !settled}
-    <!-- The wait holds the piece's place: the blocks under it do not move. -->
-    <div class="piece piece--hollow piece--wait" aria-hidden="true">
+    <!-- The wait holds the piece's place on the filled surface (rule 4: hollow is only for nothing today). -->
+    <div class="piece on-focus piece--wait" aria-hidden="true">
       <span class="piece__eye"><span class="ghost-line" style:inline-size="30%">&nbsp;</span></span>
       <span class="piece__lead"><span class="ghost-line" style:inline-size="60%">&nbsp;</span></span>
       <span class="piece__sub"><span class="ghost-line" style:inline-size="40%">&nbsp;</span></span>
@@ -2072,11 +2075,13 @@
   .piece--hollow .piece__wx-src {
     color: var(--text-faint);
   }
-  .piece .piece__wx-src:hover {
-    color: var(--surface-focus-muted);
-  }
-  .piece--hollow .piece__wx-src:hover {
-    color: var(--text-muted);
+  @media (hover: hover) {
+    .piece .piece__wx-src:hover {
+      color: var(--surface-focus-muted);
+    }
+    .piece--hollow .piece__wx-src:hover {
+      color: var(--text-muted);
+    }
   }
   /* The ordinal is a word of its own, before the monogram (tarea 212,
      review of 02-12): never glued to «Estás a las» by a dot. */
@@ -2154,10 +2159,12 @@
       background var(--transition),
       color var(--transition);
   }
-  .piece__next:hover {
-    background: color-mix(in oklch, var(--text-color) 4%, transparent);
-    color: var(--heading-color);
-    text-decoration: none;
+  @media (hover: hover) {
+    .piece__next:hover {
+      background: color-mix(in oklch, var(--text-color) 4%, transparent);
+      color: var(--heading-color);
+      text-decoration: none;
+    }
   }
   .piece__fresh {
     font-size: var(--text-xs);
@@ -2458,9 +2465,11 @@
   .piece--hollow .piece__acts :global(.piece__act) {
     color: var(--text-muted);
   }
-  .piece--hollow .piece__acts :global(.piece__act:hover) {
-    background: var(--bg-hover);
-    color: var(--heading-color);
+  @media (hover: hover) {
+    .piece--hollow .piece__acts :global(.piece__act:hover) {
+      background: var(--bg-hover);
+      color: var(--heading-color);
+    }
   }
   /* The right end of the acts row: «qué enseña» and the team chat as a pair.
      The gap is what each 44px hit area overhangs its 32px icon, so the two
@@ -2503,9 +2512,11 @@
        own side of the box: a wide unread capsule keeps its width). */
     inset: min(0px, calc((100% - var(--touch-target)) / 2));
   }
-  .piece__tune:hover {
-    background: var(--surface-focus-act);
-    color: var(--surface-focus-ink);
+  @media (hover: hover) {
+    .piece__tune:hover {
+      background: var(--surface-focus-act);
+      color: var(--surface-focus-ink);
+    }
   }
   .piece__facts dd {
     margin: 0;
@@ -2608,10 +2619,12 @@
       background var(--transition),
       color var(--transition);
   }
-  .piece__left-head a:hover {
-    background: var(--surface-focus-act);
-    color: var(--surface-focus-ink);
-    text-decoration: none;
+  @media (hover: hover) {
+    .piece__left-head a:hover {
+      background: var(--surface-focus-act);
+      color: var(--surface-focus-ink);
+      text-decoration: none;
+    }
   }
   .piece__left-head + .piece__day-wrap {
     padding-block-start: 0;
@@ -2639,14 +2652,27 @@
   }
   .day__loc-act {
     appearance: none;
-    padding: 0;
+    padding: var(--space-2xs) var(--space-xs);
+    margin-block: calc(-1 * var(--space-2xs));
+    margin-inline: calc(-1 * var(--space-xs));
     border: 0;
+    border-radius: var(--btn-border-radius);
     background: none;
-    color: inherit;
+    color: var(--heading-color);
     font: inherit;
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
+    transition:
+      background var(--transition),
+      color var(--transition);
+  }
+  @media (hover: hover) {
+    .day__loc-act:hover {
+      background: var(--bg-hover);
+      color: var(--heading-color);
+      text-decoration: none;
+    }
   }
   .day__loc-why {
     margin: 0;

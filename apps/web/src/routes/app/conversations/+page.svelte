@@ -1554,18 +1554,22 @@
     .conversations__folded:not([aria-current]) {
       color: var(--text-faint);
     }
-    /* Equipo is not a stage: apart, after a gap. */
-    .conversations__apart {
-      margin-inline-start: var(--space-m);
+    /* Equipo is not a stage: apart on desktop only, so wrapping on a phone never indents the second line. */
+    @media (min-width: 48rem) {
+      .conversations__apart {
+        margin-inline-start: var(--space-m);
+      }
     }
     /* Search the list: the glass and a word, no box; it grows as it takes the
        focus or holds a query. */
     .conversations__search {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: var(--space-xs);
       flex: 0 1 auto;
-      min-inline-size: calc(1em + 2 * var(--space-xs));
+      min-inline-size: max(var(--touch-target), calc(1em + 2 * var(--space-xs)));
+      min-block-size: var(--touch-target);
       overflow: hidden;
       margin-inline-start: auto;
       padding: var(--space-2xs) var(--space-xs);
@@ -1574,8 +1578,10 @@
       cursor: text;
       transition: background-color var(--transition);
     }
-    .conversations__search:hover {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .conversations__search:hover {
+        color: var(--text-muted);
+      }
     }
     .conversations__search:focus-within,
     .conversations__search.is-on {

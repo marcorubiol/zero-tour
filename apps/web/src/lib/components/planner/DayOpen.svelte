@@ -130,7 +130,7 @@
     .do {
       --do-pad: var(--space-m);
       display: grid;
-      padding: var(--space-xs) var(--do-pad) 0;
+      padding: var(--space-xs) var(--do-pad) var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
       background: var(--bg-ultra-light);
@@ -183,9 +183,11 @@
       cursor: pointer;
       transition: background var(--transition), color var(--transition);
     }
-    .do__close:hover {
-      background: var(--bg-hover);
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .do__close:hover {
+        background: var(--bg-hover);
+        color: var(--heading-color);
+      }
     }
     .do__close svg {
       inline-size: var(--icon-size);
@@ -245,9 +247,11 @@
       color: inherit;
       text-decoration: none;
     }
-    .do__what--door:hover,
-    .do__what--door:hover .do__go {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .do__what--door:hover,
+      .do__what--door:hover .do__go {
+        color: var(--heading-color);
+      }
     }
     .do__sub {
       font-size: var(--text-s);
@@ -299,9 +303,11 @@
         min-block-size: var(--touch-target);
       }
     }
-    .do__clash-fix:hover,
-    .do__clash-who:hover {
-      color: var(--signal-clash-strong);
+    @media (hover: hover) {
+      .do__clash-fix:hover,
+      .do__clash-who:hover {
+        color: var(--signal-clash-strong);
+      }
     }
 
     /* The doors (§ 4): a row of 44 px with «›», in the voice of content. */
@@ -323,11 +329,13 @@
       color: inherit;
       text-decoration: none;
     }
-    a.do__door:hover,
-    a.do__door:hover .do__go,
-    button.do__door:hover .do__door-w,
-    button.do__door:hover .do__go {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      a.do__door:hover,
+      a.do__door:hover .do__go,
+      button.do__door:hover .do__door-w,
+      button.do__door:hover .do__go {
+        color: var(--heading-color);
+      }
     }
     button.do__door {
       cursor: pointer;

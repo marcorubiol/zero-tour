@@ -28,6 +28,7 @@
   import { lensOn } from '$lib/lenses.svelte';
   import Button from '$lib/components/Button.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
+  import SystemMark from '$lib/components/SystemMark.svelte';
   import { localeDayMonth } from '$lib/datetime';
   import { relativeContactDate } from '$lib/conversation';
   import { tick } from 'svelte';
@@ -288,7 +289,7 @@
   {#if isGhost(item)}
     <li class="row row--ai row--has-acts">
       <div class="row__body">
-        <span class="row__cue">{t('desk.concern_task', locale)}</span>
+        <span class="row__cue"><SystemMark size={12} />{t('desk.concern_task', locale)}</span>
         <div class="row__head">
           <span class="row__title">{item.subject}</span>
         </div>
@@ -331,7 +332,7 @@
     >
       <div class="row__body" data-testid={line ? 'desk-chat' : undefined}>
         <span class="row__cue"
-          >{cueOf(item)}{#if late}<span class="row__meta-sep" aria-hidden="true">{' · '}</span><span
+          >{#if item.isProposal}<SystemMark size={12} />{/if}{cueOf(item)}{#if late}<span class="row__meta-sep" aria-hidden="true">{' · '}</span><span
               class="row__late"
               class:row__when--over={amber && item.id === firstOverId && urgent.holds}>{t('desk.due_overdue', locale)}</span
             >{/if}</span
@@ -380,7 +381,7 @@
               <Menu
                 align="end"
                 label={t('desk.aside_aria', locale, { subject: item.subject })}
-                triggerClass="row__aside"
+                triggerClass="row__aside hit"
                 items={SET_ASIDE_SPANS.map((n) => ({ label: asideSpanWord(n), onclick: () => onaside(item, plusDays(today, n)) }))}
               >
                 {#snippet trigger()}{t('desk.aside', locale)}{/snippet}
@@ -423,7 +424,7 @@
               onclick={() => item.taskId && ontoggle(item.taskId, true)}>{t('desk.task_done', locale)}</button
             ><button
               type="button"
-              class="row__remove"
+              class="row__remove hit"
               aria-label={t('desk.remove_aria', locale, { subject: item.subject })}
               onclick={() => item.taskId && onremove(item.taskId)}>×</button
             >
@@ -766,9 +767,18 @@
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }
-  .row--proposal .row__title,
-  .row--ai .row__title {
-    font-style: italic;
+  /* Zerø Tour proposals (rules 7, 18, 20): proposed surface + SystemMark, upright (italic is only doubt). */
+  .row--proposal,
+  .row--ai {
+    background: var(--suggest-wash);
+    border: var(--line-hairline) solid var(--suggest-edge);
+  }
+  .row--proposal .row__cue,
+  .row--ai .row__cue {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    color: var(--suggest-ink);
   }
   .row--away .row__title {
     color: var(--text-muted);
@@ -902,12 +912,11 @@
       min-block-size: var(--touch-target);
     }
   }
-  /* No hover on a finger: the × is always there, with a finger's room. */
+  /* No hover on a finger: the × is always there; `.hit` gives 44px reach without inflating the row. */
   @media (hover: none) {
     .row__remove {
       opacity: 1;
-      min-inline-size: var(--touch-target);
-      min-block-size: var(--touch-target);
+      padding-inline: var(--space-2xs);
     }
   }
   .row__remove:hover {
@@ -938,11 +947,6 @@
     .row:hover .row__acts :global(.row__aside),
     .row:focus-within .row__acts :global(.row__aside) {
       opacity: 1;
-    }
-  }
-  @media (pointer: coarse) {
-    .row__acts :global(.row__aside) {
-      min-block-size: var(--touch-target);
     }
   }
   .folds {
@@ -1018,24 +1022,32 @@
     color: var(--text-faint);
   }
   .kind {
-    padding: 0;
+    padding: var(--space-2xs) var(--space-xs);
+    margin-block: calc(-1 * var(--space-2xs));
     border: 0;
+    border-radius: var(--radius-circle);
     background: none;
     font: inherit;
     color: var(--text-muted);
     text-decoration: none;
     cursor: pointer;
-    transition: color var(--transition), opacity var(--transition);
+    transition:
+      background var(--transition),
+      color var(--transition),
+      opacity var(--transition);
   }
   .kind b {
     font-weight: 500;
     color: var(--text-color);
     font-variant-numeric: tabular-nums;
   }
-  .kind:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .kind:hover {
+      color: var(--text-color);
+    }
   }
   .kind[aria-pressed='true'] {
+    background: var(--bg-box);
     color: var(--heading-color);
     font-weight: 500;
     text-decoration: none;
@@ -1050,11 +1062,6 @@
   .kinds__none {
     font-size: var(--text-s);
     color: var(--text-faint);
-  }
-  @media (pointer: coarse) {
-    .kind {
-      min-block-size: var(--touch-target);
-    }
   }
 
   /* ── The whole list, by days ── */
@@ -1094,7 +1101,6 @@
   }
   .bucket__date {
     font-family: var(--font-display);
-    font-style: italic;
     font-size: var(--text-xs);
     color: var(--text-faint);
   }
@@ -1138,21 +1144,23 @@
     border-block-start: 0;
   }
 
-  /* Narrow (tablets and phones < 34rem): the tail drops neatly below the body
-     aligned to the exact same left edge as the title, with primary buttons
-     first and «not now» trailing at the end. */
+  /* Narrow (tablets and phones < 34rem): only rows with inline action buttons
+     drop the tail below the body; rows with only «not now» keep it inline so
+     every row stays compact (`.hit` keeps the 44px touch reach). */
   @container waits (max-width: 34rem) {
-    .row {
+    .row--has-acts,
+    .row--task {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: 'body' 'tail';
       align-items: start;
-      row-gap: var(--space-xs);
+      row-gap: var(--space-2xs);
     }
     .row__excerpt {
       -webkit-line-clamp: 2;
       line-clamp: 2;
     }
-    .row__tail {
+    .row--has-acts .row__tail,
+    .row--task .row__tail {
       justify-self: start;
       justify-content: flex-start;
       flex-wrap: wrap;
@@ -1160,7 +1168,8 @@
     .row__tail:not(:has(*)) {
       display: none;
     }
-    .row__aside-slot {
+    .row--has-acts .row__aside-slot,
+    .row--task .row__aside-slot {
       order: 2;
     }
     .run {

@@ -37,6 +37,60 @@
   const tag = $derived(LOCALE_TAG[locale]);
   const singleCompany = $derived(model.companies.length === 1);
 
+  /* Roving tabindex across the season strips so Tab enters/leaves the year
+     in one step and arrows move cleanly across days and rows. */
+  const cellKey = (companyId: string, iso: string) => `${companyId}:${iso}`;
+  let seasonEl: HTMLDivElement | undefined = $state();
+  let focusedKey = $state<string | null>(null);
+  const defaultKey = $derived.by(() => {
+    for (const m of model.months) {
+      for (const r of m.rows) {
+        const todayCell = m.days.find((d) => d.isToday);
+        if (todayCell) return cellKey(r.company.id, todayCell.iso);
+      }
+    }
+    const firstMonth = model.months[0];
+    const firstRow = firstMonth?.rows[0];
+    const firstDay = firstMonth?.days[0];
+    return firstRow && firstDay ? cellKey(firstRow.company.id, firstDay.iso) : null;
+  });
+  const activeKey = $derived(focusedKey ?? defaultKey);
+
+  function onCellKeydown(e: KeyboardEvent, companyId: string, iso: string) {
+    if (!seasonEl) return;
+    const key = e.key;
+    if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') {
+      return;
+    }
+    const current = e.currentTarget as HTMLButtonElement;
+    const rowEl = current.closest<HTMLElement>('.season__strip, .season__row');
+    if (!rowEl) return;
+    const rowCells = [...rowEl.querySelectorAll<HTMLButtonElement>('button.season__cell')];
+    const idx = rowCells.indexOf(current);
+    if (idx < 0) return;
+
+    let target: HTMLButtonElement | undefined;
+    if (key === 'ArrowRight') target = rowCells[idx + 1];
+    else if (key === 'ArrowLeft') target = rowCells[idx - 1];
+    else if (key === 'Home') target = rowCells[0];
+    else if (key === 'End') target = rowCells[rowCells.length - 1];
+    else {
+      const allRows = [...seasonEl.querySelectorAll<HTMLElement>('.season__strip, .season__row')];
+      const rowIdx = allRows.indexOf(rowEl);
+      const nextRow = allRows[rowIdx + (key === 'ArrowDown' ? 1 : -1)];
+      if (nextRow) {
+        const nextCells = [...nextRow.querySelectorAll<HTMLButtonElement>('button.season__cell')];
+        target = nextCells[Math.min(idx, nextCells.length - 1)];
+      }
+    }
+    if (!target) return;
+    e.preventDefault();
+    const nextCompany = target.dataset.company ?? companyId;
+    const nextDay = target.dataset.day ?? iso;
+    focusedKey = cellKey(nextCompany, nextDay);
+    target.focus();
+  }
+
   function monthLabelLong(m: SeasonMonthBlock): string {
     const name = formatMonth(`${m.ym}-15`, tag);
     return name.charAt(0).toUpperCase() + name.slice(1);
@@ -92,6 +146,7 @@
       closed: isClosed,
       clash: hasClash,
     })}
+    {@const key = cellKey(row.company.id, d.iso)}
     <button
       type="button"
       class="season__cell"
@@ -106,10 +161,13 @@
       class:season__cell--confirmed={cell?.kind === 'confirmed'}
       class:season__cell--option={cell?.kind === 'option'}
       class:season__cell--other={cell?.kind === 'other'}
+      tabindex={activeKey === key ? 0 : -1}
       title={label}
       aria-label={label}
       data-day={d.iso}
       data-company={row.company.id}
+      onfocus={() => (focusedKey = key)}
+      onkeydown={(e) => onCellKeydown(e, row.company.id, d.iso)}
       onclick={() => onDay(d.iso)}
     >
       {#if cell || hasClash}
@@ -130,6 +188,7 @@
   class:season--loading={loading}
   class:season--multi={!singleCompany}
   data-testid="planner-season"
+  bind:this={seasonEl}
 >
   {#if model.companies.length === 0}
     <p class="season__empty">{t('planner.season_empty', locale)}</p>
@@ -161,7 +220,7 @@
           <div class="season__strip">
             <button
               type="button"
-              class="season__mbtn"
+              class="season__mbtn hit"
               title={monthHeading(m)}
               aria-label={monthHeading(m)}
               onclick={() => onMonth({ year: m.year, month: m.month })}
@@ -178,7 +237,7 @@
           <div class="season__group">
             <button
               type="button"
-              class="season__mbtn season__mbtn--group"
+              class="season__mbtn season__mbtn--group hit"
               title={monthHeading(m)}
               aria-label={monthHeading(m)}
               onclick={() => onMonth({ year: m.year, month: m.month })}
@@ -299,8 +358,10 @@
       cursor: pointer;
     }
 
-    .season__mbtn:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .season__mbtn:hover {
+        color: var(--text-color);
+      }
     }
 
     .season__mbtn:focus-visible {
@@ -419,12 +480,14 @@
       background: var(--closed-hatch);
     }
 
-    .season__cell:not(.season__cell--today):not(.season__cell--pad):hover {
-      background: var(--bg-hover);
-    }
+    @media (hover: hover) {
+      .season__cell:not(.season__cell--today):not(.season__cell--pad):hover {
+        background: var(--bg-hover);
+      }
 
-    .season__cell--tour:not(.season__cell--today):not(.season__cell--closed):hover::before {
-      background: var(--bg-hover);
+      .season__cell--tour:not(.season__cell--today):not(.season__cell--closed):hover::before {
+        background: var(--bg-hover);
+      }
     }
 
     .season__cell:focus-visible {
@@ -491,7 +554,7 @@
     }
 
     .season__cell--clash .season__mark {
-      outline: var(--line-thin) var(--signal-clash-style) var(--signal-clash);
+      outline: var(--signal-clash-rule) var(--signal-clash-style) var(--signal-clash);
       outline-offset: var(--line-thin);
     }
 

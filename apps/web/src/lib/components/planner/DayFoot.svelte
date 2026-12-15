@@ -201,10 +201,10 @@
                 name={it.project.name}
                 initials={it.project.initials}
               />{/if}
-            <span class="df__nx-kind">{it.kind}</span>
+            <span class="df__nx-kind" class:guess={it.held}>{it.kind}</span>
             <span class="df__nx-day">{it.day}</span>
           </span>
-          <span class="df__nx-n">{it.name}</span>
+          <span class="df__nx-n" class:guess={it.held}>{it.name}</span>
           {#if it.city}<span class="df__nx-c">{it.city}{#if it.country}
               <em>{it.country}</em>{/if}</span
           >{/if}
@@ -362,9 +362,6 @@
       text-transform: uppercase;
       color: var(--text-faint);
     }
-    .df__nx--held .df__nx-kind {
-      font-style: italic;
-    }
     .df__nx-n {
       display: block;
       margin-block-start: var(--line-hairline);
@@ -374,7 +371,6 @@
       text-wrap: pretty;
     }
     .df__nx--held .df__nx-n {
-      font-style: italic;
       color: var(--text-muted);
     }
     a.df__nx:hover .df__nx-n {

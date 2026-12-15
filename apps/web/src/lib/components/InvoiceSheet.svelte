@@ -325,7 +325,6 @@
     /* The hole where a field would go: on screen, faint; never on paper. */
     .inv-sheet__gap {
       font-size: var(--text-xs);
-      font-style: italic;
       color: var(--text-faint);
     }
 

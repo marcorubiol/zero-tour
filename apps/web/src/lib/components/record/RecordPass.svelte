@@ -641,12 +641,21 @@
       background: none;
       color: inherit;
       font: inherit;
-      color-scheme: dark;
+      color-scheme: var(--surface-focus-scheme);
+    }
+    .pass__place-edit :global(.pass__in:focus:not(:focus-visible)),
+    .pass__date :global(.pass__in:focus:not(:focus-visible)) {
+      outline: none;
     }
     .pass__place-edit :global(.pass__in:focus),
     .pass__date :global(.pass__in:focus) {
-      outline: none;
       border-block-end-color: var(--surface-focus-muted);
+    }
+    .pass__place-edit :global(.pass__in:focus-visible),
+    .pass__date :global(.pass__in:focus-visible) {
+      outline: var(--focus-width) solid var(--surface-focus-ink);
+      outline-offset: var(--focus-offset);
+      border-block-end-color: var(--surface-focus-ink);
     }
     .pass__place-edit :global(.pass__btn) {
       padding: var(--space-2xs) var(--space-s);
@@ -658,8 +667,10 @@
       font-size: var(--text-s);
       cursor: pointer;
     }
-    .pass__place-edit :global(.pass__btn:hover) {
-      background: var(--surface-focus-act-hover);
+    @media (hover: hover) {
+      .pass__place-edit :global(.pass__btn:hover) {
+        background: var(--surface-focus-act-hover);
+      }
     }
 
     /* THE PERFORATION: a dashed line across the piece with a notch cut at

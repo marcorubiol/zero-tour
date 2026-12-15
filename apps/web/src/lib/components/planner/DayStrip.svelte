@@ -316,7 +316,6 @@
     .ds__empty {
       padding: var(--space-l) 0;
       font-family: var(--font-display);
-      font-style: italic;
       color: var(--text-faint);
     }
     .ds__hd {

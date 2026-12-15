@@ -542,7 +542,7 @@
       text-wrap: balance;
       overflow-wrap: anywhere;
     }
-    .ficha__title:focus {
+    .ficha__title:focus:not(:focus-visible) {
       outline: none;
     }
     .ficha__at {
@@ -968,7 +968,7 @@
       font-size: var(--text-xs);
     }
     .ficha :global(.ficha-person--open) {
-      border-style: dashed;
+      border-style: solid;
       border-color: var(--border-color-dark);
       background: transparent;
       color: var(--text-muted);
@@ -1002,6 +1002,7 @@
       color: var(--text-muted);
     }
     .ficha :global(.ficha-call) {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
@@ -1017,6 +1018,14 @@
       text-decoration: none;
       cursor: pointer;
       flex: none;
+    }
+    @media (pointer: coarse) {
+      .ficha :global(.ficha-call)::after {
+        content: '';
+        position: absolute;
+        inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
+        inset-inline: min(0px, calc((100% - var(--touch-target)) / 2));
+      }
     }
     @media (hover: hover) {
       .ficha :global(.ficha-call:hover) {
@@ -1037,7 +1046,7 @@
       border-color: var(--border-color-dark);
     }
     .ficha :global(.ficha-note:has(.ynotes--remote)) {
-      border-color: var(--info);
+      border-color: var(--text-color);
     }
     .ficha :global(.ficha-note__label) {
       display: inline-flex;
@@ -1058,7 +1067,7 @@
       gap: var(--space-2xs);
       min-block-size: var(--control-size-s);
       padding: 0 var(--space-s);
-      border: var(--line-hairline) dashed var(--border-color-dark);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-circle);
       background: transparent;
       color: var(--text-muted);
@@ -1070,7 +1079,6 @@
     }
     @media (hover: hover) {
       .ficha :global(.ficha-add:hover) {
-        border-style: solid;
         background: var(--bg-box);
         color: var(--text-color);
       }
@@ -1112,9 +1120,16 @@
       font-size: max(var(--text-field-min), 1em);
       color-scheme: var(--surface-focus-scheme);
     }
-    .ficha__card :global(.pass__in:focus) {
+    .ficha__card :global(.pass__in:focus:not(:focus-visible)) {
       outline: none;
+    }
+    .ficha__card :global(.pass__in:focus) {
       border-block-end-color: var(--surface-focus-muted);
+    }
+    .ficha__card :global(.pass__in:focus-visible) {
+      outline: var(--focus-width) solid var(--surface-focus-ink);
+      outline-offset: var(--focus-offset);
+      border-block-end-color: var(--surface-focus-ink);
     }
     .ficha__sub :global(.ficha__place-edit) {
       display: grid;

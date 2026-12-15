@@ -2172,7 +2172,7 @@
       {#if perf && perfStops.length > 0}
         <div class="perf__stops" data-testid="perf-stops">
           <!-- Its own head (Neon M2): the show's stops, not the last leg's. -->
-          <h3 class="perf__stops-head">{t('stops.day_head', locale)}</h3>
+          <h3 class="block-title block-title--s">{t('stops.day_head', locale)}</h3>
           <TripStops stops={perfStops} workspaceId={perf.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf.venue?.city ?? perf.city} {locale} />
         </div>
       {/if}
@@ -2514,7 +2514,7 @@
         {/if}
         {#if perf && perfStops.length > 0}
           <div class="perf__stops" data-testid="perf-stops">
-            <h3 class="perf__stops-head">{t('stops.day_head', locale)}</h3>
+            <h3 class="block-title block-title--s">{t('stops.day_head', locale)}</h3>
             <TripStops stops={perfStops} workspaceId={perf.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf.venue?.city ?? perf.city} {locale} />
           </div>
         {/if}
@@ -3488,15 +3488,6 @@
       margin-block-end: var(--space-m);
       padding-block-start: var(--space-s);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
-    }
-    .perf__stops-head {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      font-weight: 400;
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
-      color: var(--text-faint);
     }
     /* «Alojamiento: dormís fuera» (Marco, 01-12; ADR-326): a trip of this
        performance sleeps away and no stay is written. A Proposal on the dark

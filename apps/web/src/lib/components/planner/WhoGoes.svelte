@@ -349,7 +349,7 @@
          in a date's dialog, a small head of its own. -->
     <BlockHead  title={t('commitment.who_goes', locale)} concept="cast" />
   {:else}
-    <h3 class="who__h">{t('commitment.who_goes', locale)}</h3>
+    <h3 class="block-title block-title--s">{t('commitment.who_goes', locale)}</h3>
   {/if}
   <ul class="who__list">
     {#if showRoster}
@@ -436,15 +436,6 @@
     }
     .who--compact {
       gap: var(--space-s);
-    }
-    .who__h {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      font-weight: 400;
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
-      margin: 0;
     }
     .who__list {
       list-style: none;

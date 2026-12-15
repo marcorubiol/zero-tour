@@ -41,10 +41,11 @@
     asideEnd?: string;
   }
 
-  /** The order the design fixes, and the order the keys follow: three
-      drawings of the same rows (ADR-209). The Day is not a word of the row
-      (ADR-155): it is the lens on one day, opened from a day of any drawing. */
-  const VIEW_ORDER = ['agenda', 'month', 'board'] as const;
+  /** The order the design fixes, and the order the keys follow: four
+      drawings of the same rows (ADR-209 + Temporada). The Day is not a word
+      of the row (ADR-155): it is the lens on one day, opened from a day of
+      any drawing. */
+  const VIEW_ORDER = ['agenda', 'month', 'board', 'season'] as const;
 
   let {
     view,
@@ -90,7 +91,7 @@
   <div
     class="cal__views"
     class:cal__views--calm={!views}
-    class:cal__views--lens={view === 'day' || view === 'season'}
+    class:cal__views--lens={view === 'day'}
     role="group"
     aria-label={t('planner.view_label', locale)}
     data-help-step="planner-views"
@@ -101,10 +102,13 @@
         class="cal__view hit"
         class:cal__view--on={view === v}
         aria-pressed={view === v}
-        onclick={() => onSetView(v)}>{t(`planner.view_${v}`, locale)}</button
+        data-testid={v === 'season' ? 'planner-season-toggle' : undefined}
+        title={v === 'season' && view === 'season' ? t('planner.season_close', locale) : undefined}
+        onclick={() => (v === 'season' && view === 'season' ? onCloseDay() : onSetView(v))}
+        >{t(`planner.view_${v}`, locale)}</button
       >
     {/each}
-    {#if view === 'day' || view === 'season'}
+    {#if view === 'day'}
       <span class="cal__lens">
         <!-- On a phone the zoom's way out is «‹ Back», top left, as on every
              page (ADR-248); the × stays for a desktop's row of views. -->
@@ -112,13 +116,13 @@
           >{t('ui.back', locale)}</button
         >
         <span class="cal__lens-word" aria-current="page"
-          >{t(view === 'season' ? 'planner.view_season' : 'planner.view_day', locale)}</span
+          >{t('planner.view_day', locale)}</span
         >
         <button
           type="button"
           class="cal__lens-close hit"
-          aria-label={t(view === 'season' ? 'planner.season_close' : 'planner.day_close', locale)}
-          title={t(view === 'season' ? 'planner.season_close' : 'planner.day_close', locale)}
+          aria-label={t('planner.day_close', locale)}
+          title={t('planner.day_close', locale)}
           onclick={onCloseDay}>×</button
         >
       </span>
@@ -213,26 +217,23 @@
       padding: 0;
       cursor: pointer;
       font-family: var(--font-display);
-      /* THE LIT WORD KEEPS A STEP OVER ITS SISTERS (Marco, 16-11: «me
-         gustaba que fueran más pequeñas cuando no estaban seleccionadas»):
-         the others at the body's step, the lit one at the view band's, in
-         ink and underlined as the drawing of 16-11 has it. */
-      font-size: var(--text-m);
+      font-size: var(--text-l);
       font-weight: 400;
       line-height: 1.1;
       color: var(--text-faint);
       border-block-end: var(--line-thin) solid transparent;
       transition:
         color var(--duration-fast),
-        font-size var(--duration-fast);
+        border-color var(--duration-fast);
     }
-    .cal__view:hover {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .cal__view:hover {
+        color: var(--text-muted);
+      }
     }
     .cal__view--on {
-      font-size: var(--text-l);
-      color: var(--text-color);
-      border-block-end-color: var(--text-color);
+      color: var(--heading-color);
+      border-block-end-color: var(--heading-color);
     }
     /* THE DAY IS THE LIT WORD while you are in it, in the lit word's own
        size and ink, and its × is the dial's quiet voice: a way out, not a
@@ -257,8 +258,10 @@
       line-height: 1;
       color: var(--text-faint);
     }
-    .cal__lens-close:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .cal__lens-close:hover {
+        color: var(--text-color);
+      }
     }
     .cal__lens-back {
       display: none;
@@ -322,8 +325,10 @@
       padding: 0;
       cursor: pointer;
     }
-    .cal__dial-v:hover {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .cal__dial-v:hover {
+        color: var(--text-muted);
+      }
     }
     /* Full ink, a rule, and HALF A POINT of size. One point more and a mono
        word in caps stops reading as the same list — it is a qualifier, not a
@@ -417,8 +422,10 @@
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
     }
-    .cal__add:hover {
-      border-color: var(--text-muted);
+    @media (hover: hover) {
+      .cal__add:hover {
+        border-color: var(--text-muted);
+      }
     }
     /* The kebab lives inside `Menu`, so it is reached through its
        `triggerClass` and scoped by this row rather than styled globally. */
@@ -437,9 +444,11 @@
       line-height: 1;
       cursor: pointer;
     }
-    .cal__toolbar :global(.cal__kebab:hover) {
-      color: var(--text-color);
-      border-color: var(--text-faint);
+    @media (hover: hover) {
+      .cal__toolbar :global(.cal__kebab:hover) {
+        color: var(--text-color);
+        border-color: var(--text-faint);
+      }
     }
 
 
@@ -459,8 +468,12 @@
       .cal__views {
         flex: 1 1 0;
         min-inline-size: 0;
-        gap: var(--space-s);
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-s);
         align-self: center;
+      }
+      .cal__view {
+        font-size: var(--text-m);
       }
       .cal__spacer {
         display: none;

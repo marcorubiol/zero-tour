@@ -3279,13 +3279,13 @@
       if (
         (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
         el instanceof HTMLElement &&
-        el.closest('.cal__grid, .strip')
+        el.closest('.cal__grid, .strip, .season')
       ) {
         return;
       }
 
       // The SAME order as the words on screen (CalToolbar's VIEW_ORDER).
-      const views: PlannerView[] = ['agenda', 'month', 'board'];
+      const views: PlannerView[] = ['agenda', 'month', 'board', 'season'];
       const n = Number(e.key);
       if (n >= 1 && n <= views.length) {
         e.preventDefault();
@@ -3590,9 +3590,8 @@
     {#snippet titleAside()}
       {#if view === 'day' || view === 'season'}<CalNav {view} {locale} onStepBack={stepBack} onStepNext={stepNext} />{/if}
     {/snippet}
-    <!-- The head's acts at the end of the title row, as drawn. «Temporada»
-         goes here, before «Hoy». The button is `Now` in English,
-         not `Today`: a view is called Today. -->
+    <!-- The head's acts at the end of the title row, as drawn: «Quién falta»
+         and «Hoy». The button is `Now` in English, not `Today`: a view is called Today. -->
     {#snippet tools()}
       {#if (view === 'month' || view === 'board') && shows('planner', 'blackouts', calm.on)}
         <!-- «Quién falta» in the Month and the Board (ADR-332 § 6, ADR-336 § 5).
@@ -3607,13 +3606,6 @@
           onclick={toggleWhoOut}>{t('planner.who_out', locale)}</button
         >
       {/if}
-      <button
-        type="button"
-        class="cal__now cal__whoout hit"
-        aria-pressed={view === 'season'}
-        data-testid="planner-season-toggle"
-        onclick={() => (view === 'season' ? closeDay() : setView('season'))}
-      >{t('planner.view_season', locale)}</button>
       <button type="button" class="cal__now hit" onclick={goToday}>{t('planner.now', locale)}</button>
     {/snippet}
   </LensHeader>

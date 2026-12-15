@@ -58,6 +58,7 @@
 
   // ── Register dialog ───────────────────────────────────────────────────
   let createOpen = $state(false);
+  let expandedNoteId = $state<string | null>(null);
   let fKind = $state('');
   let fUrl = $state('');
   let fNotes = $state('');
@@ -159,7 +160,13 @@
               </td>
               <td>
                 {#if m.notes}
-                  <span class="mat__notes" title={m.notes}>{m.notes}</span>
+                  <button
+                    type="button"
+                    class="mat__notes mat__notes--btn"
+                    class:mat__notes--open={expandedNoteId === m.id}
+                    aria-expanded={expandedNoteId === m.id}
+                    onclick={() => (expandedNoteId = expandedNoteId === m.id ? null : m.id)}
+                  >{m.notes}</button>
                 {:else}
                   <span class="mat__notes">—</span>
                 {/if}
@@ -251,18 +258,37 @@
       color: var(--text-color);
       text-decoration: none;
     }
-    .mat__link:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .mat__link:hover {
+        opacity: 0.75;
+      }
     }
 
     .mat__notes {
-      display: inline-block;
-      max-inline-size: 14rem;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      max-inline-size: 16rem;
       overflow: hidden;
-      text-overflow: ellipsis;
-      vertical-align: bottom;
+      white-space: normal;
+      overflow-wrap: anywhere;
       font-size: var(--text-s);
+      line-height: 1.4;
       color: var(--text-dark-muted);
+    }
+    .mat__notes--btn {
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .mat__notes--open {
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: unset;
     }
 
     .mat__cell-actions {
