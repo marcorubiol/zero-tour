@@ -17,6 +17,11 @@ export interface RiderVersion {
   file_url: string | null;
   change_note: string | null;
   created_at: string;
+  /** 236: the music blocks (`$lib/rider-tech`); empty on a version published before them. */
+  backline?: unknown;
+  input_list?: unknown;
+  stage_plot_path?: string | null;
+  stage_plot_name?: string | null;
 }
 
 export interface RiderEvent {

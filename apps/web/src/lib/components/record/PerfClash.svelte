@@ -11,6 +11,22 @@
     away: boolean;
     acknowledged: boolean;
   }
+
+  /** One clash in words: the notice's row, and the strip over the tabs (A2). */
+  export function clashSentence(
+    c: ClashItem,
+    t: (key: string, locale: import('$lib/i18n').Locale, vars?: Record<string, string | number>) => string,
+    locale: import('$lib/i18n').Locale,
+  ): string {
+    if (c.personId === null) return t('clash.company_away', locale);
+    if (c.where.length > 0) {
+      const where = c.where.join(' · ');
+      return c.away
+        ? t('clash.person_elsewhere_away', locale, { name: c.name, where })
+        : t('clash.person_elsewhere', locale, { name: c.name, where });
+    }
+    return t('clash.person_away', locale, { name: c.name });
+  }
 </script>
 
 <script lang="ts">
@@ -50,16 +66,7 @@
   let open = $derived(items.filter((c) => !c.acknowledged));
   let kept = $derived(items.filter((c) => c.acknowledged));
 
-  function sentence(c: ClashItem): string {
-    if (c.personId === null) return t('clash.company_away', locale);
-    if (c.where.length > 0) {
-      const where = c.where.join(' · ');
-      return c.away
-        ? t('clash.person_elsewhere_away', locale, { name: c.name, where })
-        : t('clash.person_elsewhere', locale, { name: c.name, where });
-    }
-    return t('clash.person_away', locale, { name: c.name });
-  }
+  const sentence = (c: ClashItem): string => clashSentence(c, t, locale);
 </script>
 
 {#if open.length > 0}

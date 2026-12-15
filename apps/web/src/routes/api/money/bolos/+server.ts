@@ -72,6 +72,18 @@ type MoneyBolo = {
   /** Tarea 120: the bolo's history starts here (opened) and here (agreed). */
   created_at: string;
   confirmed_at: string | null;
+  /** 236: the deal's promoter (payer by default) and its door terms. */
+  promoter_organization_id: string | null;
+  promoter: { id: string; slug: string; name: string } | null;
+  deal_type: string;
+  box_office_split_pct: number | null;
+  box_office_basis: string;
+  box_office_threshold: number | null;
+  box_office_gross: number | null;
+  box_office_deductions: number | null;
+  merch_amount: number | null;
+  /** What the deal bills (`private.bolo_deal_amount`): the fee in a fixed deal. */
+  deal_amount: number | null;
 };
 
 export const GET: RequestHandler = async ({ request, url, platform, locals }) => {

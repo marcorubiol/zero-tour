@@ -66,6 +66,7 @@ const CLASH_PIECES = new Set([
   'lib/components/create/CreateEventDialog.svelte',
   'lib/components/record/RecordPass.svelte',
   'lib/components/record/PerfClash.svelte',
+  'lib/components/record/PerfClashStrip.svelte',
   'routes/app/planner/+page.svelte',
 ]);
 

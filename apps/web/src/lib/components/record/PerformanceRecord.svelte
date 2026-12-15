@@ -135,7 +135,10 @@
   import JsonKV from '$lib/components/JsonKV.svelte';
   import { setCommitment } from '$lib/commitments';
   import PerfTabs, { type PerfTabItem } from './PerfTabs.svelte';
-  import PerfClash, { type ClashItem } from './PerfClash.svelte';
+  import PerfClash, { clashSentence, type ClashItem } from './PerfClash.svelte';
+  import PerfClashStrip from './PerfClashStrip.svelte';
+  import PerfPromoter from './PerfPromoter.svelte';
+  import PerfRiderTech from './PerfRiderTech.svelte';
   import {
     DEFAULT_PERF_TAB,
     DOOR_TAB,
@@ -1727,6 +1730,8 @@
       : [],
   );
   let clashOpen = $derived(clashItems.some((c) => !c.acknowledged));
+  /** The open ones, for the strip over the tabs (A2): seen from any tab. */
+  let openClashes = $derived(clashItems.filter((c) => !c.acknowledged));
   let clashBusy = $state<string | null>(null);
   /** «Retirar» (and «Sustituir», which then opens the team's picker): one «no voy» here. */
   async function retireFromClash(personId: string, replace = false) {
@@ -2512,6 +2517,13 @@
          is drawn (each reads its own feeds). -->
     {#snippet tabsBlock()}
       <div class="perf__tabs" data-testid="perf-tabbed">
+        <PerfClashStrip
+          count={openClashes.length}
+          first={openClashes[0] ? clashSentence(openClashes[0], t, locale) : ''}
+          onTeam={tab === 'equipo'}
+          onopen={() => void openTab('equipo')}
+          {locale}
+        />
         <PerfTabs tabs={tabItems} active={tab} label={t('perf_tabs.label', locale)} onselect={(next) => void selectTab(next)} />
         {#each PERF_TABS as id (id)}
           <div
@@ -2559,6 +2571,9 @@
           onChangeVenue={null}
           {locale}
         />
+        <!-- 236: who contracts the gig when it is not the venue (name and
+             contact for the whole team; never money). -->
+        <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
         <div class="perf__sheet-sun">
           {@render outdoorToggle()}
           {@render sunBlock()}
@@ -2754,6 +2769,11 @@
           {locale}
         />
       </section>
+      <!-- 236: the music rider (Backline · Input list · Stage plot) as this
+           gig uses it, and its variations here. -->
+      <div class="perf__block" id="rider-tech">
+        <PerfRiderTech performanceId={perf!.id} {canEdit} {locale} />
+      </div>
       {#if canEdit}
         <section class="perf__block" id="notes" aria-label={t('perf_tabs.notes_private', locale)} data-slot="notes">
           <h3 class="block-title block-title--s">{t('perf_tabs.notes_private', locale)}</h3>

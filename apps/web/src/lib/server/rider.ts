@@ -4,13 +4,40 @@
  */
 
 import * as v from 'valibot';
-import { pgGet, pgPostRpc, type SupabaseEnv } from '$lib/supabase';
+import { PostgrestError, pgGet, pgPostRpc, type SupabaseEnv } from '$lib/supabase';
+import type { RiderVersion } from '$lib/rider-version';
 import { json } from '$lib/server/http';
 import { privateFileFromUrl } from '$lib/server/files';
 export type { PublicShow } from '$lib/rider-version';
 
 export const RIDER_VERSION_COLS = 'id,version,title,summary,file_url,change_note,created_at';
 export const RIDER_EVENT_COLS = 'id,kind,version_number,note,created_at';
+/** 236: the music rider's three blocks on each version (`20261215180000_music_depth`). */
+export const RIDER_TECH_COLS = 'backline,input_list,stage_plot_path,stage_plot_name';
+
+/**
+ * The versions of a show's rider with their three music blocks. A base
+ * without 20261215180000 answers 42703 for the new columns: the versions
+ * come without them (empty blocks), never a failed read.
+ */
+export async function getRiderVersions(
+  env: SupabaseEnv,
+  jwt: string,
+  search: Record<string, string>,
+): Promise<RiderVersion[]> {
+  try {
+    const { data } = await pgGet<RiderVersion>(env, 'project_rider_version', jwt, {
+      search: { ...search, select: `${RIDER_VERSION_COLS},${RIDER_TECH_COLS}` },
+    });
+    return data;
+  } catch (err) {
+    if (!(err instanceof PostgrestError && err.code === '42703')) throw err;
+    const { data } = await pgGet<RiderVersion>(env, 'project_rider_version', jwt, {
+      search: { ...search, select: RIDER_VERSION_COLS },
+    });
+    return data.map((row) => ({ ...row, backline: [], input_list: [], stage_plot_path: null, stage_plot_name: null }));
+  }
+}
 
 /** The active public link of a show, as the team sees it (never the row's internals). */
 export interface PublicShareOut {
@@ -52,15 +79,19 @@ export async function canUseRiderFile(
   const head = await bucket.head(file.key);
   if (!head) return 'missing';
   if (head.customMetadata?.uploaded_by === sub) return 'ok';
-  const [rider, asset] = await Promise.all([
+  const [rider, plot, asset] = await Promise.all([
     pgGet<{ id: string }>(env, 'project_rider_version', jwt, {
       search: { select: 'id', project_id: `eq.${projectId}`, file_url: `eq.${url}`, limit: '1' },
     }),
+    // 236: a stage plot this show already hangs (a base without the column: none).
+    pgGet<{ id: string }>(env, 'project_rider_version', jwt, {
+      search: { select: 'id', project_id: `eq.${projectId}`, stage_plot_path: `eq.${url}`, limit: '1' },
+    }).catch(() => ({ data: [] as { id: string }[] })),
     pgGet<{ id: string }>(env, 'asset_version', jwt, {
       search: { select: 'id', url: `eq.${url}`, workspace_id: `eq.${file.workspaceId}`, deleted_at: 'is.null', limit: '1' },
     }),
   ]);
-  return rider.data[0] || asset.data[0] ? 'ok' : 'forbidden';
+  return rider.data[0] || plot.data[0] || asset.data[0] ? 'ok' : 'forbidden';
 }
 
 /** May the caller write the rider of this project (`edit:performance`)? False on any doubt. */

@@ -9,6 +9,10 @@
    *      what changed. The server numbers it (v1, v2…) under a lock; a
    *      version is never edited afterwards, only superseded.
    *   3. The history, folded: every version with what it changed.
+   *   2b. 236 (ADR-349 block 7): the music rider's three blocks on each
+   *      version — Backline, Input list and Stage plot (a file or a link,
+   *      the same upload as the rider). Shown under the current version,
+   *      written with the next one (a version is immutable).
    *   4. «Ficha pública del espectáculo»: a revocable link without login
    *      (name, company, public texts, current rider). Copy, open, change
    *      the link (the old one dies) or withdraw it.
@@ -22,6 +26,9 @@
   import { localDayISO, localeDayMonthNear } from '$lib/datetime';
   import { LOCALE_TAG, t, type Locale } from '$lib/i18n';
   import type { RiderVersion } from '$lib/rider-version';
+  import { cleanBackline, cleanInputList, readBackline, readInputList } from '$lib/rider-tech';
+  import RiderTechView from '$lib/components/rider/RiderTechView.svelte';
+  import RiderTechEditor, { backlineDraft, inputDraft, type BacklineDraft, type InputDraft } from '$lib/components/rider/RiderTechEditor.svelte';
   import Button from '$lib/components/Button.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
 
@@ -87,6 +94,15 @@
   let pChange = $state('');
   let uploading = $state(false);
   let uploadedName = $state('');
+  // 236: the three music blocks of the next version.
+  let pBackline = $state<BacklineDraft[]>([]);
+  let pInputs = $state<InputDraft[]>([]);
+  let pPlot = $state('');
+  let pPlotName = $state('');
+  let plotUploading = $state(false);
+
+  let latestBackline = $derived(readBackline(latest?.backline));
+  let latestInputs = $derived(readInputList(latest?.input_list));
 
   function openPublish() {
     pTitle = t('rider.title_ph', locale, { n: nextVersion });
@@ -95,7 +111,31 @@
     pFile = '';
     pChange = '';
     uploadedName = '';
+    // And from the current blocks: a new version changes a channel, not the band.
+    pBackline = backlineDraft(latestBackline);
+    pInputs = inputDraft(latestInputs);
+    pPlot = latest?.stage_plot_path ?? '';
+    pPlotName = latest?.stage_plot_name ?? '';
     publishing = true;
+  }
+
+  async function pickPlot(ev: Event) {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !workspaceId) return;
+    const forProject = projectId;
+    plotUploading = true;
+    try {
+      const url = await uploadPrivateFile(workspaceId, 'asset', file);
+      if (projectId !== forProject) return;
+      pPlot = url;
+      pPlotName = file.name;
+    } catch (err) {
+      fail(err);
+    } finally {
+      plotUploading = false;
+    }
   }
 
   async function pickFile(ev: Event) {
@@ -125,6 +165,10 @@
         summary: pSummary.trim() || null,
         file_url: pFile.trim() || null,
         change_note: pChange.trim() || null,
+        backline: cleanBackline(pBackline),
+        input_list: cleanInputList(pInputs.map((r) => ({ ...r, channel: r.channel ?? undefined }))),
+        stage_plot_path: pPlot.trim() || null,
+        stage_plot_name: pPlot.trim() ? pPlotName.trim() || null : null,
       }),
     onSuccess: (res) => {
       publishing = false;
@@ -137,7 +181,7 @@
   function submitPublish(e: Event) {
     e.preventDefault();
     // Enter on a field submits too: one publish at a time, never v(n+1) twice.
-    if (!pTitle.trim() || uploading || $publish.isPending) return;
+    if (!pTitle.trim() || uploading || plotUploading || $publish.isPending) return;
     $publish.mutate();
   }
 
@@ -226,6 +270,15 @@
         {#if href}
           <a class="link-arrow" {href} target="_blank" rel="noopener">{t('rider.open_file', locale)} ↗</a>
         {/if}
+        {#if latestBackline.length > 0 || latestInputs.length > 0 || latest.stage_plot_path}
+          <RiderTechView
+            backline={latestBackline}
+            inputList={latestInputs}
+            stagePlotPath={latest.stage_plot_path ?? null}
+            stagePlotName={latest.stage_plot_name ?? null}
+            {locale}
+          />
+        {/if}
       </div>
     {:else}
       <p class="rider__muted">{t('rider.none', locale)}</p>
@@ -257,12 +310,30 @@
               maxlength="2048"
             />
           </div>
+          <div class="rider__field" data-testid="project-rider-tech">
+            <span class="rider__label">{t('rider_tech.title', locale)}</span>
+            <RiderTechEditor bind:backline={pBackline} bind:inputs={pInputs} idPrefix="project-rider" {locale} />
+          </div>
+          <div class="rider__field">
+            <span class="rider__label">{t('rider_tech.stage_plot', locale)}</span>
+            <label class="rider__upload">
+              <input type="file" accept={PRIVATE_FILE_ACCEPT} onchange={pickPlot} disabled={plotUploading} />
+              <span>{plotUploading ? t('expense.photo_uploading', locale) : pPlotName || t('rider_tech.plot_upload', locale)}</span>
+            </label>
+            <input
+              class="rider__in"
+              aria-label={t('ficha.material_or_link', locale)}
+              placeholder={t('ficha.material_or_link', locale)}
+              bind:value={pPlot}
+              maxlength="2048"
+            />
+          </div>
           <label class="rider__field">
             <span class="rider__label">{t('rider.field_change', locale)}</span>
             <input class="rider__in" bind:value={pChange} maxlength="1000" placeholder={t('rider.change_ph', locale)} />
           </label>
           <div class="rider__acts">
-            <Button type="submit" size="xs" disabled={!pTitle.trim() || uploading} loading={$publish.isPending}>
+            <Button type="submit" size="xs" disabled={!pTitle.trim() || uploading || plotUploading} loading={$publish.isPending}>
               {t('rider.publish_as', locale, { v: vLabel(nextVersion) })}
             </Button>
             <Button variant="quiet" size="xs" onclick={() => (publishing = false)}>{t('create.cancel', locale)}</Button>

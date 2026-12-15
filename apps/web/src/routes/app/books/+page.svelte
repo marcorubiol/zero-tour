@@ -48,6 +48,8 @@
   import ResultSum from '$lib/components/ResultSum.svelte';
   import CompanyBar, { type BarCompany } from '$lib/components/books/CompanyBar.svelte';
   import ProjectMargins, { type MarginRow } from '$lib/components/books/ProjectMargins.svelte';
+  import DealTerms, { dealDraftOf, type DealDraft } from '$lib/components/books/DealTerms.svelte';
+  import { boloDealAmount, dealPatchIssues, type DealPatch } from '$lib/deal-math';
   import { bookCompanies, boloSpace, companyActivity, companyFeedIds, companyFeeds, companyTax, resolveCompany } from '$lib/books-company';
   import type { WorkspaceFiscalResponse } from '$lib/fiscal';
   import LensHeader from '$lib/components/LensHeader.svelte';
@@ -781,7 +783,7 @@
   });
   /* One precision per table (review m4): «1.200,00» beside «148,35», never «1.200». */
   let bookMoney = $derived(
-    moneyColumn(ledgerGroups.flatMap((g) => g.rows.flatMap((b) => { const m = moneyOf(b); return [b.fee_amount === null ? null : Number(b.fee_amount), m.collected, m.owed]; }))),
+    moneyColumn(ledgerGroups.flatMap((g) => g.rows.flatMap((b) => { const m = moneyOf(b); return [boloDealAmount(b), m.collected, m.owed]; }))),
   );
   /** Group by obra only when there is more than one: with one, the group is noise. */
   let grouped = $derived(ledgerGroups.length > 1);
@@ -965,8 +967,11 @@
   let fCurrency = $state('EUR');
   /** «Hacer factura» on a bolo without its fee: the fee first, then the invoice. */
   let feeThenInvoice = $state(false);
+  /** 236: the deal of the bolo (fixed, door or hybrid) and its merch, typed in the same dialog. */
+  let fDeal = $state<DealDraft>(dealDraftOf({}, (n) => String(n)));
   function invoiceOrFee(b: MoneyBolo) {
-    if (b.fee_amount !== null && Number(b.fee_amount) > 0) return openInvoice(b);
+    const amount = boloDealAmount(b);
+    if (amount !== null && amount > 0) return openInvoice(b);
     openFee(b);
     feeThenInvoice = true;
   }
@@ -975,24 +980,28 @@
     feeEditing = b;
     fAmount = b.fee_amount === null ? '' : fmtMoney(Number(b.fee_amount), locale);
     fCurrency = b.fee_currency ?? 'EUR';
+    fDeal = dealDraftOf(b, (n) => fmtMoney(n, locale));
     feeOpen = true;
   }
   const feeMutation = createMutation({
-    mutationFn: async (input: { id: string; fee_amount: number | null; fee_currency: string }) => {
+    mutationFn: async (input: { id: string; fee_amount: number | null; fee_currency: string; deal: DealPatch }) => {
       const body = await mutateJSON<{ bolo?: unknown }>('PATCH', `/api/money/bolos/${input.id}`, {
         fee_amount: input.fee_amount,
         fee_currency: input.fee_currency,
+        deal: input.deal,
       });
       if (!body?.bolo) throw new Error(t('books.unexpected_response', locale));
-      return body.bolo;
+      return body.bolo as Partial<MoneyBolo>;
     },
-    onSuccess: async (_bolo, input) => {
-      const next = feeThenInvoice && input.fee_amount !== null && input.fee_amount > 0 ? feeEditing : null;
+    onSuccess: async (saved, input) => {
+      const merged = feeEditing ? ({ ...feeEditing, ...saved, fee_amount: input.fee_amount, fee_currency: input.fee_currency } as MoneyBolo) : null;
+      const amount = merged ? boloDealAmount(merged) : null;
+      const next = feeThenInvoice && amount !== null && amount > 0 ? merged : null;
       feeOpen = false;
       feeEditing = null;
       feeThenInvoice = false;
       await queryClient.invalidateQueries({ queryKey: ['money-bolos'] });
-      if (next) openInvoice(bolos.find((b) => b.id === next.id) ?? { ...next, fee_amount: input.fee_amount, fee_currency: input.fee_currency });
+      if (next) openInvoice(bolos.find((b) => b.id === next.id) ?? next);
     },
     onError: (err) => addToast({ tone: 'danger', title: t('books.fee_not_saved', locale), message: t('books.try_again', locale, { error: err instanceof Error ? err.message : t('perf.unexpected', locale) }) }),
   });
@@ -1007,7 +1016,32 @@
       formErrors.set('fee-amount', t('books.fee_invalid', locale));
       return void formErrors.focusFirst();
     }
-    $feeMutation.mutate({ id: feeEditing.id, fee_amount: amount, fee_currency: fCurrency });
+    // 236: the deal goes with the fee, checked as the base will check it.
+    const num = (raw: string) => (raw.trim() ? (parseAmountInput(raw) ?? Number.NaN) : null);
+    const door = fDeal.type !== 'fixed';
+    const deal: DealPatch = {
+      deal_type: fDeal.type,
+      box_office_basis: fDeal.basis,
+      box_office_split_pct: door ? num(fDeal.pct) : null,
+      box_office_threshold: fDeal.type === 'hybrid' ? num(fDeal.threshold) : null,
+      box_office_gross: door ? num(fDeal.gross) : null,
+      box_office_deductions: door && fDeal.basis === 'net' ? num(fDeal.deductions) : null,
+      merch_amount: num(fDeal.merch),
+    };
+    const fieldOf: Partial<Record<keyof DealPatch, string>> = {
+      box_office_split_pct: 'deal-pct',
+      box_office_threshold: 'deal-threshold',
+      box_office_gross: 'deal-gross',
+      box_office_deductions: 'deal-deductions',
+      merch_amount: 'deal-merch',
+    };
+    const issues = dealPatchIssues(deal);
+    for (const issue of issues) {
+      const id = fieldOf[issue.field];
+      if (id) formErrors.set(id, t(issue.issue === 'split_range' ? 'deal.pct_invalid' : 'books.fee_invalid', locale));
+    }
+    if (issues.length > 0) return void formErrors.focusFirst();
+    $feeMutation.mutate({ id: feeEditing.id, fee_amount: amount, fee_currency: fCurrency, deal });
   }
 
   // ── Record payment — anchored to the deal's fee (ADR-086 D3) ───────────
@@ -1162,7 +1196,8 @@
     iDueOn = '';
     iExpectedOn = '';
     iPaymentCondition = '';
-    iPayerId = '';
+    // 236: the deal's promoter pays by default (the RPC defaults to it too).
+    iPayerId = b.promoter_organization_id ?? '';
     formErrors.clear();
     invOpen = true;
   }
@@ -1172,7 +1207,7 @@
     return parseAmountInput(s) ?? NaN;
   }
   let invTotal = $derived(
-    applyTaxLines(invBolo?.fee_amount ?? 0, esTaxLines(pctOrNull(iVat), pctOrNull(iIrpf))),
+    applyTaxLines((invBolo ? boloDealAmount(invBolo) : null) ?? 0, esTaxLines(pctOrNull(iVat), pctOrNull(iIrpf))),
   );
   const createInvoice = createMutation({
     mutationFn: async () => {
@@ -1826,7 +1861,7 @@
                       </td>
                       <td class="book__status"><StateBadge label={boloStatusLabel(boloCertainty(b.status), locale)} tone={boloStatusTone(boloCertainty(b.status))} /></td>
                       <td class="book__doc">{#if m.doc}<span class="book__chip">{m.doc.number ?? invoiceStatusLabel(m.doc.status, locale)}</span>{:else}<span class="book__faint">{DASH}</span>{/if}</td>
-                      <td class="book__num" data-label={t('books.fee', locale).toLowerCase()}><button type="button" class="book__fee hit" title={t('books.edit_fee', locale)} onclick={() => openFee(b)}>{b.fee_amount === null ? t('books.no_fee', locale) : bookMoney(Number(b.fee_amount), m.currency)}</button></td>
+                      <td class="book__num" data-label={t('books.fee', locale).toLowerCase()}><button type="button" class="book__fee hit" title={t('books.edit_fee', locale)} onclick={() => openFee(b)}>{boloDealAmount(b) === null ? t('books.no_fee', locale) : bookMoney(boloDealAmount(b) ?? 0, m.currency)}</button></td>
                       <td class="book__num">{#if m.fee === null && !m.doc}<span class="book__faint">{DASH}</span>{:else}{bookMoney(m.collected, m.currency)}{/if}</td>
                       <td class="book__num book__owed" data-label={t('books.owed_short', locale)}>{#if m.owed > 0}{bookMoney(m.owed, m.currency)}{/if}</td>
                       <td class="book__collect">
@@ -1943,8 +1978,11 @@
   {/if}
   {#if feeThenInvoice}<p class="mny__dialog-who" data-testid="fee-before-invoice">{t('books.fee_before_invoice', locale)}</p>{/if}
   <form class="mny__fee-form" novalidate oninput={formErrors.onedit} onsubmit={(e) => { e.preventDefault(); saveFee(); }}>
-    <Input id="fee-amount" label={t('books.amount', locale)} type="text" inputmode="decimal" bind:value={fAmount} placeholder={t('books.ph_fee_clear', locale)} error={formErrors.of('fee-amount')} />
+    {#if fDeal.type !== 'box_office'}
+      <Input id="fee-amount" label={t(fDeal.type === 'hybrid' ? 'deal.guarantee' : 'books.amount', locale)} type="text" inputmode="decimal" bind:value={fAmount} placeholder={t('books.ph_fee_clear', locale)} error={formErrors.of('fee-amount')} />
+    {/if}
     <Input label={t('books.currency', locale)} bind:value={fCurrency} placeholder="EUR" />
+    <DealTerms bind:draft={fDeal} fee={fDeal.type === 'box_office' ? '' : fAmount} currency={fCurrency} errorOf={(id) => formErrors.of(id)} {locale} />
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
   {#snippet actions()}
@@ -1979,7 +2017,7 @@
 <Dialog bind:open={invOpen} title={t(invDocType === 'proforma' ? 'books.new_proforma' : 'books.new_invoice', locale)} size="m" onclose={() => (invBolo = null)}>
   {#if invBolo}
     <p class="mny__dialog-who">{[invBolo.project?.name, [invBolo.venue_name, invBolo.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
-    <p class="mny__inv-fee-line">{t('books.fee_subtotal', locale)} <strong>{fmtFee(invBolo.fee_amount, invBolo.fee_currency)}</strong> {t('books.snapshot_note', locale)}</p>
+    <p class="mny__inv-fee-line">{t('books.fee_subtotal', locale)} <strong>{fmtFee(boloDealAmount(invBolo), invBolo.fee_currency)}</strong> {t('books.snapshot_note', locale)}</p>
     <form class="mny__inv-form" novalidate oninput={formErrors.onedit} onsubmit={(e) => { e.preventDefault(); submitInvoice(); }}>
       <Input id="inv-vat" label={t('books.vat_pct', locale)} type="text" inputmode="decimal" bind:value={iVat} placeholder={t('books.ph_vat', locale)} error={formErrors.of('inv-vat')} />
       <Input id="inv-irpf" label={t('books.irpf_pct', locale)} type="text" inputmode="decimal" bind:value={iIrpf} placeholder={t('books.ph_irpf', locale)} error={formErrors.of('inv-irpf')} />
@@ -1991,6 +2029,9 @@
         helper={invDocType === 'factura' && invPayerNoFiscal ? t('books.payer_fiscal_later', locale) : undefined}
       >
         <option value="">{t('books.payer_linked', locale)}</option>
+        {#if invBolo.promoter && !availablePayers.some((payer) => payer.id === invBolo?.promoter?.id)}
+          <option value={invBolo.promoter.id}>{t('books.payer_promoter', locale, { name: invBolo.promoter.name })}</option>
+        {/if}
         {#each availablePayers as payer (payer.id)}
           <option value={payer.id}>{payer.name}{payer.has_fiscal_identity ? '' : ` · ${t('books.payer_no_fiscal', locale)}`}</option>
         {/each}

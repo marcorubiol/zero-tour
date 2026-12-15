@@ -9,6 +9,7 @@
 import * as v from 'valibot';
 import { Constants, type Enums } from './db-types';
 import { localDayISO } from './datetime';
+import { boloDealAmount } from './deal-math';
 import { DEFAULT_SEASON_START_MONTH, seasonStartFor, seasonYearOf, type SeasonStarts } from './season-year';
 import { appLocale, LOCALE_TAG, t, type Locale } from './i18n';
 import type { ResolvedScope } from './nav';
@@ -615,6 +616,19 @@ export interface MoneyBolo {
 	created_at?: string | null;
 	/** Cuándo pasó a contratado por última vez (tarea 120, trigger `bolo_confirmed_at`). Null: aún no, o no se sabe. */
 	confirmed_at?: string | null;
+	/** 236: quien contrata cuando no es la sala; el pagador por defecto de la factura. */
+	promoter_organization_id?: string | null;
+	promoter?: { id: string; slug: string; name: string } | null;
+	/** 236: el acuerdo (`$lib/deal-math`). Ausentes en una fila guardada antes: un trato fijo. */
+	deal_type?: string | null;
+	box_office_split_pct?: number | null;
+	box_office_basis?: string | null;
+	box_office_threshold?: number | null;
+	box_office_gross?: number | null;
+	box_office_deductions?: number | null;
+	merch_amount?: number | null;
+	/** Lo que factura el trato (`private.bolo_deal_amount`); en un trato fijo, el caché. */
+	deal_amount?: number | null;
 	project: {
 		id: string;
 		slug: string;
@@ -849,7 +863,8 @@ function todayDay(today: Date): string {
 
 export function boloMoney(b: MoneyBolo, ctx: MoneyContext): BoloMoney {
 	const currency = b.fee_currency ?? 'EUR';
-	const fee = b.fee_amount === null ? null : Number(b.fee_amount);
+	// 236: a door deal counts for what it bills, not its guarantee (the fee in a fixed deal).
+	const fee = boloDealAmount(b);
 	const collected = Number(b.collected ?? 0);
 	const contracted = isContracted(b.status);
 	const docs = ctx.invoicesByBolo.get(b.id) ?? [];

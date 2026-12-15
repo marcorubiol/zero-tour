@@ -11,7 +11,7 @@
 import type { RequestHandler } from './$types';
 import * as v from 'valibot';
 import { extractAccessToken } from '$lib/auth';
-import { pgGet, pgPostRpc, type SupabaseEnv } from '$lib/supabase';
+import { pgPostRpc, type SupabaseEnv } from '$lib/supabase';
 import { pgErrorResponse } from '$lib/server/errors';
 import { json, UUID_RE } from '$lib/server/http';
 import { jwtSubject } from '$lib/server/auth';
@@ -19,19 +19,25 @@ import type { RiderVersion } from '$lib/rider-version';
 import {
   canEditProject,
   canUseRiderFile,
+  getRiderVersions,
   NO_STORE,
   parseBody,
   RIDER_ERROR_CODES,
-  RIDER_VERSION_COLS,
   shareOut,
   type PublicShareOut,
 } from '$lib/server/rider';
+import { BacklineSchema, InputListSchema } from '$lib/rider-tech';
 
 const PublishSchema = v.object({
   title: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
   summary: v.optional(v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(4000)))),
   file_url: v.optional(v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2048)))),
   change_note: v.optional(v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(1000)))),
+  /** 236: the music rider's three blocks (`$lib/rider-tech`). */
+  backline: v.optional(BacklineSchema),
+  input_list: v.optional(InputListSchema),
+  stage_plot_path: v.optional(v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(2048)))),
+  stage_plot_name: v.optional(v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(200)))),
 });
 
 export const GET: RequestHandler = async ({ request, params, platform, locals }) => {
@@ -44,17 +50,15 @@ export const GET: RequestHandler = async ({ request, params, platform, locals })
 
   try {
     const [versions, share, canEdit] = await Promise.all([
-      pgGet<RiderVersion>(env, 'project_rider_version', jwt, {
-        search: { select: RIDER_VERSION_COLS, project_id: `eq.${id}`, order: 'version.desc', limit: '100' },
-      }),
+      getRiderVersions(env, jwt, { project_id: `eq.${id}`, order: 'version.desc', limit: '100' }),
       pgPostRpc<PublicShareOut & Record<string, unknown>>(env, 'get_project_public_share', jwt, { p_project_id: id }),
       canEditProject(env, jwt, id),
     ]);
     // `share.token` is a bearer capability: never in any cache.
     return json(
       {
-        versions: versions.data,
-        latest: versions.data[0] ?? null,
+        versions,
+        latest: versions[0] ?? null,
         share: shareOut(share.data[0]),
         can_edit: canEdit,
       },
@@ -82,20 +86,54 @@ export const POST: RequestHandler = async ({ request, params, platform, locals }
   try {
     // A private file: the caller uploaded it or already reads it (the RPC
     // then refuses one another show holds).
-    const use = await canUseRiderFile(env, jwt, sub, platform.env.MEDIA, id, input.file_url || null);
-    if (use === 'missing') return json({ error: 'invalid_input' }, 400);
-    if (use === 'forbidden') return json({ error: 'forbidden' }, 403);
+    for (const url of [input.file_url || null, input.stage_plot_path || null]) {
+      const use = await canUseRiderFile(env, jwt, sub, platform.env.MEDIA, id, url);
+      if (use === 'missing') return json({ error: 'invalid_input' }, 400);
+      if (use === 'forbidden') return json({ error: 'forbidden' }, 403);
+    }
+    // 236: the three music blocks travel only when there is something in
+    // them, so a plain publish still speaks the five arguments of before.
+    const backline = input.backline ?? [];
+    const inputList = input.input_list ?? [];
+    const plot = input.stage_plot_path || null;
+    const tech =
+      backline.length > 0 || inputList.length > 0 || plot
+        ? {
+            p_backline: backline,
+            p_input_list: inputList,
+            p_stage_plot_path: plot,
+            p_stage_plot_name: plot ? input.stage_plot_name || null : null,
+          }
+        : {};
     const { data } = await pgPostRpc<RiderVersion>(env, 'publish_project_rider_version', jwt, {
       p_project_id: id,
       p_title: input.title,
       p_summary: input.summary || null,
       p_file_url: input.file_url || null,
       p_change_note: input.change_note || null,
+      ...tech,
     });
     const row = data[0];
     if (!row) return json({ error: 'rpc_empty_result' }, 502);
     const { id: vid, version, title, summary, file_url, change_note, created_at } = row;
-    return json({ version: { id: vid, version, title, summary, file_url, change_note, created_at } }, 201);
+    return json(
+      {
+        version: {
+          id: vid,
+          version,
+          title,
+          summary,
+          file_url,
+          change_note,
+          created_at,
+          backline: row.backline ?? [],
+          input_list: row.input_list ?? [],
+          stage_plot_path: row.stage_plot_path ?? null,
+          stage_plot_name: row.stage_plot_name ?? null,
+        },
+      },
+      201,
+    );
   } catch (err) {
     return pgErrorResponse(
       err,

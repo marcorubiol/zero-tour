@@ -8,6 +8,10 @@
  * status?, contract?: { sent_at: ISO|null, signed_at: ISO|null } }. The
  * contract (ADR-163) goes through `update_bolo_contract`, same gate; both
  * dates always travel, null clears.
+ *
+ * 236 (ADR-349 block 7): `deal` — the door deal and merch (`deal_type`,
+ * `box_office_*`, `merch_amount`) — goes through `update_bolo_deal`, same
+ * `edit:money` gate. A key present is written; null clears it.
  */
 
 import type { RequestHandler } from './$types';
@@ -15,6 +19,7 @@ import * as v from 'valibot';
 import { extractAccessToken } from '$lib/auth';
 import { pgPostRpc, type SupabaseEnv } from '$lib/supabase';
 import { BOLO_MOVE_STATUSES } from '$lib/money';
+import { DEAL_BASES, DEAL_TYPES } from '$lib/deal-math';
 import { pgErrorResponse } from '$lib/server/errors';
 import { json } from '$lib/server/http';
 
@@ -27,6 +32,8 @@ import { json } from '$lib/server/http';
  * UPDATE y ninguna RPC lo tocaba, así que el embudo existía en el enum y en
  * ningún otro sitio (ADR-087, 20260829140000).
  */
+const Money = v.pipe(v.number(), v.minValue(0), v.maxValue(9_999_999_999.99));
+
 const BodySchema = v.object({
   fee_amount: v.optional(
     v.nullable(v.pipe(v.number(), v.minValue(0), v.maxValue(9_999_999_999.99))),
@@ -38,6 +45,18 @@ const BodySchema = v.object({
     v.object({
       sent_at: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
       signed_at: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
+    }),
+  ),
+  /** 236: the door deal and merch; the base holds the same bounds (CHECK). */
+  deal: v.optional(
+    v.object({
+      deal_type: v.optional(v.picklist(DEAL_TYPES)),
+      box_office_split_pct: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0), v.maxValue(100)))),
+      box_office_basis: v.optional(v.picklist(DEAL_BASES)),
+      box_office_threshold: v.optional(v.nullable(Money)),
+      box_office_gross: v.optional(v.nullable(Money)),
+      box_office_deductions: v.optional(v.nullable(Money)),
+      merch_amount: v.optional(v.nullable(Money)),
     }),
   ),
 });
@@ -73,9 +92,10 @@ export const PATCH: RequestHandler = async ({ request, params, platform, locals 
       400,
     );
   }
-  const { fee_amount, fee_currency, status, contract } = parsed.output;
-  if (fee_amount === undefined && status === undefined && contract === undefined) {
-    return json({ error: 'empty_patch', hint: 'Send fee_amount, status or contract.' }, 400);
+  const { fee_amount, fee_currency, status, contract, deal } = parsed.output;
+  const dealKeys = deal ? Object.keys(deal) : [];
+  if (fee_amount === undefined && status === undefined && contract === undefined && dealKeys.length === 0) {
+    return json({ error: 'empty_patch', hint: 'Send fee_amount, status, contract or deal.' }, 400);
   }
 
   try {
@@ -121,6 +141,14 @@ export const PATCH: RequestHandler = async ({ request, params, platform, locals 
       if (data.length === 0) return json({ error: 'not_found' }, 404);
       out = { ...(out ?? {}), ...data[0] };
     }
+    if (deal && dealKeys.length > 0) {
+      const { data } = await pgPostRpc<Record<string, unknown>>(env, 'update_bolo_deal', jwt, {
+        p_bolo_id: idParsed.output,
+        p_deal: deal,
+      });
+      if (data.length === 0) return json({ error: 'not_found' }, 404);
+      out = { ...(out ?? {}), ...data[0] };
+    }
     return json({ bolo: out });
   } catch (err) {
     // update_bolo_fee RAISEs 42501 without edit:money.
@@ -132,6 +160,7 @@ export const PATCH: RequestHandler = async ({ request, params, platform, locals 
           '42501': { status: 403, error: 'forbidden', hint: 'edit:money required.' },
           'P0001': { status: 403, error: 'forbidden', hint: 'edit:money required.' },
           '22023': { status: 400, error: 'invalid_input' },
+          '23514': { status: 400, error: 'invalid_input' },
         },
         passUpstream: [401, 403],
       },

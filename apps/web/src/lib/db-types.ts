@@ -719,6 +719,11 @@ export type Database = {
       }
       bolo: {
         Row: {
+          box_office_basis: string
+          box_office_deductions: number | null
+          box_office_gross: number | null
+          box_office_split_pct: number | null
+          box_office_threshold: number | null
           card_display_prefs: Json | null
           city: string | null
           confirmed_at: string | null
@@ -728,18 +733,26 @@ export type Database = {
           country: string | null
           created_at: string
           created_by: string | null
+          deal_type: string
           deleted_at: string | null
           fee_amount: number | null
           fee_currency: string | null
           id: string
           line_id: string | null
+          merch_amount: number | null
           project_id: string
+          promoter_organization_id: string | null
           status: Database["public"]["Enums"]["performance_status"]
           updated_at: string
           venue_name: string | null
           workspace_id: string
         }
         Insert: {
+          box_office_basis?: string
+          box_office_deductions?: number | null
+          box_office_gross?: number | null
+          box_office_split_pct?: number | null
+          box_office_threshold?: number | null
           card_display_prefs?: Json | null
           city?: string | null
           confirmed_at?: string | null
@@ -749,18 +762,26 @@ export type Database = {
           country?: string | null
           created_at?: string
           created_by?: string | null
+          deal_type?: string
           deleted_at?: string | null
           fee_amount?: number | null
           fee_currency?: string | null
           id?: string
           line_id?: string | null
+          merch_amount?: number | null
           project_id: string
+          promoter_organization_id?: string | null
           status?: Database["public"]["Enums"]["performance_status"]
           updated_at?: string
           venue_name?: string | null
           workspace_id: string
         }
         Update: {
+          box_office_basis?: string
+          box_office_deductions?: number | null
+          box_office_gross?: number | null
+          box_office_split_pct?: number | null
+          box_office_threshold?: number | null
           card_display_prefs?: Json | null
           city?: string | null
           confirmed_at?: string | null
@@ -770,18 +791,28 @@ export type Database = {
           country?: string | null
           created_at?: string
           created_by?: string | null
+          deal_type?: string
           deleted_at?: string | null
           fee_amount?: number | null
           fee_currency?: string | null
           id?: string
           line_id?: string | null
+          merch_amount?: number | null
           project_id?: string
+          promoter_organization_id?: string | null
           status?: Database["public"]["Enums"]["performance_status"]
           updated_at?: string
           venue_name?: string | null
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bolo_promoter_organization_id_fkey"
+            columns: ["promoter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_organization"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bolo_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -4743,6 +4774,7 @@ export type Database = {
           performed_at: string
           previous_slugs: string[]
           project_id: string
+          rider_overrides: Json | null
           series_id: string | null
           shared_note: string | null
           slug: string | null
@@ -4774,6 +4806,7 @@ export type Database = {
           performed_at: string
           previous_slugs?: string[]
           project_id: string
+          rider_overrides?: Json | null
           series_id?: string | null
           shared_note?: string | null
           slug?: string | null
@@ -4805,6 +4838,7 @@ export type Database = {
           performed_at?: string
           previous_slugs?: string[]
           project_id?: string
+          rider_overrides?: Json | null
           series_id?: string | null
           shared_note?: string | null
           slug?: string | null
@@ -5286,36 +5320,48 @@ export type Database = {
       }
       project_rider_version: {
         Row: {
+          backline: Json
           change_note: string | null
           created_at: string
           created_by: string | null
           file_url: string | null
           id: string
+          input_list: Json
           project_id: string
+          stage_plot_name: string | null
+          stage_plot_path: string | null
           summary: string | null
           title: string
           version: number
           workspace_id: string
         }
         Insert: {
+          backline?: Json
           change_note?: string | null
           created_at?: string
           created_by?: string | null
           file_url?: string | null
           id?: string
+          input_list?: Json
           project_id: string
+          stage_plot_name?: string | null
+          stage_plot_path?: string | null
           summary?: string | null
           title: string
           version: number
           workspace_id: string
         }
         Update: {
+          backline?: Json
           change_note?: string | null
           created_at?: string
           created_by?: string | null
           file_url?: string | null
           id?: string
+          input_list?: Json
           project_id?: string
+          stage_plot_name?: string | null
+          stage_plot_path?: string | null
           summary?: string | null
           title?: string
           version?: number
@@ -9563,6 +9609,17 @@ export type Database = {
         }
       }
       get_personal_calendar: { Args: { p_token: string }; Returns: Json }
+      get_performance_promoter: {
+        Args: { p_performance_id: string }
+        Returns: {
+          city: string
+          email: string
+          name: string
+          organization_id: string
+          phone: string
+          website: string
+        }[]
+      }
       get_project_public_share: {
         Args: { p_project_id: string }
         Returns: {
@@ -9807,6 +9864,16 @@ export type Database = {
           project_id: string
           status: Database["public"]["Enums"]["performance_status"]
           venue_name: string
+          promoter_organization_id: string
+          promoter: Json
+          deal_type: string
+          box_office_split_pct: number
+          box_office_basis: string
+          box_office_threshold: number
+          box_office_gross: number
+          box_office_deductions: number
+          merch_amount: number
+          deal_amount: number
         }[]
       }
       list_money_payer_organizations: {
@@ -10571,13 +10638,21 @@ export type Database = {
       }
       publish_project_rider_version: {
         Args: {
+          p_backline?: Json
           p_change_note?: string
           p_file_url?: string
+          p_input_list?: Json
           p_project_id: string
+          p_stage_plot_name?: string
+          p_stage_plot_path?: string
           p_summary?: string
           p_title: string
         }
         Returns: {
+          backline: Json
+          input_list: Json
+          stage_plot_name: string | null
+          stage_plot_path: string | null
           change_note: string | null
           created_at: string
           created_by: string | null
@@ -11476,6 +11551,17 @@ export type Database = {
         Args: { p_scope: string; p_workspace_id: string }
         Returns: undefined
       }
+      set_performance_promoter: {
+        Args: { p_organization_id: string; p_performance_id: string }
+        Returns: {
+          city: string
+          email: string
+          name: string
+          organization_id: string
+          phone: string
+          website: string
+        }[]
+      }
       set_organization_fiscal_identity: {
         Args: { p_fiscal: Json; p_organization_id: string }
         Returns: {
@@ -11793,6 +11879,20 @@ export type Database = {
           contract_sent_at: string
           contract_signed_at: string
           id: string
+        }[]
+      }
+      update_bolo_deal: {
+        Args: { p_bolo_id: string; p_deal: Json }
+        Returns: {
+          box_office_basis: string
+          box_office_deductions: number
+          box_office_gross: number
+          box_office_split_pct: number
+          box_office_threshold: number
+          deal_amount: number
+          deal_type: string
+          id: string
+          merch_amount: number
         }[]
       }
       update_bolo_fee: {

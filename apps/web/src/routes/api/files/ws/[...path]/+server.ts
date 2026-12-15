@@ -74,6 +74,13 @@ export const GET: RequestHandler = async ({ request, params, platform }) => {
         });
         allowed = Boolean(data[0]);
       }
+      // 236: a master rider's stage plot, on the same terms as its file.
+      if (!allowed) {
+        const { data } = await pgGet<{ id: string }>(env, 'project_rider_version', jwt, {
+          search: { stage_plot_path: `eq./api/files/${path}`, workspace_id: `eq.${file.workspaceId}`, select: 'id', limit: '1' },
+        });
+        allowed = Boolean(data[0]);
+      }
     } else {
       allowed = object.customMetadata?.uploaded_by === sub;
       if (!allowed) {
