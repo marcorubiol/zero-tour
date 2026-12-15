@@ -1,7 +1,8 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import SeasonRows from './SeasonRows.svelte';
-import { buildSeasonRows, type SeasonDaysByCompany } from '$lib/season-rows';
+import { seasonActivity } from './season-activity';
+import { buildSeasonRows, type BuildSeasonRowsInput, type SeasonDaysByCompany } from '$lib/season-rows';
 import type { DateEvent, PerformanceEvent } from '$lib/month-events';
 
 const WS_A = { id: 'ws-a', slug: 'cia-demo', name: 'Cia Demo', accent: null, mark_url: null };
@@ -38,8 +39,13 @@ function dateRow(
   } as DateEvent;
 }
 
-describe('SeasonRows (221, ADR-332 § 7)', () => {
-  it('renders twelve strips with a single day-number header, focus today, dimmed past and optional layers', async () => {
+function season(input: BuildSeasonRowsInput) {
+  const model = buildSeasonRows(input);
+  return { model, activity: seasonActivity(model, input), calm: input.calm };
+}
+
+describe('SeasonRows (ADR-349)', () => {
+  it('renders twelve calendars with Monday as the first column, focus today, dimmed past and optional layers', async () => {
     const tourDaysByCompany: SeasonDaysByCompany = new Map([
       [
         'ws-a',
@@ -62,7 +68,7 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
       ['ws-a', new Set(['2026-12-19', '2026-12-28'])],
     ]);
 
-    const model = buildSeasonRows({
+    const data = season({
       year: 2026,
       todayIso: '2026-12-03',
       viewerTz: 'Europe/Madrid',
@@ -81,18 +87,13 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
     const onMonth = vi.fn();
     const onDay = vi.fn();
     const { container } = render(SeasonRows, {
-      props: { model, locale: 'es', onMonth, onDay },
+      props: { ...data, locale: 'es', onMonth, onDay },
     });
 
-    // Single day-number header row for the whole year (31 numbers, 7 visible on phone: 1,5,10,15,20,25,30)
-    expect(container.querySelectorAll('.season__days')).toHaveLength(1);
-    expect(container.querySelectorAll('.season__dnum')).toHaveLength(31);
-    expect(container.querySelectorAll('.season__dnum--phone')).toHaveLength(7);
-
-    // Twelve months, single-company mode does not repeat IdentityMark
-    const months = container.querySelectorAll('[data-season-month]');
-    expect(months).toHaveLength(12);
-    expect(container.querySelectorAll('.season__co')).toHaveLength(0);
+    expect(container.querySelectorAll('.season__days')).toHaveLength(12);
+    expect(container.querySelectorAll('[data-season-month]')).toHaveLength(12);
+    expect(container.querySelectorAll('.season__legend .mark')).toHaveLength(1);
+    expect(container.querySelector('.season__legend')?.textContent).toMatch(/Vol Ras.*confirmada.*opción.*choque/s);
 
     // Past months (sep, oct, nov) and current month (dic)
     expect(container.querySelectorAll('.season__month--past')).toHaveLength(3);
@@ -108,7 +109,8 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
     expect(decCells[1]!.classList.contains('season__cell--past')).toBe(true);
     expect(decCells[2]!.classList.contains('season__cell--today')).toBe(true);
     expect(decCells[2]!.classList.contains('season__cell--past')).toBe(false);
-    expect(decCells[2]!.classList.contains('season__cell--other')).toBe(true);
+    expect(decCells[2]!.querySelector('.season__mark')).toBeTruthy();
+    expect(decCells[0]!.style.gridColumn).toBe('2');
 
     // Cross-month tour Nov 29..Dec 1: Nov 30 has no right cap, Dec 1 has no left cap
     const novCells = container
@@ -123,13 +125,13 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
 
     // Dec 4..6 tour tray + confirmed mark on Dec 5
     expect(decCells[3]!.classList.contains('season__cell--tour-start')).toBe(true);
-    expect(decCells[4]!.classList.contains('season__cell--confirmed')).toBe(true);
+    expect(decCells[4]!.querySelector('.season__mark:not(.season__mark--option)')).toBeTruthy();
     expect(decCells[5]!.classList.contains('season__cell--tour-end')).toBe(true);
 
     // Option mark on Dec 18, clash + confirmed on Dec 19, clash on empty Dec 28 still renders a mark
-    expect(decCells[17]!.classList.contains('season__cell--option')).toBe(true);
+    expect(decCells[17]!.querySelector('.season__mark--option')).toBeTruthy();
     expect(decCells[18]!.classList.contains('season__cell--clash')).toBe(true);
-    expect(decCells[18]!.classList.contains('season__cell--confirmed')).toBe(true);
+    expect(decCells[18]!.getAttribute('aria-label')).toContain('confirmada');
     expect(decCells[18]!.getAttribute('aria-label')).toContain('choque');
     expect(decCells[27]!.classList.contains('season__cell--clash')).toBe(true);
     expect(decCells[27]!.querySelector('.season__mark')).not.toBeNull();
@@ -147,32 +149,35 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
     expect(onDay).toHaveBeenCalledWith('2026-12-19');
   });
 
-  it('keeps one row per company with IdentityMark when several companies are shown', () => {
-    const model = buildSeasonRows({
-      year: 2026,
-      todayIso: '2026-12-03',
-      viewerTz: 'Europe/Madrid',
-      workspaces: [WS_A, WS_B],
+  it('shares a day across projects, keeps colors distinct and counts hidden holds in calm', async () => {
+    const input = {
+      year: 2026, todayIso: '2026-12-03', viewerTz: 'Europe/Madrid', workspaces: [WS_A, WS_B],
       performances: [
         perf({ id: 'p1', performed_at: '2026-12-05', status: 'confirmed', workspace_id: 'ws-a' }),
-        perf({ id: 'p2', performed_at: '2027-03-05', status: 'confirmed', workspace_id: 'ws-b' }),
+        perf({ id: 'p2', performed_at: '2026-12-05', status: 'hold', workspace_id: 'ws-b',
+          project: { id: 'p2', slug: 'fil', name: 'Fil', accent: '7', workspace_id: 'ws-b' } }),
       ],
       dates: [],
+    };
+    const { container, rerender } = render(SeasonRows, {
+      props: { ...season(input), locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
     });
-
-    const { container } = render(SeasonRows, {
-      props: { model, locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
-    });
-
-    expect(container.querySelector('.season')?.classList.contains('season--multi')).toBe(true);
-    expect(container.querySelectorAll('.season__days')).toHaveLength(1);
-    expect(container.querySelectorAll('.season__row')).toHaveLength(24);
-    expect(container.querySelectorAll('.season__co')).toHaveLength(24);
-    expect(container.querySelectorAll('.mark__stage')).toHaveLength(24);
+    const day = () => container.querySelector<HTMLButtonElement>('[data-day="2026-12-05"]')!;
+    expect(day().querySelectorAll('.season__mark')).toHaveLength(2);
+    expect(day().querySelector<HTMLElement>('.season__mark--option')?.style.getPropertyValue('--project')).toBe('var(--accent-7)');
+    expect(container.querySelectorAll('.season__legend .mark')).toHaveLength(2);
+    await fireEvent.keyDown(day(), { key: 'ArrowDown' });
+    expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-12');
+    const quiet = season({ ...input, calm: true });
+    await rerender(quiet);
+    expect(quiet.model.options).toBe(1);
+    expect(day().querySelectorAll('.season__mark')).toHaveLength(1);
+    expect(container.querySelector('.season__legend')?.textContent).not.toContain('Fil');
+    expect(container.querySelector('.season__mark--option')).toBeNull();
   });
 
-  it('draws each company its own layers, today over a tour or a closed day, and pads February', () => {
-    const model = buildSeasonRows({
+  it('names each company’s layers on today and ends February on the right day', () => {
+    const data = season({
       year: 2026,
       todayIso: '2026-12-03',
       viewerTz: 'Europe/Madrid',
@@ -187,43 +192,21 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
       clashDaysByCompany: new Map([['ws-b', new Set(['2026-12-19'])]]),
     });
     const { container } = render(SeasonRows, {
-      props: { model, locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
+      props: { ...data, locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
     });
 
-    const rowsOf = (ym: string) =>
-      [...container.querySelector(`[data-season-month="${ym}"]`)!.querySelectorAll('.season__row')].map((r) => ({
-        cells: [...r.querySelectorAll<HTMLButtonElement>('button.season__cell')],
-        pads: r.querySelectorAll('.season__cell--pad').length,
-      }));
-    const [a, b] = rowsOf('2026-12');
-
-    // Today is the filled piece in both rows, and still says what lies under it.
-    const todayA = a!.cells[2]!;
-    expect(todayA.classList.contains('season__cell--today')).toBe(true);
-    expect(todayA.classList.contains('season__cell--tour')).toBe(true);
-    expect(todayA.classList.contains('season__cell--confirmed')).toBe(true);
-    expect(todayA.getAttribute('aria-label')).toMatch(/gira/i);
-    const todayB = b!.cells[2]!;
-    expect(todayB.classList.contains('season__cell--today')).toBe(true);
-    expect(todayB.classList.contains('season__cell--closed')).toBe(true);
-    expect(todayB.getAttribute('aria-label')).toContain('compañía cerrada');
-
-    // One company's layer never leaks into the other's row.
-    expect(b!.cells[2]!.classList.contains('season__cell--tour')).toBe(false);
-    expect(a!.cells[2]!.classList.contains('season__cell--closed')).toBe(false);
-    expect(b!.cells[18]!.classList.contains('season__cell--clash')).toBe(true);
-    expect(a!.cells[18]!.classList.contains('season__cell--clash')).toBe(false);
-
-    // February: 28 days and three pads per row, the closure on its last day.
-    for (const row of rowsOf('2027-02')) {
-      expect(row.cells).toHaveLength(28);
-      expect(row.pads).toBe(3);
-    }
-    expect(rowsOf('2027-02')[1]!.cells[27]!.classList.contains('season__cell--closed')).toBe(true);
+    const cell = (iso: string) => container.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`)!;
+    const today = cell('2026-12-03');
+    expect(today.classList.contains('season__cell--today')).toBe(true);
+    expect(today.title).toMatch(/cia demo.*gira.*marco rubiol.*compañía cerrada/i);
+    expect(cell('2026-12-19').dataset.company).toBe('ws-b');
+    expect(cell('2026-12-19').classList.contains('season__cell--clash')).toBe(true);
+    expect(container.querySelectorAll('[data-season-month="2027-02"] .season__cell')).toHaveLength(28);
+    expect(cell('2027-02-28').classList.contains('season__cell--closed')).toBe(true);
   });
 
   it('shows the empty message when there are no companies', () => {
-    const model = buildSeasonRows({
+    const data = season({
       year: 2026,
       todayIso: '2026-12-03',
       viewerTz: 'Europe/Madrid',
@@ -233,7 +216,7 @@ describe('SeasonRows (221, ADR-332 § 7)', () => {
     });
 
     const { container } = render(SeasonRows, {
-      props: { model, locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
+      props: { ...data, locale: 'es', onMonth: vi.fn(), onDay: vi.fn() },
     });
 
     expect(container.querySelector('.season__empty')).not.toBeNull();

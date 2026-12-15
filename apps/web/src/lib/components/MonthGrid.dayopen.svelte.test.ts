@@ -3,7 +3,7 @@
  * lo dibuja la página (`dayBody`), la misma pieza que la Agenda, y no hay
  * puerta a una pantalla de Día («Día →»). Un día pedido desde fuera (`pick`,
  * una fecha tocada en Hoy) se abre él; cada elección se avisa. En escritorio
- * mide tres días, bajo el día tocado y dentro de la rejilla.
+ * pasa al panel al lado del mes (ADR-349).
  */
 import { QueryClient } from '@tanstack/svelte-query';
 import { fireEvent, render } from '@testing-library/svelte';
@@ -58,6 +58,17 @@ describe('MonthGrid — el día abierto en el móvil (ADR-249)', () => {
     window.matchMedia = realMatch;
   });
 
+  it('keeps a short city and the option question visible on a phone', () => {
+    const { container } = mount({ performances: [{
+      id: 'p1', performed_at: '2026-11-20', status: 'hold', city: 'Barcelona',
+      project: { id: 'project', slug: 'obra', name: 'Obra', workspace_id: 'w' },
+    }] });
+    const label = container.querySelector('.cal__stop-city')!;
+    expect(label.textContent).toContain('BCN?');
+    expect(label.querySelector('.visually-hidden')?.textContent).toBe('Barcelona');
+    expect(label.closest('.cal__stop--hold')).not.toBeNull();
+  });
+
   it('opens the day asked for, drawn by the page, with no door to a Day screen', async () => {
     const { findByTestId, queryByText, onPick } = mount({ pick: '2026-11-20' });
     expect((await findByTestId('open-body')).textContent).toBe('2026-11-20');
@@ -101,7 +112,7 @@ describe('MonthGrid — the page folds the open day (ADR-249)', () => {
   });
 });
 
-describe('MonthGrid — el día abierto también en el escritorio (ADR-251)', () => {
+describe('MonthGrid — el día abierto en tableta (ADR-342)', () => {
   const realMatch = window.matchMedia;
   beforeEach(() => {
     window.matchMedia = ((q: string) => ({
@@ -115,7 +126,7 @@ describe('MonthGrid — el día abierto también en el escritorio (ADR-251)', ()
     window.matchMedia = realMatch;
   });
 
-  it('a date opens under its week on a wide screen too, never a Day screen', async () => {
+  it('a date opens under its week on tablet, never a Day screen', async () => {
     const { container, findAllByTestId, onPick, onDayOpen } = mount({ pick: '2026-11-20' });
     expect((await findAllByTestId('open-body')).map((e) => e.textContent)).toContain('2026-11-20');
     const btn = container.querySelector<HTMLElement>('[data-day="2026-11-12"] button.cal__day-num')
@@ -140,5 +151,31 @@ describe('MonthGrid — el día abierto también en el escritorio (ADR-251)', ()
     expect(await at('2026-11-19')).toBe(3);
     expect(await at('2026-11-21')).toBe(5);
     expect(await at('2026-11-22')).toBe(5);
+  });
+});
+
+describe('MonthGrid — desktop day panel (ADR-349)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the weeks together and creates on the currently selected date', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: q === '(min-width: 64rem)', media: q, addEventListener() {}, removeEventListener() {},
+    }));
+    const create = vi.fn();
+    const { container, onPick, onDayOpen } = mount({ pick: '2026-11-20', onDayCreate: create });
+    const button = (iso: string) => container.querySelector<HTMLButtonElement>(`.cal__num[data-day="${iso}"] button`)!;
+    const panel = () => container.querySelector('aside[data-testid="month-pick"]');
+    expect(panel()?.textContent).toContain('2026-11-20');
+    expect(container.querySelector('.cal__grid [data-testid="month-pick"]')).toBeNull();
+    const first = button('2026-11-20');
+    await fireEvent.click(button('2026-12-02'));
+    expect(first).toBe(button('2026-11-20'));
+    expect(panel()?.textContent).toContain('2026-12-02');
+    expect(onDayOpen).not.toHaveBeenCalled();
+    await fireEvent.click(panel()!.querySelector('button')!);
+    expect(create).toHaveBeenCalledWith('2026-12-02');
+    await fireEvent.click(button('2026-12-02'));
+    expect(panel()).toBeNull();
+    expect(onPick).toHaveBeenLastCalledWith(null);
   });
 });

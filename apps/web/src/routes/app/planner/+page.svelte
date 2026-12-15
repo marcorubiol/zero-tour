@@ -168,6 +168,8 @@
   import { growAbove } from '$lib/scroll-hold';
   import { holdDoor } from '$lib/lens-refresh.svelte';
   import PlannerStatus from '$lib/components/planner/PlannerStatus.svelte';
+  import CalmLine from '$lib/components/CalmLine.svelte';
+  import { seasonActivity } from '$lib/components/planner/season-activity';
   import SeasonRows from '$lib/components/planner/SeasonRows.svelte';
   import { clashesInSeason, closedGapWindows } from '$lib/season';
   import { seasonAt, seasonYearOf } from '$lib/season-year';
@@ -745,33 +747,6 @@
       as the way in for every space on screen. The write never blocks the
       drawing: the feed's cache moves at once, the PUTs go behind, and a
       failed one only means the next visit opens where it did before. */
-  // CALM IS THE AGENDA (S8, ADR-283): on, the Month or the Board give way to
-  // the Agenda, without its margin of steps; off, the drawing you had comes
-  // back. The address keeps your drawing, so calm never rewrites a choice.
-  // It reads the view too (review M2): whatever brings the Month or the Board
-  // back while calm is on (the space's saved drawing, «back», the Day's ×) is
-  // turned to the Agenda again, and remembered as the drawing to return to.
-  let viewBeforeCalm: PlannerView | null = null;
-  // Only a switch folds the day: opening a day in calm (a tile of Hoy) keeps it.
-  let wasCalm = untrack(() => !shows('planner', 'views', calm.on));
-  $effect(() => {
-    const on = !shows('planner', 'views', calm.on);
-    const v = view;
-    untrack(() => {
-      // Turning calm on folds an open day too: its notes and steps are not the
-      // block of now (Neon B1).
-      if (on && !wasCalm) openDay = null;
-      wasCalm = on;
-      if (on && (v === 'month' || v === 'board')) {
-        viewBeforeCalm = v;
-        openDay = null;
-        view = 'agenda';
-      } else if (!on && viewBeforeCalm) {
-        if (view === 'agenda') view = viewBeforeCalm;
-        viewBeforeCalm = null;
-      }
-    });
-  });
   function chooseView(v: PlannerView) {
     entryOwed = false;
     // Another drawing chosen in the bar starts closed (ADR-249).
@@ -903,7 +878,8 @@
       viewerTz,
       calm: calm.on,
       workspaces: seasonWorkspaces,
-      performances: seasonPerfs,
+      // The census still counts holds in calm. Proposals have no counter.
+      performances: calm.on ? seasonPerfs.filter((p) => performanceStatusFamily(p.status) !== 'proposed') : seasonPerfs,
       dates: seasonDates,
       // The tray is what is drawn: calm keeps a tour of options out with them.
       tourDaysByCompany: seasonTourDays({
@@ -3652,33 +3628,15 @@
             view,
             view === 'season' ? { confirmed: seasonModel.confirmed, holds: seasonModel.options } : stats,
           )}
-          {#if cf.confirmed !== null && cf.options !== null}
-            <!-- Nothing confirmed is said, not counted (ADR-154). -->
-            {#if figuresKnown && cf.confirmed === 0}
-              <span class="cal__stat">{t('planner.calm_none_confirmed', locale)}</span>
-            {:else}
-              <span class="cal__stat"
-                ><b>{fig(cf.confirmed)}</b>
-                {t(figOne(cf.confirmed) ? 'planner.stat_confirmed_one' : 'planner.stat_confirmed', locale)}</span
-              >
-            {/if}
-            {#if figuresKnown && cf.options > 0}
-              <span class="cal__stat cal__stat--soft"
-                >{t(cf.options === 1 ? 'planner.calm_options_one' : 'planner.calm_options_many', locale, {
-                  n: cf.options,
-                })}</span
-              >
-            {/if}
-          {:else}
-            <span class="cal__stat cal__stat--soft">{t('planner.calm_uncounted', locale)}</span>
-          {/if}
-          <!-- The `·` is the part's ::before: on a wrapper, so it stays out
-               of the button's name. -->
-          <span class="cal__stat"
-            ><button type="button" class="empty-line__act" onclick={() => calm.set(false)}
-              >{t('calm.see_all', locale)}&nbsp;<span aria-hidden="true">→</span></button
-            ></span
-          >
+          {@const settled = cf.confirmed === null
+            ? t('planner.calm_uncounted', locale)
+            : figuresKnown && cf.confirmed === 0
+              ? t('planner.calm_none_confirmed', locale)
+              : `${fig(cf.confirmed)} ${t(figOne(cf.confirmed) ? 'planner.stat_confirmed_one' : 'planner.stat_confirmed', locale)}`}
+          {@const hidden = figuresKnown && cf.options
+            ? t(cf.options === 1 ? 'planner.calm_options_one' : 'planner.calm_options_many', locale, { n: cf.options })
+            : null}
+          <CalmLine text={[settled, hidden].filter(Boolean).join(' · ')} action={t('calm.see_all', locale)} onclick={() => calm.set(false)} />
         {/if}
         <!-- COUNTERS FOLLOW THE GEOMETRY, NOT THE WORD (ADR-095).
              A BOUNDED drawing that announces a range has to count it; a drawing
@@ -3799,9 +3757,9 @@
        Board, and the tabs under it never move. What changes is what it says.
        A census line is there while it loads (its figures say «–»), so the
        rows landing move nothing. -->
-    <p class="cal__meta cal__meta--window">
+    <div class="cal__meta cal__meta--window">
       {@render windowFacts()}
-    </p>
+    </div>
   {/if}
   </div>
   <!-- A SPACE WITH NOTHING IN ITS PLAN SAYS SO, WITH ITS DOOR (tarea 137, the
@@ -3925,7 +3883,7 @@
 
 
   <!-- THE DAY OPENED IN PLACE (ADR-342): the paper ficha of that day, the same
-       in the Month (under its week), the Agenda (where its row was), the Ruta
+       in the Month (beside or under its week), the Agenda (where its row was), the Ruta
        and the Board. Its rows are `$lib/day-open`'s; its foot, the day's note. -->
   {#snippet dayOpenPiece(iso: string, tour: PlanTour | null)}
     {@const absences = dayAbsencesOf(iso)}
@@ -3973,6 +3931,8 @@
   {:else if view === 'season'}
     <SeasonRows
       model={seasonModel}
+      activity={seasonActivity(seasonModel, { performances: seasonPerfs, dates: seasonDates, viewerTz, calm: calm.on })}
+      calm={calm.on}
       {loading}
       {locale}
       onMonth={(m) => {
@@ -4127,7 +4087,7 @@
       }}
       blackouts={blackoutVMs}
       {clashesByDay}
-      showAbsences={whoOut}
+      showAbsences={dayAbsencesShown}
       closedWord={t('planner.bar_closed', locale)}
       closedShortWord={t('planner.bar_closed_short', locale)}
       moreAbsentLabel={(n) => t('planner.bar_more_absent', locale, { n })}
@@ -4227,8 +4187,7 @@
      weekday axis under it (MonthGrid, at `--month-axis-top`). Its air above
      is lent and paid back, so at rest nothing moves. The bar of views scrolls
      away here, and with no stacking of its own it passes under the strip. */
-  /* Calm (S8, ADR-283): the Agenda alone, at the reading measure, centred,
-     as every lens draws its block of now. */
+  /* Calm keeps the current drawing (ADR-349). Only the Agenda narrows. */
   .cal--calm :global(.ag) {
     inline-size: 100%;
     max-inline-size: var(--calm-measure);

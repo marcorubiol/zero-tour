@@ -44,8 +44,7 @@ export const CALM_FOCUS = {
     blackouts: false,
     /** The census strip: one sentence instead. */
     census: false,
-    /** S8 (ADR-283): calm draws the Agenda alone; the words of the other
-        drawings (Month, Board) wait outside calm. */
+    /** Hide the switcher while keeping the chosen drawing and day (ADR-349). */
     views: false,
     /** The Agenda's margin: the steps and my notes (a call to decide stays). */
     margin: false,

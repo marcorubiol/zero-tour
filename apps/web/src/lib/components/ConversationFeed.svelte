@@ -15,23 +15,35 @@
    * volver a la pestaña y cada 30 s, como los hilos.
    */
 
-  import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+  import { createQueries, createQuery, keepPreviousData } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
+  import Checkbox from '$lib/components/Checkbox.svelte';
+  import { conversationListQueryOptions, CONVERSATION_LIST_LIMIT, type ConversationFilters } from '$lib/conversation-list-query';
+  import { conversationTitle, relationInputOf, type ConversationItem } from '$lib/conversation';
+  import { isHoldStatus } from '$lib/performance';
+  import { boloLabel, nearestBolo } from '$lib/conversation-row';
+  import { compareOrder } from '$lib/conversation-order';
   import ChatRow from '$lib/components/ChatRow.svelte';
   import ChatDone from '$lib/components/ChatDone.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import ConversationsImportEmpty from '$lib/components/ConversationsImportEmpty.svelte';
   import Button from '$lib/components/Button.svelte';
-  import { viewerTimeZone } from '$lib/datetime';
+  import { localDayISO, viewerTimeZone } from '$lib/datetime';
   import { t, type Locale } from '$lib/i18n';
-  import { chatLast, chatNextStep, chatTurn, chatWhen, chatWho, type ChatContext } from '$lib/chat-row';
-  import { relationLabel } from '$lib/conversation-relation';
+  import { chatLine, chatLast, chatNextStep, chatTurn, chatWhen, chatWho, type ChatContext } from '$lib/chat-row';
+  import { lastEventAt, relationLabel } from '$lib/conversation-relation';
   import { SALES, TEAM, keyLabel, type WorkspaceTag } from '$lib/conversation-tags';
   import { feedKey, feedSections, feedTurnRow, type ConversationFeedView, type FeedConversationView, type FeedThreadRow } from '$lib/conversation-feed';
   import { FEED_PAGE, conversationFeedQueryOptions } from '$lib/conversation-feed-query';
   import { THREAD_REFRESH_MS, boloDays, feedHref, feedThreadName, feedTitle, groupHref } from '$lib/threads';
 
+  type Selected = Pick<ConversationItem, 'id' | 'project_id'>;
   interface Props {
+    optionFilters?: ConversationFilters;
+    onexit?: () => void;
+    onoption?: (item: ConversationItem, event: MouseEvent) => void;
+    selectable?: boolean;
+    selected?: Selected[];
     /** El alcance de la barra lateral; vacío = todo. */
     filters: { projectIds: string[]; workspaceIds: string[]; enabled: boolean };
     /** La búsqueda, ya con su pausa. */
@@ -65,6 +77,11 @@
 
   let {
     filters,
+    optionFilters,
+    onoption,
+    onexit,
+    selectable = false,
+    selected = $bindable([]),
     q,
     tag = null,
     workspaceSlugById,
@@ -96,12 +113,88 @@
     ownedStore(() => ({
       // One builder for key and URL ($lib/conversation-feed-query): the frame warms this read.
       ...conversationFeedQueryOptions(filters, { q, limit, tag }),
-      enabled: filters.enabled,
+      enabled: filters.enabled && !optionFilters,
       refetchInterval: THREAD_REFRESH_MS,
       // «Ver más» no vacía la lista mientras llega la página siguiente.
       placeholderData: keepPreviousData,
     })),
   );
+
+  // «Bolo» also includes firm deals. Only the list read includes every
+  // booking, so project its existing pages here without changing their keys.
+  const stages = ['bolo', 'talking'] as const;
+  const optionScope = $derived(JSON.stringify(optionFilters));
+  let extra = $state<{ scope: string; offsets: { bolo: number; talking: number } }>();
+  const offsets = $derived(extra?.scope === optionScope ? extra.offsets : { bolo: 0, talking: 0 });
+  const pages = createQueries({
+    queries: ownedStore(() => optionFilters ? stages.flatMap((etapa) =>
+      Array.from({ length: offsets[etapa] + 1 }, (_, i) => ({
+        ...conversationListQueryOptions<ConversationItem>({ ...optionFilters, etapa }, i * CONVERSATION_LIST_LIMIT),
+        enabled: filters.enabled,
+      })),
+    ) : []),
+  });
+  const pending = $derived($pages.some((p) => p.isPending));
+  const failed = $derived($pages.find((p) => p.isError));
+  const more = $derived(stages.filter((stage) => {
+    const page = $pages[stage === 'bolo' ? offsets.bolo : $pages.length - 1]?.data;
+    return page && page.total > (offsets[stage] + 1) * CONVERSATION_LIST_LIMIT;
+  }));
+  function moreOptions() {
+    const next = { ...offsets };
+    for (const stage of more) next[stage]++;
+    extra = { scope: optionScope, offsets: next };
+  }
+  const options = $derived.by(() => {
+    const now = new Date();
+    const today = localDayISO(now);
+    const seen = new Set<string>();
+    const matches = $pages.flatMap((page) => (page.data?.items ?? []).flatMap((item) => {
+      if (seen.has(item.id)) return [];
+      const holds = item.bolos?.filter((b) =>
+        isHoldStatus(b.status) && ((b.last_performed_at ?? b.first_performed_at)?.slice(0, 10) ?? today) >= today);
+      const hold = nearestBolo(holds ?? [], now);
+      // A dormant exchange or a past deal alone is not an active negotiation.
+      if (!hold && !(item.stage === 'talking' && item.relation === 'talking')) return [];
+      seen.add(item.id);
+      const line = chatLine(item, now, locale);
+      const due = line.turn?.reason === 'reply' || line.turn?.reason === 'follow_up' ? line.turn.reason : null;
+      const at = lastEventAt(relationInputOf(item));
+      return [{
+        item, line, at, hold, due, title: conversationTitle(item), id: item.id, city: item.place?.city,
+        unread: item.unread_count ?? 0, lastAt: at ?? item.created_at, nextActionAt: item.next_action_at,
+        dueAt: due === 'reply' ? at : item.next_action_at,
+      }];
+    }));
+    return matches.sort(compareOrder(optionFilters?.orden ?? 'pide'));
+  });
+  const picked = $derived(new Set(selected.map((s) => s.id)));
+  function optionKey(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (e.key === 'Escape' && selectable) {
+      e.preventDefault();
+      onexit?.();
+      return;
+    }
+    const li = (e.target as HTMLElement).closest('li');
+    if (!li) return;
+    const dest = e.key === 'ArrowDown' ? li.nextElementSibling : e.key === 'ArrowUp' ? li.previousElementSibling : null;
+    if (dest) {
+      e.preventDefault();
+      dest.querySelector<HTMLElement>(selectable ? '.chat__pick input' : '.chat__title')?.focus();
+    } else if (selectable && e.key === 'x') {
+      e.preventDefault();
+      li.querySelector<HTMLInputElement>('.chat__pick input')?.click();
+    }
+  }
+  function toggle(items: Selected[]) {
+    const remove = items.every((i) => picked.has(i.id));
+    const ids = new Set(items.map((i) => i.id));
+    selected = remove ? selected.filter((s) => !ids.has(s.id)) : [...selected, ...items.filter((i) => !picked.has(i.id))];
+  }
+  export function togglePage() {
+    if (!pending) toggle(options.map((row) => row.item));
+  }
 
   let feed = $derived($feedQuery.data ?? null);
   // A conversation's own team thread lives inside it: never a row of its own.
@@ -113,10 +206,10 @@
     return (id && view.authors[id]) || t('threads.someone', locale);
   }
 
-  function href(c: FeedConversationView): string | null {
+  function href(c: FeedConversationView | ConversationItem): string | null {
     const ws = workspaceSlugById.get(c.workspace_id);
     // What is new is only the team's: the conversation opens on its team thread.
-    return ws ? `/app/${ws}/conversation/${c.id}${c.thread_unread > 0 && c.event_unread === 0 ? '#team' : ''}` : null;
+    return ws ? `/app/${ws}/conversation/${c.id}${(c.thread_unread ?? 0) > 0 && (c.event_unread ?? 0) === 0 ? '#team' : ''}` : null;
   }
 
   function unreadLabel(n: number): string | null {
@@ -154,10 +247,6 @@
     if (turn && (!sectioned || turn.reason === 'follow_up')) out.push({ text: turn.text, ink: turn.ink });
     const next = chatNextStep(c, new Date(), locale);
     if (next) out.push({ text: next });
-    if (showProject && mixedProjects) {
-      const p = projectNameById.get(c.project_id);
-      if (p) out.push({ text: p });
-    }
     // A search is a cut across tags: there the row says its own.
     if (!tag && (mixedTags || q !== '')) out.push({ text: keyLabel(c.tags[0] ?? SALES, tagNames, locale) });
     if (!sectioned && !turn && c.relation && c.last) out.push({ text: relationLabel(c.relation, locale) });
@@ -176,7 +265,7 @@
   }
 </script>
 
-<section class="cfeed" aria-busy={$feedQuery.isLoading} aria-label={t('conversations.feed_aria', locale)} data-testid="conversation-feed">
+<section class="cfeed" aria-busy={optionFilters ? pending : $feedQuery.isLoading} aria-label={t('conversations.feed_aria', locale)} data-testid="conversation-feed">
   {#snippet feedRow(row: (typeof rows)[number])}
     <li data-testid="feed-row" data-kind={row.kind}>
       {#if row.kind === 'conversation'}
@@ -188,6 +277,9 @@
           shape={who.shape}
           kind={who.kind}
           words={who.words}
+          details={{ project: projectMark?.(row.project_id), stage: row.stage ? t(`stage.${row.stage}`, locale) : undefined }}
+          due={!!row.due}
+          dueLabel={row.due ? t('stage.due', locale) : null}
           at={row.last_at}
           when={row.last_at ? chatWhen(row.last_at, locale, tz) : ''}
           unread={row.unread_count}
@@ -221,7 +313,46 @@
       {/if}
     </li>
   {/snippet}
-  {#if $feedQuery.isLoading}
+  {#if optionFilters}
+    <p class="cfeed__note">{t('chat.option_scope', locale)}</p>
+    {#if selectable && options.length}
+      <Checkbox checked={options.every((r) => picked.has(r.id))} disabled={pending}
+        label={t('mailout.pick_page', locale)} onchange={togglePage} />
+    {/if}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <ul class="crow-list crow-list--chat" data-testid="conversation-list" aria-busy={pending} onkeydown={optionKey}>
+      {#each options as row (row.id)}
+        {@const { item, at, line, title, hold, due, unread } = row}
+        <li data-testid="conversation-row">
+          <ChatRow href={href(item)} {title} shape={line.shape} kind={line.kind} words={line.words}
+            details={{ project: projectMark?.(item.project_id), stage: hold ? boloLabel(hold, locale) : t('stage.talking', locale) }}
+            {at} when={at ? chatWhen(at, locale, tz) : ''} {unread} unreadLabel={unreadLabel(unread)}
+            lead={line.lead} last={line.last} due={!!due} dueLabel={t('stage.due', locale)}
+            active={activeId === item.id} onopen={onoption ? (e) => onoption(item, e) : undefined}
+            picking={selectable} picked={picked.has(item.id)}
+            act={editable && !selectable && onchange && due === 'reply' ? done : undefined}>
+            {#snippet pick()}
+              <Checkbox checked={picked.has(item.id)} ariaLabel={t('mailout.pick_one', locale, { name: title })} onchange={() => toggle([item])} />
+            {/snippet}
+          </ChatRow>
+          {#snippet done()}
+            <ChatDone conversationId={item.id} name={title} {locale} refresh={onchange!} />
+          {/snippet}
+        </li>
+      {/each}
+    </ul>
+    {#if failed}
+      <p class="load-fail" role="alert">{t('conversations.feed_error', locale)}
+        <Button size="xs" variant="secondary" onclick={() => void failed?.refetch()}>{t('ui.retry', locale)}</Button>
+      </p>
+    {:else if pending}
+      <EmptyLine busy text={t('conversations.loading', locale)} />
+    {:else if more.length}
+      <Button size="s" variant="secondary" onclick={moreOptions}>{t('conversations.feed_more', locale)}</Button>
+    {:else if !options.length}
+      <EmptyLine text={t('conversations.no_match', locale)} />
+    {/if}
+  {:else if $feedQuery.isLoading}
     <EmptyLine busy text={t('conversations.loading', locale)} />
   {:else if $feedQuery.isError}
     <p class="load-fail" role="alert">

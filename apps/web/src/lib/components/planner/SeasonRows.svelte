@@ -1,609 +1,285 @@
 <script lang="ts">
-  /**
-   * Temporada como año — doce tiras (221, ADR-332 § 7).
-   *
-   * Twelve months of the season in one glance: one day-number row across the
-   * top for the whole year (1, 5, 10… on a phone), the month label on the left
-   * in the display serif (current month a step heavier), and 31 day columns.
-   * With one company, each month is a single strip fitting all twelve months on
-   * one phone screen; with several companies, each month stacks one row per
-   * company with its stage (`IdentityMark`). Desktop shows month counts on the
-   * right. Today uses the focus surface (red is clash only, rule 20); past
-   * months and earlier days dim; tours draw a sunk continuous tray, closed
-   * days use the shared diagonal hatch, and clashes carry `--signal-clash`
-   * with `--signal-clash-style`.
-   */
   import IdentityMark from '$lib/components/IdentityMark.svelte';
-  import { formatDay, formatMonth } from '$lib/datetime';
+  import { formatDay, formatMonth, weekdayLabels } from '$lib/datetime';
   import { LOCALE_TAG, t, type Locale } from '$lib/i18n';
-  import type {
-    SeasonCell,
-    SeasonCompanyRow,
-    SeasonMonthBlock,
-    SeasonRowsModel,
-  } from '$lib/season-rows';
+  import { accentVarFor } from '$lib/utils/accent';
+  import type { SeasonDayColumn, SeasonMonthBlock, SeasonRowsModel } from '$lib/season-rows';
+  import type { seasonActivity } from './season-activity';
 
   interface Props {
     model: SeasonRowsModel;
+    activity: ReturnType<typeof seasonActivity>;
+    calm?: boolean;
     loading?: boolean;
     locale: Locale;
     onMonth: (ym: { year: number; month: number }) => void;
     onDay: (iso: string) => void;
   }
 
-  let { model, loading = false, locale, onMonth, onDay }: Props = $props();
-
-  const DAY_NUMS = Array.from({ length: 31 }, (_, i) => i + 1);
+  let { model, activity, calm = false, loading = false, locale, onMonth, onDay }: Props = $props();
   const tag = $derived(LOCALE_TAG[locale]);
-  const singleCompany = $derived(model.companies.length === 1);
+  const weekdays = $derived(weekdayLabels(tag));
+  const confirmed = $derived(t('planner.stat_confirmed_one', locale));
+  const option = $derived(t('planner.hold_plain', locale));
+  const clash = $derived(t('planner.season_clash_one', locale));
 
-  /* Roving tabindex across the season strips so Tab enters/leaves the year
-     in one step and arrows move cleanly across days and rows. */
-  const cellKey = (companyId: string, iso: string) => `${companyId}:${iso}`;
-  let seasonEl: HTMLDivElement | undefined = $state();
-  let focusedKey = $state<string | null>(null);
-  const defaultKey = $derived.by(() => {
-    for (const m of model.months) {
-      for (const r of m.rows) {
-        const todayCell = m.days.find((d) => d.isToday);
-        if (todayCell) return cellKey(r.company.id, todayCell.iso);
+  // One stop per date even when several companies share it. The tooltip keeps
+  // each company's closures, tours and clashes next to its own name.
+  function dayInfo(m: SeasonMonthBlock, d: SeasonDayColumn) {
+    const rows = m.rows.filter((r) =>
+      r.cells.has(d.day) || r.tour.has(d.day) || r.closed.has(d.day) || r.clashes.has(d.day));
+    const marks = activity.days.get(d.iso) ?? [];
+    const parts = [formatDay(d.iso, { locale: tag, today: model.todayIso })];
+    for (const r of rows) {
+      parts.push(r.company.name);
+      if (r.clashes.has(d.day)) parts.push(clash);
+      if (r.closed.has(d.day)) parts.push(t('planner.bar_closed', locale));
+      if (r.tour.has(d.day)) parts.push(t('planner.bar_tour', locale));
+      for (const mark of marks) {
+        if (mark.project?.workspace_id === r.company.id || (!mark.project && r.cells.has(d.day))) {
+          parts.push([mark.project?.name, mark.option ? option : confirmed].filter(Boolean).join(' '));
+        }
       }
+      parts.push(...(r.cells.get(d.day)?.labels ?? []));
     }
-    const firstMonth = model.months[0];
-    const firstRow = firstMonth?.rows[0];
-    const firstDay = firstMonth?.days[0];
-    return firstRow && firstDay ? cellKey(firstRow.company.id, firstDay.iso) : null;
-  });
-  const activeKey = $derived(focusedKey ?? defaultKey);
-
-  function onCellKeydown(e: KeyboardEvent, companyId: string, iso: string) {
-    if (!seasonEl) return;
-    const key = e.key;
-    if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') {
-      return;
-    }
-    const current = e.currentTarget as HTMLButtonElement;
-    const rowEl = current.closest<HTMLElement>('.season__strip, .season__row');
-    if (!rowEl) return;
-    const rowCells = [...rowEl.querySelectorAll<HTMLButtonElement>('button.season__cell')];
-    const idx = rowCells.indexOf(current);
-    if (idx < 0) return;
-
-    let target: HTMLButtonElement | undefined;
-    if (key === 'ArrowRight') target = rowCells[idx + 1];
-    else if (key === 'ArrowLeft') target = rowCells[idx - 1];
-    else if (key === 'Home') target = rowCells[0];
-    else if (key === 'End') target = rowCells[rowCells.length - 1];
-    else {
-      const allRows = [...seasonEl.querySelectorAll<HTMLElement>('.season__strip, .season__row')];
-      const rowIdx = allRows.indexOf(rowEl);
-      const nextRow = allRows[rowIdx + (key === 'ArrowDown' ? 1 : -1)];
-      if (nextRow) {
-        const nextCells = [...nextRow.querySelectorAll<HTMLButtonElement>('button.season__cell')];
-        target = nextCells[Math.min(idx, nextCells.length - 1)];
-      }
-    }
-    if (!target) return;
-    e.preventDefault();
-    const nextCompany = target.dataset.company ?? companyId;
-    const nextDay = target.dataset.day ?? iso;
-    focusedKey = cellKey(nextCompany, nextDay);
-    target.focus();
-  }
-
-  function monthLabelLong(m: SeasonMonthBlock): string {
-    const name = formatMonth(`${m.ym}-15`, tag);
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  }
-
-  function monthLabelShort(m: SeasonMonthBlock): string {
-    return formatMonth(`${m.ym}-15`, tag, 'short');
-  }
-
-  function monthHeading(m: SeasonMonthBlock): string {
-    return `${monthLabelLong(m)} ${m.year}`;
+    const tours = rows.flatMap((r) => r.tour.get(d.day) ?? []);
+    return {
+      marks, label: parts.join(' · '),
+      company: rows.find((r) => r.clashes.has(d.day))?.company.id ?? rows[0]?.company.id ?? model.companies[0]?.id,
+      clash: rows.some((r) => r.clashes.has(d.day)),
+      closed: rows.some((r) => r.closed.has(d.day)),
+      tour: tours.length > 0, start: tours.some((v) => v.start), end: tours.some((v) => v.end),
+    };
   }
 
   function monthCountText(m: SeasonMonthBlock): string {
     const parts: string[] = [];
-    if (m.confirmed > 0) {
-      parts.push(
-        `${m.confirmed} ${t(m.confirmed === 1 ? 'planner.stat_confirmed_one' : 'planner.stat_confirmed', locale)}`,
-      );
-    }
-    if (m.options > 0) {
-      parts.push(
-        `${m.options} ${t(m.options === 1 ? 'planner.stat_holds_one' : 'planner.stat_holds', locale)}`,
-      );
-    }
+    if (m.confirmed) parts.push(`${m.confirmed} ${m.confirmed === 1 ? confirmed : t('planner.stat_confirmed', locale)}`);
+    if (!calm && m.options) parts.push(`${m.options} ${m.options === 1 ? option : t('planner.stat_holds', locale)}`);
     return parts.join(' · ');
   }
 
-  function cellTitle(
-    companyName: string,
-    iso: string,
-    cell: SeasonCell | undefined,
-    flags: { tour: boolean; closed: boolean; clash: boolean },
-  ): string {
-    const parts = [companyName, formatDay(iso, { locale: tag, today: model.todayIso })];
-    if (flags.clash) parts.push(t('planner.season_clash_one', locale));
-    if (flags.closed) parts.push(t('planner.bar_closed', locale));
-    if (flags.tour) parts.push(t('planner.bar_tour', locale));
-    const names = cell?.labels.join(', ');
-    if (names) parts.push(names);
-    return parts.join(' · ');
+  let seasonEl: HTMLDivElement;
+  let focused = $state('');
+  const active = $derived([focused, model.todayIso].find((iso) => iso >= model.start && iso <= model.end) ?? model.start);
+  function move(e: KeyboardEvent) {
+    const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 };
+    const step = steps[e.key];
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
+    const current = e.currentTarget as HTMLButtonElement;
+    const parent = step ? seasonEl : current.parentElement!;
+    const cells = [...parent.querySelectorAll<HTMLButtonElement>('.season__cell')];
+    const index = step ? cells.indexOf(current) + step : e.key === 'Home' ? 0 : cells.length - 1;
+    e.preventDefault();
+    cells[index]?.focus();
   }
 </script>
 
-{#snippet dayCells(m: SeasonMonthBlock, row: SeasonCompanyRow)}
-  {#each m.days as d (d.day)}
-    {@const cell = row.cells.get(d.day)}
-    {@const tour = row.tour.get(d.day)}
-    {@const isClosed = row.closed.has(d.day)}
-    {@const hasClash = row.clashes.has(d.day)}
-    {@const label = cellTitle(row.company.name, d.iso, cell, {
-      tour: Boolean(tour),
-      closed: isClosed,
-      clash: hasClash,
-    })}
-    {@const key = cellKey(row.company.id, d.iso)}
-    <button
-      type="button"
-      class="season__cell"
-      class:season__cell--wknd={d.isWeekend}
-      class:season__cell--past={d.isPast}
-      class:season__cell--today={d.isToday}
-      class:season__cell--tour={Boolean(tour)}
-      class:season__cell--tour-start={tour?.start}
-      class:season__cell--tour-end={tour?.end}
-      class:season__cell--closed={isClosed}
-      class:season__cell--clash={hasClash}
-      class:season__cell--confirmed={cell?.kind === 'confirmed'}
-      class:season__cell--option={cell?.kind === 'option'}
-      class:season__cell--other={cell?.kind === 'other'}
-      tabindex={activeKey === key ? 0 : -1}
-      title={label}
-      aria-label={label}
-      data-day={d.iso}
-      data-company={row.company.id}
-      onfocus={() => (focusedKey = key)}
-      onkeydown={(e) => onCellKeydown(e, row.company.id, d.iso)}
-      onclick={() => onDay(d.iso)}
-    >
-      {#if cell || hasClash}
-        <span class="season__mark" aria-hidden="true"></span>
-      {/if}
-    </button>
-  {/each}
-
-  {#if m.daysCount < 31}
-    {#each Array.from({ length: 31 - m.daysCount }) as _, idx (idx)}
-      <span class="season__cell season__cell--pad" aria-hidden="true"></span>
-    {/each}
-  {/if}
-{/snippet}
-
-<div
-  class="season"
-  class:season--loading={loading}
-  class:season--multi={!singleCompany}
-  data-testid="planner-season"
-  bind:this={seasonEl}
->
-  {#if model.companies.length === 0}
+<div class="season" class:season--loading={loading} data-testid="planner-season" bind:this={seasonEl}>
+  {#if !model.companies.length}
     <p class="season__empty">{t('planner.season_empty', locale)}</p>
   {:else}
-    <div class="season__days" aria-hidden="true">
-      <span class="season__corner"></span>
-      {#if !singleCompany}
-        <span class="season__corner"></span>
-      {/if}
-      {#each DAY_NUMS as day (day)}
-        <span class="season__dnum" class:season__dnum--phone={day === 1 || day % 5 === 0}>
-          {day}
-        </span>
-      {/each}
-      <span class="season__counts-head"></span>
-    </div>
-
-    {#each model.months as m (m.ym)}
-      {@const counts = monthCountText(m)}
-      <section
-        class="season__month"
-        class:season__month--past={m.isPast}
-        class:season__month--current={m.isCurrent}
-        aria-label={monthHeading(m)}
-        data-season-month={m.ym}
-      >
-        {#if singleCompany}
-          {@const row = m.rows[0]}
-          <div class="season__strip">
-            <button
-              type="button"
-              class="season__mbtn hit"
-              title={monthHeading(m)}
-              aria-label={monthHeading(m)}
-              onclick={() => onMonth({ year: m.year, month: m.month })}
-            >
-              <span class="season__mfull" aria-hidden="true">{monthLabelLong(m)}</span>
-              <span class="season__mshort" aria-hidden="true">{monthLabelShort(m)}</span>
-            </button>
-
-            {@render dayCells(m, row)}
-
-            <span class="season__counts">{counts}</span>
-          </div>
-        {:else}
-          <div class="season__group">
-            <button
-              type="button"
-              class="season__mbtn season__mbtn--group hit"
-              title={monthHeading(m)}
-              aria-label={monthHeading(m)}
-              onclick={() => onMonth({ year: m.year, month: m.month })}
-            >
-              <span class="season__mfull" aria-hidden="true">{monthLabelLong(m)}</span>
-              <span class="season__mshort" aria-hidden="true">{monthLabelShort(m)}</span>
-            </button>
-
-            <div class="season__rows">
-              {#each m.rows as row (row.company.id)}
-                <div class="season__row">
-                  <span class="season__co" title={row.company.name}>
-                    <IdentityMark mini space={{ name: row.company.name, mark: row.company.mark }} />
-                    <span class="season__coname">{row.company.name}</span>
+    <div class="season__months">
+      {#each model.months as m (m.ym)}
+        {@const name = formatMonth(m.ym + '-15', tag)}
+        {@const heading = name.charAt(0).toUpperCase() + name.slice(1) + ' ' + m.year}
+        {@const counts = monthCountText(m)}
+        {@const first = (new Date(Date.UTC(m.year, m.month - 1, 1)).getUTCDay() + 6) % 7}
+        <section class="season__month" class:season__month--past={m.isPast} class:season__month--current={m.isCurrent}
+          aria-label={heading} data-season-month={m.ym}>
+          <button type="button" class="season__mbtn" title={[heading, counts].filter(Boolean).join(' · ')}
+            onclick={() => onMonth({ year: m.year, month: m.month })}>
+            <span>{heading}</span>
+            <span class="season__counts visually-hidden">{counts}</span>
+            <span class="season__totals" aria-hidden="true">
+              {#if m.confirmed}<i class="season__mark"></i>{m.confirmed}{/if}
+              {#if !calm && m.options}<i class="season__mark season__mark--option"></i>{m.options}{/if}
+            </span>
+          </button>
+          <div class="season__days">
+            {#each weekdays as word, i (i)}
+              <span aria-hidden="true">{word.slice(0, 2)}</span>
+            {/each}
+            {#each m.days as d (d.day)}
+              {@const info = dayInfo(m, d)}
+              <button type="button" class="season__cell"
+                class:season__cell--wknd={d.isWeekend}
+                class:season__cell--past={d.isPast}
+                class:season__cell--today={d.isToday}
+                class:season__cell--tour={info.tour}
+                class:season__cell--tour-start={info.start}
+                class:season__cell--tour-end={info.end}
+                class:season__cell--closed={info.closed}
+                class:season__cell--clash={info.clash}
+                style:grid-column={d.day === 1 ? first + 1 : undefined}
+                tabindex={active === d.iso ? 0 : -1}
+                title={info.label} aria-label={info.label} aria-current={d.isToday ? 'date' : undefined}
+                data-day={d.iso} data-company={info.company}
+                onfocus={() => (focused = d.iso)} onkeydown={move} onclick={() => onDay(d.iso)}>
+                {d.day}
+                {#if info.clash || info.marks.length}
+                  <span class="season__marks" aria-hidden="true">
+                    {#if info.clash}
+                      <span class="season__mark season__mark--clash"></span>
+                    {:else}
+                      {#each info.marks as mark, i (i)}
+                        <span class="season__mark" class:season__mark--option={mark.option}
+                          style:--project={accentVarFor(mark.project ?? { slug: info.company })}></span>
+                      {/each}
+                    {/if}
                   </span>
-
-                  {@render dayCells(m, row)}
-                </div>
-              {/each}
-            </div>
-
-            <span class="season__counts season__counts--group">{counts}</span>
+                {/if}
+              </button>
+            {/each}
           </div>
-        {/if}
-      </section>
-    {/each}
+        </section>
+      {/each}
+    </div>
+    <footer class="season__legend">
+      {#each activity.projects as project (project.id)}
+        <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} /></span>
+      {/each}
+      <span><i class="season__mark"></i>{confirmed}</span>
+      {#if !calm}<span><i class="season__mark season__mark--option"></i>{option}</span>{/if}
+      <span><i class="season__mark season__mark--clash"></i>{clash}</span>
+    </footer>
   {/if}
 </div>
 
 <style>
   @layer components {
     .season {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-      padding-block: var(--space-xs) var(--space-s);
-      transition: opacity var(--transition);
-    }
-
-    .season--loading {
-      opacity: 0.65;
-    }
-
-    .season__empty {
-      margin: 0;
-      padding-block: var(--space-l);
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
       color: var(--text-muted);
     }
-
-    .season__days,
-    .season__strip {
+    .season--loading { opacity: 0.65; }
+    .season__months {
       display: grid;
-      grid-template-columns: var(--season-month-col) repeat(31, minmax(0, 1fr)) var(--season-counts-col);
-      align-items: center;
+      gap: var(--space-s) var(--space-m);
+      grid-template-columns: minmax(0, 1fr);
     }
-
-    .season--multi .season__days,
-    .season__group {
-      display: grid;
-      grid-template-columns: var(--season-month-col) [rows-start] var(--season-co-col) repeat(31, minmax(0, 1fr)) [rows-end] var(--season-counts-col);
-      align-items: center;
+    @media (min-width: 48rem) {
+      .season__months { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    .season__days {
-      padding-block-end: var(--space-2xs);
-      font-size: var(--text-2xs);
+    @media (min-width: 64rem) {
+      .season__months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
-
-    .season__dnum {
-      display: flex;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-size: 1em;
-      line-height: 1.2;
-      color: var(--text-faint);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      user-select: none;
-    }
-
     .season__month {
-      min-inline-size: 0;
+      display: block;
       padding: 0;
-    }
-
-    /* The past dims piece by piece, never the block: a clash stays in full
-       (ADR-332 § 6) and so does whatever holds the keyboard focus. */
-    .season__month--past :is(.season__mbtn, .season__co, .season__counts, .season__cell):not(.season__cell--clash):not(:focus-visible),
-    .season__cell--past:not(.season__cell--clash):not(:focus-visible) {
-      opacity: var(--season-past-opacity);
-    }
-
-    .season--multi {
-      gap: var(--space-2xs);
-    }
-
-    .season--multi .season__month + .season__month {
-      padding-block-start: var(--space-2xs);
+      min-inline-size: 0;
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
-
-    .season__mbtn {
-      display: inline-flex;
+    .season__month--current { border-color: var(--text-color); }
+    .season__mbtn, .season__cell {
+      display: flex;
       align-items: center;
-      justify-self: start;
-      min-inline-size: 0;
       padding: 0;
-      padding-inline-end: var(--space-xs);
       border: 0;
       background: none;
-      font-family: var(--font-display);
-      font-size: var(--text-m);
-      font-weight: 400;
-      line-height: 1.1;
-      color: var(--text-muted);
-      white-space: nowrap;
+      color: var(--text-color);
       cursor: pointer;
     }
-
-    @media (hover: hover) {
-      .season__mbtn:hover {
-        color: var(--text-color);
-      }
+    .season__mbtn {
+      inline-size: 100%;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      min-block-size: var(--season-cell-block);
+      font-size: var(--text-s);
+      font-weight: var(--lead-weight);
+      flex-wrap: wrap;
     }
-
-    .season__mbtn:focus-visible {
-      outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: var(--focus-offset);
-      border-radius: var(--radius-xs);
-    }
-
-    .season__month--current .season__mbtn {
-      color: var(--text-color);
-      font-weight: var(--today-weight);
-    }
-
-    .season__mshort {
-      display: none;
-    }
-
-    .season__mbtn--group {
-      grid-column: 1;
-      align-self: center;
-    }
-
-    .season__rows {
-      grid-column: rows;
-      display: grid;
-      /* Same-cascade fallback before subgrid. */
-      grid-template-columns: var(--season-co-col) repeat(31, minmax(0, 1fr));
-      grid-template-columns: subgrid;
-      row-gap: var(--space-2xs);
-      align-items: center;
-    }
-
-    .season__row {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: var(--season-co-col) repeat(31, minmax(0, 1fr));
-      grid-template-columns: subgrid;
-      align-items: center;
-    }
-
-    .season__co {
+    .season__totals {
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      min-inline-size: 0;
-      padding-inline-end: var(--space-xs);
-    }
 
-    .season__coname {
+      color: var(--text-muted);
       font-size: var(--text-xs);
-      color: var(--text-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-weight: 400;
     }
-
-    .season__counts {
-      padding-inline-start: var(--space-s);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      text-align: end;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .season__totals .season__mark {
+      flex: none;
+      inline-size: var(--season-key);
     }
-
-    .season__counts--group {
-      grid-column: rows-end / -1;
-      align-self: center;
+    .season__days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center;
+      line-height: 1.25;
     }
-
     .season__cell {
       position: relative;
-      display: flex;
-      align-items: center;
       justify-content: center;
-      inline-size: 100%;
-      block-size: var(--season-cell-block);
-      min-inline-size: 0;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      transition: background var(--duration-fast);
+      min-block-size: var(--season-cell-block);
+      font-size: inherit;
+      padding-block-end: var(--line-bar);
     }
-
-    .season--multi .season__cell {
-      block-size: var(--season-cell-block-multi);
+    @media (min-width: 64rem) {
+      .season__cell { min-block-size: max(1.6em, 2.45dvh); }
     }
-
-    .season__cell--wknd:not(.season__cell--tour):not(.season__cell--closed):not(.season__cell--today) {
-      background: var(--month-alt-ground);
-    }
-
-    .season__cell--tour:not(.season__cell--today):not(.season__cell--closed)::before {
-      content: '';
-      position: absolute;
-      inset-block: var(--space-2xs);
-      inset-inline: 0;
-      background: var(--tour-tray);
-    }
-
-    .season__cell--tour-start:not(.season__cell--today):not(.season__cell--closed)::before {
-      border-start-start-radius: var(--radius-l);
-      border-end-start-radius: var(--radius-l);
-    }
-
-    .season__cell--tour-end:not(.season__cell--today):not(.season__cell--closed)::before {
-      border-start-end-radius: var(--radius-l);
-      border-end-end-radius: var(--radius-l);
-    }
-
-    .season__cell--closed:not(.season__cell--today) {
-      background: var(--closed-hatch);
-    }
-
-    @media (hover: hover) {
-      .season__cell:not(.season__cell--today):not(.season__cell--pad):hover {
-        background: var(--bg-hover);
-      }
-
-      .season__cell--tour:not(.season__cell--today):not(.season__cell--closed):hover::before {
-        background: var(--bg-hover);
-      }
-    }
-
-    .season__cell:focus-visible {
-      z-index: 2;
-      outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: calc(-1 * var(--line-hairline));
-      border-radius: var(--radius-xs);
-    }
-
-    .season__cell--pad {
-      cursor: default;
-      pointer-events: none;
-    }
-
-    .season__mark {
-      position: relative;
-      z-index: var(--z-raised);
-      display: block;
-      box-sizing: border-box;
-      inline-size: 74%;
-      block-size: var(--season-mark-block);
-      border-radius: var(--radius-xs);
-    }
-
-    .season--multi .season__mark {
-      block-size: var(--season-mark-block-multi);
-    }
-
-    .season__cell--confirmed .season__mark {
-      background: var(--season-mark-ink);
-    }
-
-    .season__cell--option .season__mark {
-      background: transparent;
-      border: var(--line-hairline) dashed var(--season-mark-ink);
-    }
-
-    .season__cell--other .season__mark {
-      inline-size: var(--dot-s);
-      block-size: var(--dot-s);
-      border-radius: var(--radius-50);
-      background: var(--season-mark-other);
-    }
-
-    /* Today: the one filled focus surface (ADR-332 § 7, rule 1 & rule 20). */
+    .season__cell--wknd { background: var(--month-alt-ground); }
+    .season__cell--tour { background: var(--tour-tray); }
+    .season__cell--tour-start { border-start-start-radius: var(--radius-m); border-end-start-radius: var(--radius-m); }
+    .season__cell--tour-end { border-start-end-radius: var(--radius-m); border-end-end-radius: var(--radius-m); }
+    .season__cell--closed { background: var(--closed-hatch); }
+    .season__month--past .season__mbtn, .season__cell--past { color: var(--text-muted); }
     .season__cell--today {
+      border-radius: var(--radius-s);
       background: var(--surface-focus);
       color: var(--surface-focus-ink);
-      border-radius: var(--radius-s);
     }
-
-    .season__cell--today.season__cell--confirmed .season__mark,
-    .season__cell--today.season__cell--other .season__mark {
-      background: var(--surface-focus-ink);
+    .season__cell:not(.season__cell--today):hover, .season__mbtn:hover { background: var(--bg-hover); }
+    .season__marks {
+      position: absolute;
+      inset-inline: 12%;
+      inset-block-end: var(--line-hairline);
+      display: flex;
+      gap: var(--line-hairline);
     }
-
-    .season__cell--today.season__cell--option .season__mark {
-      border-color: var(--surface-focus-ink);
+    .season__mark {
+      flex: 1;
+      block-size: var(--line-bar);
+      border-radius: var(--radius-xs);
+      background: var(--project, currentColor);
     }
-
-    /* Clash: red with its own ring and stroke style, never colour alone (rule 23). */
-    .season__cell--clash {
-      z-index: var(--z-raised);
+    .season__mark--option {
+      background: none;
+      border: var(--line-hairline) dashed var(--project, currentColor);
     }
-
-    .season__cell--clash .season__mark {
+    .season__mark--clash {
+      background: var(--signal-clash);
       outline: var(--signal-clash-rule) var(--signal-clash-style) var(--signal-clash);
-      outline-offset: var(--line-thin);
+      outline-offset: var(--line-hairline);
     }
-
-    .season__cell--clash.season__cell--confirmed .season__mark,
-    .season__cell--clash.season__cell--other .season__mark {
-      background: var(--signal-clash);
+    .season__cell--clash { font-weight: var(--today-weight); }
+    .season__legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs) var(--space-m);
+      position: sticky;
+      inset-block-end: 0;
+      max-block-size: 22dvh;
+      overflow-y: auto;
+      margin-block-start: var(--space-s);
+      padding-block: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg);
     }
-
-    .season__cell--clash.season__cell--option .season__mark {
-      border-color: var(--signal-clash);
+    .season__legend > span {
+      max-inline-size: 100%;
+      --mark-name-max: 20ch;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      overflow-wrap: anywhere;
     }
-
-    .season__cell--clash:not(.season__cell--confirmed):not(.season__cell--option):not(.season__cell--other)
-      .season__mark {
-      inline-size: var(--dot-s);
-      block-size: var(--dot-s);
-      border-radius: var(--radius-50);
-      background: var(--signal-clash);
-    }
-
+    .season__legend .season__mark { flex: none; inline-size: 1.25rem; block-size: var(--season-bar); }
     @media (max-width: 47.999rem) {
-      .season__days,
-      .season__strip {
-        grid-template-columns: var(--season-month-col) repeat(31, minmax(0, 1fr));
-      }
-
-      .season--multi .season__days,
-      .season__group {
-        grid-template-columns: var(--season-month-col) [rows-start] var(--season-co-col) repeat(31, minmax(0, 1fr)) [rows-end];
-      }
-
-      .season__dnum {
-        font-size: 0.78em;
-      }
-
-      .season__dnum:not(.season__dnum--phone) {
-        visibility: hidden;
-      }
-
-      .season__mfull,
-      .season__coname,
-      .season__counts,
-      .season__counts-head {
-        display: none;
-      }
-
-      .season__mshort {
-        display: inline;
-      }
+      .season__mbtn, .season__cell { min-block-size: var(--touch-target); }
+      .season__legend { inset-block-end: var(--lensbar-block); }
     }
   }
 </style>

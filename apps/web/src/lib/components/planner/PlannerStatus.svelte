@@ -39,7 +39,7 @@
      and no clash it is not drawn there; the count stays on a desktop. The
      same in the three drawings, so the bar under it does not jump. -->
 <div class="pstat" data-help-step="planner-status">
-  <p class="pstat__line">
+  <div class="pstat__line">
     {#if decide}
       <button
         type="button"
@@ -65,7 +65,7 @@
       >
     {/if}
     {@render children?.()}
-  </p>
+  </div>
   {#if clashesOpen && clashes.length > 0}
     <div class="pstat__list" id="cal-clashes">
       {#each clashes as c (c.key)}
@@ -150,6 +150,7 @@
       }
       /* In calm the line is a sentence and its way back (Neon B2): it wraps,
          whole, «ver todo →» in sight. No drawing words sit under it to jump. */
+      .pstat__line:has(:global(.calm-line)),
       .pstat__line:has(:global(.cal__stat--soft)) {
         flex-wrap: wrap;
         overflow: visible;

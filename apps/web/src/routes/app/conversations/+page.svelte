@@ -9,13 +9,13 @@
    * Conversaciones is a list of chats: one row per conversation or bolo
    * thread (ChatRow), with who, the last word, when, how many unread and
    * whose turn. Over it, the search and the chips Todo · Te toca · Se enfría
-   * · Equipo with their figure (the panel of ADR-117 folded into them), which
+   * · En opción · Equipo with their figure (the panel of ADR-117 folded into them), which
    * filter the same list without changing the screen (`?turno=nuestro`,
    * `?temp=fria`, `?etiqueta=team`). «Filtrar ▾» holds the tag, the relation,
    * the line, the temperature, a mailout and the order, all in the URL. The
-   * order by default is «lo que pide». Todo and Equipo without a filter read
-   * `conversation_feed` (ConversationFeed); the rest, and the selection, the
-   * server's filtered list (ConversationTable in its chat shape).
+   * order by default is «lo que pide». Equipo reads the thread feed. The
+   * commercial chips read the filtered list, including «En opción», which
+   * combines the open options from Bolo with active talks.
    *
    * On a wide screen two panes: the list and the open conversation beside it
    * (`?abierta=<space>/<id>`, its record as the vistazo draws it; a bolo's
@@ -44,6 +44,7 @@
   import Button from '$lib/components/Button.svelte';
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
+  import { commercialRow, type CommercialRow } from '$lib/components/ChatRow.svelte';
   import ConversationTable from '$lib/components/ConversationTable.svelte';
   import MailoutsView from '$lib/components/MailoutsView.svelte';
   import { rememberConversationsList } from '$lib/conversations-return.svelte';
@@ -51,7 +52,7 @@
   import type { MailoutDetail } from '$lib/mailout';
   import Chip from '$lib/components/Chip.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
-  import { tick, untrack } from 'svelte';
+  import { setContext, tick, untrack } from 'svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { STAGES, STAGE_SLUG, defaultStage, type Stage } from '$lib/conversation-stage';
   import { conversationOverviewQueryOptions } from '$lib/conversation-list-query';
@@ -126,7 +127,7 @@
   const pins = usePins();
   // Calm (ADR-139 § 5): «Te toca» and «Añadir conversación»; the rest of the
   // overview, the list and the threads fold into one line that leaves calm.
-  // The Equipo view is the threads themselves and does not change.
+  // Without commercial read access, Equipo remains available in calm.
   const calm = useCalm();
   const locale = appLocale();
 
@@ -208,12 +209,29 @@
       : null;
   }
 
+  // The shared table resolves a link for every row, even in a single-project
+  // scope. Keep its identity local to this lens and out of the URL and cache.
+  const rowProjects = new Map<string, Pick<ConversationItem, 'project_id' | 'project'>>();
+  setContext<CommercialRow>(commercialRow, (href) => {
+    const row = rowProjects.get(href);
+    if (!row) return;
+    const project = row.project;
+    return {
+      project: projectMarkById.get(row.project_id) ?? (project && { accent: accentVarFor(project), name: project.name ?? project.slug }),
+      // Across stages the table already includes the stage in the context.
+      stage: !calm.on && activeStage ? t(`stage.${activeStage}`, locale) : undefined,
+    };
+  });
+
   /** ADR-102: the file of a conversation, also one without a person. */
   function conversationHref(item: ConversationItem): string | null {
     const workspaceSlug = workspaceSlugById.get(item.workspace_id);
     // What is new is only the team's: the conversation opens on its team thread.
     const team = (item.thread_unread ?? 0) > 0 && (item.event_unread ?? 0) === 0 ? '#team' : '';
-    return workspaceSlug ? `/app/${workspaceSlug}/conversation/${item.id}${team}` : null;
+    if (!workspaceSlug) return null;
+    const href = `/app/${workspaceSlug}/conversation/${item.id}${team}`;
+    rowProjects.set(href, { project_id: item.project_id, project: item.project });
+    return href;
   }
 
   // ── Pins → scope (Adaptive Digest) ────────────────────────────────────
@@ -411,7 +429,6 @@
     }
     // The temperature is a filter of the sheet (its own chip below); te toca and se enfría, chips of the list.
     if (f.turno === 'suyo') return t('overview.turn_theirs_cap', locale);
-    if (f.turno === 'nuestro') return t('chat.chip_due', locale);
     return f.temporada ? t('overview.this_season', locale) : null;
   }
   let filterChip = $derived(chipLabel(listFilter));
@@ -429,8 +446,29 @@
   // The season (and a line of it) is a set the tabs can split: a tab taken
   // from «Ver las 54» stays in those 54, and its figure says so (`stageFigures`).
   let inSeasonTabs = $derived(Boolean(listFilter.temporada && !listFilter.relacion));
+  const quickFilters = [
+    { key: 'todo', label: 'scope.all' },
+    { key: 'nuestro', label: 'stage.due' },
+    { key: 'fria', label: 'chat.chip_cold' },
+    { key: 'opcion', label: 'chat.chip_option' },
+  ] as const;
+  type QuickFilter = (typeof quickFilters)[number]['key'];
+  const quick = $derived(listChip === 'equipo' ? null
+    : listFilter.turno === 'nuestro' ? 'nuestro'
+    : listFilter.temp === 'fria' ? 'fria'
+    : page.url.searchParams.get('filtro'));
+  const optionsOnly = $derived(quick === 'opcion');
+  function quickHref(key: QuickFilter) {
+    const params = new URLSearchParams(page.url.searchParams);
+    for (const k of ['turno', 'temp', 'etapa', 'filtro']) params.delete(k);
+    if (params.get('etiqueta') === TEAM) params.delete('etiqueta');
+    if (key === 'nuestro') params.set('turno', key);
+    else if (key === 'fria') params.set('temp', key);
+    else params.set('filtro', key);
+    return `/app/conversations?${params}`;
+  }
   let acrossStages = $derived(
-    q !== '' ||
+    quick === 'todo' || optionsOnly || q !== '' ||
       Boolean(listFilter.turno || listFilter.temp || listFilter.envio || listFilter.relacion) ||
       Boolean(listFilter.temporada && !listFilter.etapa),
   );
@@ -438,7 +476,7 @@
   function stageHref(st: Stage | 'equipo'): string {
     const params = new URLSearchParams(page.url.searchParams);
     const keep = st !== 'equipo' && inSeasonTabs ? ['temporada', 'linea'] : [];
-    for (const k of ['turno', 'temp', 'view', 'tipo', 'relacion', 'temporada', 'linea', 'envio', 'r', 'q', 'etapa']) {
+    for (const k of ['turno', 'temp', 'filtro', 'view', 'tipo', 'relacion', 'temporada', 'linea', 'envio', 'r', 'q', 'etapa']) {
       if (!keep.includes(k)) params.delete(k);
     }
     if (st === 'equipo') {
@@ -480,17 +518,14 @@
   let teamNew = $derived(
     $teamQuery.data ? $teamQuery.data.items.filter((r) => r.kind === 'thread' && r.anchor_kind !== 'conversation' && r.unread_count > 0).length : null,
   );
-  /** Equipo shows only while there is a bolo thread at all (or it is the one on). */
-  let teamShown = $derived(
-    listChip === 'equipo' || !$teamQuery.data || $teamQuery.data.items.some((r) => r.kind === 'thread' && r.anchor_kind !== 'conversation'),
-  );
   /** «No esta vez» is folded: a tab only when it holds something, or is on. */
   let shownStages = $derived(
     noAccess ? [] : STAGES.filter((st) => st !== 'not_now' || activeStage === 'not_now' || (stageCounts?.not_now.count ?? 0) > 0),
   );
 
-  /** Equipo is the bolos' threads (`conversation_feed`), the only list here that is not the stages'. */
-  let mixed = $derived(!picking && listChip === 'equipo');
+  /** The feed handles team threads and the union of two stages for options. */
+  let mixed = $derived(listChip === 'equipo' || optionsOnly);
+  let optionFeed = $state<ReturnType<typeof ConversationFeed>>();
 
   // ── Two panes on a wide screen (ADR-176; the vistazo of ADR-139 p1 fixed
   //    in this lens): the list on the left, the open conversation beside it
@@ -678,7 +713,7 @@
       listFilter.envio && listFilter.r
         ? { key: 'r', label: t(PICK_WORD[mailoutPick], locale), clear: () => setMailoutPick('todos') }
         : null,
-      listFilter.temp
+      listFilter.temp && listFilter.temp !== 'fria'
         ? { key: 'temp', label: t(TEMP_CHIP[listFilter.temp], locale), clear: () => setTemp('any') }
         : null,
       listFilter.zona ? { key: 'zona', label: listFilter.zona, clear: () => setZona('') } : null,
@@ -780,7 +815,7 @@
   let listPage = $state({ total: 0, size: 0, full: false });
   let matchCount = $derived(Math.min(listPage.total, MATCHING_MAX));
   // «Seleccionar las N que coinciden»: the page is all picked and the filter has more.
-  let offerMatching = $derived(listPage.full && listPage.total > listPage.size && picked.length < matchCount);
+  let offerMatching = $derived(!optionsOnly && listPage.full && listPage.total > listPage.size && picked.length < matchCount);
   let matchingBusy = $state(false);
   async function pickMatching() {
     if (!table) return;
@@ -973,7 +1008,7 @@
   <title>{docTitle(t('lens.conversations', locale))}</title>
 </svelte:head>
 
-<section class="conversations" class:conversations--calm={calm.on && listChip !== 'equipo' && !envios} aria-busy={busy}>
+<section class="conversations" class:conversations--calm={calm.on && !noAccess && !envios} aria-busy={busy}>
   <LensHeader help={envios ? undefined : listChip === 'equipo' ? 'team' : 'conversations'}>
     {#snippet title()}<LensTitle text={t('lens.conversations', locale)} />{/snippet}
     {#snippet tools()}
@@ -1016,6 +1051,8 @@
 
   {#if envios}
     <!-- Envíos has no first-visit card of its own yet. -->
+  {:else if calm.on}
+    <!-- Keep the focus on replies and follow-ups. -->
   {:else if listChip === 'equipo'}
     <FirstVisitCard section="team" />
   {:else}
@@ -1039,11 +1076,15 @@
     {:else}
       <p class="conversations__none">{t('envios.no_access', locale)}</p>
     {/if}
-  {:else if !shows('conversations', 'list', calm.on)}
+  {:else if !noAccess && !shows('conversations', 'list', calm.on)}
     <!-- Calm (ADR-139 § 5): what is yours to answer, and the rest in one line that leaves calm. -->
     <!-- All that is ours across the stages (Neon B4): the stage on screen would hide most of it. -->
+    <div class="conversations__calm">
+      <h2 class="block-title">{t('stage.due', locale)}</h2>
+      <CalmLine text={t('conversations.calm_rest', locale)} action={t('calm.see_all', locale)} onclick={() => calm.set(false)} />
+    </div>
     <ConversationTable
-      filters={{ ...filters, etapa: undefined, turno: 'nuestro', temp: undefined }}
+      filters={{ ...filterIds, lineIds, enabled: !scopeUnresolved, turno: 'nuestro', orden: DEFAULT_ORDER }}
       stages
       {personHref}
       {conversationHref}
@@ -1051,39 +1092,41 @@
       {tagNames}
       counted
     />
-    <div class="conversations__calm">
-      <CalmLine text={t('conversations.calm_rest', locale)} action={t('calm.see_all', locale)} onclick={() => calm.set(false)} />
-    </div>
   {:else}
     <div class="conversations__panes" class:conversations__panes--two={wide}>
       <div class="conversations__list" id="lista" data-help-step="conv-list">
         <h2 class="visually-hidden" tabindex="-1" bind:this={listHeading}>{t('overview.list', locale)}</h2>
         <div class="conversations__chips">
-          <nav class="listfilter conversations__chiprow" aria-label={t('stage.tabs_label', locale)}>
-            {#each shownStages as st (st)}
-              {@const n = tabFigures?.[st].count ?? null}
-              {@const due = tabFigures?.[st].due ?? 0}
-              <a
-                class="listfilter__opt conversations__chip"
-                class:conversations__folded={st === 'not_now'}
-                href={stageHref(st)}
-                aria-current={activeStage === st ? 'page' : undefined}
-                data-chip={STAGE_SLUG[st]}
-                data-help-step={st === 'talking' ? 'conv-due' : undefined}
-                >{#if due > 0}<span class="conversations__chip-dot" aria-hidden="true"></span>{/if}{t(`stage.${st}`, locale)}{#if n !== null}<span
-                    class="listfilter__n conversations__chip-n">{n}</span
-                  >{/if}{#if due > 0}<span class="visually-hidden">{t(due === 1 ? 'stage.due_one' : 'stage.due_n', locale, { n: due })}</span>{/if}</a
-              >
-            {/each}
-            {#if teamShown}
-              <a
-                class="listfilter__opt conversations__chip conversations__apart"
-                href={stageHref('equipo')}
-                aria-current={listChip === 'equipo' ? 'page' : undefined}
-                data-chip="equipo"
-                >{t('conversations.view_team', locale)}{#if teamNew}<span class="listfilter__n conversations__chip-n">{teamNew}</span>{/if}</a
-              >
+          {#if shownStages.length}
+            <nav class="listfilter conversations__chiprow" aria-label={t('stage.tabs_label', locale)}>
+              {#each shownStages as st (st)}
+                {@const n = tabFigures?.[st].count ?? null}
+                {@const due = tabFigures?.[st].due ?? 0}
+                <a
+                  class="listfilter__opt conversations__chip"
+                  class:conversations__folded={st === 'not_now'}
+                  href={stageHref(st)}
+                  aria-current={activeStage === st ? 'page' : undefined}
+                  data-chip={STAGE_SLUG[st]}
+                  data-help-step={st === 'talking' ? 'conv-due' : undefined}
+                  >{#if due > 0}<span class="conversations__chip-dot" aria-hidden="true"></span>{/if}{t(`stage.${st}`, locale)}{#if n !== null}<span
+                      class="listfilter__n conversations__chip-n">{n}</span
+                    >{/if}{#if due > 0}<span class="visually-hidden">{t(due === 1 ? 'stage.due_one' : 'stage.due_n', locale, { n: due })}</span>{/if}</a
+                >
+              {/each}
+            </nav>
+          {/if}
+          <nav class="listfilter conversations__chiprow" aria-label={t('conversations.filter', locale)}>
+            {#if !noAccess}
+              {#each quickFilters as f (f.key)}
+                <a class="listfilter__opt conversations__quick" href={quickHref(f.key)}
+                  data-quick={f.key} aria-current={quick === f.key ? 'page' : undefined}
+                  title={f.key === 'opcion' ? t('chat.option_scope', locale) : undefined}>{t(f.label, locale)}</a>
+              {/each}
             {/if}
+            <a class="listfilter__opt conversations__chip" href={stageHref('equipo')}
+              aria-current={listChip === 'equipo' ? 'page' : undefined} data-chip="equipo"
+              >{t('conversations.view_team', locale)}{#if teamNew}<span class="listfilter__n conversations__chip-n">{teamNew}</span>{/if}</a>
           </nav>
           {#if !noAccess}
             <!-- Search the list: a word with its glass in the chips' row, no box (the
@@ -1127,6 +1170,12 @@
         {#if canEdit}<ChatDoneLine {locale} onclose={() => listHeading?.focus({ preventScroll: true })} />{/if}
         {#if mixed}
           <ConversationFeed
+            bind:this={optionFeed}
+            optionFilters={optionsOnly ? filters : undefined}
+            selectable={optionsOnly && picking}
+            bind:selected={picked}
+            onoption={openTableRow}
+            onexit={leavePicking}
             filters={{ projectIds: filterIds.projectIds, workspaceIds: filterIds.workspaceIds, enabled: !scopeUnresolved }}
             {q}
             tag={listChip === 'equipo' ? TEAM : tagFilter}
@@ -1151,7 +1200,6 @@
             {personHref}
             {conversationHref}
             importEmptyState={canEdit}
-            projectName={scopeProjectCount > 1 ? (id) => projectNameById.get(id) ?? null : undefined}
             lineName={scopeLines.length > 1 ? (id) => lineNameById.get(id) ?? null : undefined}
             editable={canEdit}
             selectable={picking}
@@ -1311,7 +1359,7 @@
         </p>
         <!-- On a phone the bar is where the thumb is: the page's «all» and the way out live here too. -->
         <span class="action-bar__more">
-          <Button size="s" variant="secondary" onclick={() => table?.togglePage()}>{t('mailout.pick_page_short', locale)}</Button>
+          <Button size="s" variant="secondary" onclick={() => optionsOnly ? optionFeed?.togglePage() : table?.togglePage()}>{t('mailout.pick_page_short', locale)}</Button>
           <Button size="s" variant="secondary" onclick={leavePicking}>{t('mailout.pick_done', locale)}</Button>
         </span>
         <div class="action-bar__acts" role="toolbar" aria-label={t('bulk.actions', locale)}>
@@ -1554,11 +1602,8 @@
     .conversations__folded:not([aria-current]) {
       color: var(--text-faint);
     }
-    /* Equipo is not a stage: apart on desktop only, so wrapping on a phone never indents the second line. */
-    @media (min-width: 48rem) {
-      .conversations__apart {
-        margin-inline-start: var(--space-m);
-      }
+    .conversations__quick {
+      font-weight: var(--lead-weight);
     }
     /* Search the list: the glass and a word, no box; it grows as it takes the
        focus or holds a query. */

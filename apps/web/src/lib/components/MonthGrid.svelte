@@ -19,7 +19,7 @@
    * ficha, that day's hour in the clash signal with its rule, and its
    * sentence under it («sáb · falta Pau Serra»); never colour alone.
    *
-   * THE DAY OPENS IN PLACE under its week (ADR-249, 253), and the whole
+   * THE DAY OPENS IN PLACE beside or under its week (ADR-249, 349), and the whole
    * column is its door (ADR-299): the lane draws, the day cells under it
    * take the pointer; the number is the one focusable control of the day.
    */
@@ -33,7 +33,9 @@
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { accentVarFor } from '$lib/utils/accent';
-  import { marksInform } from '$lib/utils/identity';
+  import { MOBILE_QUERY, WIDE_QUERY } from '$lib/breakpoints';
+  import Button from '$lib/components/Button.svelte';
+  import { markText, marksInform } from '$lib/utils/identity';
   import { workspacesQueryOptions } from '$lib/nav-queries';
   import { performanceStatusFamily } from '$lib/performance';
   import { timedStages } from '$lib/pulse';
@@ -250,6 +252,13 @@
   }
   const cityOf = (stop: TourStop, rs: readonly Row[]) =>
     stop.city ?? rs.find((r) => r.perf)?.perf?.venue_name ?? rs[0]?.date?.title ?? rs[0]?.date?.venue_name ?? '';
+  function shortLabel(city: string, project: PerformanceEvent['project'] | undefined, fallback: string) {
+    const place = city.trim().toLocaleUpperCase(locale);
+    if (place === 'BARCELONA') return 'BCN';
+    const word = place || (project && markText(project)) || fallback;
+    return Array.from(word.toLocaleUpperCase(locale)).slice(0, 3).join('');
+  }
+
   /** A trip's mode word («tren»), its hour and its show; it leans while tentative. */
   function legWords(leg: TourLeg): { mode: string; hour: string; lean: boolean; project: PerformanceEvent['project'] | null } {
     const r = rowsOn(leg.marks, leg.day)[0];
@@ -315,16 +324,23 @@
 
   /* ON A PHONE THE DAY IS READ UNDER ITS WEEK (ADR-209). */
   let narrow = $state(false);
+  let desktop = $state(false);
   $effect(() => {
     if (typeof matchMedia === 'undefined') return;
-    const mq = matchMedia('(max-width: 47.999rem)');
-    narrow = mq.matches;
-    const on = () => (narrow = mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    const mobile = matchMedia(MOBILE_QUERY);
+    const wide = matchMedia(WIDE_QUERY);
+    const sync = () => {
+      narrow = mobile.matches;
+      desktop = wide.matches && !mobile.matches;
+    };
+    sync();
+    mobile.addEventListener('change', sync);
+    wide.addEventListener('change', sync);
+    return () => {
+      mobile.removeEventListener('change', sync);
+      wide.removeEventListener('change', sync);
+    };
   });
-  /** A tapped date opens under its week: always on a phone, and at every
-      width when the page draws the open day (ADR-251). */
   let inPlace = $derived(narrow || Boolean(dayBody));
   /* THE DAY OPENS, IT DOES NOT APPEAR (Marco, 20-11-2026). Only a day asked
      for (Hoy, a link) opens on arrival (P2, revisión 28-11). */
@@ -360,7 +376,7 @@
   $effect(() => {
     const iso = picked;
     const grid = gridEl;
-    if (!iso || !grid || !inPlace) return;
+    if (!iso || !grid || !inPlace || desktop) return;
     const id = setTimeout(async () => {
       await tick();
       const el = grid.querySelector<HTMLElement>(`[data-testid="month-pick"][data-peek-day="${iso}"]`);
@@ -552,6 +568,7 @@
   const place = (p: { col: number; span: number }, row: string) => `grid-row: ${row}; grid-column: ${p.col + 1} / span ${p.span}`;
 </script>
 
+<div class="cal__month-body" class:cal__month-body--split={desktop && Boolean(dayBody && picked)}>
 <div
   class="cal__grid"
   class:cal__grid--loading={loading}
@@ -608,6 +625,7 @@
                   class="cal__day-num"
                   title={openDayLabel(day.iso)}
                   aria-label={openDayLabel(day.iso)}
+                  aria-expanded={dayBody ? picked === day.iso : undefined}
                   onclick={() => openOrPick(day.iso)}>{@render dayWord()}</button
                 >
               {:else}
@@ -699,11 +717,11 @@
         </div>
       </div>
     </div>
-    {#if inPlace && dayBody && picked && week.some((d) => d.iso === picked)}
+    {#if !desktop && dayBody && picked && week.some((d) => d.iso === picked)}
       {@const iso = picked}
       {@const col = week.findIndex((d) => d.iso === iso)}
       {@const from = Math.min(Math.max(col - 1, 0), 4)}
-      <!-- The picked day, whole, under its week (ADR-209, 253). On a wide screen
+      <!-- The picked day, whole, under its week (ADR-209, 253). On a tablet
            three days wide, the ficha of a city, under the day and never past the
            grid's edge; on a phone the whole width (ADR-342 § 5). The notch points
            at the day. -->
@@ -719,6 +737,18 @@
     {/if}
   {/each}
   <div class="cal__foot" bind:this={footEl} aria-hidden="true"></div>
+</div>
+  {#if desktop && dayBody && picked}
+    {@const iso = picked}
+    {#key iso}
+      <aside class="cal__side" data-testid="month-pick" data-peek-day={iso} aria-label={openDayLabel(iso)}>
+        {@render dayBody(iso, plan.tours.find((x) => x.first <= iso && iso <= x.last) ?? null)}
+        {#if onDayCreate}
+          <Button size="s" variant="secondary" onclick={() => onDayCreate?.(iso)}>{t('palette.new_date', L)}</Button>
+        {/if}
+      </aside>
+    {/key}
+  {/if}
 </div>
 
 {#snippet mark(project: PerformanceEvent['project'] | null | undefined)}
@@ -770,7 +800,13 @@
     >
       <span class="cal__stop-head">
         {#if !perRow}{#each projects as p (p.id)}{@render mark(p)}{/each}{/if}
-        {@render named(city, lean, 'cal__stop-city')}
+        {#if narrow}
+          <span class="cal__stop-city" class:guess={lean} title={city || projects[0]?.name}>
+            <span class="visually-hidden">{city || projects[0]?.name}</span><span aria-hidden="true">{shortLabel(piece.stop.city ?? '', projects[0], city)}</span>{#if lean}?{/if}
+          </span>
+        {:else}
+          {@render named(city, lean, 'cal__stop-city')}
+        {/if}
       </span>
       {#if venue && venue !== city}<span class="cal__stop-venue" class:cal__stop-venue--what={what !== null} class:guess={lean}>{venue}</span>{/if}
       <span class="cal__stop-days" style="grid-template-columns: repeat({piece.span}, minmax(0, 1fr))">
@@ -842,6 +878,22 @@
       transition: none;
     }
 
+    .cal__month-body--split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(18rem, 30%, 25rem);
+      gap: var(--space-m);
+    }
+    .cal__side {
+      --side-top: calc(var(--month-axis-top, var(--header-height)) + var(--space-s));
+      position: sticky;
+      inset-block-start: var(--side-top);
+      align-self: start;
+      display: grid;
+      gap: var(--space-s);
+      max-block-size: calc(100dvh - var(--side-top) - var(--space-s));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
     .cal__grid {
       /* ONE AXIS PER COLUMN (revisión 219 § 3): the air between a piece and
          its column's edge, the air of the number in its cell, and so where
@@ -1440,8 +1492,8 @@
     @media (max-width: 47.999rem) {
       .cal__grid {
         --cal-pad: var(--line-hairline);
-        --cal-head-pad: calc(var(--space-xs) + var(--space-2xs));
-        --cal-tray-in: var(--space-2xs);
+        --cal-head-pad: var(--space-2xs);
+        --cal-tray-in: var(--line-hairline);
       }
       .cal__wd--l,
       .cal__closed-w--l,
@@ -1463,14 +1515,20 @@
         font-size: var(--text-m);
       }
       .cal__stop {
-        --pad-e: var(--space-2xs);
+        --pad-e: var(--line-hairline);
         border-radius: var(--radius-m);
       }
       .cal__bar {
         gap: var(--space-2xs);
         padding-inline: var(--space-2xs);
       }
+      .cal__stop-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
       .cal__stop-city {
+        font-family: var(--font-mono);
+        white-space: nowrap;
         font-size: var(--text-xs);
       }
       .cal__hh,

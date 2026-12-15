@@ -1,3 +1,11 @@
+<script module lang="ts">
+  export type ChatProject = { accent: string; initials?: string | null; name: string };
+  export type ChatDetails = { project?: ChatProject | null; stage?: string };
+  /** Only the commercial lens supplies extra context to the shared table's links. */
+  export const commercialRow = Symbol('commercialRow');
+  export type CommercialRow = (href: string) => ChatDetails | undefined;
+</script>
+
 <script lang="ts">
   /**
    * Una fila de la lista de Conversaciones con forma de chat (ADR-176): el
@@ -16,7 +24,7 @@
    * que está abierta al lado (escritorio, dos paneles). En modo selección la
    * casilla ocupa la fila.
    */
-  import type { Snippet } from 'svelte';
+  import { getContext, type Snippet } from 'svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
 
@@ -30,7 +38,8 @@
     /** Qué es y dónde, tras el nombre («sala», «Girona»). */
     words?: string[];
     /** Un hilo de un bolo: es nuestro, lleva el `IdentityMark` de su espectáculo. */
-    mark?: { accent: string; initials?: string | null; name: string } | null;
+    mark?: ChatProject | null;
+    details?: ChatDetails;
     /** Un hilo del equipo: sin `mark`, lleva la cara del equipo, con su anillo (ADR-324). */
     group?: boolean;
     /** ISO del último movimiento y cómo se lee. */
@@ -79,6 +88,7 @@
     kind = null,
     words = [],
     mark = null,
+    details,
     group = false,
     at = null,
     when = '',
@@ -100,6 +110,9 @@
     flush = false,
   }: Props = $props();
 
+  const resolve = getContext<CommercialRow | undefined>(commercialRow);
+  const info = $derived(details ?? (href && !group ? resolve?.(href) : undefined));
+
 </script>
 
 <div
@@ -111,6 +124,7 @@
   class:chat--flush={flush}
   class:chat--act={!!act}
   class:chat--due={due}
+  class:chat--commercial={!!info}
   data-group={group || undefined}
 >
   {#if picking && pick}<span class="chat__pick">{@render pick()}</span>{/if}
@@ -144,8 +158,13 @@
   {#if unread > 0}<span class="chat__unread" title={unreadLabel ?? undefined}
       ><span aria-hidden="true">{unread}</span>{#if unreadLabel}<span class="visually-hidden">{unreadLabel}</span>{/if}</span
     >{/if}
-  {#if context.length > 0}
+  {#if info || context.length > 0}
     <span class="chat__ctx">
+      {#if info?.project}
+        <span class="chat__project"><IdentityMark mini variant="full" {...info.project} /></span>
+      {/if}
+      {#if info?.stage}<span class="chat__stage">{info.stage}</span>{/if}
+      {#if info && next && at}<time datetime={at}>{when}</time>{/if}
       {#each context as c, i (i)}<span class:is-ink={c.ink}>{c.text}</span>{/each}
     </span>
   {/if}
@@ -405,8 +424,46 @@
       content: '·';
       margin-inline: var(--space-xs);
     }
+    .chat__ctx .chat__stage,
     .chat__ctx .is-ink {
       color: var(--text-color);
+    }
+
+    /* The list can be just as narrow beside a conversation as on a phone. */
+    .chat--commercial .chat__name {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .chat--commercial .chat__title {
+      font-weight: var(--lead-weight);
+    }
+    .chat--commercial .chat__words,
+    .chat--commercial .chat__when,
+    .chat--commercial .chat__ctx {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+    .chat--commercial .chat__words {
+      flex-shrink: 1;
+    }
+    .chat--commercial .chat__ctx {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      margin-block-start: var(--space-2xs);
+    }
+    .chat__project {
+      display: inline-flex;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    .chat__ctx :global(.mark) {
+      max-inline-size: 100%;
+    }
+    .chat__ctx :global(.mark__name) {
+      font-size: var(--text-xs);
     }
 
     /* A PHONE: THE NAME WHOLE (ADR-248). On 390 px the name and «sala ·
