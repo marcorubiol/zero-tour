@@ -86,8 +86,8 @@ test.describe('smoke', () => {
     // Conversations.
     await page.goto('/app/conversations?etiqueta=sales');
     await waitForLoaded(page);
-    // The count rides in the stage's tab since ADR-261 («Talking · N»), not a status bar.
-    await expect(page.locator('.conversations__chip[aria-current="page"] .conversations__chip-n')).toHaveText(/^\d+$/);
+    // The count rides in the stage selector («Talking 6 ▾»), not a status bar.
+    await expect(page.locator('.inbox-view .inbox-count')).toHaveText(/^\d+$/);
     // The stage on screen is the list (ADR-261).
     await expect(page.locator('[data-testid="conversation-row"]').first()).toBeVisible({ timeout: 30_000 });
   });
