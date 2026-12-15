@@ -153,7 +153,7 @@
                 href="/app/{p.workspaceSlug}/project/{p.slug}"
                 aria-current={open ? (open.here ? 'page' : 'true') : undefined}
               >
-                <IdentityMark mini accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} name={p.name} />
+                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} name={p.name} />
                 <span class="rail__show-name">{p.name}</span>
               </a>
               {#if open && (open.lines.length > 0 || open.performance)}
@@ -237,38 +237,36 @@
   .rail__head {
     flex: none;
     display: grid;
-    gap: var(--space-s);
-    padding-block: var(--space-s) var(--space-m);
-    padding-inline: var(--space-s);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
+    gap: var(--space-xs);
+    padding: var(--space-m) var(--space-s) 0;
   }
   /* What you see, at the rail's width: the tour's title gives way first. */
   .rail__pick {
     --shell-field-size: var(--control-size-m);
     --scope-title-max: 8.5rem;
+    margin-block-end: var(--space-xs);
     display: flex;
     min-inline-size: 0;
   }
   .rail__pick :global(.menu-wrapper) {
     display: flex;
     min-inline-size: 0;
-    max-inline-size: 100%;
+    inline-size: 100%;
   }
   .rail__now {
     display: flex;
     align-items: baseline;
     gap: var(--space-xs);
     min-inline-size: 0;
-    padding-inline: var(--space-xs);
+    padding-inline: var(--space-s);
     color: var(--text-muted);
-    font-size: var(--text-s);
+    font-size: var(--text-xs);
     text-decoration: none;
     white-space: nowrap;
   }
   .rail__now time {
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    color: var(--heading-color);
+    font-weight: 500;
   }
   .rail__day {
     min-inline-size: 0;
@@ -297,15 +295,16 @@
   }
 
   .rail__shows {
+    --mark: 1.375rem;
     display: grid;
     gap: var(--space-2xs);
   }
   .rail__h {
     margin: 0;
     padding-inline: var(--space-s);
-    padding-block-end: var(--space-2xs);
+    padding-block-end: var(--space-xs);
     font-family: var(--font-sans);
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     font-weight: 500;
     letter-spacing: var(--tracking-l);
     line-height: 1.4;
@@ -314,7 +313,7 @@
   }
   .rail__list {
     display: grid;
-    gap: var(--line-hairline);
+    gap: var(--space-2xs);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -324,7 +323,7 @@
     align-items: center;
     gap: var(--space-s);
     min-inline-size: 0;
-    min-block-size: max(2rem, var(--touch-target));
+    min-block-size: max(2.5rem, var(--touch-target));
     padding-inline: var(--space-s);
     border-radius: var(--radius-m);
     color: var(--text-muted);
@@ -334,6 +333,14 @@
       background var(--transition),
       color var(--transition);
   }
+  .rail__show :global(.mark) {
+    flex: none;
+  }
+  .rail__show :global(.mark__chip) {
+    inline-size: var(--mark);
+    border-radius: var(--radius-m);
+    font-size: calc(var(--mark) * 0.46);
+  }
   .rail__show-name {
     min-inline-size: 0;
     overflow: hidden;
@@ -342,9 +349,9 @@
   }
   .rail__show.is-on,
   .rail__twig.is-on {
-    background: var(--bg-box);
+    background: var(--bg-box-hover);
     color: var(--heading-color);
-    font-weight: 500;
+    font-weight: 600;
   }
   /* The way down to where you are: named, not filled. One row is filled, the
      page itself. */
@@ -354,11 +361,9 @@
     font-weight: 500;
   }
 
-  /* THE OPEN BRANCH (ADR-349 § 3). A hairline comes down from the middle of
-     the show's mark (the mini mark is 5:3, so half of it is 5/6 of its
-     height), and its lines start where the show's name does. */
+  /* Centre the branch on the square mark and align its labels with the show. */
   .rail__branch {
-    --_half-mark: calc(var(--mark-mini) * 5 / 6);
+    --_half-mark: calc(var(--mark) / 2);
     display: grid;
     gap: var(--line-hairline);
     margin: 0;

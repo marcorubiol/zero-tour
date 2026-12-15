@@ -3,7 +3,7 @@
    * Project detail — /app/[workspace]/project/[slug]/ — the show's command
    * centre (ADR-349, block 3).
    *
-   * The editorial head (banner, title, facts, «Falta») with the way to the
+   * The head (title, facts, «Falta») with the way to the
    * public sheet, then six tabs: Resumen · Bolos · Líneas · Equipo · Rider y
    * ficha · Público. Which tab is open is a fact of the URL (`?tab=`, or the
    * hash of a block: `$lib/project-tabs`). On a wide screen a context column
@@ -376,6 +376,14 @@
 {/snippet}
 
 {#snippet resumen()}
+  {#if project}
+    <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="hero">
+      {#if project.description}
+        <p class="project__about" data-testid="project-description">{project.description}</p>
+      {/if}
+    </ShowBanner>
+  {/if}
+
   {#if salaRows.length > 0}
     <!-- What comes next, at a glance; the whole list is the Bolos tab. -->
     <section class="project__block" aria-label={t('project.next_bolos', locale)} data-testid="project-next-bolos">
@@ -520,37 +528,32 @@
 {/snippet}
 
 <article class="record project" aria-busy={projectLoading}>
-  <ShowBanner accent={project ? accentVarFor(project) : null} seed={project?.slug ?? projectSlug} variant="hero">
-    <RecordHead {crumbs} title={projectLoading ? '…' : displayName} tools={headTools}>
-      {#snippet mark()}
-        {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
-      {/snippet}
-      {#snippet facts()}
-        {#if project}
-          <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
-          {#if project.starts_on || project.ends_on}
-            <span
-              >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
-                → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
-            >
-          {/if}
-          {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
-          <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
-          {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
+  <RecordHead {crumbs} title={projectLoading ? '…' : displayName} tools={headTools}>
+    {#snippet mark()}
+      {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
+    {/snippet}
+    {#snippet facts()}
+      {#if project}
+        <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
+        {#if project.starts_on || project.ends_on}
+          <span
+            >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
+              → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
+          >
         {/if}
-      {/snippet}
-      {#snippet band()}
-        <MissingBand items={missingItems} {locale} />
-      {/snippet}
-    </RecordHead>
-    {#if project?.description}
-      <p class="project__about" data-testid="project-description">{project.description}</p>
-    {/if}
-  </ShowBanner>
+        {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
+        <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
+        {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
+      {/if}
+    {/snippet}
+    {#snippet band()}
+      <MissingBand items={missingItems} {locale} />
+    {/snippet}
+  </RecordHead>
+  <ProjectTabs tabs={tabItems} active={tab} label={t('project.tabs', locale)} onselect={selectTab} />
 
   <div class="project__body">
     <div class="project__main">
-      <ProjectTabs tabs={tabItems} active={tab} label={t('project.tabs', locale)} onselect={selectTab} />
       {@render panel('resumen', resumen)}
       {@render panel('bolos', bolos)}
       {@render panel('lineas', lineas)}
@@ -573,48 +576,48 @@
 <style>
   @layer components {
     .project {
-      gap: var(--section-space-s);
+      gap: var(--space-m);
     }
 
     .project__about {
-      /* Reading measure for a show's short logline inside the editorial header. */
-      max-inline-size: 42rem;
-      margin: var(--space-m) 0 0;
-      font-size: var(--text-s);
-      line-height: var(--text-line-height);
-      color: var(--text-muted);
+      max-inline-size: min(36ch, 75%);
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-l);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+      color: var(--heading-color);
     }
 
-    /* The tabs and, from the wide cut, the context column at their right
-       (ADR-349, block 3). Under it, one column: the context goes to the foot. */
+    /* Both columns start under the tabs. On a phone the shortcuts follow the panel. */
     .project__body {
       display: flex;
       flex-direction: column;
-      gap: var(--section-space-s);
+      gap: var(--space-l);
+      padding-block-start: var(--space-s);
       min-inline-size: 0;
     }
 
     @media (min-width: 64rem) {
       .project__body {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 19rem;
+        grid-template-columns: minmax(0, 1fr) min(35%, 22rem);
         column-gap: var(--space-xl);
         align-items: start;
       }
     }
 
-    .project__main,
+    .project__main {
+      min-inline-size: 0;
+    }
+
     .project__panel {
       display: flex;
       flex-direction: column;
       gap: var(--space-l);
-      min-inline-size: 0;
-    }
-
-    /* A link to a block lands with the tab bar still in sight over it. */
-    .project__panel {
+      /* A link to a block keeps the tab bar in sight above it. */
       scroll-margin-block-start: calc(
-        var(--offset, 0px) + max(var(--control-size-m), var(--touch-target)) + var(--space-l)
+        var(--offset, 0px) + max(var(--control-size-m), var(--touch-target)) + var(--space-m) + var(--space-s)
       );
     }
 

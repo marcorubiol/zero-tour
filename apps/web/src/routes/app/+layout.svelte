@@ -982,8 +982,10 @@
     aria-keyshortcuts="N"
     title="{t('shell.add_aria', locale)} (N)"
     onclick={() => openPaletteCreate()}
-    ><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg></button
   >
+    <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg>
+    {#if !phone.current}<span aria-hidden="true">{t('shell.add_aria', locale)}</span>{/if}
+  </button>
 {/snippet}
 
 <!-- Tab close / hard navigation away: the working combo registers before
@@ -1037,14 +1039,10 @@
         </div>
       {:else}
         <!-- A DESKTOP'S TOP BAR, CLEAN (ADR-349 § 1): where you are, quiet,
-             on its left; the field, the «+», calm and the theme on its right.
+             on its left; calm, the theme, search and add on its right.
              What you see and you live in the rail. -->
         <p class="shell__context">{topContext}</p>
         <div class="shell__tools">
-          <div class="shell__search">
-            <ShellField onopen={openPaletteFresh} />
-          </div>
-          {@render addButton()}
           <!-- «Oír el día» (tarea 215), only while Hoy has a day to say. -->
           <HearMark />
           <span class="shell__calm">
@@ -1052,6 +1050,10 @@
             <ConceptHint concept="calm" />
           </span>
           <ThemeToggle variant="plain" />
+          <div class="shell__search">
+            <ShellField onopen={openPaletteFresh} />
+          </div>
+          {@render addButton()}
         </div>
       {/if}
     </header>
@@ -1391,27 +1393,40 @@
   }
   .shell__search {
     display: grid;
-    flex: 0 1 20rem;
+    inline-size: 13rem;
+    flex: 0 1 auto;
     min-inline-size: 0;
   }
   .shell__calm {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
-    --hint-reach: var(--control-size-s);
+    --calm-size: var(--shell-field-size);
+    --hint-reach: var(--shell-field-size);
   }
-  /* The one filled button of the app (S5): a circle the field's height, ink
-     on paper inverted, the plus drawn. */
+  .shell__calm :global(.hint) {
+    margin: 0;
+    border-color: transparent;
+    color: var(--text-muted);
+  }
+  .shell__calm :global(.hint:is(:hover, [aria-expanded='true'])) {
+    background: var(--bg-box);
+    color: var(--heading-color);
+  }
+  /* The frame's primary action keeps its name beside the plus on a desktop. */
   .shell__add {
     position: relative;
     flex: none;
-    display: inline-grid;
-    place-items: center;
-    inline-size: var(--shell-field-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
     block-size: var(--shell-field-size);
-    padding: 0;
+    padding-inline: var(--space-m);
     border: 0;
-    border-radius: var(--radius-circle);
+    border-radius: var(--radius-l);
+    font-size: var(--text-s);
+    font-weight: 500;
     background: var(--heading-color);
     color: var(--bg);
     cursor: pointer;
@@ -1497,6 +1512,11 @@
     .shell__tools {
       flex: none;
       gap: var(--space-m);
+    }
+    .shell__add {
+      inline-size: var(--shell-field-size);
+      padding: 0;
+      border-radius: var(--radius-circle);
     }
     /* Search: the lupa alone, drawn at the bar's control size; the finger's
        44 is `.hit`'s reach. */

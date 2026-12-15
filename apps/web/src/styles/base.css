@@ -1135,9 +1135,7 @@
     color: var(--text-muted);
   }
 
-  /* View tabs: the views of one lens (Conversaciones · Envíos), each its own
-     screen; a rule under the one you are on, sitting on the line that closes
-     the head. The lens head's own rule gives way to it. */
+  /* View tabs share a hairline under the active word. */
   .viewtabs {
     display: flex;
     gap: var(--space-l);
@@ -1150,7 +1148,10 @@
     margin-block-end: calc(-1 * var(--line-hairline));
     border-block-end: var(--line) solid transparent;
     color: var(--text-muted);
+    font-family: var(--font-sans);
     font-size: var(--text-s);
+    font-style: normal;
+    font-weight: 500;
     text-decoration: none;
     transition: color var(--transition), border-color var(--transition);
   }
@@ -1158,23 +1159,15 @@
     background: none;
     border-block-start: 0;
     border-inline: 0;
-    font: inherit;
-    font-size: var(--text-s);
+    padding-inline: 0;
     cursor: pointer;
   }
-  .viewtabs__tab[aria-selected='true'] {
-    border-block-end-color: var(--text-color);
-    color: var(--text-color);
-  }
   .viewtabs__tab:hover {
-    color: var(--text-color);
+    color: var(--heading-color);
   }
-  .viewtabs__tab[aria-current] {
-    border-block-end-color: var(--text-color);
-    color: var(--text-color);
-  }
-  .lenshead:has(.viewtabs) .lenshead__titlerow {
-    border-block-end: 0;
+  .viewtabs__tab:is([aria-selected='true'], [aria-current], [aria-pressed='true']) {
+    border-block-end-color: var(--heading-color);
+    color: var(--heading-color);
   }
 
   /* In a field row the track sits on the value column, centred on the
@@ -2301,11 +2294,18 @@
     font-style: normal;
   }
 
-  /* Block head (S6, ADR-285): ONE VOICE. The display serif, upright, in its
-     own case, no hairline; the filter words ride on its line and the action
-     keeps the end. The voice Marco gave Hoy's blocks on 23-11, everywhere.
-     The four ranks: screen title serif italic · block head serif upright ·
-     a datum's label mono · content sans (build/design-system.md § 11). */
+  /* Fiscal context belongs to the figure, in the same voice on every surface. */
+  .fiscal-note,
+  .mny .card > .card__tax {
+    padding: 0;
+    border: 0;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+
+  /* Block heads and screen titles share the theme's heading face. */
   .block-head {
     display: flex;
     flex-wrap: wrap;
@@ -2325,15 +2325,16 @@
     outline-offset: var(--focus-offset);
   }
   .block-head__title,
-  .block-title {
+  .block-title,
+  .lenshead__title,
+  .dialog__title {
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--heading-font-family);
     font-size: var(--text-l);
     font-style: normal;
-    font-weight: 400;
-    line-height: 1.25;
-    letter-spacing: 0;
-    text-transform: none;
+    font-weight: var(--heading-font-weight);
+    line-height: var(--heading-line-height);
+    letter-spacing: var(--heading-letter-spacing);
     color: var(--heading-color);
   }
   /* A block inside a block: one step down, the same voice. */
@@ -2617,7 +2618,7 @@
   }
 
   /* Record head — RecordHead wears the lens head (.lenshead*: the title row,
-     its rule, the title, the facts line); only the address over it and the
+     the title, the facts line); only the address over it and the
      band under it are its own. */
   .record-head__crumbs {
     display: flex;
@@ -2935,7 +2936,7 @@
      Planner · Conversations · Money) and of every record's page, which
      wears it through RecordHead (ADR-139 § 4). Every lens renders it via LensHeader,
      so they share these exact classes and layout:
-       • a big display title on a bordered row, a lens act at its end (the
+       • a screen title, a lens act at its end (the
          section switcher is in the shell's frame, ADR-140);
        • below, a small ·-separated line of indications/links (the "sub").
      Global (not component-scoped) so page-provided title/sub content styles
@@ -2950,9 +2951,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-m);
-    /* the separator lives BETWEEN the title row and the sub */
-    padding-block-end: var(--space-s);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
   }
   /* The title and what belongs to it (ADR-136: the Planner's ‹ › Now).
      Beside the title where the header is wide; in a narrow header (a phone)
@@ -3005,7 +3003,7 @@
     flex-shrink: 1;
     min-inline-size: 0;
     align-self: flex-start;
-    block-size: 1em;
+    block-size: calc(1em * var(--heading-line-height));
     font-size: var(--text-xxl);
   }
   /* The lens's acts keep their size. */
@@ -3043,32 +3041,12 @@
     inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
     inset-inline: min(0px, calc((100% - var(--touch-target)) / 2));
   }
-  /* The title voice: the lens title, and a dialog's title one step down
-     (ADR-139 p4) — one rule, so the two never drift. */
-  .lenshead__title,
-  .dialog__title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-xxl);
-    font-weight: 400;
-    line-height: var(--display-line-height);
-    letter-spacing: normal;
-    color: var(--heading-color);
-    /* Title rule (all four lenses): letters italic… */
-    font-style: italic;
-  }
-  /* In a title row a line is 1em tall, as it always was: the trim takes the
-     leading off the outer edges, so a wrapped title opens only between its
-     lines. A dialog's title keeps its full box (it sits over its body). */
   .lenshead__title {
-    margin-block: var(--display-line-trim);
+    font-size: var(--text-xxl);
+    overflow-wrap: anywhere;
   }
   .dialog__title {
     font-size: var(--dialog-title-size);
-  }
-  /* …numbers upright. LensTitle wraps digit runs in .lenshead__num. */
-  .lenshead__num {
-    font-style: normal;
   }
   .lenshead__sub {
     display: flex;
@@ -3103,7 +3081,7 @@
     color: var(--text-faint);
   }
   /* On a phone a record's actions may not fit beside its title: the row
-     wraps, so they drop under it and the border still closes the block. */
+     wraps so they drop under it. */
   @media (max-width: 47.999rem) {
     .lenshead__titlerow {
       flex-wrap: wrap;

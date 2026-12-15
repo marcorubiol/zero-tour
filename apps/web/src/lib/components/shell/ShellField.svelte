@@ -1,9 +1,8 @@
 <script lang="ts">
   /**
    * The frame's one field: search, on every page of a desktop (ADR-202 § 12,
-   * design-system rule 15). It says «Buscar en todo». What you see is not a
-   * tag inside it: the selector at the head of the rail says it (S10,
-   * ADR-281, `ScopePicker`).
+   * design-system rule 15). «Buscar» opens search across all scopes.
+   * The selector at the head of the rail says what you see (S10, ADR-281).
    *
    * It is a door, not an input: pressing it opens the palette (ADR-178), whose
    * first rows with nothing typed are the saved scopes and the recents
@@ -35,14 +34,14 @@
     <circle cx="6.2" cy="6.2" r="4.2" />
     <path d="M9.4 9.4 12 12" />
   </svg>
-  <button type="button" class="field__open" aria-keyshortcuts={shortcut.aria} onclick={onopen}>
-    <span class="field__label">{t('shell.search_everything', locale)}</span>
+  <button type="button" class="field__open" aria-label={t('shell.search_everything', locale)} aria-keyshortcuts={shortcut.aria} onclick={onopen}>
+    <span class="field__label">{t('shell.search', locale)}</span>
     <kbd class="kbd keys field__kbd" aria-hidden="true">{shortcut.label}</kbd>
   </button>
 </search>
 
 <style>
-  /* The field's frame: a rounded box on the page's raised paper. Its height
+  /* The field's frame: a soft capsule. Its height
      is the frame's (`--shell-field-size`, the /app layout), its width the
      cell's. One line, always: what does not fit ellipsizes. */
   .field {
@@ -55,20 +54,21 @@
     block-size: var(--shell-field-size, auto);
     padding-block: var(--space-xs);
     padding-inline: var(--space-m) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-dark);
+    border: var(--line-hairline) solid transparent;
     border-radius: var(--radius-circle);
-    background: var(--bg-ultra-light);
+    background: var(--bg-box);
     color: var(--text-muted);
     white-space: nowrap;
     transition: border-color var(--transition);
   }
   @media (hover: hover) {
     .field:hover {
-      border-color: var(--text-muted);
+      border-color: var(--border-color-dark);
     }
   }
   /* The ring of the field's button is the field's. */
   .field:has(.field__open:focus-visible) {
+    border-color: var(--border-color-dark);
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }

@@ -74,7 +74,7 @@
 
 <section class="pm" aria-label={t('books.by_project', locale)} data-testid="books-result">
   <BlockHead title={t('books.by_project', locale)}>
-    {#snippet inline()}<span class="pm__tax" data-testid="books-tax-projects">{t('books.tax_result', locale)}</span>{/snippet}
+    {#snippet inline()}<span class="pm__tax fiscal-note" data-testid="books-tax-projects">{t('books.tax_result', locale)}</span>{/snippet}
     <span class="pm__season">{note}</span>
   </BlockHead>
   <div class="pm__head" aria-hidden="true">
@@ -125,8 +125,7 @@
   @layer components {
     .pm { display: flex; flex-direction: column; gap: var(--space-xs); font-family: var(--font-sans); }
     .pm__season { font-size: var(--text-xs); color: var(--text-muted); margin-inline-start: auto; }
-    /* The fiscal word of the block, beside its title: in ink, at a label's size (never the margin's faint voice). */
-    .pm__tax { margin-inline-start: var(--space-s); font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; color: var(--text-color); white-space: nowrap; }
+    .pm__tax { margin-inline-start: var(--space-s); white-space: nowrap; }
 
     /* One measure for the head and every row: the show, then three figures to the right. */
     .pm__head, .pm__row { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(6.5rem, 1fr)) minmax(9rem, 1.2fr); column-gap: var(--space-m); align-items: baseline; }

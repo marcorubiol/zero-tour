@@ -196,7 +196,7 @@
     min-inline-size: 0;
     block-size: var(--shell-field-size, var(--control-size-m));
     padding-inline: var(--space-m) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-dark);
+    border: var(--line-hairline) solid var(--border-color-light);
     border-radius: var(--radius-circle);
     background: var(--bg-ultra-light);
     color: var(--heading-color);
@@ -207,6 +207,14 @@
     cursor: pointer;
     transition: border-color var(--transition);
   }
+  :global(.pick:not(.pick--compact)) {
+    inline-size: 100%;
+    justify-content: space-between;
+    min-block-size: max(2.75rem, var(--touch-target));
+    border-radius: var(--radius-l);
+    box-shadow: var(--box-shadow-1);
+    font-weight: 600;
+  }
   /* With cells, they open the trigger closer to its edge than a word. */
   :global(.pick:has(.mark)) {
     padding-inline-start: var(--space-s);
@@ -214,12 +222,14 @@
   /* Inside the rounded scope pill, omit the company stage bottom rule so it
      never reads as an underline across the pill label. */
   :global(.pick .mark__stage) {
+    min-inline-size: 0;
+    flex-shrink: 1;
     border-block-end: 0;
     padding-block: 0;
   }
   @media (hover: hover) {
     :global(.pick:hover) {
-      border-color: var(--text-muted);
+      border-color: var(--border-color-dark);
     }
   }
   :global(.pick:focus-visible) {

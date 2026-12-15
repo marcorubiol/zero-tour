@@ -72,8 +72,8 @@
     --primary-dark: color-mix(in oklch, var(--primary), black 28%);
     --primary-ultra-dark: color-mix(in oklch, var(--primary), black 50%);
 
-    /* Warm cream — body / page background anchor. */
-    --base: oklch(97.8% 0.006 82);
+    /* Warm white — body / page background anchor. */
+    --base: oklch(99.5% 0.002 90);
     --base-hover: color-mix(in oklch, var(--base), var(--neutral) 5%);
     --base-ultra-light: var(--white);
     --base-light: color-mix(in oklch, var(--base), white 30%);
@@ -183,16 +183,16 @@
     /* ============================================================ */
 
     --bg: var(--base);                          /* body / canvas */
-    --bg-ultra-light: var(--base-ultra-light);  /* near white — raised cards */
-    --bg-light: var(--base-semi-light);         /* warm cream — sunk panels */
+    --bg-ultra-light: var(--white);             /* raised cards */
+    --bg-light: oklch(96.5% 0.005 85);          /* rail and sunk panels */
     --bg-dark: var(--neutral-dark);             /* context shift dark */
     --bg-ultra-dark: var(--neutral-ultra-dark); /* context shift deepest */
 
     --bg-hover: var(--base-semi-dark);          /* interaction feedback */
     /* The soft box (Hoy, Marco 23-11-2026): a row that asks or a door, a
        touch of ink on the ground; a little more under the pointer. */
-    --bg-box: color-mix(in oklch, var(--bg), var(--text-color) 2.5%);
-    --bg-box-hover: color-mix(in oklch, var(--bg), var(--text-color) 6%);
+    --bg-box: oklch(95.5% 0.005 85);
+    --bg-box-hover: oklch(93.5% 0.006 85);
     --bg-active: var(--base-dark);              /* pressed / active */
 
     --body-bg-color: var(--bg);
@@ -201,8 +201,8 @@
     /* CONTEXTUAL — borders                                           */
     /* ============================================================ */
 
-    --border-color-dark: color-mix(in oklch, var(--neutral) 18%, transparent);
-    --border-color-light: color-mix(in oklch, var(--neutral) 9%, transparent);
+    --border-color-dark: color-mix(in oklch, var(--neutral) 13%, transparent);
+    --border-color-light: color-mix(in oklch, var(--neutral) 7%, transparent);
     /* the border of a control the pointer is on */
     --border-color-hover: var(--neutral-semi-light);
 
@@ -564,7 +564,7 @@
     /* ============================================================ */
 
     --font-brand: "Outfit", var(--font-sans);
-    --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --font-display: "Newsreader", Georgia, serif;
     --font-sans:
       "Inter", -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue",
       Arial, sans-serif;
@@ -576,11 +576,11 @@
     --text-line-height: 1.55;
     --text-text-wrap: pretty;
 
-    --heading-font-family: var(--font-display);
-    --heading-font-weight: 400;
-    --heading-line-height: 1.05;
+    --heading-font-family: var(--font-sans);
+    --heading-font-weight: 600;
+    --heading-line-height: 1.15;
     --heading-text-wrap: balance;
-    --heading-letter-spacing: -0.02em;
+    --heading-letter-spacing: -0.025em;
     /* A theme that shouts (a punk one) sets its titles in capitals with
        --heading-text-transform (v2 of the card, 30-11). The standard theme
        leaves it undeclared on purpose: the headings read it with `inherit`
@@ -592,14 +592,8 @@
     --phrase-kind-weight: 300;
     --phrase-place-weight: 500;
 
-    /* The display title (a lens's, a record's, a dialog's): the serif at its
-       largest. One line keeps the 1em box it always had (the title row does
-       not move); a title that wraps gets this pitch between its lines, which
-       a display serif needs: at 1 the second line's caps touch the first
-       line's descenders. The trim gives back the extra half-leading above
-       and below, so only the space BETWEEN lines grows. */
+    /* Editorial display type. */
     --display-line-height: 1.15;
-    --display-line-trim: calc((1 - var(--display-line-height)) / 2 * 1em);
 
     --mono-font-family: var(--font-mono);
 
@@ -707,7 +701,7 @@
     --wall-hour: 5ch;
     /* The dark primitives, one home for the dark mode and the screen. Warm
        off-black canvas, cool off-white ink (the dark block says why). */
-    --dark-base: oklch(18.5% 0.008 75);
+    --dark-base: oklch(17.5% 0.007 80);
     --dark-neutral: oklch(88% 0.006 85);
     --h1: clamp(1.8rem, 1.5rem + 1.5vw, 2.4rem); /* 29-38 — masthead. Retuned 2026-07-12 to the size mastheads actually render (person/performance canonical); the old 32-48 was never consumed — every page rolled its own clamp to undershoot it. */
     --h2: var(--text-xxl);
@@ -879,8 +873,9 @@
     /* SHADOWS                                                        */
     /* ============================================================ */
 
-    --box-shadow-1: 0 1px 2px 0
-      color-mix(in srgb, var(--black) 6%, transparent);
+    --box-shadow-1:
+      0 1px 2px color-mix(in srgb, var(--neutral) 5%, transparent),
+      0 2px 6px -2px color-mix(in srgb, var(--neutral) 6%, transparent);
     --box-shadow-2: 0 2px 6px -1px
       color-mix(in srgb, var(--black) 10%, transparent);
     --box-shadow-3: 0 8px 24px -4px
@@ -1285,6 +1280,16 @@
     }
   }
 
+  /* Tinted themes and dark mode keep their own paper and interaction washes. */
+  :root[data-theme] {
+    --bg-light: var(--base-semi-light);
+  }
+  :root[data-theme],
+  :root[data-mode="dark"] {
+    --bg-box: color-mix(in oklch, var(--bg), var(--text-color) 2.5%);
+    --bg-box-hover: color-mix(in oklch, var(--bg), var(--text-color) 6%);
+  }
+
   :root[data-mode="dark"] {
     color-scheme: dark;
 
@@ -1305,9 +1310,7 @@
        --base shades is wrong here because color-mix(--base, --neutral)
        INCREASES luminance once --neutral flips to light. They are steps of
        lightness over --base (v2 of the card, 30-11), not literals: a theme
-       that moves --base on the dark side (a custom colour) moves them too.
-       With the --base above they land where the literals were (29, 25,
-       26 and 30 % at hue 85). */
+       that moves --base on the dark side (a custom colour) moves them too. */
     --bg: var(--base);
     --bg-ultra-light: oklch(from var(--base) calc(l + 0.08) c h); /* raised cards, highest elevation */
     --bg-light: oklch(from var(--base) calc(l + 0.04) c h);       /* sunk panels, subtle lift */
@@ -1382,8 +1385,8 @@
     --danger-ultra-dark: color-mix(in oklch, var(--danger), white 55%);
 
     /* Borders — bumped opacity so they stay perceptible on warm dark bg */
-    --border-color-dark: color-mix(in oklch, var(--neutral) 22%, transparent);
-    --border-color-light: color-mix(in oklch, var(--neutral) 12%, transparent);
+    --border-color-dark: color-mix(in oklch, var(--neutral) 18%, transparent);
+    --border-color-light: color-mix(in oklch, var(--neutral) 10%, transparent);
     /* The alternate month's ground needs a step more on a dark canvas to be
        seen (ADR-209); it stays a wash, under the free nights' hatch (14%). */
     --month-alt-ground: color-mix(in oklch, var(--text-color) 6%, transparent);
@@ -1562,6 +1565,7 @@
     --heading-text-transform: uppercase;
     --heading-letter-spacing: 0.03em;
     --font-display: var(--font-mono);
+    --heading-font-family: var(--font-display);
     --radius: 0px;
     --radius-xs: 0px;
     --radius-s: 0px;
@@ -1725,6 +1729,7 @@
 
     /* Type: every family swapped, the scale a step louder, the micro voice
        readable, tracking wide. */
+    --heading-font-family: var(--font-display);
     --font-display: "Impact", "Arial Black", sans-serif;
     --font-sans: "Georgia", "Times New Roman", serif;
     --font-mono: "Courier New", Courier, monospace;

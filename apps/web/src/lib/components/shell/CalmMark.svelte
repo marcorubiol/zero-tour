@@ -1,11 +1,7 @@
 <script lang="ts">
   /**
-   * Calm with its name (ADR-229, amends ADR-208): «-:-» was the mode that
-   * helps most and nobody knew what it was until they pressed it. Now a small
-   * button that says «Calma»: an outline when it is off, filled when it is
-   * on. Its behaviour does not change. One home for it: the phone's top bar
-   * and the desktop rail both draw this. The `c` key toggles it too (the /app
-   * layout).
+   * Calma (ADR-229) is flat at rest and filled when active. The shell
+   * also listens for the C key.
    * Its box is a contract (ADR-303): the frame that draws it says its height
    * and shape (`--calm-size`, `--calm-radius`, `--calm-pad`); the rail keeps
    * the defaults, the phone's bar makes it a pill of its controls' height.
@@ -29,9 +25,9 @@
     flex: none;
     block-size: var(--calm-size, var(--control-size-s));
     padding: 0 var(--calm-pad, var(--space-s));
-    border: var(--line-hairline) solid var(--border-color-dark);
+    border: var(--line-hairline) solid transparent;
     border-radius: var(--calm-radius, var(--radius));
-    background: none;
+    background: transparent;
     color: var(--text-muted);
     font-size: var(--text-s);
     line-height: 1;
@@ -53,7 +49,7 @@
   @media (hover: hover) {
     .calmmark:hover {
       color: var(--text-color);
-      border-color: var(--text-muted);
+      background: var(--bg-box);
     }
   }
   .calmmark[aria-pressed='true'] {

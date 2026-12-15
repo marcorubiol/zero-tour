@@ -201,7 +201,7 @@
     {/if}
     {#if untilLabel}
       <span class="pulse__note"
-        ><span class="pulse__lab">{t('planner.away_until', locale)}</span> {untilLabel}</span
+        >{t('planner.away_until', locale)} {untilLabel}</span
       >
     {/if}
   </span>
@@ -245,7 +245,7 @@
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: baseline;
     column-gap: var(--space-s);
-    padding-inline: var(--space-xs);
+    padding-inline: var(--space-s);
   }
   /* The air goes BETWEEN the two sentences, not inside one. */
   .pulse__k--next,
@@ -260,28 +260,23 @@
        of it that cannot move. */
     align-self: start;
   }
-  /* The rail's own micro-label voice — the same one .side-sec__h and the
-     clock's date already speak (uppercase mono, faint, loose). */
   .pulse__k {
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--text-faint);
+    color: var(--text-muted);
   }
   .pulse__v {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
+    white-space: nowrap;
     gap: 0 var(--space-xs);
     min-inline-size: 0;
     /* Same reserve as the NEXT area, one line of it: a lone dash makes a
        shorter line box than a figure with a margin word beside it, and those
        two pixels were the whole block settling when the answer landed. Stated
        here so the two states share a line-height instead of inheriting two. */
-    font-size: var(--text-s);
-    line-height: 1.55;
-    min-block-size: 1lh;
+    font-size: var(--text-xs);
+    line-height: 1.25rem;
+    block-size: 1lh;
   }
   .pulse__next {
     display: flex;
@@ -297,10 +292,12 @@
        `tests/pulse.spec.ts` is the guard. */
     font-size: var(--text-s);
     line-height: 1.55;
-    min-block-size: 3.25rem;
+    block-size: 3.25rem;
   }
   .pulse__go {
     display: grid;
+    align-content: start;
+    block-size: 100%;
     min-inline-size: 0;
     color: inherit;
     text-decoration: none;
@@ -336,12 +333,12 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  /* What you are in — the only figure NOW carries. Mono, because it is read
-     as data, and at the same size as the slip's name below it. */
   .pulse__doing {
-    font-family: var(--font-mono);
-    font-size: var(--text-s);
-    color: var(--heading-color);
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--text-xs);
+    color: var(--text-color);
   }
   /* ONE «NOW» (ADR-319): the stop the card marks is the one in weight here
      too; what you are still in, while the next one is the card's, goes quiet. */
@@ -354,26 +351,17 @@
   /* Everything that qualifies a figure — until, call, the day — is margin
      voice: it must never compete with the figure it qualifies. */
   .pulse__note {
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    color: var(--text-faint);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  /* ONLY THE LABEL SHOUTS. `until` and `call` are labels and go up in caps
-     with the rest of the rail's furniture; the hour they introduce is a
-     VALUE and keeps the planner's own clock, where the `h` is lowercase and
-     part of the number. Uppercasing the whole note turned 11h into 11H. */
-  .pulse__lab {
-    text-transform: uppercase;
   }
   .pulse__sep {
     font-style: normal;
     margin-inline: 0.35em;
   }
   .pulse__dash {
-    font-family: var(--font-mono);
-    font-size: var(--text-s);
+    font-size: var(--text-xs);
     color: var(--text-faint);
   }
 </style>

@@ -157,7 +157,7 @@
                 <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
                 <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
               </div>
-              <a class="pcard__name" href={projectUrl(p)}>
+              <a class="pcard__name block-title" href={projectUrl(p)}>
                 <IdentityMark variant="full" {accent} initials={p.mark?.initials} name={p.name} size="var(--scope-mark)" decorative />
                 <span class="visually-hidden">{p.name}</span>
               </a>
@@ -233,10 +233,6 @@
       max-inline-size: 100%;
       min-inline-size: 0;
       min-block-size: var(--touch-target);
-      font-family: var(--font-display);
-      font-size: var(--text-l);
-      font-weight: 500;
-      line-height: var(--display-line-height);
       text-decoration: none;
       transition: opacity var(--transition);
     }

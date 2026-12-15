@@ -69,12 +69,6 @@
 
 <!-- THE ROW OF VIEWS (ADR-095 § «El encabezado: el título es la fecha»).
 
-     Three bands, three scales, three jobs: the WINDOW is the answer (29px
-     serif, up with the title), the VIEW is the drawing (21px serif, full ink),
-     and the META is the machine (9.5px mono). The view word keeps A STEP over
-     its siblings — knowing which drawing you are in at a glance is worth one
-     — and it does not need to be the title to have it.
-
      THE ORDER NEVER CHANGES WITH THE STATE: Agenda · Month · Board, the
      same order as the keys 1 2 3 (ADR-209: three drawings, no portada). The
      Day is a lens, not a fourth word (ADR-155): while you are in it, it is
@@ -99,7 +93,7 @@
     {#each views ? VIEW_ORDER : [] as v (v)}
       <button
         type="button"
-        class="cal__view hit"
+        class="cal__view viewtabs__tab hit"
         class:cal__view--on={view === v}
         aria-pressed={view === v}
         data-testid={v === 'season' ? 'planner-season-toggle' : undefined}
@@ -203,37 +197,17 @@
     /* A finger's target on touch (móvil #5): 28px squares and 17px words
        were under half of it. The target reaches past them (`.hit`,
        base.css); the squares and the words keep the row's height. */
-    /* ── BAND 2 · the view, 21px serif, full ink ────────────────────── */
+    /* The same view tabs as the other lenses, with room for the dial. */
     .cal__views {
       display: flex;
-      align-items: baseline;
+      align-items: stretch;
       gap: var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
       /* …so the dial beside it has a baseline to meet. */
       align-self: baseline;
     }
-    .cal__view {
-      border: 0;
-      background: none;
-      padding: 0;
-      cursor: pointer;
-      font-family: var(--font-display);
-      font-size: var(--text-l);
-      font-weight: 400;
-      line-height: 1.1;
-      color: var(--text-faint);
-      border-block-end: var(--line-thin) solid transparent;
-      transition:
-        color var(--duration-fast),
-        border-color var(--duration-fast);
-    }
-    @media (hover: hover) {
-      .cal__view:hover {
-        color: var(--text-muted);
-      }
-    }
     .cal__view--on {
-      color: var(--heading-color);
-      border-block-end-color: var(--heading-color);
+      font-size: var(--text-m);
     }
     /* THE DAY IS THE LIT WORD while you are in it, in the lit word's own
        size and ink, and its × is the dial's quiet voice: a way out, not a
@@ -244,10 +218,12 @@
       gap: var(--space-xs);
     }
     .cal__lens-word {
-      font-family: var(--font-display);
-      font-size: var(--text-l);
-      line-height: 1.1;
-      color: var(--text-color);
+      padding-block: var(--space-xs);
+      font-family: var(--font-sans);
+      font-size: var(--text-m);
+      font-style: normal;
+      font-weight: 500;
+      color: var(--heading-color);
     }
     .cal__lens-close {
       border: 0;
@@ -289,15 +265,6 @@
     }
 
     /* ── the dial · metadata, and it looks like it ───────────────────── */
-    /* ONE SENTENCE, ON ONE BASELINE. The dial was centred on the row while
-       the view words sat on their own baseline, so a 9.5px mono phrase
-       floated in the middle of a 21px serif line — two objects on one row
-       instead of `Board by workspace project person` read straight through.
-       And it stood `--space-m` away from the last word, which is the gap
-       BETWEEN the four view words: the dial is not a fifth view, so it must
-       be nearer than they are to each other, not the same distance — and
-       nearer than a word space, because `Board by …` is one phrase and the
-       four words are a list. */
     .cal__dial {
       display: inline-flex;
       align-items: baseline;
@@ -357,25 +324,6 @@
       background: color-mix(in oklch, var(--bg) 88%, transparent);
       backdrop-filter: blur(8px);
       padding-block: var(--space-2xs);
-      container-type: scroll-state;
-    }
-    /* The hairline only WHEN stuck — at rest it would draw a rule the
-       three-band head does not have. `scroll-state` is a progressive
-       enhancement: without it the blur stays the only seam. */
-    .cal__toolbar::after {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: 0;
-      block-size: var(--line-hairline);
-      background: var(--border-color-light);
-      opacity: 0;
-      transition: opacity var(--transition);
-    }
-    @container scroll-state(stuck: block-start) {
-      .cal__toolbar::after {
-        opacity: 1;
-      }
     }
     .cal__spacer {
       flex: 1;
@@ -471,9 +419,6 @@
         flex-wrap: wrap;
         gap: var(--space-xs) var(--space-s);
         align-self: center;
-      }
-      .cal__view {
-        font-size: var(--text-m);
       }
       .cal__spacer {
         display: none;

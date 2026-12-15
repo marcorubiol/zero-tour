@@ -3,7 +3,7 @@
    * ShowBanner — editorial live-arts presence for a show (Carril C).
    *
    * One shared visual treatment ("un tratamiento visual tiene un solo hogar")
-   * consumed by the show detail header (`variant="hero"`, framing `RecordHead`)
+   * consumed by the show summary (`variant="hero"`, framing the description)
    * and the space portada's show cards (`variant="strip"`, top frieze).
    *
    * Derives its soft paper wash, border and low-opacity architectural motif ink
@@ -20,7 +20,7 @@
     accent?: string | null;
     /** Stable key (`slug` or `id`) driving the deterministic scenic/cartographic motif. */
     seed?: string | null;
-    /** `hero` frames a show's RecordHead; `strip` is the slim top frieze of a show card. */
+    /** `hero` frames a show's description; `strip` is the slim top frieze of a show card. */
     variant?: 'hero' | 'strip';
     children?: Snippet;
   }
@@ -127,18 +127,25 @@
       --_rule: var(--border-color-dark);
     }
 
-    /* Hero plate framing RecordHead: overflow stays visible so
-       ProjectIdentityPopover never clips; only the canvas clips the artwork. */
+    /* Keep a short scenic band when there is no description. */
     .show-banner--hero {
-      padding-block: var(--space-m) var(--space-l);
-      padding-inline: var(--space-l);
-      border: var(--line-hairline) solid var(--_bd);
-      border-block-start: var(--line-thick) solid var(--_rule);
-      border-radius: var(--radius-l);
+      display: grid;
+      align-items: center;
+      min-block-size: 5rem;
+      padding: var(--space-l);
+      border-radius: var(--radius-xl);
+    }
+
+    .show-banner--hero:has(.show-banner__body:not(:empty)) {
+      min-block-size: 10rem;
     }
 
     .show-banner--hero .show-banner__canvas {
-      background: linear-gradient(115deg, var(--bg-ultra-light) 36%, var(--_wash) 100%);
+      background: linear-gradient(110deg, var(--_wash), var(--_tint));
+    }
+
+    .show-banner--hero .show-banner__svg {
+      mask-image: linear-gradient(to right, transparent 35%, black 85%);
     }
 
     /* Slim editorial frieze crowning a show card on the space portada. */

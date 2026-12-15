@@ -4174,15 +4174,6 @@
 {/if}
 
 <style>
-  /* EL TÍTULO DEL DÍA ES UNA PUERTA, y no debe parecer otra cosa que el
-     título. Hereda la tipografía entera —`LensTitle` aplica sus reglas dentro—
-     y solo añade el subrayado al pasar, el MISMO que el número del día en el
-     mes: dos sitios, un tratamiento, un significado. */
-  /* THE HEAD AS DRAWN (ADR-209, 16-11): the month upright, its year small in
-     mono, and a strong rule under the row instead of the hairline. */
-  .cal :global(.lenshead__titlerow) {
-    border-block-end-color: var(--text-color);
-  }
   /* THE MONTH'S STRIP: the title row sticks under the frame, and the
      weekday axis under it (MonthGrid, at `--month-axis-top`). Its air above
      is lent and paid back, so at rest nothing moves. The bar of views scrolls
@@ -4210,11 +4201,6 @@
     position: relative;
     inset-block-start: 0;
     z-index: auto;
-  }
-  /* The screen's title is the serif italic, here too (S6, Neon M2); the year
-     beside it stays a datum, upright mono. */
-  .cal__month {
-    font-style: italic;
   }
   .cal__yr {
     font-family: var(--font-mono);

@@ -193,15 +193,15 @@
   }
 
   /* ── THE RAIL (desktop): one row per section, the mark and its word, the
-     one you are on on the box's paper in title ink; never an underline. ── */
+     current section on raised paper in title ink. ── */
   .snav--rail .snav__list {
     flex-direction: column;
-    gap: var(--line-hairline);
+    gap: var(--space-2xs);
   }
   .snav--rail .snav__item {
     flex: 1;
     gap: var(--space-s);
-    min-block-size: max(2.25rem, var(--touch-target));
+    min-block-size: max(2.35rem, var(--touch-target));
     padding-inline: var(--space-s);
     border-radius: var(--radius-m);
     font-size: var(--text-s);
@@ -213,9 +213,10 @@
     }
   }
   .snav--rail .snav__item.is-on {
-    background: var(--bg-box);
+    background: var(--bg-ultra-light);
+    box-shadow: var(--box-shadow-1);
     color: var(--heading-color);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   /* ── THE BAR (phone): the one bar at the foot of the screen, a hairline

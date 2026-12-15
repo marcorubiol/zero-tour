@@ -45,7 +45,7 @@
         <span class="plines__glyph" aria-hidden="true">{lineKindGlyph(line.kind)}</span>
         <span class="plines__name">{line.name}</span>
         <span class="plines__meta">{[lineKindLabel(line.kind, locale), status].filter(Boolean).join(' · ')}</span>
-        <span class="plines__go" aria-hidden="true">→</span>
+        <span class="plines__go" aria-hidden="true">›</span>
       </a>
     </li>
   {/each}
@@ -67,7 +67,7 @@
       gap: var(--space-s);
       /* A row's height; a finger's on a touch screen (--touch-target). */
       min-block-size: max(var(--control-size-m), var(--touch-target));
-      padding-block: var(--space-xs);
+      padding-block: var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       color: var(--text-color);
       font-size: var(--text-s);
@@ -85,6 +85,7 @@
       flex: 1;
       min-inline-size: 0;
       overflow-wrap: anywhere;
+      font-weight: 500;
       color: var(--heading-color);
     }
 
@@ -94,12 +95,14 @@
 
     .plines__meta {
       flex: none;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       white-space: nowrap;
     }
 
     .plines__go {
       flex: none;
+      font-size: var(--text-m);
       color: var(--text-muted);
       transition: color var(--transition);
     }

@@ -133,9 +133,9 @@
   .theme-toggle--plain {
     --toggle-size: var(--control-size-s);
     --toggle-border: 0;
-    --toggle-bg: transparent;
-    --toggle-bg-hover: var(--bg-ultra-light);
-    --toggle-border-hover: 0;
+    --toggle-bg-hover: var(--bg-box);
+    --toggle-border-hover: transparent;
+    color: var(--text-muted);
   }
 
   .theme-toggle:hover {

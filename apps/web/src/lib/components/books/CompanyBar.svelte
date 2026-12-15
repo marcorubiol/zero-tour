@@ -89,7 +89,7 @@
       inset-block-start: var(--header-height);
       z-index: calc(var(--z-sticky) - 10);
       padding-block: var(--space-xs);
-      border-block-end: var(--line-hairline) solid var(--border-color-dark);
+      border-block-end: var(--divider-light);
       background: var(--bg);
       font-family: var(--font-sans);
     }
@@ -97,8 +97,6 @@
     .cbar__label { font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); }
     .cbar__list { display: flex; flex-wrap: wrap; gap: var(--space-xs); min-inline-size: 0; }
     .cbar__one { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-s); margin: 0; min-inline-size: 0; }
-    /* One company, one press. The one on screen is ruled in ink and stands
-       on the raised ground; the others wait in the light hairline. */
     .cbar__co {
       appearance: none;
       display: inline-flex;
@@ -107,7 +105,7 @@
       gap: var(--space-2xs) var(--space-s);
       min-inline-size: 0;
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-dark);
+      border: var(--line-hairline) solid transparent;
       border-radius: var(--radius-m);
       background: none;
       font: inherit;
@@ -116,10 +114,17 @@
       cursor: pointer;
       transition: background-color var(--duration-fast) var(--transition-timing), border-color var(--duration-fast) var(--transition-timing);
     }
-    .cbar__co[aria-pressed='true'] { border-color: var(--text-color); background: var(--bg-ultra-light); color: var(--text-color); }
+    .cbar__co[aria-pressed='true'] {
+      border-color: var(--border-color-light);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
+      color: var(--heading-color);
+    }
+    .cbar__co[aria-pressed='true'] .cbar__name { font-weight: 600; }
+    .cbar__name :global(.mark__stage) { padding-block: 0; border-block-end: 0; }
     .cbar__co:not([aria-pressed='true']) { --mark-name-ink: var(--text-muted); }
     @media (hover: hover) {
-      .cbar__co:not([aria-pressed='true']):hover { background: var(--bg-hover); color: var(--text-color); }
+      .cbar__co:not([aria-pressed='true']):hover { background: var(--bg-box); color: var(--text-color); }
     }
     .cbar__name { display: inline-flex; align-items: baseline; min-inline-size: 0; font-size: var(--text-s); font-weight: 500; }
     /* The tax id: quiet beside the name, in figures that line up, never smaller than a label. */

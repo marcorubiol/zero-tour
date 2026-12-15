@@ -31,7 +31,7 @@
   <div><dt>{t('books.res_spent', locale)}</dt><dd>− {fmtAmount(f.spent, f.currency)}</dd></div>
   {#if withLeft}<div class="rsum__left"><dt>{t('books.res_left', locale)}</dt><dd>{fmtAmount(f.left, f.currency)}</dd></div>{/if}
 </dl>
-{#if fiscal}<p class="rsum__tax" data-testid="result-sum-tax">{t('books.tax_result', locale)}</p>{/if}
+{#if fiscal}<p class="rsum__tax fiscal-note" data-testid="result-sum-tax">{t('books.tax_result', locale)}</p>{/if}
 
 <style>
   @layer components {
@@ -49,7 +49,6 @@
     .rsum .rsum__sub dd { color: var(--text-muted); }
     .rsum .rsum__left { border-block-start-color: var(--text-color); font-weight: 500; }
     .rsum .rsum__left :is(dt, dd) { color: var(--heading-color); }
-    /* The fiscal word: a label's size, the body face, in ink (never the margin's faint voice). */
-    .rsum__tax { margin: var(--space-xs) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; color: var(--text-color); }
+    .rsum__tax { margin: var(--space-xs) 0 0; }
   }
 </style>

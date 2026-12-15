@@ -15,9 +15,6 @@
    * that the page is one column and this goes to its foot, where the page
    * asks for the shortcuts only (`lines` null: Resumen lists the open lines
    * there, so they are not said twice).
-   *
-   * A shortcut is a button with its edge, never a grey word: it is how you
-   * leave for the Planner or Cuentas with the show already chosen.
    */
   import BlockHead from '$lib/components/BlockHead.svelte';
   import Button from '$lib/components/Button.svelte';
@@ -63,8 +60,8 @@
       <ul class="pside__gos" role="list">
         {#each shortcuts as s (s.id)}
           <li>
-            <a class="btn--secondary btn--s pside__go" href={s.href} data-testid={`project-shortcut-${s.id}`}>
-              <span>{s.label}</span><span aria-hidden="true">→</span>
+            <a class="pside__go" href={s.href} data-testid={`project-shortcut-${s.id}`}>
+              <span>{s.label}</span><span aria-hidden="true">›</span>
             </a>
           </li>
         {/each}
@@ -78,8 +75,15 @@
     .pside {
       display: flex;
       flex-direction: column;
-      gap: var(--space-xl);
+      gap: var(--space-l);
       min-inline-size: 0;
+    }
+
+    @media (min-width: 64rem) {
+      .pside {
+        padding-inline-start: var(--space-l);
+        border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      }
     }
 
     .pside__block {
@@ -90,19 +94,38 @@
     }
 
     .pside__gos {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
       margin: 0;
-      padding: 0;
+      padding-inline: var(--space-m);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
+      list-style: none;
     }
 
-    /* The button's own contract (base.css): the whole width, the word at the
-       start and its arrow at the end. */
+    .pside__gos li + li {
+      border-block-start: var(--divider-light);
+    }
+
     .pside__go {
-      --btn-width: 100%;
-      --btn-justify-content: space-between;
-      --btn-text-align: start;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      min-block-size: max(3rem, var(--touch-target));
+      padding-block: var(--space-s);
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .pside__go span[aria-hidden] {
+      color: var(--text-muted);
+      font-size: var(--text-m);
+    }
+
+    .pside__go:is(:hover, :focus-visible) span[aria-hidden] {
+      color: var(--heading-color);
+      transform: translateX(2px);
     }
   }
 </style>
