@@ -304,16 +304,16 @@
     .pp__label {
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-lg);
+      letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-faint);
     }
     .pp__input {
       inline-size: 100%;
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--field-bg);
       color: var(--text-color);
       font-size: var(--text-m);
     }
@@ -338,7 +338,7 @@
       border-color: var(--text-color);
     }
     .pp__opt--best {
-      border-color: var(--border-color);
+      border-color: var(--border-color-dark);
     }
     .pp__opt-head {
       display: flex;
@@ -350,7 +350,7 @@
     .pp__opt-main {
       display: flex;
       flex-direction: column;
-      gap: var(--space-3xs);
+      gap: var(--space-2xs);
     }
     .pp__when {
       font-size: var(--text-m);
@@ -367,8 +367,8 @@
     .pp__tag {
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      padding: var(--space-3xs) var(--space-xs);
-      border-radius: var(--radius-full);
+      padding: var(--space-2xs) var(--space-xs);
+      border-radius: var(--radius-circle);
       border: var(--line-hairline) solid var(--border-color-light);
       color: var(--text-muted);
     }
@@ -389,27 +389,31 @@
       flex: 1;
       min-block-size: var(--touch-target);
       padding: var(--space-2xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--field-bg);
       color: var(--text-muted);
       font-size: var(--text-s);
       cursor: pointer;
     }
-    .pp__choice--on.pp__choice--yes {
-      background: var(--text-color);
+    /* An answer is a choice, not a signal (rule 20): «Sí» is the ink fill;
+       «Quizá» and «No» are chosen paper, edged in ink and a step of weight.
+       Amber is hurry and red a clash or a failure; a «No» is neither. */
+    .pp__choice--on {
       border-color: var(--text-color);
-      color: var(--bg-surface);
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .pp__choice--on.pp__choice--yes {
+      background: var(--fill-ink);
+      border-color: var(--fill-ink);
+      color: var(--bg);
     }
     .pp__choice--on.pp__choice--maybe {
-      background: var(--signal-urgent);
-      border-color: var(--signal-urgent);
-      color: var(--bg-surface);
+      background: var(--bg-box-hover);
     }
     .pp__choice--on.pp__choice--no {
-      background: var(--signal-error);
-      border-color: var(--signal-error);
-      color: var(--bg-surface);
+      background: var(--bg-box);
     }
     .pp__tally {
       margin: 0;
@@ -442,7 +446,7 @@
       margin: 0;
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-lg);
+      letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-faint);
     }

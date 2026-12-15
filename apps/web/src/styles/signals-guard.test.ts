@@ -45,6 +45,7 @@ const CLASH_PIECES = new Set([
   'lib/components/AgendaRoute.svelte',
   'lib/components/MonthGrid.svelte',
   'lib/components/planner/Slip.svelte',
+  'lib/components/planner/CalLegend.svelte',
   'lib/components/planner/DayBox.svelte',
   'lib/components/planner/DayOpen.svelte',
   'lib/components/planner/PlannerStatus.svelte',

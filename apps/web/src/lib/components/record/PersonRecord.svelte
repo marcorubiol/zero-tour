@@ -686,7 +686,7 @@
                The line says so once, instead of a checkbox implying a choice
                that no longer exists. -->
           <span class="person__composer-hint">{t('person.only_you', locale)}</span>
-          <Button size="s" onclick={addNote} loading={$noteMutation.isPending}>
+          <Button size="s" variant="secondary" onclick={addNote} loading={$noteMutation.isPending}>
             {t('person.add_note', locale)}
           </Button>
         </div>

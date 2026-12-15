@@ -116,15 +116,25 @@ function applyHue(hue: number): void {
 	document.documentElement.style.setProperty('--theme-hue', String(hue));
 }
 
+/** How long the colour fade of a swap lasts without View Transitions: the
+ *  `--transition-duration` of tokens.css. Only for that window does every
+ *  element carry a transition (tokens.css § data-theme-switching). */
+const SWITCH_FADE_MS = 200;
+let switchTimer: ReturnType<typeof setTimeout> | undefined;
+
 function startSwap(fn: () => void): void {
 	const doc = document as Document & {
 		startViewTransition?: (cb: () => void) => unknown;
 	};
 	if (typeof doc.startViewTransition === 'function') {
 		doc.startViewTransition(fn);
-	} else {
-		fn();
+		return;
 	}
+	const root = document.documentElement;
+	root.setAttribute('data-theme-switching', '');
+	fn();
+	clearTimeout(switchTimer);
+	switchTimer = setTimeout(() => root.removeAttribute('data-theme-switching'), SWITCH_FADE_MS);
 }
 
 class ThemeStore {

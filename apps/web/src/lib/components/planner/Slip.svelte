@@ -501,8 +501,10 @@
       white-space: normal;
       line-height: 1.2;
     }
+    /* The option's running deadline: in ink, a word of the plan, not a
+       proposal of Zerø Tour's (rule 20: blue is only that). */
     .slip__state--due {
-      color: var(--info);
+      color: var(--text-color);
     }
 
     /* ── name · three lines here, but the BUDGET IS THE CALLER'S ────────
@@ -811,43 +813,31 @@
     }
 
     /* ══ THE CLASH · one rule down the two slips it is between ══════════
-       IT IS BLUE BY DEFAULT, and that is a product decision: this app does
-       not raise alarms. A collision on a calendar is a thing to DECIDE, and
-       `--info` is already the colour that says exactly that here — the hold's
-       running deadline wears it. Red everywhere was also inconsistent on its
-       own terms: the mark on the day number is blue for the same fact, so one
-       day printed two different levels of alarm about one collision.
-
-       RED SURVIVES FOR ONE CASE, and it is bound to the mark's own test so
-       the two can never disagree again: the collision is about a PERSON — the
-       same human booked twice, or booked across an absence they wrote down.
-       That is the one place an alarm is honest, and keeping it rare is what
-       keeps it legible the day it fires.
+       RED, AND ONLY FOR THIS (rule 20, S1, ADR-284): two things at once is
+       the one meaning of `--signal-clash`. It used to be blue «to decide»,
+       which said «Zerø Tour proposes» on the plan's own collision.
 
        The rule is painted on exactly the pair the data names, never on «every
        gig on this day»: three things can sit on one date and only two of them
-       are the collision. It survives the option's dashed EDGE because the two
-       say different things — the edge says «not sure», the rule says «not
-       both» — and it takes the LEFT edge, the only one no other state uses.
+       are the collision. It takes the LEFT edge, the only one no other state
+       uses, and its line is the clash's own style (`--signal-clash-style`,
+       `double` in a theme without chroma, rule 23), never dashed: dashed is
+       the team's.
 
-       ONE WIDTH. The certainty is in the STROKE — dashed while this is an
-       option, solid once it is real — so the weight has nothing left to say.
-       Colour and width doing one job is one variable too many. */
+       SOFT AND HARD. A collision with an option is the red mixed toward the
+       paper; once both are real, the full red. A person booked twice (or
+       across an absence they wrote down) also rings the monogram. */
     .slip[data-clash] {
-      --clash-ink: var(--info);
-      border-inline-start: var(--line-thin) dashed
-        color-mix(in oklch, var(--clash-ink) 62%, var(--border-color-light));
-    }
-    .slip[data-clash-people] {
-      --clash-ink: var(--signal-clash);
+      --clash-ink: color-mix(in oklch, var(--signal-clash) 62%, var(--border-color-light));
+      border-inline-start: max(var(--line-thin), var(--signal-clash-rule)) var(--signal-clash-style) var(--clash-ink);
     }
     /* Somebody on it is out: the monogram's edge in the alarm red. */
     .slip[data-absent] :global(.mark__chip) {
       box-shadow: 0 0 0 var(--line-thin) var(--signal-clash);
     }
-    .slip[data-clash='hard'] {
-      border-inline-start-style: solid;
-      border-inline-start-color: var(--clash-ink);
+    .slip[data-clash='hard'],
+    .slip[data-clash-people] {
+      --clash-ink: var(--signal-clash);
     }
 
     /* NO BRIDGE ACROSS THE GAP, and the reason is the corner. The design

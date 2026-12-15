@@ -292,7 +292,7 @@
       display: flex;
       align-items: center;
       gap: var(--space-xs);
-      color: var(--info, var(--text-muted));
+      color: var(--text-muted);
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       letter-spacing: var(--mono-letter-spacing);
@@ -327,7 +327,6 @@
       margin: 0;
       color: var(--text-muted);
       font-size: var(--text-xs);
-      font-style: italic;
       overflow-wrap: anywhere;
     }
     .msg__main {

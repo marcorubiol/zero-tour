@@ -62,8 +62,10 @@
     button.hours__line {
       cursor: pointer;
     }
-    button.hours__line:hover .hours__w {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      button.hours__line:hover .hours__w {
+        color: var(--heading-color);
+      }
     }
     /* The hour: the Planner's clock, tabular so the column reads down. */
     .hours__at {
@@ -129,7 +131,7 @@
     }
     .hours__in {
       min-inline-size: 0;
-      padding: 0 0 var(--line-hairline);
+      padding: var(--space-2xs) 0 var(--line-hairline);
       border: 0;
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       background: none;
@@ -137,9 +139,23 @@
       font-size: var(--text-s);
       color: var(--text-color);
     }
+    /* The line under the field darkens on any focus; the ring stays for the
+       keyboard (WCAG 2.4.7), only a click or a tap goes without it. */
     .hours__in:focus {
-      outline: none;
       border-block-end-color: var(--text-muted);
+    }
+    .hours__in:focus:not(:focus-visible) {
+      outline: none;
+    }
+    .hours__in:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+    /* A finger edits a line, not a hairline: the field is as tall as a reach. */
+    @media (pointer: coarse) {
+      .hours__in {
+        min-block-size: var(--touch-target);
+      }
     }
     .hours__in::placeholder {
       color: var(--text-faint);
@@ -186,8 +202,10 @@
       color: var(--text-muted);
       white-space: nowrap;
     }
-    .hours__act:hover:not(:disabled) {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .hours__act:hover:not(:disabled) {
+        color: var(--text-color);
+      }
     }
     .hours__act:disabled {
       opacity: 0.4;

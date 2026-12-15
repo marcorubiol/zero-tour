@@ -92,7 +92,7 @@
       border: 0;
       font-family: var(--font-mono);
       font-size: var(--text-s);
-      color: var(--info);
+      color: var(--signal-clash);
     }
     .marks__word {
       margin: 0;

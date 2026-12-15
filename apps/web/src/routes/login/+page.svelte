@@ -50,6 +50,8 @@
   let password = $state('');
   let fullName = $state('');
   let submitting = $state(false);
+  /** The password said in letters while the person checks what they typed. */
+  let showPassword = $state(false);
   let errorMsg = $state('');
   let confirmationRequired = $state(false);
   /** recover: the request went out (the same answer for any address). */
@@ -232,10 +234,10 @@
       {#if mode === 'reset' && hydrated && !resetUsable}
         <!-- The link spent or expired: say so, and the way to another. -->
         <p class="login__error" role="alert">{t('login.link_expired', locale)}</p>
-        <p class="login__alternate"><a href={modeHref('recover')}>{t('login.ask_again', locale)}</a></p>
+        <p class="login__alternate"><a class="hit" href={modeHref('recover')}>{t('login.ask_again', locale)}</a></p>
       {:else if mode === 'recover' && recoverSent}
         <p class="login__notice" role="status">{t('login.recover_sent', locale, { email })}</p>
-        <p class="login__alternate"><a href={modeHref('signin')}>{t('login.back_signin', locale)}</a></p>
+        <p class="login__alternate"><a class="hit" href={modeHref('signin')}>{t('login.back_signin', locale)}</a></p>
       {:else}
         <!-- method="post" is the safety net, not the path: handleSubmit
              preventDefaults and posts JSON to /api/auth/*. But the button is
@@ -251,7 +253,7 @@
         <form class="login__form" method="post" onsubmit={handleSubmit}>
           {#if isSignup}
             <label class="login__field">
-              <span class="eyebrow login__label">{t('login.full_name', locale)}</span>
+              <span class="field__label">{t('login.full_name', locale)}</span>
               <input
                 type="text"
                 name="full_name"
@@ -265,7 +267,7 @@
           {/if}
           {#if mode !== 'reset'}
             <label class="login__field">
-              <span class="eyebrow login__label">{t('login.email', locale)}</span>
+              <span class="field__label">{t('login.email', locale)}</span>
               <!-- svelte-ignore a11y_autofocus -->
               <input
                 type="email"
@@ -282,21 +284,37 @@
           {#if mode !== 'recover'}
             <!-- No placeholder: dots in an empty field read as a password
                  already typed (tarea 132). -->
-            <label class="login__field">
-              <span class="eyebrow login__label"
-                >{t(mode === 'reset' ? 'login.reset_kicker' : 'login.password', locale)}</span
+            {@const fresh = isSignup || mode === 'reset'}
+            <div class="login__field">
+              <label class="field__label" for="login-password"
+                >{t(mode === 'reset' ? 'login.reset_kicker' : 'login.password', locale)}</label
               >
-              <!-- svelte-ignore a11y_autofocus -->
-              <input
-                type="password"
-                name="password"
-                autocomplete={isSignup || mode === 'reset' ? 'new-password' : 'current-password'}
-                required
-                autofocus={mode === 'reset'}
-                minlength={isSignup || mode === 'reset' ? 10 : undefined}
-                bind:value={password}
-              />
-            </label>
+              <div class="login__pw">
+                <!-- svelte-ignore a11y_autofocus -->
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  autocomplete={fresh ? 'new-password' : 'current-password'}
+                  required
+                  autofocus={mode === 'reset'}
+                  minlength={fresh ? 10 : undefined}
+                  aria-describedby={fresh ? 'login-password-min' : undefined}
+                  bind:value={password}
+                />
+                <button
+                  type="button"
+                  class="btn--quiet btn--xs login__pw-toggle"
+                  aria-controls="login-password"
+                  aria-label={t(showPassword ? 'login.password_hide_label' : 'login.password_show_label', locale)}
+                  onclick={() => (showPassword = !showPassword)}
+                  >{t(showPassword ? 'login.password_hide' : 'login.password_show', locale)}</button
+                >
+              </div>
+              {#if fresh}
+                <span class="login__hint" id="login-password-min">{t('login.password_min', locale, { n: 10 })}</span>
+              {/if}
+            </div>
           {/if}
 
           {#if confirmationRequired}
@@ -316,12 +334,12 @@
         </form>
         <p class="login__alternate">
           {#if mode === 'signin'}
-            <a href={modeHref('recover')}>{t('login.forgot', locale)}</a>
+            <a class="hit" href={modeHref('recover')}>{t('login.forgot', locale)}</a>
           {:else if isSignup}
             {t('login.have_account', locale)}
-            <a href={modeHref('signin')}>{t('login.submit', locale)}</a>
+            <a class="hit" href={modeHref('signin')}>{t('login.submit', locale)}</a>
           {:else}
-            <a href={modeHref('signin')}>{t('login.back_signin', locale)}</a>
+            <a class="hit" href={modeHref('signin')}>{t('login.back_signin', locale)}</a>
           {/if}
         </p>
       {/if}
@@ -437,7 +455,31 @@
       gap: var(--space-xs);
     }
 
-    /* Label typography via base.css .eyebrow. */
+    /* A form's label is the body face (rule 11, `.field__label`): in a
+       column, not the record's fixed label column. */
+    .login__field .field__label {
+      flex: none;
+      padding-block: 0;
+    }
+    /* The password and its «Mostrar»: the word sits inside the field's end. */
+    .login__pw {
+      position: relative;
+      display: grid;
+    }
+    .login__pw input {
+      padding-inline-end: calc(var(--space-xxl) + var(--space-s));
+    }
+    .login__pw-toggle {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: var(--space-2xs);
+      margin-block: auto;
+      block-size: fit-content;
+    }
+    .login__hint {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
 
 
     .login__error {
@@ -449,7 +491,7 @@
     .login__notice {
       margin: 0;
       padding: var(--space-s);
-      border-inline-start: var(--line) solid var(--accent-color);
+      border-inline-start: var(--line) solid var(--fill-ink);
       background: var(--bg-light);
       color: var(--text-muted);
       font-size: var(--text-s);
@@ -466,6 +508,14 @@
     }
     .login__alternate a {
       color: var(--text-color);
+      font-weight: 500;
+      text-decoration: none;
+      transition: color var(--transition);
+    }
+    @media (hover: hover) {
+      .login__alternate a:hover {
+        color: var(--heading-color);
+      }
     }
 
     /* Login submit — full-width primary CTA aligned to the inputs

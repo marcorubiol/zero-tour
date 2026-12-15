@@ -563,7 +563,7 @@
       block-size: var(--dot-l);
       border-radius: 50%;
       background: var(--c, var(--text-color));
-      border: var(--line-hairline) solid var(--card);
+      border: var(--line-hairline) solid var(--bg-ultra-light);
     }
     .ds__m--show b {
       color: var(--text-color);

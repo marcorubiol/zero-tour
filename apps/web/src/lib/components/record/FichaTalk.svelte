@@ -256,7 +256,7 @@
       display: grid;
       gap: var(--space-2xs);
       padding: var(--space-s) var(--space-m);
-      border-inline-start: var(--line) solid var(--info);
+      border-inline-start: var(--line) solid var(--border-color-dark);
       border-radius: var(--radius-s);
       background: var(--bg-light);
     }
@@ -384,8 +384,9 @@
       block-size: 1.2rem;
       padding-inline: var(--space-2xs);
       border-radius: var(--radius-circle);
-      background: var(--signal-urgent);
-      color: var(--bg);
+      /* Unread is new, not hurry (rule 20): the one amber stays the claim's. */
+      background: var(--signal-new);
+      color: var(--signal-new-ink);
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
       font-weight: 600;

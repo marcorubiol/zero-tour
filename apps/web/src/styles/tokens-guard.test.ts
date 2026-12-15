@@ -204,3 +204,76 @@ describe('the rule of values (tokens.css)', () => {
     }
   });
 });
+
+/* ── EVERY TOKEN READ EXISTS (UX polish, 15-12) ─────────────────────────────
+   A `var(--x)` with no fallback that nobody declares is not a value the theme
+   reaches: it is no value at all. The declaration is dropped at computed time
+   and the property falls back to `initial` (a border with no colour, a field
+   on no paper: `.cal-open` drew its word at 1:1 on `--bg-surface`). The pass
+   of 15-12 found 56 of them (`--bg-surface`, `--border-color`, `--font-body`,
+   `--accent-color`…); this keeps the count at zero.
+
+   A token is declared when it is set in a shared stylesheet (styles/*.css,
+   tokens.css included), in the file that reads it (a `--x:` in its styles or
+   in an inline `style="--x: …"`, a `style:--x={…}`), or from script
+   (`setProperty('--x', …)`). What a parent sets on a child's box and the child
+   reads is listed below, each with who sets it. */
+
+/** Set by another component on an ancestor of the reader; the reader inherits it. */
+const INHERITED: Record<string, string> = {
+  '--set-pad': 'routes/app/[workspace]/settings/+page.svelte, the settings page around every section',
+  '--shell-gutter': 'routes/app/+layout.svelte (.shell), the frame around ScopePicker',
+  '--_fg': 'IdentityMark.svelte (.mark__chip), read by Slip on the chip it draws',
+};
+
+function walkAll(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+      walkAll(path, out);
+    } else if (/\.(svelte|css|ts)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
+      out.push(path);
+    }
+  }
+  return out;
+}
+
+/** Comments out (CSS, HTML, JS line comments at a line's start) and `<code>` samples (docs pages). */
+function withoutComments(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/<code>[\s\S]*?<\/code>/g, '');
+}
+
+describe('every token read exists', () => {
+  const all = walkAll(SRC);
+  const declared = new Set<string>(Object.keys(INHERITED));
+  for (const f of all) {
+    const text = withoutComments(readFileSync(f, 'utf8'));
+    if (f.startsWith(STYLES) && f.endsWith('.css')) {
+      for (const m of text.matchAll(/(--[\w-]+)\s*:/g)) declared.add(m[1]);
+    }
+    for (const m of text.matchAll(/setProperty\(\s*['"`](--[\w-]+)/g)) declared.add(m[1]);
+  }
+
+  test('no var(--x) without a fallback reads a token nobody declares', () => {
+    const missing: string[] = [];
+    for (const f of all.filter((x) => /\.(svelte|css)$/.test(x))) {
+      const text = withoutComments(readFileSync(f, 'utf8'));
+      const local = new Set<string>([
+        ...[...text.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]),
+        ...[...text.matchAll(/style:(--[\w-]+)/g)].map((m) => m[1]),
+      ]);
+      for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
+        const name = m[1];
+        if (declared.has(name) || local.has(name)) continue;
+        const line = text.slice(0, m.index).split('\n').length;
+        missing.push(`${f.slice(SRC.length + 1)} ~${line}  ${name}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});

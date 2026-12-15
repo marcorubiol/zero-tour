@@ -505,7 +505,7 @@
       position: relative;
       display: grid;
       justify-items: center;
-      background: linear-gradient(var(--border-color), var(--border-color)) center / var(--line-hairline) 100% no-repeat;
+      background: linear-gradient(var(--border-color-dark), var(--border-color-dark)) center / var(--line-hairline) 100% no-repeat;
     }
     /* The company closed: the hatch on the line, its days (`--closed-hatch`). */
     .rt__rail--closed {

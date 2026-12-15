@@ -56,8 +56,19 @@
     text-transform: none;
     color: var(--text-faint);
   }
-  .lid:hover .lid__w {
-    color: var(--text-muted);
+  /* A pointer over the mono lid lifts its word from faint to muted. In a
+     ficha the word is already a heading in its ink: the hover must not dim it,
+     so there only the figure lifts. */
+  @media (hover: hover) {
+    .lid:hover .lid__w {
+      color: var(--text-muted);
+    }
+    :where(.ficha) .lid:hover .lid__w {
+      color: var(--heading-color);
+    }
+    :where(.ficha) .lid:hover .lid__n {
+      color: var(--text-muted);
+    }
   }
   .lid__n {
     flex: none;

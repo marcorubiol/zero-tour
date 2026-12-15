@@ -115,7 +115,8 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(href);
-      addToast({ tone: 'success', message: t('settings.export_data_done', locale) });
+      // Done is said in ink, not celebrated (rule 20): the neutral toast.
+      addToast({ tone: 'info', message: t('settings.export_data_done', locale) });
     } catch (err) {
       addToast({
         tone: 'danger',
@@ -291,7 +292,7 @@
           <div class="set-row__ctrl">
             <button
               type="button"
-              class={on ? 'btn--secondary btn--s' : 'btn--primary btn--s'}
+              class="btn--secondary btn--s"
               disabled={pendingWorkspace === w.id}
               onclick={() => $shareProfile.mutate({ workspaceId: w.id, on: !on })}
             >
@@ -307,6 +308,18 @@
       {#if myWorkspaces.length === 0}
         <p class="set-row__hint">{t('settings.profile_no_spaces', locale)}</p>
       {/if}
+    {:else if $meQuery.isError || $workspacesQuery.isError}
+      <p class="set-row__hint set-person__error" role="alert">
+        {t('settings.profile_load_error', locale)}
+        <button
+          type="button"
+          class="btn--secondary btn--s"
+          onclick={() => {
+            if ($meQuery.isError) void $meQuery.refetch();
+            if ($workspacesQuery.isError) void $workspacesQuery.refetch();
+          }}>{t('ui.retry', locale)}</button
+        >
+      </p>
     {:else}
       <p class="set-row__hint">{t('desk.loading', locale)}</p>
     {/if}
@@ -333,5 +346,11 @@
   }
   .set-person__lead em {
     font-style: italic;
+  }
+  .set-person__error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-s);
   }
 </style>

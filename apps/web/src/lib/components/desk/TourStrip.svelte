@@ -108,6 +108,24 @@
     list.scrollTo({ left, behavior: 'auto' });
   });
 
+  /* Where the strip runs past its box, its edge fades: there is more that
+     way. Measured on scroll and when the box changes size. */
+  let moreStart = $state(false);
+  let moreEnd = $state(false);
+  function measureEdges() {
+    if (!list) return;
+    const max = list.scrollWidth - list.clientWidth;
+    const at = Math.abs(list.scrollLeft);
+    moreStart = max > 1 && at > 1;
+    moreEnd = max > 1 && at < max - 1;
+  }
+  $effect(() => {
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measureEdges);
+    ro.observe(list);
+    return () => ro.disconnect();
+  });
+
   function pick(d: TourStripDay) {
     // The day already shown: nothing to change, nothing to animate.
     if (d.index === strip.activeIndex) return;
@@ -125,7 +143,9 @@
   let nav: HTMLElement | undefined = $state();
   let flight = 0;
   const piece = () =>
-    nav?.parentElement?.querySelector<HTMLElement>('[data-testid="desk-next"], [data-testid="desk-hollow"]') ?? null;
+    nav?.parentElement?.querySelector<HTMLElement>(
+      '[data-testid="desk-next"], [data-testid="desk-night"], [data-testid="desk-hollow"]',
+    ) ?? null;
   async function travel(update: () => void) {
     const doc = document as Transitioning;
     const id = ++flight;
@@ -156,11 +176,14 @@
   /* Arrow keys walk the days that step, like a tab list. */
   function onkey(e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    // Past a rest or empty day (it opens its sheet, it does not step) to the
-    // next one that steps; none that way, the key does nothing.
+    // From the day that holds the focus (a day that opens its sheet is
+    // reachable by Tab too), else the day shown; past a rest or empty day to
+    // the next one that steps; none that way, the key does nothing.
     const delta = e.key === 'ArrowLeft' ? -1 : 1;
+    const focused = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-index]');
+    const from = focused ? Number(focused.dataset.index) : strip.activeIndex;
     let d: TourStripDay | undefined;
-    for (let i = strip.activeIndex - 1 + delta; i >= 0 && i < strip.days.length; i += delta) {
+    for (let i = from - 1 + delta; i >= 0 && i < strip.days.length; i += delta) {
       if (steps(strip.days[i]!)) {
         d = strip.days[i];
         break;
@@ -217,7 +240,14 @@
     <p class="tour__jump" data-testid="tour-jump">{jump}</p>
   {/if}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <ol class="tour__days" bind:this={list} onkeydown={onkey}>
+  <ol
+    class="tour__days"
+    class:tour__days--more-start={moreStart}
+    class:tour__days--more-end={moreEnd}
+    bind:this={list}
+    onkeydown={onkey}
+    onscroll={measureEdges}
+  >
     {#each strip.days as d (d.iso)}
       {@const shown = d.index === strip.activeIndex}
       <li class="tour__cell">
@@ -289,7 +319,9 @@
   }
   .tour__back {
     flex: none;
-    min-block-size: var(--touch-target);
+    /* A drawn control with a mouse too: --touch-target alone is 0 there. */
+    min-block-size: max(var(--control-size-s), var(--touch-target));
+    padding-block: var(--space-2xs);
     padding-inline: var(--space-s);
     border: var(--line-hairline) solid var(--border-color-dark);
     border-radius: var(--radius-circle);
@@ -445,6 +477,23 @@
   }
   .tour__days::-webkit-scrollbar {
     display: none;
+  }
+  /* More that way: the edge fades (on a phone the finger finds it; with a
+     mouse a thin bar says it can scroll too). */
+  .tour__days--more-end {
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-l)), transparent);
+  }
+  .tour__days--more-start {
+    mask-image: linear-gradient(to right, transparent, black var(--space-l));
+  }
+  .tour__days--more-start.tour__days--more-end {
+    mask-image: linear-gradient(to right, transparent, black var(--space-l), black calc(100% - var(--space-l)), transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tour__days {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-color-dark) transparent;
+    }
   }
   .tour__cell {
     flex: 1 0 3.25rem;

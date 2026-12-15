@@ -9,7 +9,7 @@
  */
 import { QueryClient } from '@tanstack/svelte-query';
 import { render } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import MonthGrid from './MonthGrid.svelte';
 import { monthSpanWeeks } from '$lib/planner';
 import type { BlackoutBandVM, ClashVM, DateEvent, PerformanceEvent } from '$lib/month-events';
@@ -184,15 +184,23 @@ describe('MonthGrid — el Mes en tira', () => {
   });
 
   it('the option whose «decide by» passed holds the screen\'s one amber: the ring and «vence»', () => {
-    const { container } = mount({
-      performances: [gig('2026-12-05', 'Manresa', { status: 'hold_1', hold_notice_days: 30 } as never), gig('2026-12-06', 'Vic', { status: 'hold_1', hold_notice_days: 1 } as never)],
-      dates: [],
-    });
-    const due = [...container.querySelectorAll<HTMLElement>('[data-testid="month-due"]')];
-    expect(due).toHaveLength(1);
-    expect(due[0].closest('[data-testid="month-stop"]')?.textContent).toMatch(/Manresa/);
-    expect(due[0].classList.contains('cal__due--urgent')).toBe(true);
-    expect(due[0].querySelector('.missing-dot--urgent')).not.toBeNull();
+    // «Decide by» counts from today: the clock pinned before both gigs (the
+    // test was written on 3-12; once they passed, nothing was due any more).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T10:00:00Z'));
+    try {
+      const { container } = mount({
+        performances: [gig('2026-12-05', 'Manresa', { status: 'hold_1', hold_notice_days: 30 } as never), gig('2026-12-06', 'Vic', { status: 'hold_1', hold_notice_days: 1 } as never)],
+        dates: [],
+      });
+      const due = [...container.querySelectorAll<HTMLElement>('[data-testid="month-due"]')];
+      expect(due).toHaveLength(1);
+      expect(due[0].closest('[data-testid="month-stop"]')?.textContent).toMatch(/Manresa/);
+      expect(due[0].classList.contains('cal__due--urgent')).toBe(true);
+      expect(due[0].querySelector('.missing-dot--urgent')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a loose trip says where it goes and whose it is; a meeting says what it is', () => {

@@ -953,8 +953,8 @@
     padding-block: var(--space-xs);
     padding-inline: var(--space-m);
     border-radius: var(--radius-s);
-    background: var(--text-color);
-    color: var(--bg-surface);
+    background: var(--fill-ink);
+    color: var(--bg);
     font-size: var(--text-s);
     font-weight: 500;
     text-decoration: none;
@@ -1075,9 +1075,9 @@
     width: 100%;
     padding-block: var(--space-xs);
     padding-inline: var(--space-s);
-    border: var(--line-hairline) solid var(--border-color);
+    border: var(--line-hairline) solid var(--border-color-dark);
     border-radius: var(--radius-s);
-    background: var(--bg-surface);
+    background: var(--field-bg);
     color: var(--text-color);
     font-family: var(--font-sans);
     font-size: var(--text-s);

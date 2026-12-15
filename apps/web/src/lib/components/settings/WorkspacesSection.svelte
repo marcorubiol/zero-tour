@@ -602,7 +602,7 @@
     gap: var(--space-m);
     margin: var(--space-m);
     padding: var(--space-s) var(--space-m);
-    border-inline-start: var(--line-thick) solid var(--accent-color);
+    border-inline-start: var(--line-thick) solid var(--fill-ink);
     background: var(--bg);
   }
   .set-access__link p {

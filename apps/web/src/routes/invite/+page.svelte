@@ -272,7 +272,7 @@
       inset-block: -1px;
       inset-inline-start: -1px;
       inline-size: var(--dot-m);
-      background: var(--accent-color);
+      background: var(--fill-ink);
     }
     .invitation-card__kicker { margin: 0 0 var(--space-m); }
     .invitation-card h1 {

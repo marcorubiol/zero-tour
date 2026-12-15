@@ -586,20 +586,20 @@
     .dp__field {
       display: flex;
       flex-direction: column;
-      gap: var(--space-3xs);
+      gap: var(--space-2xs);
     }
     .dp__lbl {
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-lg);
+      letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-faint);
     }
     .dp__ctrl {
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--field-bg);
       color: var(--text-color);
       font-size: var(--text-s);
     }
@@ -674,12 +674,12 @@
       display: block;
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-lg);
+      letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-faint);
     }
     .dp__card-title {
-      margin: var(--space-3xs) 0 0;
+      margin: var(--space-2xs) 0 0;
       font-size: var(--text-m);
       font-weight: 500;
       color: var(--text-color);
@@ -696,9 +696,9 @@
       justify-content: space-between;
       gap: var(--space-xs);
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--bg);
     }
     .dp__link-url {
       font-family: var(--font-mono);
@@ -720,7 +720,7 @@
       padding: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
@@ -753,8 +753,8 @@
     .dp__badge {
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      padding: var(--space-3xs) var(--space-xs);
-      border-radius: var(--radius-full);
+      padding: var(--space-2xs) var(--space-xs);
+      border-radius: var(--radius-circle);
       border: var(--line-hairline) solid var(--border-color-light);
       color: var(--text-muted);
     }
@@ -782,28 +782,32 @@
       gap: var(--space-2xs);
     }
     .dp__vbtn {
-      padding: var(--space-3xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color);
+      padding: var(--space-2xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
-      background: var(--bg-surface);
+      background: var(--field-bg);
       color: var(--text-muted);
       font-size: var(--text-xs);
       cursor: pointer;
     }
-    .dp__vbtn--on.dp__vbtn--yes {
-      background: var(--text-color);
+    /* An answer is a choice, not a signal (rule 20): «Sí» is the ink fill;
+       «Quizá» and «No» are chosen paper, edged in ink and a step of weight.
+       Amber is hurry and red a clash or a failure; a «No» is neither. */
+    .dp__vbtn--on {
       border-color: var(--text-color);
-      color: var(--bg-surface);
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .dp__vbtn--on.dp__vbtn--yes {
+      background: var(--fill-ink);
+      border-color: var(--fill-ink);
+      color: var(--bg);
     }
     .dp__vbtn--on.dp__vbtn--maybe {
-      background: var(--signal-urgent);
-      border-color: var(--signal-urgent);
-      color: var(--bg-surface);
+      background: var(--bg-box-hover);
     }
     .dp__vbtn--on.dp__vbtn--no {
-      background: var(--signal-error);
-      border-color: var(--signal-error);
-      color: var(--bg-surface);
+      background: var(--bg-box);
     }
     .dp__tally {
       font-family: var(--font-mono);

@@ -55,23 +55,24 @@
         <div class="set-row__hint">{t('settings.theme_hint', locale)}</div>
       </div>
       <div class="set-row__ctrl set-theme__ctrl">
-        <div class="set-theme__list" role="radiogroup" aria-label={t('settings.theme_label', locale)}>
+        <fieldset class="set-theme__list">
+          <legend class="visually-hidden">{t('settings.theme_label', locale)}</legend>
           {#each USER_THEMES as id (id)}
             {@const active = theme.theme === id}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={active}
-              class="set-theme__item"
-              class:set-theme__item--active={active}
-              onclick={() => pickTheme(id)}
-              data-testid={`theme-option-${id}`}
-            >
+            <label class="set-theme__item" class:set-theme__item--active={active} data-testid={`theme-option-${id}`}>
+              <input
+                type="radio"
+                name="app-theme"
+                value={id}
+                checked={active}
+                class="visually-hidden"
+                onchange={() => pickTheme(id)}
+              />
               <span class="set-theme__dot" style:background={SWATCH_VARS[id]} aria-hidden="true"></span>
               <span>{t(LABEL_KEYS[id], locale)}</span>
-            </button>
+            </label>
           {/each}
-        </div>
+        </fieldset>
 
         {#if theme.theme === 'custom'}
           <div class="set-theme__custom">
@@ -91,14 +92,18 @@
             </label>
             <div class="set-theme__presets">
               {#each HUE_PRESETS as h (h)}
+                {@const on = Math.abs(theme.hue - h) <= 5}
                 <button
                   type="button"
                   class="set-theme__preset"
-                  class:set-theme__preset--active={Math.abs(theme.hue - h) <= 5}
-                  aria-label={`${h}°`}
+                  class:set-theme__preset--active={on}
+                  aria-pressed={on}
+                  aria-label={t('settings.theme_hue_preset', locale, { name: t(`settings.theme_hue_${h}`, locale), deg: h })}
+                  title={t(`settings.theme_hue_${h}`, locale)}
+                  style:--preset-hue={h}
                   onclick={() => theme.setHue(h)}
                 >
-                  {h}°
+                  <span class="set-theme__preset-swatch" aria-hidden="true"></span>
                 </button>
               {/each}
             </div>
@@ -120,13 +125,17 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
     }
 
     .set-theme__item {
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      min-block-size: var(--control-size-m);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
       padding-block: var(--space-2xs);
       padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
@@ -138,9 +147,15 @@
       transition: background var(--transition), border-color var(--transition);
     }
 
-    .set-theme__item:hover {
-      background: var(--bg-hover);
-      border-color: var(--border-color-dark);
+    @media (hover: hover) {
+      .set-theme__item:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-color-dark);
+      }
+    }
+    .set-theme__item:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
     }
 
     .set-theme__item--active {
@@ -152,7 +167,7 @@
     .set-theme__dot {
       inline-size: var(--dot-m);
       block-size: var(--dot-m);
-      border-radius: var(--radius-round);
+      border-radius: var(--radius-circle);
       border: var(--line-hairline) solid var(--border-color-dark);
       flex-shrink: 0;
     }
@@ -194,22 +209,36 @@
       gap: var(--space-xs);
     }
 
+    /* A preset is its colour, not its degree: the swatch drawn with the same
+       recipe as «A tu color» (--swatch-l, --swatch-c), its name in the label. */
     .set-theme__preset {
-      padding: var(--space-2xs) var(--space-xs);
+      display: inline-grid;
+      place-items: center;
+      inline-size: max(var(--control-size-m), var(--touch-target));
+      block-size: max(var(--control-size-m), var(--touch-target));
+      padding: 0;
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius);
+      border-radius: var(--radius-circle);
       background: transparent;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       cursor: pointer;
     }
 
-    .set-theme__preset:hover,
+    .set-theme__preset-swatch {
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
+      border-radius: var(--radius-circle);
+      background: oklch(var(--swatch-l) var(--swatch-c) var(--preset-hue));
+    }
+
+    @media (hover: hover) {
+      .set-theme__preset:hover {
+        border-color: var(--border-color-dark);
+      }
+    }
+
     .set-theme__preset--active {
       border-color: var(--text-color);
-      color: var(--text-color);
-      background: var(--bg-hover);
+      box-shadow: inset 0 0 0 var(--line-hairline) var(--text-color);
     }
   }
 </style>

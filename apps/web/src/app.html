@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="%lang%">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="robots" content="noindex, nofollow" />
     <!-- Cascade layer order, declared FIRST — before any Vite-injected
          component <style> (each wrapped in @layer components). CSS fixes
@@ -32,18 +32,36 @@
       #boot { display: none; }
       html[data-boot] #boot {
         display: block; position: fixed; inset: 0; z-index: 2147483000;
-        background: #f7f5ef; --b: rgba(0, 0, 0, 0.07); padding: max(24px, env(safe-area-inset-top)) 20px 24px;
+        background: #f7f5ef; --b: rgba(0, 0, 0, 0.07); --rail: rgba(0, 0, 0, 0.025);
         transition: opacity 160ms ease-out; pointer-events: none;
       }
-      html[data-boot][data-mode='dark'] #boot { background: #1a1a1a; --b: rgba(255, 255, 255, 0.08); }
+      html[data-boot][data-mode='dark'] #boot { background: #1a1a1a; --b: rgba(255, 255, 255, 0.08); --rail: rgba(255, 255, 255, 0.03); }
       html[data-boot-leaving] #boot { opacity: 0; }
-      #boot > div { max-width: 1000px; margin: 0 auto; }
       #boot i { display: block; background: var(--b); border-radius: 6px; animation: boot 1.4s ease-in-out infinite; }
       #boot .r { display: flex; gap: 12px; align-items: center; }
+      #boot .m { max-width: 1000px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 20px 24px; }
       #boot .t { flex: 1; height: 120px; }
-      #boot nav { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--b); }
+      #boot .o { width: 36px; height: 36px; border-radius: 50%; }
+      #boot .k { width: 120px; height: 38px; }
+      #boot .bar, #boot .rail { display: none; }
+      /* A phone: the clock and calm on top; the thumb's island and the
+         sections at the foot (ADR-305). */
+      #boot .isle { position: fixed; left: 20px; right: 20px; bottom: calc(64px + 8px + env(safe-area-inset-bottom)); }
+      #boot .isle .c { flex: 1; height: 40px; border-radius: 20px; }
+      #boot .isle .o { width: 40px; height: 40px; }
+      #boot nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(64px + env(safe-area-inset-bottom)); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--b); }
       #boot nav i { width: 64px; height: 10px; }
-      @media (min-width: 48rem) { #boot nav { display: none; } }
+      /* Beside the rail (48rem, as the frame): the rail's column on the left,
+         the bar with what you see, the field and the «+» on top. */
+      @media (min-width: 48rem) {
+        html[data-boot] #boot { display: grid; grid-template-columns: 13.5rem 1fr; }
+        #boot .rail { display: flex; flex-direction: column; gap: 14px; padding: 20px 18px; background: var(--rail); border-right: 1px solid var(--b); }
+        #boot .rail .k { width: 140px; height: 44px; }
+        #boot .top, #boot .isle, #boot nav { display: none; }
+        #boot .bar { display: flex; height: 58px; padding: 0 32px; border-bottom: 1px solid var(--b); }
+        #boot .bar .f { flex: 0 1 24rem; height: 36px; border-radius: 18px; }
+        #boot .m { width: 100%; padding: 32px; }
+      }
       @keyframes boot { 50% { opacity: 0.45; } }
       @media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
     </style>
@@ -67,15 +85,22 @@
   </head>
   <body data-sveltekit-preload-data="hover">
     <div id="boot" aria-hidden="true">
-      <div>
-        <div class="r"><i style="width:150px;height:44px"></i><i style="width:64px;height:16px"></i><span style="flex:1"></span><i style="width:76px;height:36px"></i></div>
-        <i style="height:46px;margin-top:20px;border-radius:23px"></i>
-        <i style="height:150px;margin-top:40px;border-radius:14px"></i>
-        <i style="width:110px;height:12px;margin-top:40px"></i>
-        <div class="r" style="margin-top:16px"><i class="t"></i><i class="t"></i><i class="t"></i></div>
-        <i style="width:160px;height:12px;margin-top:40px"></i>
-        <i style="height:56px;margin-top:16px"></i>
+      <div class="rail">
+        <i class="k"></i><i style="width:110px;height:12px"></i>
+        <i style="width:80px;height:10px;margin-top:28px"></i><i style="height:12px"></i><i style="height:12px;width:70%"></i>
       </div>
+      <div>
+        <div class="r bar"><i style="width:150px;height:28px"></i><i class="f"></i><i class="o"></i><span style="flex:1"></span><i style="width:240px;height:14px"></i></div>
+        <div class="m">
+          <div class="r top"><i class="k"></i><span><i style="width:64px;height:12px"></i><i style="width:84px;height:10px;margin-top:8px"></i></span><span style="flex:1"></span><i class="o"></i></div>
+          <i style="height:150px;margin-top:32px;border-radius:14px"></i>
+          <i style="width:110px;height:12px;margin-top:40px"></i>
+          <div class="r" style="margin-top:16px"><i class="t"></i><i class="t"></i><i class="t"></i></div>
+          <i style="width:160px;height:12px;margin-top:40px"></i>
+          <i style="height:56px;margin-top:16px"></i>
+        </div>
+      </div>
+      <div class="r isle"><i class="c"></i><i class="o"></i></div>
       <nav><i></i><i></i><i></i><i></i></nav>
     </div>
     <div style="display: contents">%sveltekit.body%</div>

@@ -81,7 +81,7 @@
       </header>
 
       <section class="pshow__block" aria-label={t('public_show.rider', locale)}>
-        <h2 class="pshow__label">{t('public_show.rider', locale)}</h2>
+        <h2 class="block-title">{t('public_show.rider', locale)}</h2>
         {#if rider}
           <p class="pshow__rider-title">{rider.title}</p>
           <p class="pshow__muted" data-testid="public-show-version">
@@ -103,14 +103,14 @@
 
       {#if show.public_notes}
         <section class="pshow__block" aria-label={t('public_show.notes', locale)}>
-          <h2 class="pshow__label">{t('public_show.notes', locale)}</h2>
+          <h2 class="block-title">{t('public_show.notes', locale)}</h2>
           <p class="pshow__text">{show.public_notes}</p>
         </section>
       {/if}
 
       {#if show.contact_email}
         <section class="pshow__block" aria-label={t('public_show.contact', locale)}>
-          <h2 class="pshow__label">{t('public_show.contact', locale)}</h2>
+          <h2 class="block-title">{t('public_show.contact', locale)}</h2>
           {#if mailHref}
             <a class="pshow__mail" href={mailHref}>{show.contact_email}</a>
           {:else}
@@ -121,7 +121,7 @@
 
       {#if older.length > 0}
         <section class="pshow__block" aria-label={t('public_show.history', locale)}>
-          <h2 class="pshow__label">{t('public_show.history', locale)}</h2>
+          <h2 class="block-title">{t('public_show.history', locale)}</h2>
           <ol class="pshow__history" role="list">
             {#each older as h (h.version)}
               <li class="pshow__hist">
@@ -160,15 +160,6 @@
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .pshow__kicker,
-    .pshow__label {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      font-weight: 400;
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
     .pshow__title {
       margin: 0;
       font-family: var(--font-display);
@@ -209,7 +200,8 @@
     .pshow__download {
       display: inline-flex;
       align-items: center;
-      min-block-size: var(--touch-target);
+      /* A drawn button with a mouse too: --touch-target alone is 0 there. */
+      min-block-size: max(var(--field-size), var(--touch-target));
       padding: 0 var(--space-m);
       border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--btn-border-radius);

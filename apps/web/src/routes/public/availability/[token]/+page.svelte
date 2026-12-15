@@ -164,7 +164,7 @@
       <div class="pav__nav">
         <Button
           variant="quiet"
-          size="xs"
+          size="s"
           label={t('availability_share.prev_month', locale)}
           disabled={!canShift(shown, -1, data.from, data.to)}
           onclick={() => go(-1)}
@@ -176,7 +176,7 @@
         </h2>
         <Button
           variant="quiet"
-          size="xs"
+          size="s"
           label={t('availability_share.next_month', locale)}
           disabled={!canShift(shown, 1, data.from, data.to)}
           onclick={() => go(1)}
@@ -361,8 +361,9 @@
         repeating-linear-gradient(-45deg, var(--gap-hatch) 0 1px, transparent 1px 6px) /* material */,
         var(--bg-box-hover);
     }
+    /* Outside the shared window: bare paper, its number faint. Not dashed:
+       a dashed edge says «team» everywhere else (rule 23). */
     .pav__day.is-out {
-      border-style: dashed;
       background: transparent;
     }
     .pav__day.is-past {
@@ -427,6 +428,27 @@
       line-height: 1.5;
     }
 
+    /* A phone (390 px): seven columns of ~44 px. The gaps and the cell's
+       padding give their room to the number and the city. */
+    @media (max-width: 47.999rem) {
+      .pav__grid {
+        inline-size: calc(100% + var(--space-2xs) * 2);
+        border-spacing: var(--space-2xs);
+        margin-inline: calc(var(--space-2xs) * -1);
+      }
+      .pav__grid th {
+        font-size: var(--text-2xs);
+        letter-spacing: 0;
+      }
+      .pav__day {
+        padding: var(--space-2xs);
+        text-align: center;
+      }
+      .pav__word {
+        margin-block-start: var(--space-2xs);
+        font-size: var(--text-2xs);
+      }
+    }
     @media (min-width: 48rem) {
       .pav__day {
         block-size: 4.25rem;

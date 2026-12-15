@@ -373,6 +373,14 @@
   function monthName(iso: string): string {
     return cap(formatMonth(iso, locale));
   }
+  /** The month's year only when it is news (rule 22, as `formatDay`): not this
+   *  year, nor the twelve months ahead. */
+  function monthYear(iso: string): string {
+    const month = iso.slice(0, 7);
+    const now = todayIso.slice(0, 7);
+    const horizon = `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`;
+    return month.slice(0, 4) === now.slice(0, 4) || (month >= now && month < horizon) ? '' : month.slice(0, 4);
+  }
 
   // ── The clash (ADR-332 § 6): said always, never colour alone ──────────
   /** «falta Pau Serra» on a firm row of that day; null without one. */
@@ -1263,7 +1271,7 @@
       <section class="ag__block ag__block--before" data-testid="agenda-before">
         <BlockHead title={t('planner.agenda_before', L)} />
         {#each withMonths(dist.before, '') as { line: l, month } (l.key)}
-          {#if month}<h3 class="ag__month">{monthName(month)} <small class="ag__month-yr">{month.slice(0, 4)}</small></h3>{/if}
+          {#if month}{@const yr = monthYear(month)}<h3 class="ag__month">{monthName(month)}{#if yr} <small class="ag__month-yr">{yr}</small>{/if}</h3>{/if}
           {@render line(l, true)}
         {/each}
       </section>
@@ -1337,7 +1345,7 @@
       <section class="ag__block" data-testid="agenda-after">
         <BlockHead title={t('planner.agenda_after', L)} />
         {#each withMonths(dist.after, dist.next ? (dist.next.t === 'leg' ? dist.next.day : dist.next.last) : todayIso) as { line: l, month } (l.key)}
-          {#if month}<h3 class="ag__month" data-month={month.slice(0, 7)}>{monthName(month)} <small class="ag__month-yr">{month.slice(0, 4)}</small></h3>{/if}
+          {#if month}{@const yr = monthYear(month)}<h3 class="ag__month" data-month={month.slice(0, 7)}>{monthName(month)}{#if yr} <small class="ag__month-yr">{yr}</small>{/if}</h3>{/if}
           {@render line(l, false)}
         {/each}
       </section>
@@ -1475,6 +1483,20 @@
       text-align: start;
       cursor: pointer;
     }
+    /* The piece opens its day: a pointer lifts it a shade, a press gives. */
+    @media (hover: hover) {
+      .ag-now:not(.ag-now--hollow):hover {
+        background: color-mix(in oklch, var(--surface-focus), var(--surface-focus-ink) 7%);
+      }
+      .ag-now--hollow:hover {
+        background: var(--bg-box);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ag-now:active {
+        transform: scale(0.99);
+      }
+    }
     .ag-now--hold {
       border: var(--line-hairline) dashed var(--surface-focus-muted);
     }
@@ -1595,7 +1617,7 @@
       display: inline-block;
       margin-inline-start: var(--space-xs);
       rotate: -90deg;
-      font-family: var(--font-body);
+      font-family: var(--font-sans);
     }
     .ag-tray__name {
       font-size: var(--text-m);

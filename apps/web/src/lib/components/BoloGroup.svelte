@@ -675,8 +675,11 @@
     .group--sheet .group__archived {
       margin-inline: var(--space-m);
     }
+    /* Info takes the sheet's room when open (a 50 % cap cut the access list
+       off on a phone): the column shares what is left. */
     .group--sheet .group__info {
-      max-block-size: 50%;
+      flex: 1;
+      min-block-size: 0;
       margin-block: var(--space-s) 0;
       overflow-y: auto;
     }
@@ -710,9 +713,11 @@
       border-radius: var(--radius-circle);
       cursor: pointer;
     }
-    .group__close:hover {
-      color: var(--heading-color);
-      background: var(--bg-box-hover);
+    @media (hover: hover) {
+      .group__close:hover {
+        color: var(--heading-color);
+        background: var(--bg-box-hover);
+      }
     }
     .group__close:focus:not(:focus-visible),
     .group__info-btn:focus:not(:focus-visible),
@@ -788,10 +793,15 @@
       color: var(--text-muted);
       cursor: pointer;
     }
-    .group__info-btn:hover,
     .group__info-btn[aria-expanded='true'] {
       color: var(--heading-color);
       background: var(--bg-box-hover);
+    }
+    @media (hover: hover) {
+      .group__info-btn:hover {
+        color: var(--heading-color);
+        background: var(--bg-box-hover);
+      }
     }
     .group__info-btn svg {
       inline-size: 55%;
@@ -900,7 +910,7 @@
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
       font-weight: 500;
-      letter-spacing: var(--tracking-label);
+      letter-spacing: var(--tracking-l);
       text-transform: uppercase;
     }
     .group__people {
@@ -974,7 +984,7 @@
       cursor: pointer;
     }
     .group__pin-count {
-      color: var(--info);
+      color: var(--text-muted);
       font-size: var(--text-xs);
       font-weight: 500;
     }
@@ -1028,8 +1038,10 @@
       text-align: start;
       cursor: pointer;
     }
-    .group__pin-list button:hover {
-      background: var(--bg-box-hover);
+    @media (hover: hover) {
+      .group__pin-list button:hover {
+        background: var(--bg-box-hover);
+      }
     }
     .group__pin-by {
       color: var(--text-muted);
@@ -1063,9 +1075,11 @@
       margin-inline-end: var(--space-xs);
       color: var(--text-faint);
     }
-    .group__archive-item:hover,
-    .group__back:hover {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .group__archive-item:hover,
+      .group__back:hover {
+        color: var(--heading-color);
+      }
     }
     .group__back {
       color: var(--heading-color);

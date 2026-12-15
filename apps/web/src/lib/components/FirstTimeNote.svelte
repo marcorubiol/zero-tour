@@ -40,7 +40,7 @@
       gap: var(--space-2xs) var(--space-s);
       margin: var(--space-xs) 0;
       padding: var(--space-xs) var(--space-s);
-      border-inline-start: var(--focus-width) solid var(--info);
+      border-inline-start: var(--focus-width) solid var(--border-color-dark);
       background: var(--bg-ultra-light);
       color: var(--text-dark-muted);
       font-size: var(--text-s);

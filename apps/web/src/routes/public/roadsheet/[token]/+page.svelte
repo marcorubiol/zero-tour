@@ -193,9 +193,24 @@
 
     /* Quiet, under the pass: a door for whoever sets up the dressing room. */
     .prs__wall {
+      display: inline-flex;
+      align-items: center;
       margin-block-start: var(--space-l);
       font-size: var(--text-s);
       color: var(--text-muted);
+      text-decoration: none;
+      transition: color var(--transition);
+    }
+    /* A finger's line, drawn: the whole 44 px, not a reach round a word. */
+    @media (pointer: coarse) {
+      .prs__wall {
+        min-block-size: var(--touch-target);
+      }
+    }
+    @media (hover: hover) {
+      .prs__wall:hover {
+        color: var(--heading-color);
+      }
     }
 
     .prs__gone {

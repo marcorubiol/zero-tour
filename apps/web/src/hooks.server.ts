@@ -80,31 +80,29 @@ const requestContext: Handle = async ({ event, resolve }) => {
 
   const locale = requestLocale(event.cookies.get(LOCALE_COOKIE), event.request.headers.get('accept-language'));
   const localeChunk = !building ? LOCALE_CHUNKS[locale] : undefined;
-  const shouldTransform = !building && Boolean(THEME_INIT_INLINE || localeChunk);
+  const inlineTheme = !building && Boolean(THEME_INIT_INLINE);
 
-  const response = await resolve(
-    event,
-    shouldTransform
-      ? {
-          transformPageChunk: ({ html }) => {
-            let out = html;
-            if (THEME_INIT_INLINE) {
-              const nonceMatch = out.match(/<script nonce="([^"]+)">/);
-              if (nonceMatch) {
-                out = out.replace(
-                  /<script src="[^"]*theme-init\.js"><\/script>/,
-                  () => `<script nonce="${nonceMatch[1]}">${THEME_INIT_INLINE}</script>`,
-                );
-              }
-            }
-            if (localeChunk) {
-              out = out.replace('</head>', () => `\t\t<link rel="modulepreload" href="${localeChunk}">\n\t</head>`);
-            }
-            return out;
-          },
+  // Every page says its language on <html> (app.html `%lang%`): a screen
+  // reader picks its voice and the browser its hyphenation from it. A
+  // prerendered page (offline) has no request: it gets the default.
+  const response = await resolve(event, {
+    transformPageChunk: ({ html }) => {
+      let out = html.replace('%lang%', locale);
+      if (inlineTheme) {
+        const nonceMatch = out.match(/<script nonce="([^"]+)">/);
+        if (nonceMatch) {
+          out = out.replace(
+            /<script src="[^"]*theme-init\.js"><\/script>/,
+            () => `<script nonce="${nonceMatch[1]}">${THEME_INIT_INLINE}</script>`,
+          );
         }
-      : undefined,
-  );
+      }
+      if (localeChunk) {
+        out = out.replace('</head>', () => `\t\t<link rel="modulepreload" href="${localeChunk}">\n\t</head>`);
+      }
+      return out;
+    },
+  });
 
   // 101 = WebSocket upgrade (collab) — its headers are immutable and the
   // security headers are meaningless there anyway. Other passthrough

@@ -214,12 +214,12 @@
     }
 
     .ynotes__editing {
-      color: var(--info);
+      color: var(--text-muted);
     }
 
     /* Someone else has the field focused — highlighted frame (P10). */
     .ynotes--remote textarea {
-      border-color: var(--info);
+      border-color: var(--text-muted);
     }
 
     /* Bare mode inside `.ficha-note`: no form chrome, no resize grip. */

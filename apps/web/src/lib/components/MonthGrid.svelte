@@ -1293,7 +1293,7 @@
       gap: var(--space-2xs);
       min-inline-size: 0;
       max-inline-size: 100%;
-      font-family: var(--font-body);
+      font-family: var(--font-sans);
       font-size: var(--text-xs);
       color: var(--text-color);
     }
@@ -1304,7 +1304,7 @@
       color: var(--text-faint);
     }
     .cal__leg-arrow {
-      font-family: var(--font-body);
+      font-family: var(--font-sans);
       font-size: var(--text-m);
       line-height: 1;
     }

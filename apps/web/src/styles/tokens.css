@@ -360,6 +360,12 @@
     --signal-error-wash: var(--danger-ultra-light);
     /* Done, paid, live: said, not celebrated (S1): the quiet ink. */
     --signal-done: var(--text-muted);
+    /* New, unread (a chat with messages you have not seen, a talk's count):
+       said in ink at full contrast, never in a status hue. Amber is hurry and
+       blue is Zerø Tour's proposal (rule 20); «there is something new» is
+       neither, so it is the heading ink, filled, with the page as its figure. */
+    --signal-new: var(--heading-color);
+    --signal-new-ink: var(--bg);
     /* Amber on the filled piece (dark ground in both modes): its light step. */
     --signal-urgent-on-focus: var(--warning-light);
     --signal-team-ink: var(--text-muted);
@@ -1216,17 +1222,6 @@
     --state-border: var(--border-color-light);
   }
 
-  /* The tone of each relation (ADR-138) for what draws one without being a
-     pill (the season bar of Conversations): `--status` is the family, mixed
-     once with one recipe (diseño B6). The pill itself is the one status
-     badge, `StateBadge`, with the tone `relationTone()` gives. */
-  [data-relation='never'] { --status: var(--neutral); }
-  [data-relation='contacted'] { --status: var(--info); }
-  [data-relation='talking'] { --status: var(--primary); }
-  [data-relation='regular'] { --status: var(--primary); }
-  /* Asleep: the neutral, faded, as the faint pill fades it. */
-  [data-relation='dormant'] { --status: color-mix(in oklab, var(--neutral) 45%, transparent); }
-  [data-relation='not_now'] { --status: color-mix(in oklab, var(--neutral) 45%, transparent); }
   /* The stages of the season (ADR-261), for the season bar: quiet, one tone
      each; the amber stays for what is late (S1). */
   /* In shades of ink (S1, Neon B5): the bar is a count, not a signal. */
@@ -1341,6 +1336,9 @@
        Conversations A2, Cuentas M2). */
     --text-muted: color-mix(in oklab, var(--neutral), var(--base) 14%);
     --text-faint: color-mix(in oklab, var(--neutral), var(--base) 26%);
+    /* Labels and table heads read --text-dark-muted (base.css): ink at 70 %
+       alpha drops under 4.5:1 on raised dark cards, so it is the opaque muted. */
+    --text-dark-muted: var(--text-muted);
 
     /* Derived-shade ladder re-anchored for dark (the fill/ink steps the
        pill family consumes — badges, chips, avatars, toasts, menu active).
@@ -1454,10 +1452,13 @@
       color-mix(in srgb, var(--black) 50%, transparent);
   }
 
-  /* Smooth color transitions on theme swap (browsers without View
-     Transitions API still get a gradual fade). Limit to color/bg
-     props so geometry doesn't animate. */
-  :where(html, body, *) {
+  /* Smooth color transitions on theme swap, only while one happens and only
+     in browsers without the View Transitions API: theme.svelte.ts sets
+     `data-theme-switching` on <html> for the length of the fade. A rule on
+     every element all the time made every hover and every mounted row pay
+     for a transition. Limit to color/bg props so geometry doesn't animate.
+     Inside :where(), so a component's own transition still wins. */
+  :where(:root[data-theme-switching], :root[data-theme-switching] *) {
     transition:
       background-color var(--transition),
       color var(--transition),
@@ -1495,7 +1496,11 @@
     --swatch-monocromo: oklch(22% 0 0);
     --swatch-punk: oklch(54% 0.24 5);
     --swatch-teatro: oklch(42% 0.14 20);
-    --swatch-custom: oklch(46% 0.16 var(--theme-hue));
+    /* The swatch of a hue (the theme picker and its presets): one recipe,
+       so a preset shows the very colour «A tu color» will take. */
+    --swatch-l: 46%;
+    --swatch-c: 0.16;
+    --swatch-custom: oklch(var(--swatch-l) var(--swatch-c) var(--theme-hue));
   }
 
   /* ── Blanco y negro (monocromo) ─────────────────────────────── */
@@ -1513,7 +1518,10 @@
     --radius-s: 0.125rem;
     --radius-m: 0.25rem;
     --radius-l: 0.25rem;
+    --radius-xl: 0.25rem;
     --btn-border-radius: 0.125rem;
+    /* Without chroma the marks carry the meaning: a hair heavier (rule 14). */
+    --mark-stroke: 1.75px;
     --accent-custom-c: 0;
     --accent-track-c: 0;
     --tag-amber-bg: oklch(93% 0 0); --tag-amber-fg: oklch(22% 0 0);
@@ -1557,14 +1565,19 @@
     --heading-letter-spacing: 0.03em;
     --font-display: var(--font-mono);
     --radius: 0px;
+    --radius-xs: 0px;
     --radius-s: 0px;
     --radius-m: 0px;
     --radius-l: 0px;
+    --radius-xl: 0px;
     --btn-border-radius: 0px;
+    /* The poster's marks are fat: the same drawing, a heavier pen (rule 14). */
+    --mark-stroke: 2.5px;
     --border-color-dark: color-mix(in oklch, var(--neutral) 45%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 22%, transparent);
     --box-shadow-1: 2px 2px 0 0 color-mix(in oklch, var(--neutral) 35%, transparent);
     --box-shadow-2: 3px 3px 0 0 color-mix(in oklch, var(--neutral) 45%, transparent);
+    --box-shadow-3: 5px 5px 0 0 color-mix(in oklch, var(--neutral) 55%, transparent);
   }
   :root[data-theme="punk"][data-mode="dark"] {
     --primary: oklch(68% 0.23 5);
@@ -1576,6 +1589,7 @@
     --border-color-light: color-mix(in oklch, var(--neutral) 24%, transparent);
     --box-shadow-1: 2px 2px 0 0 color-mix(in oklch, var(--primary) 45%, transparent);
     --box-shadow-2: 3px 3px 0 0 color-mix(in oklch, var(--primary) 55%, transparent);
+    --box-shadow-3: 5px 5px 0 0 color-mix(in oklch, var(--primary) 65%, transparent);
   }
 
   /* ── Escena (teatro / terciopelo cálido) ────────────────────── */
@@ -1588,6 +1602,7 @@
     --radius: 0.5rem;
     --radius-m: 0.75rem;
     --radius-l: 1rem;
+    --radius-xl: 1.25rem;
     --btn-border-radius: 0.5rem;
   }
   :root[data-theme="teatro"][data-mode="dark"] {
@@ -1792,6 +1807,9 @@
     --heading-color: var(--neutral);
     --text-muted: color-mix(in oklab, var(--neutral), var(--base) 14%);
     --text-faint: color-mix(in oklab, var(--neutral), var(--base) 26%);
+    /* Labels and table heads read --text-dark-muted (base.css): ink at 70 %
+       alpha drops under 4.5:1 on raised dark cards, so it is the opaque muted. */
+    --text-dark-muted: var(--text-muted);
     --wall-past: color-mix(in oklab, var(--neutral), var(--base) 35%);
     --border-color-dark: color-mix(in oklch, var(--neutral) 22%, transparent);
     background: var(--bg);

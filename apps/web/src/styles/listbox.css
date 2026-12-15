@@ -18,6 +18,9 @@
     display: flex;
     flex-direction: column;
     min-inline-size: max(100%, 16rem);
+    /* Never wider than the phone: a 16 rem floor under a narrow field would
+       run off the screen's edge. */
+    max-inline-size: calc(100vw - 2 * var(--space-m));
     max-block-size: 14rem;
     overflow-y: auto;
     padding-block: var(--space-2xs);
@@ -36,7 +39,17 @@
     font-size: var(--text-s);
     color: var(--text-color);
   }
+  /* A finger picks a row, not a line of text: 44 px drawn (rule 21). */
+  @media (pointer: coarse) {
+    .listbox__opt {
+      align-items: center;
+      min-block-size: var(--touch-target);
+    }
+  }
   .listbox__opt--cur {
     background: var(--bg-hover);
+  }
+  .listbox__opt:active {
+    background: var(--bg-box);
   }
 }

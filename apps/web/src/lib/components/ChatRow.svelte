@@ -174,9 +174,13 @@
       line-height: var(--chat-line-height);
       transition: background-color var(--transition);
     }
-    .chat:hover,
     .chat.is-picked {
       background: var(--bg-ultra-light);
+    }
+    @media (hover: hover) {
+      .chat:hover {
+        background: var(--bg-ultra-light);
+      }
     }
     .chat.is-active {
       background: var(--bg-light);
@@ -186,8 +190,10 @@
       padding: 0;
       border-radius: 0;
     }
-    .chat--flush:hover {
-      background: none;
+    @media (hover: hover) {
+      .chat--flush:hover {
+        background: none;
+      }
     }
 
     .chat--picking {
@@ -360,7 +366,8 @@
       line-clamp: 2;
       white-space: normal;
     }
-    /* Sin leer: una cifra en un círculo, el único color de la fila. */
+    /* Sin leer: una cifra en un círculo lleno de tinta, lo único lleno de la
+       fila. Nuevo no es prisa ni propuesta (regla 20): ni ámbar ni azul. */
     .chat__unread {
       grid-area: count;
       justify-self: end;
@@ -371,9 +378,9 @@
       block-size: var(--chat-badge);
       padding-inline: var(--space-2xs);
       border-radius: var(--radius-circle);
-      background: var(--tone-info-bg);
-      color: var(--tone-info-fg);
-      font-weight: 500;
+      background: var(--signal-new);
+      color: var(--signal-new-ink);
+      font-weight: 600;
       font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       line-height: 1;

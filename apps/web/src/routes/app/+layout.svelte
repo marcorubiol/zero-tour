@@ -1230,7 +1230,7 @@
     gap: var(--space-s);
     margin-block-end: var(--space-s);
     padding: var(--space-xs) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color);
+    border: var(--line-hairline) solid var(--border-color-light);
     border-radius: var(--radius-m);
     background: var(--bg-ultra-light);
     font-size: var(--text-xs);
@@ -1416,7 +1416,7 @@
   }
   @media (hover: hover) {
     .shell__add:hover {
-      background: var(--text-muted);
+      background: var(--fill-ink-hover);
     }
   }
   .shell__add:focus-visible {
@@ -1424,13 +1424,16 @@
     outline-offset: var(--focus-offset);
   }
   /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet with the rail beside it (48–64rem): the sections take most of
-     the bar, so the field keeps what is left, never less than its lens. */
+     the bar, so the field keeps what is left, never less than its lens and
+     your face side by side (a cap at one field's size squeezed both into
+     36 px). What you see gives way first. */
   @media (min-width: 48rem) and (max-width: 63.999rem) {
     .shell__top {
       gap: var(--space-s);
     }
     .shell__search {
-      max-inline-size: var(--field-size);
+      flex: 0 1 14rem;
+      min-inline-size: calc(2 * var(--field-size) + var(--space-xs));
     }
   }
 

@@ -373,7 +373,7 @@
             </button>
             <StateBadge label={invoiceStatusLabel(invoice.status, locale)} tone={invoiceTone(invoice.status)} />
             {#if invoice.status === 'draft'}
-              <Button size="xs" onclick={() => openIssue(invoice.id)}>{needOf(invoice).verb}</Button>
+              <Button size="xs" variant="secondary" onclick={() => openIssue(invoice.id)}>{needOf(invoice).verb}</Button>
             {:else}
               <!-- ADR-162, ADR-271: the document, to print or save as PDF. -->
               <a class="btn--secondary btn--xs" href={`/invoice/${invoice.id}`} target="_blank" rel="noopener">{t('issue.pdf', locale)}</a>
@@ -405,7 +405,7 @@
                 <span class="mny-inv__total">{fmtDocAmount(rect.total, rect.currency)}</span>
                 <StateBadge label={invoiceStatusLabel(rect.status, locale)} tone={invoiceTone(rect.status)} />
                 {#if rect.status === 'draft'}
-                  <Button size="xs" onclick={() => openIssue(rect.id)}>{t('issue.verb', locale)}</Button>
+                  <Button size="xs" variant="secondary" onclick={() => openIssue(rect.id)}>{t('issue.verb', locale)}</Button>
                   <Button size="xs" variant="quiet" onclick={() => discardInvoice(rect.id)}>{t('books.discard', locale)}</Button>
                 {:else}
                   <a class="btn--secondary btn--xs" href={`/invoice/${rect.id}`} target="_blank" rel="noopener">{t('issue.pdf', locale)}</a>
@@ -754,7 +754,7 @@
     .mny-inv__progress-head > span {
       display: flex;
       flex-direction: column;
-      gap: var(--space-xxs);
+      gap: var(--space-2xs);
     }
     .mny-inv__progress {
       display: block;

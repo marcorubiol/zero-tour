@@ -32,7 +32,7 @@
   <BrandMark size="l" />
   <p class="offline__status">
     {#if online}
-      {t('offline.back', locale)} <button type="button" class="offline__retry" onclick={retry}>{t('offline.reload', locale)}</button>
+      {t('offline.back', locale)} <button type="button" class="offline__retry btn--secondary btn--s" onclick={retry}>{t('offline.reload', locale)}</button>
     {:else}
       {t('offline.away', locale)}
     {/if}
@@ -46,7 +46,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-block-size: 100vh;
+      min-block-size: 100dvh;
       gap: var(--space-m);
       padding: var(--space-l);
       text-align: center;
@@ -54,18 +54,12 @@
 
     .offline__status {
       max-inline-size: 36ch;
-      color: var(--text-color-muted);
+      color: var(--text-muted);
       margin: 0;
     }
 
     .offline__retry {
-      background: none;
-      border: none;
-      padding: 0;
-      color: var(--brand);
-      text-decoration: none;
-      cursor: pointer;
-      font: inherit;
+      margin-inline-start: var(--space-xs);
     }
   }
 </style>

@@ -1067,7 +1067,7 @@
   @layer components {
     .wb {
       min-block-size: 100svh;
-      padding-block-end: var(--space-2xl);
+      padding-block-end: var(--space-xxl);
       background: var(--bg);
       color: var(--text-color);
     }

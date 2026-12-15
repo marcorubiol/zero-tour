@@ -133,6 +133,8 @@ function chosenLocale(): Locale | null {
 export function chooseLocale(locale: Locale): void {
   if (typeof document === 'undefined') return;
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+  // The page's own language follows at once (the server writes it on the next load).
+  document.documentElement.lang = locale;
 }
 
 /**

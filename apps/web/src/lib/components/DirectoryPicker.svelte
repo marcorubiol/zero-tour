@@ -449,9 +449,9 @@
     }
     .dir__prop-in {
       padding: var(--space-2xs) var(--space-xs);
-      border: var(--line-hairline) solid var(--border-color);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-s);
-      background: var(--bg-surface);
+      background: var(--field-bg);
       color: var(--text-color);
       font-size: var(--text-xs);
     }
