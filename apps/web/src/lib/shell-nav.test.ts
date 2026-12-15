@@ -4,13 +4,15 @@ import {
   isGuestBar,
   isOfficeRoom,
   phoneTabs,
+  railBranch,
+  railHere,
   railProjects,
   railSections,
   sectionLens,
   sectionOf,
   type NavAccess,
 } from './shell-nav';
-import type { NavProject } from './nav';
+import type { NavLine, NavProject } from './nav';
 
 const ALL: NavAccess = { planner: true, conversations: true, books: true, convRead: true, moneyRead: true };
 const GUEST: NavAccess = { ...ALL, convRead: false, moneyRead: false };
@@ -137,5 +139,157 @@ describe('the rail’s active shows', () => {
     const r = railProjects(many, empty, new Set(['w1']));
     expect(r.shown).toHaveLength(8);
     expect(r.more).toBe(true);
+  });
+});
+
+describe('the rail’s open branch (ADR-349 § 3)', () => {
+  const p = (id: string, ws = 'muk-cia'): NavProject => ({
+    id,
+    slug: id,
+    name: id,
+    status: 'active',
+    workspaceId: ws,
+    workspaceSlug: ws,
+    workspaceName: ws,
+    accent: 'var(--accent-1)',
+  });
+  const l = (id: string, projectId: string, ws = 'muk-cia'): NavLine => ({
+    id,
+    slug: id,
+    name: id.toUpperCase(),
+    kind: 'tour',
+    projectId,
+    projectSlug: projectId,
+    projectName: projectId,
+    workspaceId: ws,
+    workspaceSlug: ws,
+    accent: 'var(--accent-1)',
+  });
+  // The same slug in another space is another show (ADR-024).
+  const shown = [p('mamemi'), p('ocells'), { ...p('mamemi', 'altra'), id: 'mamemi-altra' }];
+  const lines = [l('gira', 'mamemi'), l('escoles', 'mamemi'), l('vella', 'mamemi'), l('tardor', 'ocells')];
+  const open = new Set(['gira', 'escoles', 'tardor']);
+  const perf = {
+    city: 'Girona',
+    venue_name: 'Teatre Municipal',
+    project: { id: 'mamemi' },
+    line: { id: 'gira', slug: 'gira', name: 'GIRA' },
+  };
+
+  test('reads the address: a show, a line of it, a performance; nothing off the tree', () => {
+    expect(railHere('/app/muk-cia/project/mamemi/')).toEqual({ kind: 'project', workspaceSlug: 'muk-cia', projectSlug: 'mamemi' });
+    expect(railHere('/app/muk-cia/project/mamemi/line/gira')).toEqual({
+      kind: 'line',
+      workspaceSlug: 'muk-cia',
+      projectSlug: 'mamemi',
+      lineSlug: 'gira',
+    });
+    expect(railHere('/app/muk-cia/performance/girona-2026-11-14')).toEqual({
+      kind: 'performance',
+      workspaceSlug: 'muk-cia',
+      performanceSlug: 'girona-2026-11-14',
+    });
+    expect(railHere('/app/muk-cia/project/gira%20d%27estiu')).toMatchObject({ projectSlug: 'gira d\'estiu' });
+    for (const path of ['/app/today', '/app/projects', '/app/muk-cia/settings', '/app/muk-cia/performance/x/roadsheet', '/app/muk-cia/person/y']) {
+      expect(railHere(path), path).toBeNull();
+    }
+  });
+
+  test('on a show: its open lines under it, and the show is the page', () => {
+    const b = railBranch(railHere('/app/muk-cia/project/mamemi'), shown, lines, { openLineIds: open });
+    expect(b).toMatchObject({ projectId: 'mamemi', here: true, moreHref: null, performance: null });
+    expect(b?.lines).toEqual([
+      { id: 'gira', name: 'GIRA', href: '/app/muk-cia/project/mamemi/line/gira', here: false, performance: null },
+      { id: 'escoles', name: 'ESCOLES', href: '/app/muk-cia/project/mamemi/line/escoles', here: false, performance: null },
+    ]);
+  });
+
+  test('a show without lines opens to nothing, and still is the one on screen', () => {
+    const b = railBranch(railHere('/app/muk-cia/project/ocells'), shown, [], { openLineIds: open });
+    expect(b).toMatchObject({ projectId: 'ocells', here: true, lines: [], moreHref: null });
+  });
+
+  test('at most six lines, and the way to the rest', () => {
+    const many = Array.from({ length: 8 }, (_, i) => l(`l${i}`, 'mamemi'));
+    const b = railBranch(railHere('/app/muk-cia/project/mamemi'), shown, many);
+    expect(b?.lines.map((x) => x.id)).toEqual(['l0', 'l1', 'l2', 'l3', 'l4', 'l5']);
+    expect(b?.moreHref).toBe('/app/muk-cia/project/mamemi?tab=lineas');
+  });
+
+  test('on a line: the show open, that line marked, the show no longer the page', () => {
+    const b = railBranch(railHere('/app/muk-cia/project/mamemi/line/escoles'), shown, lines, { openLineIds: open });
+    expect(b?.here).toBe(false);
+    expect(b?.lines.map((x) => [x.id, x.here])).toEqual([
+      ['gira', false],
+      ['escoles', true],
+    ]);
+  });
+
+  test('the line you are in is listed even closed or past the cut', () => {
+    const closed = railBranch(railHere('/app/muk-cia/project/mamemi/line/vella'), shown, lines, { openLineIds: open });
+    expect(closed?.lines.map((x) => [x.id, x.here])).toEqual([
+      ['gira', false],
+      ['escoles', false],
+      ['vella', true],
+    ]);
+    expect(closed?.moreHref).toBeNull();
+
+    const many = Array.from({ length: 8 }, (_, i) => l(`l${i}`, 'mamemi'));
+    const past = railBranch(railHere('/app/muk-cia/project/mamemi/line/l7'), shown, many);
+    expect(past?.lines.map((x) => x.id)).toEqual(['l0', 'l1', 'l2', 'l3', 'l4', 'l7']);
+    expect(past?.lines.at(-1)?.here).toBe(true);
+    expect(past?.moreHref).toBe('/app/muk-cia/project/mamemi?tab=lineas');
+  });
+
+  test('on a performance: Project › Line › it, by its city and its venue', () => {
+    const b = railBranch(railHere('/app/muk-cia/performance/girona-2026-11-14'), shown, lines, { openLineIds: open, performance: perf });
+    expect(b).toMatchObject({ projectId: 'mamemi', here: false, performance: null });
+    expect(b?.lines.map((x) => [x.id, x.here, x.performance])).toEqual([
+      ['gira', false, { href: '/app/muk-cia/performance/girona-2026-11-14', label: 'Girona', detail: 'Teatre Municipal' }],
+      ['escoles', false, null],
+    ]);
+  });
+
+  test('a performance of no line hangs from the show', () => {
+    const b = railBranch(railHere('/app/muk-cia/performance/x'), shown, lines, {
+      openLineIds: open,
+      performance: { city: ' ', venue: { name: 'La Sala' }, project: { id: 'mamemi' }, line: null },
+    });
+    expect(b?.performance).toEqual({ href: '/app/muk-cia/performance/x', label: 'La Sala', detail: null });
+    expect(b?.lines.every((x) => x.performance === null && !x.here)).toBe(true);
+  });
+
+  test('a performance names its line before the lines’ list has come', () => {
+    const b = railBranch(railHere('/app/muk-cia/performance/x'), shown, [], { performance: perf });
+    expect(b?.lines).toEqual([
+      {
+        id: 'gira',
+        name: 'GIRA',
+        href: '/app/muk-cia/project/mamemi/line/gira',
+        here: false,
+        performance: { href: '/app/muk-cia/performance/x', label: 'Girona', detail: 'Teatre Municipal' },
+      },
+    ]);
+  });
+
+  test('a performance whose page has not answered, or of no show: nothing opens', () => {
+    const here = railHere('/app/muk-cia/performance/x');
+    expect(railBranch(here, shown, lines, { openLineIds: open })).toBeNull();
+    expect(railBranch(here, shown, lines, { performance: { city: 'Girona', project: null, line: null } })).toBeNull();
+  });
+
+  test('one branch at most: every other show of the rail stays closed', () => {
+    const b = railBranch(railHere('/app/muk-cia/project/mamemi'), shown, lines, { openLineIds: open });
+    const opened = shown.filter((s) => s.id === b?.projectId && s.workspaceSlug === 'muk-cia');
+    expect(opened).toHaveLength(1);
+    // The other show's line is not drawn, nor the same slug in another space.
+    expect(b?.lines.map((x) => x.id)).not.toContain('tardor');
+    expect(railBranch(railHere('/app/altra/project/mamemi'), shown, lines, { openLineIds: open })?.lines).toEqual([]);
+  });
+
+  test('off the tree, or on a show the rail does not list: every show closed', () => {
+    expect(railBranch(railHere('/app/planner'), shown, lines)).toBeNull();
+    expect(railBranch(railHere('/app/muk-cia/project/arxivat'), shown, lines)).toBeNull();
+    expect(railBranch(railHere('/app/muk-cia/performance/x'), [p('ocells')], lines, { performance: perf })).toBeNull();
   });
 });

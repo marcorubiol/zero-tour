@@ -14,7 +14,8 @@
  */
 
 import type { Lens } from '$lib/stores/lens.svelte';
-import type { NavProject, ResolvedScope } from '$lib/nav';
+import type { NavLine, NavProject, ResolvedScope } from '$lib/nav';
+import { projectTabHref } from '$lib/project-tabs';
 
 export type ShellSection = 'today' | 'planner' | 'projects' | 'team' | 'conversations' | 'books' | 'office' | 'notes';
 
@@ -144,4 +145,154 @@ export function railProjects(
     ? live.filter((p) => onScreen.size === 0 || onScreen.has(p.workspaceId))
     : live.filter((p) => scope.projectIds.includes(p.id) || scope.workspaceIds.includes(p.workspaceId));
   return { shown: inScope.slice(0, max), more: inScope.length > max };
+}
+
+/**
+ * THE OPEN BRANCH (ADR-349 § 3): in the rail, the show you are in opens down
+ * to where you stand, Project › Line › Performance, and every other show
+ * stays one closed row.
+ */
+
+/** Where an address stands in that tree; null off it. */
+export type RailHere =
+  | { kind: 'project'; workspaceSlug: string; projectSlug: string }
+  | { kind: 'line'; workspaceSlug: string; projectSlug: string; lineSlug: string }
+  | { kind: 'performance'; workspaceSlug: string; performanceSlug: string };
+
+const PROJECT_PATH = /^\/app\/([^/]+)\/project\/([^/]+)(?:\/line\/([^/]+))?\/?$/;
+const PERFORMANCE_PATH = /^\/app\/([^/]+)\/performance\/([^/]+)\/?$/;
+
+function segment(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function railHere(pathname: string): RailHere | null {
+  const p = pathname.match(PROJECT_PATH);
+  if (p) {
+    const at = { workspaceSlug: segment(p[1]!), projectSlug: segment(p[2]!) };
+    return p[3] ? { kind: 'line', ...at, lineSlug: segment(p[3]) } : { kind: 'project', ...at };
+  }
+  const f = pathname.match(PERFORMANCE_PATH);
+  return f ? { kind: 'performance', workspaceSlug: segment(f[1]!), performanceSlug: segment(f[2]!) } : null;
+}
+
+/**
+ * What the rail reads of the performance on screen: its page's answer
+ * (`performancePageQuery`), already in the cache. An address alone does not
+ * say whose performance it is.
+ */
+export interface RailPerformance {
+  city?: string | null;
+  venue_name?: string | null;
+  venue?: { name: string } | null;
+  project?: { id: string } | null;
+  line?: { id: string; slug: string; name: string } | null;
+}
+
+export interface RailLeaf {
+  href: string;
+  /** Its city, else its venue; null when it has neither yet. */
+  label: string | null;
+  /** The venue, when the city is the label. */
+  detail: string | null;
+}
+
+export interface RailBranchLine {
+  id: string;
+  name: string;
+  href: string;
+  /** The line's own page is on screen. */
+  here: boolean;
+  /** The performance on screen, when it is of this line. */
+  performance: RailLeaf | null;
+}
+
+export interface RailBranch {
+  projectId: string;
+  /** The project's own page is on screen (else a page under it is). */
+  here: boolean;
+  lines: RailBranchLine[];
+  /** The project's lines, when it has more open ones than the branch lists. */
+  moreHref: string | null;
+  /** The performance on screen, when it is of no line. */
+  performance: RailLeaf | null;
+}
+
+export const RAIL_LINES_MAX = 6;
+
+const clean = (s: string | null | undefined) => s?.trim() || null;
+
+/**
+ * The branch of the show on screen, among the shows the rail lists; null
+ * when the address is off the tree, or names a show the rail does not list.
+ * Its lines are the open ones (`openLineIds`; null while unknown, and then
+ * all of them), at most `max`; the line you are in is always among them,
+ * closed or past the cut.
+ */
+export function railBranch(
+  here: RailHere | null,
+  shown: readonly NavProject[],
+  lines: readonly NavLine[],
+  opts: { openLineIds?: ReadonlySet<string> | null; performance?: RailPerformance | null; max?: number } = {},
+): RailBranch | null {
+  if (!here) return null;
+  const { openLineIds = null, performance = null, max = RAIL_LINES_MAX } = opts;
+  const inSpace = shown.filter((p) => p.workspaceSlug === here.workspaceSlug);
+  const project =
+    here.kind === 'performance'
+      ? inSpace.find((p) => p.id === performance?.project?.id)
+      : inSpace.find((p) => p.slug === here.projectSlug);
+  if (!project) return null;
+
+  const home = `/app/${project.workspaceSlug}/project/${project.slug}`;
+  type Row = Pick<NavLine, 'id' | 'slug' | 'name'>;
+  const own: Row[] = lines.filter((l) => l.projectId === project.id);
+  const open = openLineIds ? own.filter((l) => openLineIds.has(l.id)) : own;
+
+  // The page's answer names its line even when the lines' list has not come.
+  const ofPage = here.kind === 'performance' ? (performance?.line ?? null) : null;
+  const current: Row | null =
+    here.kind === 'line'
+      ? (own.find((l) => l.slug === here.lineSlug) ?? null)
+      : ofPage && (own.find((l) => l.id === ofPage.id) ?? ofPage);
+
+  const listed = open.slice(0, Math.max(0, max));
+  if (current && !listed.some((l) => l.id === current.id)) {
+    if (listed.length > 0 && listed.length >= max) listed[listed.length - 1] = current;
+    else listed.push(current);
+  }
+
+  let leaf: RailLeaf | null = null;
+  if (here.kind === 'performance') {
+    const city = clean(performance?.city);
+    const venue = clean(performance?.venue_name) ?? clean(performance?.venue?.name);
+    leaf = {
+      href: `/app/${here.workspaceSlug}/performance/${here.performanceSlug}`,
+      label: city ?? venue,
+      detail: city && venue && venue !== city ? venue : null,
+    };
+  }
+
+  return {
+    projectId: project.id,
+    here: here.kind === 'project',
+    lines: listed.map((l) => {
+      const isCurrent = current?.id === l.id;
+      return {
+        id: l.id,
+        name: l.name,
+        href: `${home}/line/${l.slug}`,
+        here: isCurrent && here.kind === 'line',
+        performance: isCurrent ? leaf : null,
+      };
+    }),
+    moreHref: open.some((l) => !listed.some((x) => x.id === l.id))
+      ? projectTabHref({ pathname: home, search: '' }, 'lineas')
+      : null,
+    performance: current ? null : leaf,
+  };
 }

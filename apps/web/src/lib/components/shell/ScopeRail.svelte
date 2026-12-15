@@ -7,7 +7,10 @@
    *     and the pulse, Ahora / Siguiente (`RailPulse`), which never changes
    *     height while its answer lands;
    *   - its body, which scrolls: the sections (`LensSwitcher` as `rail`) and,
-   *     under them, the active shows of what you see, each with its mark;
+   *     under them, the active shows of what you see, each with its mark.
+   *     The show you are in opens down to where you stand, Project › Line ›
+   *     Performance (ADR-349 § 3, `$lib/shell-nav` railBranch); every other
+   *     show stays one closed row;
    *   - its foot, fixed: Apuntes (with the notes still without a day) and
    *     you (`AccountMenu`, your face and your name, its menu up).
    * The big clock that took a column of its own left with ADR-349: the time
@@ -26,6 +29,10 @@
   import type { ScopeDoor } from '$lib/scope-door';
   import type { NavLine, NavProject, NavWorkspace } from '$lib/nav';
   import { unplacedNotesQueryOptions } from '$lib/notes-queries';
+  import { allLinesQueryOptions } from '$lib/nav-queries';
+  import { performancePageQuery } from '$lib/ahora-feeds.svelte';
+  import { ownedStore } from '$lib/owned-store.svelte';
+  import { railBranch, railHere, type RailLeaf, type RailPerformance } from '$lib/shell-nav';
 
   interface Props {
     /** THE SHELL'S ONE CLOCK, ticking in the layout. `clockTime` is its
@@ -76,12 +83,42 @@
   const notesQuery = createQuery(unplacedNotesQueryOptions());
   let notesCount = $derived($notesQuery.data?.items.length ?? 0);
 
-  /** The show on screen: its page, or a page under it (a line). */
-  let hereShow = $derived(
-    page.params.workspace && /\/project\//.test(page.url.pathname) ? `${page.params.workspace}/${page.params.slug ?? ''}` : '',
+  // THE OPEN BRANCH (ADR-349 § 3). The address says the show and the line; a
+  // performance's address says neither, its page's answer does. Both caches
+  // are READ here, never asked (`enabled: false`): the frame asks the lines,
+  // the page asks the performance (the same key, `performancePageQuery`), and
+  // the rail draws what they brought, at no request of its own.
+  let here = $derived(railHere(page.url.pathname));
+  const linesCache = createQuery({ ...allLinesQueryOptions(), enabled: false });
+  let openLineIds = $derived.by(() => {
+    const items = $linesCache.data?.items;
+    return items ? new Set(items.filter((l) => l.status === 'open').map((l) => l.id)) : null;
+  });
+  const performanceCache = createQuery(
+    ownedStore(() => ({
+      ...performancePageQuery<{ performance: RailPerformance }>(
+        here?.kind === 'performance' ? here.workspaceSlug : '',
+        here?.kind === 'performance' ? here.performanceSlug : '',
+      ),
+      enabled: false,
+    })),
+  );
+  let branch = $derived(
+    railBranch(here, shows.shown, lines, {
+      openLineIds,
+      performance: here?.kind === 'performance' ? ($performanceCache.data?.performance ?? null) : null,
+    }),
   );
   let onNotes = $derived(/^\/app\/notes\/?$/.test(page.url.pathname));
 </script>
+
+<!-- The performance on screen, the branch's last twig: its city and, quieter, its venue. -->
+{#snippet leaf(f: RailLeaf)}
+  <a class="rail__twig is-on" href={f.href} aria-current="page">
+    <span class="rail__twig-name">{f.label ?? t('perf.label', locale)}</span>
+    {#if f.detail}<span class="rail__twig-detail">{f.detail}</span>{/if}
+  </a>
+{/snippet}
 
 <aside id="shell-rail" class="rail" aria-label={t('shell.rail_aria', locale)}>
   <div class="rail__head">
@@ -107,17 +144,46 @@
         <h2 class="rail__h" id="rail-shows-h">{t('nav.active_projects', locale)}</h2>
         <ul class="rail__list" role="list">
           {#each shows.shown as p (p.id)}
-            {@const here = hereShow === `${p.workspaceSlug}/${p.slug}`}
+            {@const open = branch?.projectId === p.id ? branch : null}
             <li>
               <a
                 class="rail__show"
-                class:is-on={here}
+                class:is-on={open?.here}
+                class:is-open={open && !open.here}
                 href="/app/{p.workspaceSlug}/project/{p.slug}"
-                aria-current={here ? 'page' : undefined}
+                aria-current={open ? (open.here ? 'page' : 'true') : undefined}
               >
                 <IdentityMark mini accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} name={p.name} />
                 <span class="rail__show-name">{p.name}</span>
               </a>
+              {#if open && (open.lines.length > 0 || open.performance)}
+                <ul class="rail__branch" role="list" aria-label={t('project.lines', locale)} data-testid="rail-branch">
+                  {#each open.lines as l (l.id)}
+                    <li>
+                      <a
+                        class="rail__twig"
+                        class:is-on={l.here}
+                        class:is-open={l.performance}
+                        href={l.href}
+                        aria-current={l.here ? 'page' : l.performance ? 'true' : undefined}
+                      >
+                        <span class="rail__twig-name">{l.name}</span>
+                      </a>
+                      {#if l.performance}
+                        <ul class="rail__branch rail__branch--in" role="list">
+                          <li>{@render leaf(l.performance)}</li>
+                        </ul>
+                      {/if}
+                    </li>
+                  {/each}
+                  {#if open.performance}
+                    <li>{@render leaf(open.performance)}</li>
+                  {/if}
+                  {#if open.moreHref}
+                    <li><a class="rail__all" href={open.moreHref}>{t('project.lines_all', locale)}</a></li>
+                  {/if}
+                </ul>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -274,10 +340,77 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .rail__show.is-on {
+  .rail__show.is-on,
+  .rail__twig.is-on {
     background: var(--bg-box);
     color: var(--heading-color);
     font-weight: 500;
+  }
+  /* The way down to where you are: named, not filled. One row is filled, the
+     page itself. */
+  .rail__show.is-open,
+  .rail__twig.is-open {
+    color: var(--heading-color);
+    font-weight: 500;
+  }
+
+  /* THE OPEN BRANCH (ADR-349 § 3). A hairline comes down from the middle of
+     the show's mark (the mini mark is 5:3, so half of it is 5/6 of its
+     height), and its lines start where the show's name does. */
+  .rail__branch {
+    --_half-mark: calc(var(--mark-mini) * 5 / 6);
+    display: grid;
+    gap: var(--line-hairline);
+    margin: 0;
+    margin-block: var(--space-2xs) var(--space-xs);
+    margin-inline-start: calc(var(--space-s) + var(--_half-mark));
+    padding: 0;
+    padding-inline-start: calc(var(--_half-mark) - var(--line-hairline));
+    border-inline-start: var(--line-hairline) solid var(--border-color-light);
+    list-style: none;
+  }
+  /* The performance, under its line: one step further in. */
+  .rail__branch--in {
+    margin-block: var(--line-hairline) 0;
+    margin-inline-start: var(--space-s);
+    padding-inline-start: var(--space-xs);
+  }
+  .rail__twig {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+    min-block-size: max(1.75rem, var(--touch-target));
+    padding-block: var(--space-xs);
+    padding-inline: var(--space-s);
+    border-radius: var(--radius-m);
+    color: var(--text-muted);
+    font-size: var(--text-s);
+    line-height: 1.3;
+    text-decoration: none;
+    transition:
+      background var(--transition),
+      color var(--transition);
+  }
+  .rail__twig-name,
+  .rail__twig-detail {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The city keeps its room; the venue gives way first. */
+  .rail__twig-name {
+    flex: 0 1 auto;
+  }
+  .rail__twig-detail {
+    flex: 1 100 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+  .rail__branch .rail__all {
+    display: block;
   }
   .rail__all {
     justify-self: start;
@@ -289,6 +422,7 @@
   }
   @media (hover: hover) {
     .rail__show:hover,
+    .rail__twig:hover,
     .rail__notes:hover {
       background: var(--bg-hover);
       color: var(--text-color);
@@ -347,6 +481,7 @@
   }
   .rail__now:focus-visible,
   .rail__show:focus-visible,
+  .rail__twig:focus-visible,
   .rail__notes:focus-visible,
   .rail__all:focus-visible {
     outline: var(--focus-width) solid var(--focus-color);
