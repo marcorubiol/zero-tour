@@ -41,10 +41,8 @@ test.describe('smoke', () => {
     await page.waitForURL(/\/app\/today\/?$/);
     await waitForLoaded(page);
     await expect(page.getByRole('navigation', { name: /sections/i })).toBeVisible();
-    // THE WAY HOME IS THE CLOCK (2026-07-31), and home is the Desk. Located by
-    // the door itself (`a[href="/app/today"]` wrapping the clock) rather than by
-    // its label, which is translated.
-    await expect(page.locator('a[href="/app/today"] time:visible')).toBeVisible();
+    // Wait for the authenticated shell navigation (rail on desktop, bottom bar on phone).
+    await expect(page.getByTestId('lens-nav').first()).toBeVisible();
 
     // ⌘K is the SEARCH (ADR-178; the scope pill opens the same palette as a
     // filter), not a lens switcher: it lists spaces / projects / lines from
