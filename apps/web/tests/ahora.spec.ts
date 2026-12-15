@@ -268,7 +268,7 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     const late = await page.getByTestId('desk-late').boundingBox();
     expect(a && p && a.y + a.height).toBeGreaterThan((p?.y ?? 0) + (p?.height ?? 0) - 60 - (late?.height ?? 0));
     // The bar of sections stays: Ahora no longer covers the frame.
-    await expect(page.locator('.lensswitch-wrap')).toBeVisible();
+    await expect(page.getByTestId('lens-nav')).toBeVisible();
     await context.close();
   });
 });

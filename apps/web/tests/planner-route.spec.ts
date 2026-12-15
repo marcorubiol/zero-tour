@@ -210,8 +210,8 @@ test.describe('the route (ADR-332 § 5)', () => {
       window.scrollBy(0, (n?.getBoundingClientRect().top ?? 0) - edge);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const pinned = Math.max(0, ...['.cal__toolbar', '.cal .lenshead'].map((s) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0));
-      const isle = [...document.querySelectorAll<HTMLElement>('[class*="isle"]')].map((e) => e.getBoundingClientRect().top).filter((t) => t > innerHeight / 2);
-      const floor = isle.length ? Math.min(...isle) : innerHeight;
+      const foot = [...document.querySelectorAll<HTMLElement>('.snav--bar')].map((e) => e.getBoundingClientRect().top).filter((t) => t > innerHeight / 2);
+      const floor = foot.length ? Math.min(...foot) : innerHeight;
       const shown = [...document.querySelectorAll<HTMLElement>('[data-testid="route-row"] .rt__n')].filter((el) => {
         const r = el.getBoundingClientRect();
         return r.top >= pinned - 1 && r.bottom <= floor;

@@ -1,212 +1,276 @@
 <script lang="ts">
   /**
-   * LensSwitcher: Today · Planner · Conversations · Books (ADR-065/067/075),
-   * mounted ONCE, in the shell's frame (ADR-140). The same object on every
-   * page of /app, so it never moves: on a desktop it opens the top bar; on a
-   * phone it is the bar at the foot of the screen, the four words.
+   * THE SECTIONS (ADR-349 § 1, Bloque 1; before it ADR-140/065/067/075). One
+   * list, drawn twice by the frame, never both at once:
+   *   - `rail`: on a desktop, down the rail, under the pulse: Hoy ·
+   *     Planificador · Proyectos · Equipo · Conversaciones · Cuentas, each a
+   *     mark and its word; the one you are on on the box's paper, in ink.
+   *   - `bar`: on a phone, the one bar at the foot of the screen: Hoy ·
+   *     Planificador · Proyectos · Oficina (a guest: Hoy · Planificador ·
+   *     Equipo), a mark over its word, each cell a finger's 48.
+   * What it holds and marks is `$lib/shell-nav` (pure, tested).
    *
-   * What it marks:
-   *   - on a lens, that lens, filled: «you are here» (`aria-current="page"`);
-   *   - anywhere else (a record, a project, Settings), none (ADR-167 § 2). The
-   *     soft stroke on the lens you came from read as «you are here» on a page
-   *     that is not that lens; the record's crumb says where the thing hangs.
+   * Access is asked once each (ADR-117, ADR-124): Cuentas keeps its room
+   * while the answer is on its way, so it never blinks in; Conversaciones
+   * leaves only on an explicit «no».
    *
    * Links in a `nav`, not tabs: each one goes to another page, so it can open
    * in a new tab or be long-pressed on a phone (Desk review, móvil #7).
    *
-   * Touching the lens on screen refreshes it (ADR-340 § 2): what is open over
-   * its door closes, else it goes up, else it refreshes (`$lib/lens-refresh`).
-   * The lens touched is the mark while it refreshes: a line runs under its
-   * word, where the eye already is, over nothing of the page's.
+   * Touching the section on screen refreshes it (ADR-340 § 2): what is open
+   * over its door closes, else it goes up, else it refreshes
+   * (`$lib/lens-refresh`). The section touched is the mark while it refreshes:
+   * a line runs under its word, over nothing of the page's.
    */
   import { onMount } from 'svelte';
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
   import { doorBack, lensTap, refreshActive, refreshMark, watchReturn } from '$lib/lens-refresh.svelte';
-  import { useLens, type Lens } from '$lib/stores/lens.svelte';
+  import { useLens } from '$lib/stores/lens.svelte';
   import { appLocale, t } from '$lib/i18n';
   import { moneyAccessAnyQueryOptions } from '$lib/bolo-queries';
+  import { conversationAccessQueryOptions } from '$lib/conversation-access';
   import { lensOn, routedLensOf } from '$lib/lenses.svelte';
+  import {
+    activeIn,
+    isOfficeRoom,
+    phoneTabs,
+    railSections,
+    sectionLens,
+    sectionOf,
+    type SectionItem,
+    type ShellSection,
+  } from '$lib/shell-nav';
+  import SectionIcon from './shell/SectionIcon.svelte';
+
+  let { variant = 'rail' }: { variant?: 'rail' | 'bar' } = $props();
 
   const lens = useLens();
   const locale = appLocale();
 
-  // Desk is the home/digest, not a peer lens (grill 2026-07-23): it gets its own
-  // pill; the segmented "view as" holds only the three concern lenses.
-  // Cuentas only for whoever reads money in some project (ADR-117).
-  // Conversations for everyone: without Converses (ADR-124) its Difusión view
-  // is gone but its Equipo view stays, the team's threads (ADR-134). Cuentas
-  // keeps its place but draws nothing until an explicit «yes»: it does not
-  // blink in for those who have it, nor flash its name at those who do not.
-  // And a lens shows only where the space uses it (ADR-132): on AND access.
   const moneyAccess = createQuery(moneyAccessAnyQueryOptions());
-  let moneyPending = $derived($moneyAccess.isPending);
-  let VIEW_AS = $derived<{ id: Lens; label: string }[]>(
-    [
-      { id: 'planner' as const, label: t('lens.planner', locale) },
-      { id: 'conversations' as const, label: t('lens.conversations', locale) },
-      ...($moneyAccess.data?.read_money === true || moneyPending
-        ? [{ id: 'books' as const, label: t('lens.money', locale) }]
-        : []),
-    ].filter((v) => lensOn(v.id)),
-  );
+  const convAccess = createQuery(conversationAccessQueryOptions());
 
+  let access = $derived({
+    planner: lensOn('planner'),
+    conversations: lensOn('conversations'),
+    books: lensOn('books'),
+    // Conversaciones: a failed question is no answer, only an explicit «no»
+    // hides it. Cuentas: only an explicit «yes» draws it, its room kept while asked.
+    convRead: $convAccess.isSuccess ? $convAccess.data?.read : undefined,
+    moneyRead: $moneyAccess.isPending ? undefined : $moneyAccess.data?.read_money === true,
+  });
+  let items = $derived<SectionItem[]>(variant === 'rail' ? railSections(access) : phoneTabs(access));
+  let active = $derived(activeIn(items, page.url.pathname, page.url.searchParams));
+  let exact = $derived(sectionOf(page.url.pathname, page.url.searchParams));
   /** The lens on screen, when the page is one. */
-  let active = $derived(routedLensOf(page.url.pathname));
+  let routed = $derived(routedLensOf(page.url.pathname));
 
-  const pick = (view: Lens) => lens.set(view);
+  const LABEL: Record<ShellSection, string> = {
+    today: 'lens.desk',
+    planner: 'lens.planner',
+    projects: 'nav.projects',
+    team: 'nav.team',
+    conversations: 'lens.conversations',
+    books: 'lens.money',
+    office: 'nav.office',
+    notes: 'nav.notes',
+  };
   const again = t('lens.again', locale);
 
-  /* THE LENS ON SCREEN, TOUCHED AGAIN (ADR-340 § 2). What is open over its
-     door is read at the touch, from the address and the page (never kept
+  /* THE SECTION ON SCREEN, TOUCHED AGAIN (ADR-340 § 2). What is open over
+     its door is read at the touch, from the address and the page (never kept
      from a navigation this frame may have mounted after: the first touch
      after opening the app is a touch like any other). */
   const queryClient = useQueryClient();
   let arrivedAt = 0;
   afterNavigate(({ to, from }) => {
-    if ((to ? routedLensOf(to.url.pathname) : null) !== (from ? routedLensOf(from.url.pathname) : null)) arrivedAt = performance.now();
+    const there = to ? `${routedLensOf(to.url.pathname)}|${sectionOf(to.url.pathname, to.url.searchParams)}` : '';
+    const here = from ? `${routedLensOf(from.url.pathname)}|${sectionOf(from.url.pathname, from.url.searchParams)}` : '';
+    if (there !== here) arrivedAt = performance.now();
   });
   onMount(() => watchReturn(queryClient, locale));
-  function touchedAgain(e: MouseEvent, id: Lens) {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+  const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+
+  function touchedAgain(e: MouseEvent, door: string) {
     e.preventDefault();
-    const back = doorBack(id, new URL(location.href), (href) => void goto(href));
+    const back = doorBack(door, new URL(location.href), (href) => void goto(href));
     const act = lensTap({ atDoor: !back, scrollY: window.scrollY, sinceArrival: performance.now() - arrivedAt });
     if (act === 'door') back?.();
-    else if (act === 'up') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    else if (act === 'up') window.scrollTo({ top: 0, behavior: motion() });
     else if (act === 'refresh') void refreshActive(queryClient, locale, true);
   }
-  const onLens = (e: MouseEvent, id: Lens) => {
-    if (active === id) touchedAgain(e, id);
-    pick(id);
-  };
+
+  function onItem(e: MouseEvent, item: SectionItem) {
+    const lensId = sectionLens(item.id);
+    if (active === item.id && plain(e)) {
+      if (lensId && routed === lensId) touchedAgain(e, item.id === 'team' ? 'team' : lensId);
+      else if (!(item.id === 'office' && isOfficeRoom(page.url.pathname, page.url.searchParams))) {
+        // A page that is no lens: touched again, it goes up.
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: motion() });
+      }
+    }
+    if (lensId) lens.set(lensId);
+  }
 </script>
 
-<nav class="lensswitch-wrap" aria-label={t('lens.nav_aria', locale)} data-testid="lens-nav">
-  <a
-    href="/app/today"
-    class="lensswitch__home"
-    class:is-on={active === 'desk'}
-    aria-current={active === 'desk' ? 'page' : undefined}
-    aria-describedby={active === 'desk' ? 'lens-again' : undefined}
-    title={active === 'desk' ? again : undefined}
-    data-refreshing={active === 'desk' && refreshMark.on ? '' : undefined}
-    onclick={(e) => onLens(e, 'desk')}
-  >
-    <span class="lensswitch__word">{t('lens.desk', locale)}</span>
-  </a>
-  <!-- Hoy is the portada and the digest (ADR-088), not a fourth lens: a
-       hairline stands it apart. Drawing only; the nav keeps its four links. -->
-  <span class="lensswitch__apart" aria-hidden="true"></span>
-  <div class="lensswitch">
-    {#each VIEW_AS as v (v.id)}
-      <a
-        href="/app/{v.id}"
-        aria-current={active === v.id ? 'page' : undefined}
-        aria-describedby={active === v.id ? 'lens-again' : undefined}
-        title={active === v.id ? again : undefined}
-        data-refreshing={active === v.id && refreshMark.on ? '' : undefined}
-        class:is-on={active === v.id}
-        class:is-reserved={v.id === 'books' && moneyPending}
-        aria-hidden={v.id === 'books' && moneyPending ? 'true' : undefined}
-        tabindex={v.id === 'books' && moneyPending ? -1 : undefined}
-        onclick={(e) => onLens(e, v.id)}
-      >
-        <span class="lensswitch__word">{v.label}</span>
-      </a>
+<nav class="snav snav--{variant}" aria-label={t('lens.nav_aria', locale)} data-testid="lens-nav">
+  <ul class="snav__list" role="list">
+    {#each items as item (item.id)}
+      {@const on = active === item.id}
+      <li class="snav__cell" class:is-reserved={item.reserved}>
+        <a
+          href={item.href}
+          class="snav__item"
+          class:is-on={on}
+          data-section={item.id}
+          aria-current={on ? (exact === item.id ? 'page' : 'true') : undefined}
+          aria-describedby={on && sectionLens(item.id) ? 'lens-again' : undefined}
+          title={on && sectionLens(item.id) ? again : undefined}
+          data-refreshing={on && refreshMark.on ? '' : undefined}
+          aria-hidden={item.reserved ? 'true' : undefined}
+          tabindex={item.reserved ? -1 : undefined}
+          onclick={(e) => onItem(e, item)}
+        >
+          <span class="snav__glyph"><SectionIcon id={item.id} /></span>
+          <span class="snav__word">{t(LABEL[item.id], locale)}</span>
+        </a>
+      </li>
     {/each}
-  </div>
-  <!-- What touching the lens on screen does, said to a screen reader (and,
-       on a desk, the pointer's quiet title); and what the refresh did. -->
+  </ul>
+  <!-- What touching the section on screen does, said to a screen reader
+       (and, on a desk, the pointer's quiet title); and what the refresh did. -->
   <span id="lens-again" class="visually-hidden">{again}</span>
   <p class="visually-hidden" aria-live="polite" data-testid="refresh-said">{refreshMark.said}</p>
 </nav>
 
 <style>
+  .snav__list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .snav__cell {
+    display: flex;
+    min-inline-size: 0;
+  }
   .is-reserved {
     visibility: hidden;
   }
-  .lensswitch-wrap {
-    display: inline-flex;
+  .snav__item {
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: var(--lens-apart);
-  }
-  /* The rule between Hoy and the three lenses: a hairline the height of the
-     word, centred in the air the wrap's gap gives it on each side. */
-  .lensswitch__apart {
-    flex: none;
-    align-self: center;
-    inline-size: var(--line-hairline);
-    block-size: 1lh;
-    font-size: var(--text-s);
-    background: var(--lens-apart-rule);
-  }
-  .lensswitch__home,
-  .lensswitch a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-m);
-    border-radius: var(--radius-circle);
+    min-inline-size: 0;
     font-family: var(--font-sans);
-    font-size: var(--text-s);
     color: var(--text-muted);
     text-decoration: none;
-    white-space: nowrap;
     cursor: pointer;
     transition:
       background var(--transition),
-      color var(--transition),
-      border-color var(--transition),
-      box-shadow var(--transition);
+      color var(--transition);
   }
-  .lensswitch__home {
-    border: var(--line-hairline) solid var(--border-color-dark);
-    background: var(--bg-ultra-light);
+  .snav__word {
+    position: relative;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .lensswitch {
-    display: inline-flex;
-    background: var(--bg-ultra-light);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius-circle);
-    padding: var(--space-2xs);
+  .snav__glyph {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
   }
-  .lensswitch a {
-    border: 0;
-    background: transparent;
+  .snav__item:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  /* ── THE RAIL (desktop): one row per section, the mark and its word, the
+     one you are on on the box's paper in title ink; never an underline. ── */
+  .snav--rail .snav__list {
+    flex-direction: column;
+    gap: var(--line-hairline);
+  }
+  .snav--rail .snav__item {
+    flex: 1;
+    gap: var(--space-s);
+    min-block-size: max(2.25rem, var(--touch-target));
+    padding-inline: var(--space-s);
+    border-radius: var(--radius-m);
+    font-size: var(--text-s);
   }
   @media (hover: hover) {
-    .lensswitch__home:hover,
-    .lensswitch a:hover {
+    .snav--rail .snav__item:hover {
+      background: var(--bg-hover);
       color: var(--text-color);
     }
   }
-  /* THE LENS YOU ARE IN: ink and the rule that underlines a choice, as on
-     the phone's bar, never a fill: the only filled block of the frame is
-     the «+» (rule 15 b). */
-  .lensswitch__word {
-    border-block-end: var(--line) solid transparent;
-  }
-  .lensswitch__home.is-on,
-  .lensswitch a.is-on {
-    color: var(--text-color);
-  }
-  .is-on .lensswitch__word {
-    border-block-end-color: var(--text-color);
-  }
-  .is-on[data-refreshing] .lensswitch__word {
-    border-block-end-color: transparent;
+  .snav--rail .snav__item.is-on {
+    background: var(--bg-box);
+    color: var(--heading-color);
+    font-weight: 500;
   }
 
-  /* THE REFRESH'S MARK (ADR-340 § 2): while the lens touched asks again, a
-     line runs under its word, in the word's own ink. It sits in the bar, so
-     no header of a page covers it and it covers nothing of the page. */
-  .lensswitch__word {
-    position: relative;
+  /* ── THE BAR (phone): the one bar at the foot of the screen, a hairline
+     over it, each cell a mark over its word, the finger's 48 at least. ── */
+  .snav--bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    padding-block-end: var(--lensbar-foot);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
+    background: var(--bg);
   }
-  [data-refreshing] .lensswitch__word::after {
+  /* An open conversation is a chat at full screen (punto 110): the bar
+     steps out, and the conversation's own head leads back to the list. */
+  :global(:root:has([data-chat-open])) .snav--bar {
+    display: none;
+  }
+  .snav--bar .snav__list {
+    block-size: var(--lensbar-height);
+  }
+  .snav--bar .snav__cell {
+    flex: 1 1 0;
+  }
+  .snav--bar .snav__item {
+    --sicon-size: 1.25rem;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-block-size: max(3rem, var(--touch-target));
+    min-inline-size: max(3rem, var(--touch-target));
+    padding-inline: var(--space-2xs);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+  }
+  .snav--bar .snav__glyph {
+    padding-block: var(--space-2xs);
+    padding-inline: var(--space-s);
+    border-radius: var(--radius-circle);
+    transition: background var(--transition);
+  }
+  .snav--bar .snav__item.is-on {
+    color: var(--heading-color);
+    font-weight: 600;
+  }
+  .snav--bar .snav__item.is-on .snav__glyph {
+    background: var(--bg-box);
+  }
+
+  /* THE REFRESH'S MARK (ADR-340 § 2): while the section touched asks again,
+     a line runs under its word, in the word's own ink. It sits in the rail
+     or the bar, so no header of a page covers it. */
+  [data-refreshing] .snav__word::after {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -231,94 +295,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-refreshing] .lensswitch__word::after {
+    [data-refreshing] .snav__word::after {
       background-size: 100% 100%;
       animation-name: lens-refresh-still;
-    }
-  }
-
-  /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet with the rail beside it: the bar is narrower than the four
-     pills with their desktop air, so they give up half of it. */
-  @media (min-width: 48rem) and (max-width: 63.999rem) {
-    .lensswitch__home,
-    .lensswitch a {
-      padding-inline: var(--space-s);
-    }
-  }
-
-  /* A phone: the bar at the foot of the screen (ADR-140). The four words,
-     no icons, in the app's mono voice. Each link is a whole cell of the row
-     (the target, 44px tall, invisible); the cells grow alike, so the air
-     between the words is the same everywhere. The word is marked as the
-     ledger's tabs mark theirs (Cuentas): ink and the rule that underlines a
-     choice (--line), never a fill, which crowded its neighbours (Marco,
-     24-10).
-     The bar keeps its own air above and under the row (--lensbar-pad), and
-     the home indicator's inset is added under that, never folded into it.
-     No rule on top: the thumb's island sits on the bar (ADR-305) and the
-     two are one foot, the island's fade the only edge. */
-  @media (max-width: 47.999rem) {
-    /* An open conversation is a chat at full screen (punto 110): the bar
-       steps out, and the conversation's own head leads back to the list. */
-    :global(:root:has([data-chat-open])) .lensswitch-wrap {
-      display: none;
-    }
-    .lensswitch-wrap {
-      position: fixed;
-      inset-inline: 0;
-      inset-block-end: 0;
-      z-index: var(--z-sticky);
-      display: flex;
-      align-items: stretch;
-      gap: 0;
-      padding-block: var(--lensbar-pad) var(--lensbar-foot);
-      padding-inline: max(var(--space-2xs), env(safe-area-inset-left)) max(var(--space-2xs), env(safe-area-inset-right));
-      background: var(--bg);
-    }
-    .lensswitch {
-      display: contents;
-    }
-    /* The same rule in the bar: between Hoy's cell and the three, the word's
-       height, no air of its own (each cell already has it). */
-    .lensswitch__apart {
-      font-size: var(--text-xs);
-    }
-    .lensswitch__home,
-    .lensswitch a,
-    .lensswitch__home.is-on,
-    .lensswitch a.is-on {
-      flex: 1 1 auto;
-      justify-content: center;
-      block-size: var(--lensbar-height);
-      min-block-size: 0;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      color: var(--text-muted);
-    }
-    .lensswitch__word {
-      padding-block: var(--space-2xs);
-      border-block-end: var(--line) solid transparent;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      transition:
-        color var(--transition),
-        border-color var(--transition);
-    }
-    .is-on .lensswitch__word {
-      color: var(--text-color);
-      border-block-end-color: var(--text-color);
-    }
-    /* Refreshing, the word's own rule is the line that runs. */
-    .is-on[data-refreshing] .lensswitch__word {
-      border-block-end-color: transparent;
-    }
-    [data-refreshing] .lensswitch__word::after {
-      inset-block-end: calc(-1 * var(--line));
     }
   }
 </style>

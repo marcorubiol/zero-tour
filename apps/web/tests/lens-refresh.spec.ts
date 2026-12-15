@@ -19,6 +19,8 @@ const PASSWORD = process.env.PW_TEST_PASSWORD;
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const LENSES = ['/app/today', '/app/planner', '/app/conversations', '/app/books'] as const;
+/** The lenses in a phone's bar (ADR-349 § 1): Conversaciones and Cuentas live behind Oficina there. */
+const PHONE_LENSES: ReadonlySet<string> = new Set(['/app/today', '/app/planner']);
 
 const lensLink = (page: Page, href: string) => page.locator(`[data-testid="lens-nav"] a[href="${href}"]`);
 const touch = async (page: Page, href: string, phone: boolean) => (phone ? lensLink(page, href).tap() : lensLink(page, href).click());
@@ -140,6 +142,7 @@ test.describe('touching the lens on screen refreshes it (ADR-340 § 2)', () => {
       await ladder(page, href, false);
     });
     test(`${href} on a phone: up, then refresh`, async ({ browser }) => {
+      test.skip(!PHONE_LENSES.has(href), 'not in a phone’s bar (ADR-349: behind Oficina)');
       test.setTimeout(60_000);
       const { ctx, page } = await phonePage(browser);
       try {
@@ -149,7 +152,7 @@ test.describe('touching the lens on screen refreshes it (ADR-340 § 2)', () => {
       }
     });
     // Neon B1: the bar mounts after the first navigation; the first touch once was dead.
-    for (const phone of [false, true]) {
+    for (const phone of PHONE_LENSES.has(href) ? [false, true] : [false]) {
       test(`${href} opened cold on a ${phone ? 'phone' : 'desk'}: the first touch refreshes`, async ({ browser }) => {
         test.setTimeout(60_000);
         const ctx = await browser.newContext(phone ? PHONE : { viewport: { width: 1440, height: 900 } });
@@ -195,11 +198,11 @@ test.describe('touching the lens on screen refreshes it (ADR-340 § 2)', () => {
     try {
       await page.goto('/app/today?scope=s:playwright');
       await waitForLoaded(page);
-      await touch(page, '/app/conversations', true);
-      await touch(page, '/app/conversations', true);
+      await touch(page, '/app/planner', true);
+      await touch(page, '/app/planner', true);
       await page.waitForTimeout(300);
       await expect(mark(page)).toHaveCount(0);
-      expect(new URL(page.url()).pathname).toBe('/app/conversations');
+      expect(new URL(page.url()).pathname).toBe('/app/planner');
     } finally {
       await ctx.close();
     }

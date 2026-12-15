@@ -218,11 +218,11 @@ for (const width of [1440, 390] as const) {
       const pick = picker(page);
       await expect(scopedPill(page)).toBeVisible();
       await expect(pick).toHaveAttribute('aria-expanded', 'false');
-      // In the frame (the bar; on a phone the thumb's island), never in the lens's title row.
-      await expect(page.locator(phone ? '.shell__isle .pick' : '.shell__top .pick')).toHaveCount(1);
+      // In the frame (ADR-349: the rail's head; on a phone the top bar), never in the lens's title row.
+      await expect(page.locator(phone ? '.shell__top .pick' : '#shell-rail .pick')).toHaveCount(1);
       await expect(page.locator('.lenshead__titlerow .pick')).toHaveCount(0);
-      // A finger's reach on a phone: the drawn chip is 32 px, the reach the
-      // island's row (ADR-287, `.hit`; the guard measures it).
+      // A finger's reach on a phone: the drawn control is 32 px, the reach
+      // the finger's 44 (ADR-287, `.hit`; the guard measures it).
       if (phone) await expect(pick).toHaveClass(/\bhit\b/);
 
       await pick.click();

@@ -9,6 +9,7 @@
   import Avatar from '$lib/components/Avatar.svelte';
   import PresenceBadge from '$lib/components/PresenceBadge.svelte';
   import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+  import CalmMark from '$lib/components/shell/CalmMark.svelte';
   import { clearSession, session } from '$lib/session.svelte';
   import { commitDone } from '$lib/chat-done.svelte';
   import { commitCall } from '$lib/call-log-pending';
@@ -139,6 +140,11 @@
 <li role="none" class="theme-row">
   <span class="theme-row__label">{t('shell.theme_mode', locale)}</span>
   <ThemeToggle variant="plain" />
+</li>
+<!-- Calm within reach on a phone too (ADR-349): its mark left the phone's bar. -->
+<li role="none" class="theme-row">
+  <span class="theme-row__label">{t('nav.calm_row', locale)}</span>
+  <CalmMark />
 </li>
 
 <style>

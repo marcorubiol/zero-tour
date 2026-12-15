@@ -5,22 +5,19 @@ const EMAIL = process.env.PW_TEST_EMAIL;
 const PASSWORD = process.env.PW_TEST_PASSWORD;
 
 /**
- * E2E: THE SECTIONS LIVE IN THE FRAME (ADR-140), READ ONLY. Every POST,
- * PATCH, PUT and DELETE to `/api/` is refused before it leaves the browser.
+ * E2E: THE FRAME OF ADR-349 § 1 (Bloque 1), READ ONLY. Every POST, PATCH,
+ * PUT and DELETE to `/api/` is refused before it leaves the browser.
  *
- *   - the switcher is ONE box in the top bar, against its right edge (the
- *     20-10 amendment): the same right edge, y and height on the four
- *     lenses, on every view of the Planner, on a record and on Settings. It
- *     cannot move under the cursor because no page draws it;
- *   - you (the account menu) close the search field at every width
- *     (tarea 227): beside the rail at the end of the bar's field, its menu
- *     down and clear of the «+»; on a phone at the end of the island's
- *     capsule (ADR-306): the bar keeps only the clock and calm;
- *   - off a lens it marks the lens you came from, and says so to a reader,
- *     without claiming to be the page;
- *   - on a phone (390) it is a bar at the foot of the screen with the
- *     thumb's island on it (ADR-305), and the end of the page scrolls clear
- *     of both.
+ *   - on a desktop the sections live in the rail (Hoy · Planificador ·
+ *     Proyectos · Equipo · Conversaciones · Cuentas): one box, at the same
+ *     x and width on every lens, view, record and Settings (and the same y
+ *     wherever the pulse is drawn, which Settings leaves out);
+ *   - you (the account menu) live at the rail's foot with your name, its
+ *     menu up; the top bar is clean (the field, the «+», calm, the theme);
+ *   - off a section none is marked; Equipo and Conversaciones are told apart;
+ *   - on a phone (390): one row at the top (what you see · search · + · you)
+ *     and ONE bar at the foot (Hoy · Planificador · Proyectos · Oficina),
+ *     Oficina marked on its rooms, and the end of the page clears the bar.
  *
  * Fixture: the `playwright` space (never `muk-cia`). A record that is not
  * there skips its own check, not the file.
@@ -70,16 +67,23 @@ async function aRecord(page: Page): Promise<string | null> {
   });
 }
 
-test.describe('the sections in the frame (ADR-140)', () => {
+test.describe('the frame (ADR-349 § 1)', () => {
   test.skip(!EMAIL || !PASSWORD, 'Set PW_TEST_EMAIL / PW_TEST_PASSWORD.');
 
-  test('one box, in the same place on every lens, view and record', async ({ page }) => {
+  test('the rail: one box of sections, in the same place on every lens, view and record', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await readOnly(page);
 
     const first = await boxOf(page, `/app/today${SCOPE}`);
     await expect(sections(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    // In the rail, on the page's left.
+    await expect(page.locator('#shell-rail').getByTestId('lens-nav')).toHaveCount(1);
+    const vw = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(first.x + first.width).toBeLessThan(vw / 4);
+    // Its six sections, in their order, for a producer of the fixture.
+    const words = await sections(page).locator('a:not([aria-hidden="true"]) .snav__word').allTextContents();
+    expect(words.slice(0, 4)).toEqual(['Today', 'Planner', 'Projects', 'Team']);
 
     const paths = [
       `/app/planner${SCOPE}`,
@@ -89,149 +93,111 @@ test.describe('the sections in the frame (ADR-140)', () => {
       `/app/planner${SCOPE}&view=board`,
       `/app/conversations${SCOPE}`,
       `/app/books${SCOPE}`,
+      `/app/projects${SCOPE}`,
       '/app/playwright/settings',
     ];
     const record = await aRecord(page);
     if (record) paths.push(record);
 
-    // Anchored right: the right edge lands on the page's gutter.
-    const vw = await page.evaluate(() => document.documentElement.clientWidth);
-    expect(first.x + first.width).toBeLessThan(vw);
-    expect(first.x).toBeGreaterThan(vw / 2);
-
     for (const path of paths) {
       const box = await boxOf(page, path);
-      expect.soft(box.x + box.width, `right edge on ${path}`).toBeCloseTo(first.x + first.width, 1);
-      expect.soft(box.y, `y on ${path}`).toBeCloseTo(first.y, 1);
-      expect.soft(box.height, `height on ${path}`).toBeCloseTo(first.height, 1);
+      expect.soft(box.x, `x on ${path}`).toBeCloseTo(first.x, 1);
+      expect.soft(box.width, `width on ${path}`).toBeCloseTo(first.width, 1);
+      // Settings draws no pulse: the sections sit higher there, by design.
+      if (!path.includes('/settings')) expect.soft(box.y, `y on ${path}`).toBeCloseTo(first.y, 1);
     }
     if (!record) test.info().annotations.push({ type: 'skip', description: 'no performance in the fixture space' });
   });
 
-  test('you live at the end of the search field, beside the rail and on a phone', async ({ page }) => {
+  test('Team and Conversations are told apart; Office is no rail section', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await readOnly(page);
+    await page.goto(`/app/conversations?etiqueta=team&${SCOPE.slice(1)}`);
+    await waitForLoaded(page);
+    await expect(sections(page).getByRole('link', { name: 'Team', exact: true })).toHaveAttribute('aria-current', 'page');
+    const conv = sections(page).getByRole('link', { name: 'Conversations', exact: true });
+    if (await conv.count()) await expect(conv).not.toHaveAttribute('aria-current', /.*/);
+    await expect(sections(page).getByRole('link', { name: 'Office', exact: true })).toHaveCount(0);
+  });
+
+  test('you live at the rail’s foot on a desk, at the end of the top bar on a phone', async ({ page }) => {
     await readOnly(page);
     const account = () => page.getByRole('button', { name: /^Open account menu/ });
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/app/today${SCOPE}`);
     await waitForLoaded(page);
-    // One account on screen, at the end of the bar's field (tarea 227); none in the rail.
+    // One account on screen, at the rail's foot; none in the bar.
     await expect(account()).toHaveCount(1);
-    await expect(page.locator('#shell-rail').getByRole('button', { name: /^Open account menu/ })).toHaveCount(0);
-    const barField = page.locator('header .field');
-    await expect(barField.getByRole('button', { name: /^Open account menu/ })).toBeVisible();
-    const [deskFieldBox, deskMeBox, kbdBox, plusBox] = await Promise.all([
-      barField.boundingBox(),
-      account().boundingBox(),
-      barField.locator('.field__kbd').boundingBox(),
-      page.locator('header').getByRole('button', { name: 'Add', exact: true }).boundingBox(),
-    ]);
-    expect(deskMeBox!.x + deskMeBox!.width, 'you inside the field, at its end').toBeLessThan(deskFieldBox!.x + deskFieldBox!.width);
-    expect(kbdBox!.x + kbdBox!.width, '⌘K before you').toBeLessThan(deskMeBox!.x);
-    // The keyboard meets the field, then you.
-    await page.locator('header .field__open').focus();
-    await page.keyboard.press('Tab');
-    await expect(account()).toBeFocused();
+    await expect(page.locator('#shell-rail').getByRole('button', { name: /^Open account menu/ })).toBeVisible();
+    await expect(page.locator('header').getByRole('button', { name: /^Open account menu/ })).toHaveCount(0);
+    // The clean bar: the field, the «+», calm.
+    await expect(page.locator('header .field')).toBeVisible();
+    await expect(page.locator('header').getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+    await expect(page.locator('header .calmmark')).toBeVisible();
+    // What you see heads the rail.
+    await expect(page.locator('#shell-rail .pick')).toBeVisible();
+    const meBox = (await account().boundingBox())!;
     await account().click();
     const deskSettings = page.getByRole('menuitem', { name: 'All settings' });
     await expect(deskSettings).toBeVisible();
-    // Down from the field, against its end: never over the «+».
-    const menuBox = (await page.getByRole('menu').boundingBox())!;
-    expect(menuBox.y, 'opens down').toBeGreaterThan(deskMeBox!.y + deskMeBox!.height);
-    expect(menuBox.x + menuBox.width, 'clear of the «+»').toBeLessThanOrEqual(plusBox!.x);
+    const settingsBox = (await deskSettings.boundingBox())!;
+    expect(settingsBox.y + settingsBox.height, 'the menu opens up from the foot').toBeLessThanOrEqual(meBox.y);
     await page.keyboard.press('Escape');
-    // No island beside the rail: what you see, the field and the «+» are the bar's.
-    await expect(page.locator('.shell__isle')).toHaveCount(0);
-    await expect(page.locator('header .pick')).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await waitForLoaded(page);
-    // The bar is the now alone (ADR-305): the clock and calm, nothing else.
-    await expect(page.locator('header').getByRole('button', { name: /^Open account menu/ })).toHaveCount(0);
-    await expect(page.locator('header .pick, header .field, header .shell__add')).toHaveCount(0);
-    // The island: two pieces over the sections, the capsule and the «+»,
-    // drawn at their sizes on one row. The capsule holds three things, each
-    // at its end (ADR-306): what you see, the search, you.
-    const isle = page.getByRole('group', { name: 'Search and add' });
-    await expect(isle).toBeVisible();
-    const chip = isle.getByRole('button', { name: /^What you see: / });
-    const me = isle.getByRole('button', { name: /^Open account menu/ });
-    const field = isle.locator('.field');
-    const add = isle.getByRole('button', { name: 'Add', exact: true });
+    await expect(page.locator('#shell-rail')).toHaveCount(0);
+    const bar = page.locator('header');
+    const chip = bar.getByRole('button', { name: /^What you see: / });
+    const find = bar.getByRole('button', { name: 'Search', exact: true });
+    const add = bar.getByRole('button', { name: 'Add', exact: true });
+    const me = bar.getByRole('button', { name: /^Open account menu/ });
     await expect(me).toHaveCount(1);
-    const [isleBox, chipBox, meBox, fieldBox, addBox, barBox] = await Promise.all([
-      isle.boundingBox(),
-      chip.boundingBox(),
-      me.boundingBox(),
-      field.boundingBox(),
-      add.boundingBox(),
-      sections(page).boundingBox(),
-    ]);
-    expect(isleBox!.y + isleBox!.height, 'on the sections').toBeCloseTo(barBox!.y, 0);
-    expect(chipBox!.x, 'the chip inside the capsule').toBeGreaterThan(fieldBox!.x);
-    expect(chipBox!.x + chipBox!.width).toBeLessThan(meBox!.x);
-    expect(meBox!.x + meBox!.width, 'you inside the capsule, at its end').toBeLessThan(fieldBox!.x + fieldBox!.width);
-    // The chip drawn close round its cells (ADR-313): no taller than your monogram's 28.
-    expect(meBox!.height, 'your monogram, drawn no bigger than the chip').toBeLessThanOrEqual(chipBox!.height + 0.5);
-    expect(addBox!.x, 'the «+» alone, after the capsule').toBeGreaterThan(fieldBox!.x + fieldBox!.width);
-    expect(addBox!.height).toBeCloseTo(fieldBox!.height, 0);
-    expect(chipBox!.height).toBeLessThan(fieldBox!.height);
-    // The word is whole or gone, never cut (ADR-306); the lupa stays.
-    await expect(isle.locator('.field__glass')).toBeVisible();
+    const [chipBox, findBox, addBox, meBox2] = await Promise.all([chip.boundingBox(), find.boundingBox(), add.boundingBox(), me.boundingBox()]);
+    // One row: what you see first, then search, the «+» and you.
+    expect(chipBox!.x).toBeLessThan(findBox!.x);
+    expect(findBox!.x).toBeLessThan(addBox!.x);
+    expect(addBox!.x).toBeLessThan(meBox2!.x);
+    for (const b of [findBox, addBox, meBox2]) expect(Math.abs(b!.y + b!.height / 2 - (chipBox!.y + chipBox!.height / 2))).toBeLessThan(2);
     // The chip's menu is what you see, and nothing of yours.
     await chip.click();
     await expect(page.getByRole('menuitemradio', { name: 'All', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'All settings' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
     await page.keyboard.press('Escape');
-    // You open from your monogram, upward and against its edge.
+    // You open from your monogram, downward.
     await me.click();
     const settings = page.getByRole('menuitem', { name: 'All settings' });
     await expect(settings).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    const settingsBox = (await settings.boundingBox())!;
-    expect(settingsBox.y + settingsBox.height, 'the menu opens up').toBeLessThanOrEqual(meBox!.y);
-    await expect(page.getByRole('menuitemradio', { name: 'All', exact: true })).toHaveCount(0);
+    expect((await settings.boundingBox())!.y, 'the menu opens down').toBeGreaterThan(meBox2!.y);
     await page.keyboard.press('Escape');
-    // No rail on a phone: the clock goes to Hoy and opens nothing (ADR-202 § 10).
-    await expect(page.locator('#shell-rail')).toBeHidden();
-    const clock = page.locator('.shell__now');
-    await expect(clock).toHaveAccessibleName('Today');
-    await expect(clock).toHaveAttribute('href', '/app/today');
-    await expect(clock).not.toHaveAttribute('aria-expanded', /.*/);
+    // The time is still the way home, from the rail only: no big clock on a phone.
+    await expect(page.locator('header time')).toHaveCount(0);
   });
 
-  test('on a phone, the field opens at the foot, the «+» turns into ×', async ({ page }) => {
+  test('on a phone, search opens from the top bar and the «+» opens Add', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await readOnly(page);
     await page.goto(`/app/today${SCOPE}`);
     await waitForLoaded(page);
-    const isle = page.getByRole('group', { name: 'Search and add' });
-    await isle.locator('.field__open').click();
+    await page.locator('header').getByRole('button', { name: 'Search', exact: true }).click();
     const palette = page.getByRole('dialog', { name: 'Search' });
     await expect(palette).toBeVisible();
-    const input = palette.getByRole('combobox');
-    await expect(input).toBeFocused();
-    const close = palette.getByRole('button', { name: 'Close Search' });
-    const [inputBox, closeBox, paletteBox] = await Promise.all([input.boundingBox(), close.boundingBox(), palette.boundingBox()]);
-    expect(closeBox!.x, 'the × where the «+» was').toBeGreaterThan(inputBox!.x + inputBox!.width);
-    expect(inputBox!.y, 'the field is the panel\'s last row').toBeGreaterThan(paletteBox!.y + paletteBox!.height / 2);
-    await close.click();
+    await expect(palette.getByRole('combobox')).toBeFocused();
+    await palette.getByRole('button', { name: 'Close Search' }).click();
     await expect(palette).toBeHidden();
 
     // «Añadir» brings no keyboard until the field is touched.
-    await isle.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.locator('header').getByRole('button', { name: 'Add', exact: true }).click();
     const add = page.getByRole('dialog', { name: 'Add' });
     await expect(add).toBeVisible();
     await expect(add.getByRole('combobox')).not.toBeFocused();
     await expect(add.getByRole('button', { name: 'Close Add' })).toBeVisible();
   });
 
-  test('off a lens, no lens is marked, and the way back is one click', async ({ page }) => {
-    // ADR-167 § 4 (enmienda ADR-140): the stroke on the lens you came from
-    // read as «you are here» on a page that is not that lens. Off a lens the
-    // switcher marks none and describes none.
+  test('off a section, none is marked, and the way back is one click', async ({ page }) => {
+    // ADR-167 § 4: off a section the list marks none and describes none.
     await readOnly(page);
     await page.goto(`/app/planner${SCOPE}`);
     await waitForLoaded(page);
@@ -247,7 +213,7 @@ test.describe('the sections in the frame (ADR-140)', () => {
     await expect(planner).toHaveAttribute('aria-current', 'page');
   });
 
-  test('on a phone, a bar at the foot that hides nothing', async ({ page }) => {
+  test('on a phone, one bar at the foot that hides nothing; Office marked on its rooms', async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await readOnly(page);
@@ -260,8 +226,16 @@ test.describe('the sections in the frame (ADR-140)', () => {
     const vh = page.viewportSize()!.height;
     expect(box.y + box.height, 'the bar sits on the foot of the screen').toBeCloseTo(vh, 0);
     expect(box.width).toBeCloseTo(390, 0);
-    await expect(bar.getByRole('link', { name: 'Today' })).toBeVisible();
-    await expect(bar.getByRole('link', { name: 'Conversations' })).toHaveAttribute('aria-current', 'page');
+    // A producer's four tabs; Office marked while in Conversations.
+    const words = await bar.locator('.snav__word').allTextContents();
+    expect(words).toEqual(['Today', 'Planner', 'Projects', 'Office']);
+    await expect(bar.getByRole('link', { name: 'Office' })).toHaveAttribute('aria-current', 'true');
+    // Each tab takes a finger: 48 at least.
+    for (const a of await bar.getByRole('link').all()) {
+      const b = (await a.boundingBox())!;
+      expect(b.height).toBeGreaterThanOrEqual(47.5);
+      expect(b.width).toBeGreaterThanOrEqual(47.5);
+    }
 
     // At the end of the page, the last thing on it is above the bar.
     for (let i = 0; i < 6; i++) {
@@ -275,7 +249,14 @@ test.describe('the sections in the frame (ADR-140)', () => {
       );
       return Math.max(...drawn.map((e) => e.getBoundingClientRect().bottom));
     });
-    const top = (await page.getByRole('group', { name: 'Search and add' }).boundingBox())!.y;
-    expect(lastBottom, 'the last line of the page clears the island and the bar').toBeLessThanOrEqual(top);
+    expect(lastBottom, 'the last line of the page clears the bar').toBeLessThanOrEqual(box.y);
+
+    // Office: its cards, a thumb's size.
+    await bar.getByRole('link', { name: 'Office' }).click();
+    await expect(page).toHaveURL(/\/app\/office/);
+    await waitForLoaded(page);
+    await expect(bar.getByRole('link', { name: 'Office' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('office-notes')).toBeVisible();
+    expect((await page.getByTestId('office-notes').boundingBox())!.height).toBeGreaterThanOrEqual(71.5);
   });
 });

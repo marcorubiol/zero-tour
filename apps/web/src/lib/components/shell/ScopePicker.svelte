@@ -17,13 +17,12 @@
    * «Todo» and «Personal» stay words. The whole name goes to the screen
    * reader and to the menu, whose chosen row may take two lines.
    *
-   * ON A PHONE, A CHIP INSIDE THE FIELD (ADR-305, ADR-306): the thumb's island
-   * passes `isle`, and the selector becomes a thing of its own inside the
-   * search capsule, on its own paper. There a show is said by its cells
-   * alone, and the mark takes the chip's round ends (`round`). Its menu opens
-   * upward and holds what you see only: you have your own monogram at the
-   * other end of the capsule (`AccountMenu`). On a desktop the same cells
-   * carry the name beside them, as a pack.
+   * ON A PHONE, COMPACT AT THE START OF THE TOP BAR (ADR-349 § 1; it was a
+   * chip inside the island's capsule, ADR-305/306): `compact` says a show by
+   * its cells alone, its menu opens down and holds what you see only: you
+   * have your own monogram at the bar's other end (`AccountMenu`). On a
+   * desktop, at the head of the rail, the same cells carry the name beside
+   * them, as a pack.
    */
   import Menu from '$lib/components/Menu.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
@@ -41,11 +40,11 @@
     lines: NavLine[];
     /** Choosing a row: the layout sets the pins (and remembers the old ones). */
     onpick: (pins: string[]) => void;
-    /** The island's chip (phone): inside the search capsule, opening upward. */
-    isle?: boolean;
+    /** The phone's top bar: the cells alone, the group named in the menu. */
+    compact?: boolean;
   }
 
-  let { door, workspaces, projects, lines, onpick, isle = false }: Props = $props();
+  let { door, workspaces, projects, lines, onpick, compact = false }: Props = $props();
 
   const pins = usePins();
   const locale = appLocale();
@@ -59,9 +58,9 @@
   let spoken = $derived(head.company ? `${head.company}, ${what}` : what);
 
   // The cells: the company's and up to two shows'. On a desktop the words
-  // always go beside them; on the island only when the cells cannot say it.
+  // always go beside them; compact only when the cells cannot say it.
   let marked = $derived(Boolean(head.company) || head.marks.length > 0);
-  let words = $derived(!isle || head.words);
+  let words = $derived(!compact || head.words);
   // A company's symbol (ADR-327), by the name the trigger says and by a row's space.
   let symbolByName = $derived(new Map(workspaces.map((w) => [spaceName(w.name), w.mark_url ?? null])));
   let symbolById = $derived(new Map(workspaces.map((w) => [w.id, w.mark_url ?? null])));
@@ -75,11 +74,11 @@
 
 <Menu
   align="start"
-  direction={isle ? 'up' : 'down'}
+  direction="down"
   label={t('scope.picker_aria', locale, { scope: spoken })}
-  triggerClass={isle ? 'pick pick--chip hit' : 'pick hit'}
+  triggerClass={compact ? 'pick pick--compact hit' : 'pick hit'}
   triggerAttrs={{
-    title: isle ? undefined : name,
+    title: compact ? undefined : name,
     'data-scoped': pins.pins.length > 0 ? '' : undefined,
   }}
 >
@@ -99,7 +98,7 @@
     >
   {/snippet}
   {#snippet children({ close })}
-    {#if isle}
+    {#if compact}
       <!-- The voice of a label puts its words in capitals; the company's
            name stays as spaceName() wrote it (design-system, Identidad). -->
       <li role="presentation" class="pick__group">
@@ -240,67 +239,24 @@
     stroke-width: var(--mark-stroke);
   }
 
-  /* THE ISLAND'S CHIP (ADR-305): a thing inside the search capsule, not half
-     of a split pill. Its own paper, a step darker than the field's so it
-     reads as a thing (`--isle-chip-bg`), drawn at `--isle-chip`, close
-     round its cells (Marco, 30-11: the air was too much); `.hit` gives it
-     the row's 44px. The mark sits as far from the chip's edge as from its
-     top; the company's stage centres its letters on the chip (ADR-324). */
-  :global(.pick.pick--chip) {
-    position: relative;
-    z-index: 1;
-    max-inline-size: 100%;
-    block-size: var(--isle-chip);
-    padding-inline: var(--space-s) var(--space-xs);
-    border: 0;
-    background: var(--isle-chip-bg);
+  /* COMPACT (ADR-349): the phone's top bar, the cells alone, the air of a
+     chip round them; `.hit` gives it the finger's 44. */
+  :global(.pick.pick--compact) {
+    padding-inline: var(--space-xs) var(--space-s);
   }
-  :global(.pick.pick--chip:has(.mark)) {
-    padding-inline-start: calc((var(--isle-chip) - var(--scope-mark)) / 2);
+  :global(.pick.pick--compact:has(.pick__what)) {
+    padding-inline-start: var(--space-s);
   }
-  /* WITH A WORD («Todo», «Personal», a person), the word gets the air of a
-     word: --space-s from both ends, and from the company's cell before it.
-     Cells alone (a show, two) keep the tight measure: the mark is the
-     chip's end. A tour's title spends that air on itself. */
-  :global(.pick.pick--chip:is(:has(.pick__what), :has(.mark--full))) {
-    gap: var(--space-xs);
-    padding-inline-end: var(--space-s);
-  }
-  :global(.pick.pick--chip:has(.mark--full):not(:has(.mark__chip))) {
-    --mark-name-gap: var(--space-xs);
-  }
-  :global(.pick.pick--chip:has(.mark--full .mark__chip)) {
-    padding-inline-end: var(--space-xs);
-  }
-  /* Open, it turns over, and the company's stage takes the new ink. */
-  :global(.pick.pick--chip[aria-expanded='true']) {
-    --mark-space-ink: var(--bg);
-    background: var(--heading-color);
-    color: var(--bg);
-  }
-  /* Open, the caret points where the menu went: up. */
-  :global(.pick.pick--chip[aria-expanded='true']) .pick__caret {
-    stroke: var(--bg);
-    transform: scaleY(-1);
-  }
-  /* The island's menu opens with what it is, in the label's voice; the
+  /* The compact menu opens with what it is, in the label's voice; the
      company's name inside it stays lowercase (`.space-name`, base.css). */
   .pick__group {
     padding-block: var(--space-xs) var(--space-2xs);
     padding-inline: var(--space-s);
-    font-family: var(--font-mono);
     font-size: var(--text-2xs);
+    font-weight: 500;
     letter-spacing: var(--mono-letter-spacing);
     text-transform: uppercase;
     color: var(--text-faint);
-  }
-  /* Upward from the island, as wide as the field allows, and never past the
-     bar at the top. */
-  :global(.menu.menu--up:has(.pick__row)) {
-    inline-size: min(22rem, calc(100vw - 2 * var(--shell-gutter) - var(--control-size-m)));
-    max-block-size: calc(100dvh - var(--header-height) - var(--shell-foot) - var(--space-m));
-    color: var(--text-color);
-    white-space: normal;
   }
 
   /* THE LIST, THE LEGEND (ADR-313). Rows touch, each drawn at --pick-row

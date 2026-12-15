@@ -44,8 +44,8 @@ export type LensTap = 'door' | 'up' | 'refresh' | 'none';
 /** What in a lens's address is where it lives, not something open over it:
     the scope (every lens; it is the frame's), and in the Planner the drawing
     with its dials and the day open in place (the page closes that one itself,
-    `holdDoor`). */
-const STAYS: Record<string, readonly string[]> = { planner: ['view', 'lanes', 'ym', 'd'] };
+    `holdDoor`); in Equipo, the team chip it is (ADR-349). */
+const STAYS: Record<string, readonly string[]> = { planner: ['view', 'lanes', 'ym', 'd'], team: ['etiqueta'] };
 
 /** The lens's door when its address has something open over it, else null. */
 export function addressDoor(lens: string, url: URL): string | null {

@@ -23,6 +23,8 @@ const PASSWORD = process.env.PW_TEST_PASSWORD ?? '';
 // The fixture's space; a local run against another dataset names its own (PW_SCOPE).
 const SCOPE = `scope=${process.env.PW_SCOPE ?? 's:playwright'}`;
 const LENSES = ['/app/today', '/app/planner', '/app/conversations', '/app/books'];
+/** The frame's own pages (ADR-349 § 1): Oficina is a phone's fourth tab. */
+const FRAME_PAGES = ['/app/projects', '/app/office', '/app/notes'];
 
 /** What is wrong with the page on a phone, in words (empty = nothing). */
 async function phoneFaults(page: Page): Promise<string[]> {
@@ -56,7 +58,7 @@ async function phoneFaults(page: Page): Promise<string[]> {
     // widen the page: each one is measured, whole and inside the screen.
     for (const a of document.querySelectorAll('[data-testid="lens-nav"] a')) {
       if (!visible(a)) continue;
-      const word = a.querySelector('.lensswitch__word') ?? a;
+      const word = a.querySelector('.snav__word') ?? a;
       const r = word.getBoundingClientRect();
       if (r.left < 0 || r.right > vw + 0.5 || word.scrollWidth > word.clientWidth + 1) {
         out.push(`a section cut by the edge: ${(a.textContent ?? '').trim()}`);
@@ -84,11 +86,10 @@ async function phoneFaults(page: Page): Promise<string[]> {
       }
       return { w, h };
     };
-    // The thumb's island (ADR-305) lives outside `main`, and is touched most:
-    // the chip, the field, your monogram at the capsule's end (drawn at 28,
-    // ADR-306) and the «+», each with the finger's 44.
-    // And the four sections under it.
-    for (const el of document.querySelectorAll('main button, main a[href], main [role="button"], main summary, .shell__isle button, [data-testid="lens-nav"] a')) {
+    // The frame lives outside `main`, and is touched most (ADR-349): the top
+    // bar (what you see, search, the «+», your monogram) and the one bar of
+    // sections at the foot, each with the finger's 44.
+    for (const el of document.querySelectorAll('main button, main a[href], main [role="button"], main summary, .shell__top button, [data-testid="lens-nav"] a')) {
       if (!visible(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width <= 2 || r.height <= 2) continue;
@@ -112,7 +113,7 @@ test.describe('The phone (ADR-248)', () => {
   test.skip(!EMAIL || !PASSWORD, 'Set PW_TEST_EMAIL / PW_TEST_PASSWORD.');
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  for (const lens of LENSES) {
+  for (const lens of [...LENSES, ...FRAME_PAGES]) {
     test(`${lens} fits a phone: no field under 16 px, no pill, no «Close», nothing past the edge`, async ({ page }) => {
       await page.goto(`${lens}?${SCOPE}`);
       await waitForLoaded(page);
@@ -160,7 +161,7 @@ test.describe('The phone (ADR-248)', () => {
   test('what you see: rows drawn at 44, none on another, the chosen one in view and focused (ADR-313)', async ({ page }) => {
     await page.goto(`/app/today?${SCOPE}`);
     await waitForLoaded(page);
-    await page.locator('.shell__isle').getByRole('button', { name: /^What you see: / }).click();
+    await page.locator('.shell__top').getByRole('button', { name: /^What you see: / }).click();
     const menu = page.locator('.menu:has(.pick__row)');
     await expect(menu).toBeVisible();
     const rows = await menu.locator('.pick__row').evaluateAll((els) =>

@@ -5,13 +5,16 @@
    * scopes and the recents are the palette's first rows) and the ⌘K scope
    * builder — the manual pin UI (card chips, breadcrumb pin, ScopeStrip)
    * died 2026-07-17. Applying a scope from a non-lens surface lands on /app/today.
-   * The top bar is the field · the sections (LensSwitcher, ADR-140, against
-   * the right edge since the 20-10 amendment). You (the account menu and the
-   * presence) close the field, at every width (tarea 227). On a phone there is no rail: the
-   * bar is one row, the clock with the date and calm (ADR-303); what you see,
-   * the field with you at its end, and the «+» are the thumb's island over
-   * the bar of sections at the foot (ADR-305, ADR-306). The clock is the way home: Hoy
-   * (ADR-137, /app redirects).
+   * THE FRAME OF ADR-349 § 1 (Bloque 1). On a desktop the rail is hybrid
+   * (`ScopeRail`): what you see, the time and the pulse at its head, the
+   * sections and the active shows in its body, Apuntes and you at its foot;
+   * the top bar is clean: where you are on its left, the field, the «+»,
+   * calm and the theme on its right. On a phone there is no rail: one row at
+   * the top (what you see · search · + · you) and ONE bar of sections at the
+   * foot (`LensSwitcher` as `bar`): Hoy · Planificador · Proyectos · Oficina,
+   * a guest's three. The island over the sections (ADR-305/306) and the big
+   * clock (ADR-303) are gone. The time is still the way home: Hoy (ADR-137,
+   * /app redirects).
    *
    * Settings stays a "mode" of the shell: when inside /settings a slim
    * <SettingsNav> aside returns, so the settings surface is unaffected.
@@ -36,10 +39,12 @@
   import AccountMenu from '$lib/components/shell/AccountMenu.svelte';
   import ShellField from '$lib/components/shell/ShellField.svelte';
   import ScopePicker from '$lib/components/shell/ScopePicker.svelte';
+  import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+  import ConceptHint from '$lib/components/ConceptHint.svelte';
+  import { railProjects, sectionOf, type ShellSection } from '$lib/shell-nav';
   import { companySpaces, defaultCreateSpace } from '$lib/scope-picker';
   import CalmMark from '$lib/components/shell/CalmMark.svelte';
   import HearMark from '$lib/components/shell/HearMark.svelte';
-  import ClockFigures from '$lib/components/shell/ClockFigures.svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { MOBILE_QUERY } from '$lib/breakpoints';
   import { isReservedWorkspaceSlug } from '$lib/reserved-slugs';
@@ -84,7 +89,7 @@
   import { fetchJSON } from '$lib/api';
   import { hydrateFromBootstrap } from '$lib/bootstrap-client';
   import { useAhoraPreload } from '$lib/ahora-feeds.svelte';
-  import { formatClock, localDayISO, localeMonthShort, localeWeekdayLong, viewerTimeZone } from '$lib/datetime';
+  import { formatClock, viewerTimeZone } from '$lib/datetime';
   import { dayKeyInTz, plannerEntryView } from '$lib/planner';
   import { lensWarmReads, lineSparesData, warmLenses } from '$lib/lens-warm';
   import { moneyAccessAnyQueryOptions } from '$lib/bolo-queries';
@@ -412,13 +417,12 @@
    *  (or Desk, the home). On a lens route it stays put: the lens refilters
    *  in place. */
   function landOnScopedLens() {
-    if (!routedLens) void goto(lensHref(lensOn(lens.current) ? lens.current : 'desk'));
+    if (!scopeSurface) void goto(lensHref(lensOn(lens.current) ? lens.current : 'desk'));
   }
 
-  // THE SECTIONS LIVE IN THE FRAME (ADR-140, amending 2026-07-18, when they
-  // went beside each lens's title): the LensSwitcher is mounted once, in the
-  // top bar, the same on every page of /app, so it cannot move under the
-  // cursor and is never gone. Off a lens it marks the lens you came from.
+  // THE SECTIONS LIVE IN THE FRAME (ADR-140; ADR-349 § 1): the LensSwitcher
+  // is mounted once, in the rail on a desktop and at the foot on a phone, the
+  // same on every page of /app, so it cannot move under the cursor.
 
   // Realtime is cross-origin (wss to supabase.co) and only drives the online
   // presence indicator: load `@supabase/realtime-js` and open the socket after
@@ -479,8 +483,9 @@
   // routes are space-less — the space segment appears only on entity URLs.
   let routedLens = $derived<Lens | null>(routedLensOf(page.url.pathname));
   // Surfaces that carry the scope in the URL: the four lenses, the Desk
-  // (the home, ADR-137) among them.
-  let scopeSurface = $derived(routedLens !== null);
+  // (the home, ADR-137) among them, and the frame's own pages of ADR-349
+  // (Proyectos, Oficina, Apuntes), which read the same scope.
+  let scopeSurface = $derived(routedLens !== null || /^\/app\/(projects|office|notes)\/?$/.test(page.url.pathname));
 
   // The lens store holds the lens you are working in. A lens route sets it;
   // an entity page reached from a lens (a person or a conversation opened
@@ -920,10 +925,32 @@
   useAhoraPreload(() => dayKeyInTz(clockNow.toISOString(), shellTz), () => painted, () => authChecked);
   let clockTime = $derived(formatClock(clockNow, LOCALE_TAG[locale]));
 
-  // The phone's clock is a piece with the date (ADR-202 § 10, design-system
-  // rule 5): the weekday over the day and month, in two lines beside it.
-  let clockWeekday = $derived(localeWeekdayLong(localDayISO(clockNow), LOCALE_TAG[locale]));
-  let clockDay = $derived(`${clockNow.getDate()} ${localeMonthShort(localDayISO(clockNow), LOCALE_TAG[locale])}`);
+  // THE RAIL'S ACTIVE SHOWS (ADR-349 § 1): what you see, never archived.
+  let railShows = $derived(railProjects(projectIndex, createScope, new Set(onScreen.map((w) => w.id))));
+
+  // WHERE YOU ARE, on the left of a desktop's top bar: the section, else the
+  // space of the page. Quiet: the page's own title says what it is.
+  const SECTION_WORD: Record<ShellSection, string> = {
+    today: 'lens.desk',
+    planner: 'lens.planner',
+    projects: 'nav.projects',
+    team: 'nav.team',
+    conversations: 'lens.conversations',
+    books: 'lens.money',
+    office: 'nav.office',
+    notes: 'nav.notes',
+  };
+  let hereSection = $derived(sectionOf(page.url.pathname, page.url.searchParams));
+  let hereSpace = $derived(wsItems.find((w) => w.slug === workspaceSlug || w.alias === workspaceSlug) ?? null);
+  let topContext = $derived(
+    hereSection
+      ? t(SECTION_WORD[hereSection], locale)
+      : inSettings
+        ? t('shell.all_settings', locale)
+        : hereSpace
+          ? spaceName(hereSpace.name)
+          : '',
+  );
 
   /** Clear from the scope tag = abandoning the working combo too. */
   function clearScope() {
@@ -945,8 +972,8 @@
 </script>
 
 <!-- ADD FROM ONE PLACE (S5, ADR-282): the app's one filled button. It opens
-     «Añadir» with what this screen makes first; `n` too. In the bar beside
-     the field on a desktop, alone at the end of the island on a phone. -->
+     «Añadir» with what this screen makes first; `n` too. In the top bar, at
+     every width. -->
 {#snippet addButton()}
   <button
     type="button"
@@ -957,19 +984,6 @@
     onclick={() => openPaletteCreate()}
     ><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg></button
   >
-{/snippet}
-
-<!-- YOU, AT THE END OF THE FIELD (ADR-306, tarea 227): one face at every
-     width, its menu down from the bar's field and up from the island. -->
-{#snippet face(direction: 'up' | 'down')}
-  <AccountMenu
-    {workspaceSlug}
-    {menuWorkspaceSlug}
-    {inSettings}
-    {rememberWorkingScope}
-    {direction}
-    presence={networkPresence?.count ?? null}
-  />
 {/snippet}
 
 <!-- Tab close / hard navigation away: the working combo registers before
@@ -986,67 +1000,78 @@
 >
 {#if authChecked && !blocked}
   <div class="shell" class:shell--settings={inSettings}>
-    <!-- THE FIRST STOP SKIPS THE CHROME (móvil #8, WCAG 2.4.1): twenty stops of
-         search, account, rail and scope stood before the first day. Unseen
-         until focused. -->
+    <!-- THE FIRST STOP SKIPS THE CHROME (móvil #8, WCAG 2.4.1): unseen until
+         focused. -->
     <a class="shell__skip" href="#main">{t('shell.skip_to_main', locale)}</a>
     <header class="shell__top">
-      <!-- THE WORDMARK IS GONE FROM THE BAR (Marco, 2026-07-31). A product
-           tells you its name on the way in — the login and the invitation
-           still carry it — and after that it is the one thing on screen that
-           can never change and can never be acted on. The door it was is not
-           lost: the CLOCK is the way home now, which is the object at the top
-           of the rail that already says «here, now». -->
-      <!-- THE CLOCK, ON A PHONE (ADR-202 § 10): the time big, the weekday
-           and the date beside it as one piece, and no word «Hoy». It opens
-           nothing; pressing it goes to Hoy. Beside the rail it is the rail's. -->
-      <a class="shell__now" href="/app/today" aria-label={t('lens.desk', locale)}>
-        <time class="shell__clock" datetime={clockTime}><ClockFigures time={clockTime} /></time>
-        <span class="shell__date" aria-hidden="true"><b>{clockWeekday}</b><span>{clockDay}</span></span>
-      </a>
-
-      <!-- WHAT YOU SEE, THEN SEARCH (S10, ADR-281): «cia demo · Todo ▾» opens
-           the bar on the left, the field beside it, then the «+». On a phone
-           the three leave the bar for the thumb's island (below, ADR-305). -->
-      {#if !phone.current}
-        <div class="shell__lead">
-          <span class="shell__pick">
-            <ScopePicker
-              door={scopeDoorValue}
-              workspaces={wsItems}
-              projects={projectIndex}
-              lines={lineIndex}
-              onpick={onApplyScope}
-            />
-          </span>
+      {#if phone.current}
+        <!-- A PHONE'S TOP BAR (ADR-349 § 1): one row, what you see on its
+             left; search, the «+» and you on its right. -->
+        <div class="shell__pick">
+          <ScopePicker
+            door={scopeDoorValue}
+            workspaces={wsItems}
+            projects={projectIndex}
+            lines={lineIndex}
+            onpick={onApplyScope}
+            compact
+          />
+        </div>
+        <div class="shell__tools">
+          <button
+            type="button"
+            class="shell__find field__open hit"
+            aria-label={t('shell.search', locale)}
+            onclick={openPaletteFresh}
+            ><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6.2" cy="6.2" r="4.2" /><path d="M9.4 9.4 12 12" /></svg></button
+          >
+          {@render addButton()}
+          <AccountMenu
+            {workspaceSlug}
+            {menuWorkspaceSlug}
+            {inSettings}
+            {rememberWorkingScope}
+            direction="down"
+            presence={networkPresence?.count ?? null}
+          />
+        </div>
+      {:else}
+        <!-- A DESKTOP'S TOP BAR, CLEAN (ADR-349 § 1): where you are, quiet,
+             on its left; the field, the «+», calm and the theme on its right.
+             What you see and you live in the rail. -->
+        <p class="shell__context">{topContext}</p>
+        <div class="shell__tools">
           <div class="shell__search">
-            <ShellField onopen={openPaletteFresh}>
-              {#snippet trail()}{@render face('down')}{/snippet}
-            </ShellField>
+            <ShellField onopen={openPaletteFresh} />
           </div>
           {@render addButton()}
+          <!-- «Oír el día» (tarea 215), only while Hoy has a day to say. -->
+          <HearMark />
+          <span class="shell__calm">
+            <CalmMark />
+            <ConceptHint concept="calm" />
+          </span>
+          <ThemeToggle variant="plain" />
         </div>
       {/if}
-
-      <!-- The sections (ADR-140), against the right edge of the page since
-           the 20-10 amendment. On a phone the same nav leaves the bar and is
-           fixed at the foot of the screen. -->
-      <div class="shell__lenses">
-        <LensSwitcher />
-      </div>
-
-      <!-- Calm, in the top bar only on a phone, alone beside the clock it
-           blanks (ADR-208): beside the rail it lives in it. Never both on
-           screen. -->
-      <div class="shell__calm">
-        <!-- «Oír el día» (tarea 215), only while Hoy has a day to say. -->
-        <HearMark />
-        <CalmMark />
-      </div>
     </header>
 
     {#if !phone.current && scopeRail.component}
-      <scopeRail.component {clockNow} {clockTime} {inSettings} />
+      <scopeRail.component
+        {clockNow}
+        {clockTime}
+        {inSettings}
+        door={scopeDoorValue}
+        workspaces={wsItems}
+        projects={projectIndex}
+        lines={lineIndex}
+        onpick={onApplyScope}
+        shows={railShows}
+        {workspaceSlug}
+        {menuWorkspaceSlug}
+        {rememberWorkingScope}
+        presence={networkPresence?.count ?? null}
+      />
     {/if}
 
     {#if inSettings && settingsNav.component}
@@ -1095,28 +1120,10 @@
       </div>
     </main>
 
-    <!-- THE THUMB'S ISLAND (ADR-305, ADR-306), a phone's only: over the
-         sections, two pieces. The search capsule, with what you see at its
-         start, its word in the middle and you at its end (your monogram, its
-         menu, the presence dot); and the «+», alone. After `main`, so the
-         skip link and the content come first. -->
+    <!-- ONE BAR AT A PHONE'S FOOT (ADR-349 § 1): the sections, after `main`
+         so the skip link and the content come first. -->
     {#if phone.current}
-      <div class="shell__isle" role="group" aria-label={t('shell.isle_aria', locale)}>
-        <ShellField onopen={openPaletteFresh} label={t('shell.search', locale)}>
-          {#snippet lead()}
-            <ScopePicker
-              door={scopeDoorValue}
-              workspaces={wsItems}
-              projects={projectIndex}
-              lines={lineIndex}
-              onpick={onApplyScope}
-              isle
-            />
-          {/snippet}
-          {#snippet trail()}{@render face('up')}{/snippet}
-        </ShellField>
-        {@render addButton()}
-      </div>
+      <LensSwitcher variant="bar" />
     {/if}
   </div>
 
@@ -1236,6 +1243,7 @@
 {/if}
 </svelte:boundary>
 
+
 <style>
   .shell__skip {
     position: absolute;
@@ -1277,29 +1285,30 @@
     cursor: pointer;
   }
   .shell {
-    /* Real top-bar height, true by construction (min-block-size below).
+    /* The top bar's height, true by construction (min-block-size below).
        Sticky offsets and anchor scroll-margins consume this instead of
        hardcoding approximations. */
-    --header-height: 3.6rem;
+    --header-height: 3.5rem;
     /* The page's side gutter, ONE value for every band that has to land on
-       the same left edge: the top bar, the scope bar, the address bar and
-       the content. A phone redeclares it (below); nobody else does. */
+       the same left edge: the top bar and the content. A phone redeclares
+       it (below); nobody else does. */
     --shell-gutter: var(--space-l);
+    /* The bar's controls: the field, the «+», the selector. */
+    --shell-field-size: var(--control-size-m);
 
-    /* The rail owns the full block axis (top to bottom, wordmark first);
-       the top bar covers only the remaining columns. The header is a
-       sibling of the aside (not nested in <main>), so grid can place both
-       freely. */
+    /* The rail owns the full block axis; the top bar covers only the
+       remaining columns. The header is a sibling of the aside (not nested in
+       <main>), so grid can place both freely. */
     display: grid;
     grid-template-columns: auto 1fr;
     grid-template-rows: auto 1fr;
     min-block-size: 100vh;
     background: var(--bg);
   }
-  /* Wide, the rail's cut (64rem, $lib/breakpoints). Settings mode slots its own rail between the scopes rail and main, from
-     1024 up. Under it the rail and that nav left the page a narrow column
-     (208px at 768): the sections become a dropdown at the top of the page
-     instead (SettingsSectionSelect), and the shell keeps its two columns. */
+  /* Wide, the rail's cut (64rem, $lib/breakpoints). Settings mode slots its
+     own rail between the scopes rail and main, from 1024 up. Under it the
+     sections become a dropdown at the top of the page instead
+     (SettingsSectionSelect), and the shell keeps its two columns. */
   @media (min-width: 64rem) {
     .shell--settings {
       grid-template-columns: auto auto 1fr;
@@ -1329,39 +1338,23 @@
     min-inline-size: 0;
   }
 
+  /* THE TOP BAR (ADR-349 § 1): one row, where you are on its left and the
+     tools on its right; on a phone, what you see on its left. */
   .shell__top {
-    /* Everything right of the rail — also under settings mode, where the
-       settings nav takes the middle column. */
     grid-column: 2 / -1;
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-sticky);
-    min-block-size: var(--header-height);
-    display: grid;
-    /* Search · sections (ADR-140, enmienda del 20-10). The search opens the
-       bar on the page's left edge and gives way first; the sections keep
-       their whole width against the right edge, so their box is the same on
-       every page. You live at the field's end (tarea 227). */
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'lead lenses';
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-m);
-    padding-block: var(--space-s);
+    min-block-size: var(--header-height);
     padding-inline: var(--shell-gutter);
     border-block-end: var(--line-hairline) solid var(--border-color-light);
   }
-  /* Beside the rail the bar's height is --header-height alone, the controls
-     centred in it: the sections with 44px targets (a coarse pointer) still
-     fit inside it, so every sticky offset that reads it stays true. */
-  @media (min-width: 48rem) {
-    .shell__top {
-      padding-block: 0;
-    }
-  }
   /* The bar's frosted paper lives on a layer of its own: a backdrop-filter
-     on the bar itself would make it the box that `position: fixed` measures
-     from, and on a phone the sections inside it are fixed to the SCREEN's
-     foot, not the bar's. */
+     on the bar itself would make it the box `position: fixed` measures from. */
   .shell__top::before {
     content: '';
     position: absolute;
@@ -1371,55 +1364,41 @@
     backdrop-filter: blur(8px); /* material */
   }
   /* A page that pins an opaque head flush under the bar (`data-pinned-head`:
-     the Planner's title strip) gets solid paper here: what scrolls past that
-     head goes on under the bar, and through the frost it showed as a band of
-     rows between the field and the head (Marco, 17-11). */
+     the Planner's title strip) gets solid paper here (Marco, 17-11). */
   .shell:has(:global([data-pinned-head])) .shell__top::before {
     background: var(--bg);
     backdrop-filter: none;
   }
 
-  /* The clock and calm: a phone's only (see the media query below). */
-  .shell__now,
-  .shell__calm {
-    display: none;
-  }
-  .shell__calm {
-    grid-area: calm;
-    justify-self: end;
-    align-items: center;
-  }
-  .shell__lenses {
-    grid-area: lenses;
-    justify-self: end;
-    display: flex;
+  /* Where you are: a quiet word, never a second title. */
+  .shell__context {
+    flex: 0 1 auto;
     min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--text-s);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-
-  /* What you see and the field: the bar's left on a desktop, the selector
-     at its own width (it gives way first), the field never wider than a
-     search wants to be. */
-  .shell__lead {
-    grid-area: lead;
+  .shell__tools {
     display: flex;
     align-items: center;
     gap: var(--space-s);
     min-inline-size: 0;
-  }
-  .shell__pick {
-    display: flex;
-    flex: 0 1 auto;
-    min-inline-size: 0;
-  }
-  .shell__pick :global(.menu-wrapper) {
-    min-inline-size: 0;
-    max-inline-size: 100%;
+    margin-inline-start: auto;
   }
   .shell__search {
     display: grid;
-    flex: 1 1 auto;
-    max-inline-size: 24rem;
+    flex: 0 1 20rem;
     min-inline-size: 0;
+  }
+  .shell__calm {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    --hint-reach: var(--control-size-s);
   }
   /* The one filled button of the app (S5): a circle the field's height, ink
      on paper inverted, the plus drawn. */
@@ -1428,8 +1407,8 @@
     flex: none;
     display: inline-grid;
     place-items: center;
-    inline-size: var(--shell-field-size, var(--control-size-m));
-    block-size: var(--shell-field-size, var(--control-size-m));
+    inline-size: var(--shell-field-size);
+    block-size: var(--shell-field-size);
     padding: 0;
     border: 0;
     border-radius: var(--radius-circle);
@@ -1438,7 +1417,8 @@
     cursor: pointer;
     transition: background var(--transition);
   }
-  .shell__add svg {
+  .shell__add svg,
+  .shell__find svg {
     inline-size: 0.875rem;
     block-size: 0.875rem;
     fill: none;
@@ -1451,36 +1431,29 @@
       background: var(--fill-ink-hover);
     }
   }
-  .shell__add:focus-visible {
+  .shell__add:focus-visible,
+  .shell__find:focus-visible {
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }
-  /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet with the rail beside it (48–64rem): the sections take most of
-     the bar, so the field keeps what is left, never less than its lens and
-     your face side by side (a cap at one field's size squeezed both into
-     36 px). What you see gives way first. */
+  /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet beside the
+     rail: the field gives way first. */
   @media (min-width: 48rem) and (max-width: 63.999rem) {
-    .shell__top {
-      gap: var(--space-s);
-    }
     .shell__search {
-      flex: 0 1 14rem;
-      min-inline-size: calc(2 * var(--field-size) + var(--space-xs));
+      flex-basis: 12rem;
     }
   }
 
   .shell__content {
     flex: 1;
     color: var(--text-color);
-    /* One shared header→content distance for every route — pages used to
-       borrow the (now neutralized) global <section> padding unevenly. */
-    /* At the foot, what the frame takes there too (the phone's bar of
-       sections, ADR-140), so the last line is never under it. */
+    /* One shared header→content distance for every route. At the foot, what
+       the frame takes there too (the phone's bar of sections), so the last
+       line is never under it. */
     padding-block: var(--space-l) calc(var(--space-xxl) + var(--shell-foot));
     padding-inline: var(--shell-gutter);
-    /* One measure for every route. Lives here so no page re-declares it.
-       border-box puts the padding inside the cap, so the body itself lands
-       on --page-width. */
+    /* One measure for every route. border-box puts the padding inside the
+       cap, so the body itself lands on --page-width. */
     inline-size: 100%;
     max-inline-size: calc(var(--page-width) + var(--shell-gutter) * 2);
     margin-inline: auto;
@@ -1495,120 +1468,50 @@
   }
 
   @media (max-width: 47.999rem) {
-    /* One column, and no rail: on a phone the frame is this bar, the
-       thumb's island and the sections at the foot (ADR-202 § 10; ADR-305).
-       The bar is one row, the now: the clock with the date, and calm. Its
-       height is true by construction, so every sticky offset that reads it
-       stays true. */
-    /* The gutter stays the desktop's --space-l, fluid down to 20px: the
-       phone's own 14px (--space-m) left the page pressed against the glass
-       while its controls were 44px slabs (Marco, 24-10). */
-    /* ONE SCALE (ADR-303): calm is drawn at the icon control's size; the
-       finger's 44px is the reach it grows past its box (ADR-287). */
+    /* One column, and no rail: on a phone the frame is this bar at the top
+       and the one bar of sections at the foot (ADR-349 § 1). The gutter
+       stays the desktop's --space-l, fluid down to 20px (Marco, 24-10). */
     .shell {
       --shell-field-size: var(--control-size-s);
-      --calm-size: var(--shell-field-size);
-      --calm-radius: var(--radius-circle);
-      --calm-pad: var(--space-m);
-      --header-height: calc(var(--display-clock) + 2 * var(--space-s));
       grid-template-columns: minmax(0, 1fr);
     }
     /* Installed to the home screen with viewport-fit=cover, the status
-       bar's inset is the bar's (zero under the default status bar style). */
+       bar's inset is the bar's own, above its row. */
     .shell__top {
-      padding-block: max(var(--space-s), env(safe-area-inset-top)) var(--space-s);
       grid-column: 1 / -1;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: var(--display-clock);
-      grid-template-areas: 'now calm';
       gap: var(--space-s);
-    }
-    .shell__now {
-      grid-area: now;
-      justify-self: start;
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-s);
-      min-inline-size: 0;
-      color: inherit;
-      text-decoration: none;
-    }
-    .shell__calm {
-      display: inline-flex;
-      gap: var(--space-xs);
-    }
-    /* The sections are fixed to the foot of the screen (LensSwitcher): no
-       cell of their own in the bar. */
-    .shell__lenses {
-      display: contents;
-    }
-
-    /* THE THUMB'S ISLAND (ADR-305): fixed on the bar of sections, one row
-       of the finger's reach, the capsule and the «+» drawn at
-       --control-size-m inside it. The paper is the page's, as the bar's:
-       no rule over it, a short fade above that keeps no room and only quiets
-       what scrolls under (the last line still clears it, --shell-foot). */
-    .shell__isle {
-      --shell-field-size: var(--control-size-m);
-      position: fixed;
-      inset-inline: 0;
-      inset-block-end: var(--lensbar-block);
-      z-index: var(--z-sticky);
-      display: flex;
-      align-items: center;
-      gap: var(--space-s);
-      block-size: var(--isle-row);
+      min-block-size: calc(var(--header-height) + env(safe-area-inset-top));
+      padding-block-start: env(safe-area-inset-top);
       padding-inline: max(var(--shell-gutter), env(safe-area-inset-left)) max(var(--shell-gutter), env(safe-area-inset-right));
-      background: var(--bg);
     }
-    .shell__isle::before {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: 100%;
-      block-size: var(--isle-fade);
-      pointer-events: none;
-      background: linear-gradient(to top, var(--bg), transparent);
+    .shell__pick {
+      display: flex;
+      flex: 0 1 auto;
+      min-inline-size: 0;
     }
-    /* An open conversation is a chat at full screen (punto 110): the island
-       steps out with the sections. */
-    :global(:root:has([data-chat-open])) .shell__isle {
-      display: none;
+    .shell__pick :global(.menu-wrapper) {
+      display: flex;
+      min-inline-size: 0;
+      max-inline-size: 100%;
     }
-  }
-  /* The time, the frame's largest display figure outside the filled piece
-     (design-system rule 5), and the weekday over the date in the margin's
-     voice, one line each: a long weekday («miércoles») never folds. */
-  .shell__clock {
-    font-family: var(--font-display);
-    font-size: var(--display-clock);
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    color: var(--heading-color);
-  }
-  .shell__date {
-    display: grid;
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    line-height: var(--display-line-height);
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--text-faint);
-  }
-  /* THE DAY HAS A VOICE (ADR-303): the weekday in the clock's own face, so
-     hour and day read as one piece (rule 5), upright (a slant is a doubt,
-     rule 18); the day and month stay in the margin's voice under it. */
-  .shell__date {
-    gap: var(--space-2xs);
-  }
-  .shell__date b {
-    font-family: var(--font-display);
-    font-size: var(--text-l);
-    font-weight: 400;
-    letter-spacing: normal;
-    line-height: 1;
-    text-transform: none;
-    color: var(--heading-color);
+    .shell__tools {
+      flex: none;
+      gap: var(--space-m);
+    }
+    /* Search: the lupa alone, drawn at the bar's control size; the finger's
+       44 is `.hit`'s reach. */
+    .shell__find {
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--shell-field-size);
+      block-size: var(--shell-field-size);
+      padding: 0;
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      cursor: pointer;
+    }
   }
 </style>

@@ -73,7 +73,7 @@
     --primary-ultra-dark: color-mix(in oklch, var(--primary), black 50%);
 
     /* Warm cream — body / page background anchor. */
-    --base: oklch(97.5% 0.005 85);
+    --base: oklch(97.8% 0.006 82);
     --base-hover: color-mix(in oklch, var(--base), var(--neutral) 5%);
     --base-ultra-light: var(--white);
     --base-light: color-mix(in oklch, var(--base), white 30%);
@@ -83,7 +83,7 @@
     --base-ultra-dark: color-mix(in oklch, var(--base), var(--neutral) 24%);
 
     /* Cool ink — body text + borders. */
-    --neutral: oklch(28% 0.012 275);
+    --neutral: oklch(24% 0.012 260);
     --neutral-hover: color-mix(in oklch, var(--neutral), black 10%);
     --neutral-ultra-light: color-mix(in oklch, var(--neutral), white 88%);
     --neutral-light: color-mix(in oklch, var(--neutral), white 65%);
@@ -137,10 +137,12 @@
     /* ============================================================ */
 
     --text-color: var(--neutral);
-    --text-dark-muted: color-mix(in srgb, var(--neutral) 70%, transparent);
+    /* ADR-349 § 1.4: a step more ink on paper, so a label reads at a glance
+       (muted ≈ 7:1, faint ≈ 4.8:1 on the base). */
+    --text-dark-muted: color-mix(in srgb, var(--neutral) 78%, transparent);
     --text-light: var(--neutral-ultra-light);
     --text-muted: var(--text-dark-muted);
-    --text-faint: var(--neutral-semi-light);
+    --text-faint: color-mix(in oklch, var(--neutral), white 28%);
     --heading-color: var(--neutral-ultra-dark);
 
     /* ============================================================ */
@@ -622,10 +624,12 @@
        the edge of a row. The planner drew it at 9px everywhere; on the scale
        it runs 8.5 to 9.5 across 375↔1440 like its siblings (Marco, 2026-10-19),
        and on a phone it takes the same floor as --text-xs. */
-    --text-2xs: clamp(0.5313rem, 0.5092rem + 0.0939vw, 0.5938rem); /* 8.5-9.5 */
-    --text-xs: clamp(0.6076rem, 0.5962rem + 0.049vw, 0.64rem); /* 9.7-10.2 — eyebrows, badges */
-    --text-s: clamp(0.7292rem, 0.7042rem + 0.106vw, 0.8rem); /* 11.7-12.8 — dense rows, lens labels, secondary */
-    --text-m: clamp(0.875rem, 0.831rem + 0.188vw, 1rem); /* 14-16 — default body (anchor) */
+    /* ADR-349 § 1.4 (Bloque 1, 15-12): the operative floor rises. No label
+       under 11 px on a desk and 12 px on a phone; body 15-16. */
+    --text-2xs: clamp(0.6875rem, 0.67rem + 0.08vw, 0.75rem); /* 11-12 — the margin voice */
+    --text-xs: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem); /* 12-13 — eyebrows, badges, labels */
+    --text-s: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem); /* 13-14 — dense rows, sections, secondary */
+    --text-m: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem); /* 15-16 — default body (anchor) */
     --text-field-min: 1rem; /* 16 — a field on a touch screen: under it iOS zooms in (base.css) */
     --text-l: clamp(1.05rem, 0.9796rem + 0.3vw, 1.25rem); /* 16.8-20 — card titles */
     --text-xl: clamp(1.26rem, 1.1535rem + 0.454vw, 1.5625rem); /* 20.2-25 — wordmark, clock, h4 */
@@ -703,8 +707,8 @@
     --wall-hour: 5ch;
     /* The dark primitives, one home for the dark mode and the screen. Warm
        off-black canvas, cool off-white ink (the dark block says why). */
-    --dark-base: oklch(21% 0.008 85);
-    --dark-neutral: oklch(82% 0.006 275);
+    --dark-base: oklch(18.5% 0.008 75);
+    --dark-neutral: oklch(88% 0.006 85);
     --h1: clamp(1.8rem, 1.5rem + 1.5vw, 2.4rem); /* 29-38 — masthead. Retuned 2026-07-12 to the size mastheads actually render (person/performance canonical); the old 32-48 was never consumed — every page rolled its own clamp to undershoot it. */
     --h2: var(--text-xxl);
     --h3: clamp(1.2rem, 1.05rem + 0.7vw, 1.5rem);
@@ -784,8 +788,10 @@
     /* The shell's rail (ScopeRail) beside the page on a desktop, border
        included; the vistazo's veil reads it to leave the top bar clear.
        What it holds since tarea 132 sets it: the clock with calm beside it,
-       the pulse's label and its line, you and «N en línea». */
-    --rail-width: 13.5rem;
+       the pulse's label and its line, you and «N en línea». ADR-349: what
+       you see, the time, the pulse, the sections, the active shows, Apuntes
+       and you. */
+    --rail-width: 14.5rem;
     --header-height: 0px;
     --scroll-margin: 0px;
     --offset: calc(var(--scroll-margin) + var(--header-height));
@@ -1093,26 +1099,23 @@
     --season-bar: 0.375rem;
     --season-key: 0.5rem;
 
-    /* The sections in the frame (ADR-140). On a
-       phone the four words are a bar at the foot of the screen: its row,
-       and what it takes from the bottom of every page (0 where there is no
-       bar; the shell sets it on a phone). */
-    --lensbar-height: 2.75rem;
-    /* The bar's own air, above and under its row, so the words sit centred
-       in the bar and never on the glass's edge (Marco, 24-10); under it, the
-       screen's own foot: the home indicator's inset when the app is
-       installed (viewport-fit=cover makes env() real), added, not maxed. */
-    --lensbar-pad: var(--space-xs);
+    /* The sections in the frame (ADR-140; ADR-349 § 1). On a phone they are
+       ONE bar at the foot of the screen, a mark over each word: its row (52
+       px), and what it takes from the bottom of every page (0 where there is
+       no bar; the shell sets it on a phone). */
+    --lensbar-height: 3.25rem;
+    /* The bar's own air: none of its own since ADR-349 (the row is the
+       finger's 48 and more); under it, the screen's own foot: the home
+       indicator's inset when the app is installed (viewport-fit=cover makes
+       env() real), added, not maxed. */
+    --lensbar-pad: 0rem;
     --lensbar-foot: calc(var(--lensbar-pad) + env(safe-area-inset-bottom));
     /* The whole bar of sections, from its top edge to the glass. */
     --lensbar-block: calc(var(--lensbar-pad) + var(--lensbar-height) + var(--lensbar-foot));
-    /* THE THUMB'S ISLAND (ADR-305): on a phone, over the sections, the field
-       with what you see inside it and the «+». Its row is the finger's reach;
-       the capsule and the «+» are drawn at --control-size-m inside it, what
-       you see at --control-size-s. No rule over it: a short fade
-       (--isle-fade) that keeps no room and only quiets what scrolls under. */
+    /* A row of the finger's reach drawn round a --control-size-m control:
+       the palette's field at a phone's foot. (It was the thumb's island,
+       ADR-305, retired by ADR-349 § 1.) */
     --isle-row: max(var(--control-size-m), var(--touch-target));
-    --isle-fade: var(--space-m);
     /* WHAT YOU SEE, SAID BY ITS MARK (ADR-306): the selector draws the
        company's cell and the show's at this height (20 px, each cell 33
        wide), and a tour's title beside them up to this measure, then an
@@ -1120,13 +1123,6 @@
        so the lupa and your monogram always fit); on a desktop, the bar's. */
     --scope-mark: 1.25rem;
     --scope-title-max: 18rem;
-    /* On the island the selector is a chip inside the capsule, drawn close
-       round its cells (28 px, 4 of air round a 20 px mark; Marco, 30-11),
-       on a paper a step darker than the capsule's so it reads as a thing in
-       light and dark alike; the company's cell another step, so it still
-       reads as a cell on that paper. */
-    --isle-chip: var(--control-size-xs);
-    --isle-chip-bg: color-mix(in oklch, var(--text-color) 10%, var(--bg-ultra-light));
     /* ITS MENU, THE LEGEND (ADR-313): a row is drawn at the finger's 44 on
        a phone (32 on a desktop), so no reach steps on its neighbour; the
        cells keep 8 px of air from their name (0,5 rem, fixed); and each
@@ -1251,8 +1247,8 @@
      An open conversation is a chat at full screen, without the bar
      (punto 110): its page carries `data-chat-open` and the bar steps out. */
   @media (max-width: 47.999rem) {
-    :root:has(.lensswitch-wrap):not(:has([data-chat-open])) {
-      --shell-foot: calc(var(--isle-row) + var(--lensbar-block));
+    :root:has(.snav--bar):not(:has([data-chat-open])) {
+      --shell-foot: var(--lensbar-block);
     }
   }
   @media (max-width: 47.999rem) {
@@ -1268,27 +1264,24 @@
   @media (pointer: coarse) {
     :root {
       --touch-target: 44px;
-      /* A floor for the smallest steps on a phone (móvil #10 of the Desk):
-         9.7px is an eyebrow on a desk, a squint in a hand. The margin voice
-         takes the same floor, so on a phone the two smallest steps meet. */
-      --text-2xs: 0.6875rem;
-      --text-xs: 0.6875rem;
+      /* A floor for the smallest steps on a phone (móvil #10 of the Desk;
+         ADR-349 § 1.4: 12 px). The margin voice takes the same floor, so on
+         a phone the two smallest steps meet. */
+      --text-2xs: 0.75rem;
+      --text-xs: 0.75rem;
     }
   }
 
-  /* THE PHONE'S TYPE SCALE (ADR-145 § 4). Under 48 rem the content reads at
-     the body size and the labels at 11: a row's text (`--text-s`) takes the
-     body step (`--text-m`, 14) and the two smallest steps meet at 11, so on
-     a phone the scale is label · body · l · xl · xxl and a screen stays
-     within about seven styles. Before, content sat at 11.7, a hair over its
-     labels, and nothing led. The desktop scale does not move: from 48 rem up
-     `--text-s` is 12.8 and the step to the label is already there. To go
-     back, delete this block. */
+  /* THE PHONE'S TYPE SCALE (ADR-145 § 4; ADR-349 § 1.4). Under 48 rem the
+     two smallest steps meet at 12, a row's text (`--text-s`) reads at 14 and
+     the body at 15, so on a phone the scale is label · row · body · l · xl ·
+     xxl. A field keeps its 16 (`--text-field-min`): under it Safari zooms.
+     To go back, delete this block. */
   @media (max-width: 47.999rem) {
     :root {
-      --text-2xs: 0.6875rem;
-      --text-xs: 0.6875rem;
-      --text-s: var(--text-m);
+      --text-2xs: 0.75rem;
+      --text-xs: 0.75rem;
+      --text-s: 0.875rem;
     }
   }
 

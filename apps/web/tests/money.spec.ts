@@ -387,12 +387,12 @@ test.describe('Cuentas without read:money', () => {
 
     await page.goto('/app/planner');
     await waitForLoaded(page);
-    const tabs = page.locator('.lensswitch');
+    const tabs = page.getByTestId('lens-nav');
     await expect(tabs.getByRole('link', { name: 'Planner' })).toBeVisible();
     await expect(tabs.getByRole('link', { name: 'Books' })).toHaveCount(0);
     // ADR-124, ADR-134, ADR-137: without Converses in any project there is no Venues
-    // view, but the lens stays for its Team view: no add, no import.
-    await expect(tabs.getByRole('link', { name: 'Conversations' })).toBeVisible();
+    // view, but the lens stays for its Team view (ADR-349: the rail's «Team»): no add, no import.
+    await expect(tabs.getByRole('link', { name: 'Team', exact: true })).toBeVisible();
     await page.goto('/app/conversations');
     await waitForLoaded(page);
     // The list's chips (ADR-176): only Team, active; no All, and no «Filter» with nothing to filter.
