@@ -2130,9 +2130,9 @@
        ruled sheet, two by two on a desk, one under the other in a hand. Each
        question opens under a hairline, then its figure, at most three rows
        with one verb each. */
-    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-m); align-items: stretch; }
     .cards[aria-busy='true'] { min-block-size: 14rem; }
-    .card { display: flex; flex-direction: column; gap: var(--space-2xs); min-inline-size: 0; padding-block-start: var(--space-s); border-block-start: var(--line-hairline) solid var(--border-color-dark); }
+    .card { display: flex; flex-direction: column; gap: var(--space-2xs); min-inline-size: 0; padding: var(--space-m); border-radius: var(--radius-l); background: var(--bg-light); }
     .card :global(.block-head) { margin-block-end: var(--space-xs); }
     /* The card's one headline (rule 24): the figure, set tight on its line. */
     .card__num { margin: 0; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
@@ -2141,12 +2141,12 @@
     /* The fiscal word of a figure (ADR-349, bloque 6): a tag in ink under it,
        in the body face at a label's size. Never the margin's faint voice:
        «No es caja» has to be read. */
-    .card__tax { align-self: flex-start; margin: var(--space-xs) 0 0; padding: var(--space-2xs) var(--space-xs); border: var(--line-hairline) solid var(--border-color-dark); border-radius: var(--radius-s); font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; line-height: 1.2; color: var(--text-color); white-space: nowrap; }
+    .card__tax { align-self: flex-start; margin: var(--space-xs) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
     .card__tax + .card__note, .card__tax + .card__sub { margin-block-start: var(--space-xs); }
     /* The one amber of the screen (S1), with its step of weight (rule 23): what is late and asks for a hand. */
     .card__urgent { color: var(--signal-urgent-strong); font-weight: var(--signal-urgent-weight); }
     /* The company's fiscal data missing (ADR-295): one line on top, its verb beside it. */
-    .fiscal-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-m); padding: var(--space-s) var(--space-m); border-inline-start: var(--line-bar) solid var(--text-color); border-radius: var(--radius-m); background: var(--bg-ultra-light); }
+    .fiscal-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-m); padding: var(--space-s) var(--space-m); border-inline-start: var(--line-bar) solid var(--text-color); border-radius: var(--radius-m); background: var(--bg-light); }
     .fiscal-notice--urgent { border-inline-start-color: var(--signal-urgent); }
     .fiscal-notice--urgent .fiscal-notice__text { color: var(--signal-urgent-strong); }
     .fiscal-notice__text { margin: 0; font-size: var(--text-s); font-weight: 500; }
