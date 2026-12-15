@@ -36,7 +36,6 @@
   import { addToast } from '$lib/components/Toast.svelte';
   import { lazy } from '$lib/lazy.svelte';
   import { scopeDoor } from '$lib/scope-door';
-  import LensHeader from '$lib/components/LensHeader.svelte';
   import FirstVisitCard from '$lib/components/FirstVisitCard.svelte';
   import StartList from '$lib/components/desk/StartList.svelte';
   import { startTarget, type StartPhase } from '$lib/first-day';
@@ -57,7 +56,7 @@
   import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
   import { appLocale, LOCALE_TAG, t, tradeFor } from '$lib/i18n';
-  import { dualTime, hourMark, localeDayMonth, localeWeekdayShort, viewerTimeZone, formatDay, formatMoment } from '$lib/datetime';
+  import { dualTime, hourMark, localeDayMonth, localeWeekdayShort, viewerTimeZone, formatDay, formatDayLong, formatMoment } from '$lib/datetime';
   import { setCommitment } from '$lib/commitments';
   import { plusDays } from '$lib/set-aside';
   import { operativeDay, type Stay } from '$lib/stay';
@@ -177,6 +176,10 @@
     return () => clearTimeout(timer);
   });
   let today = $derived(dayKeyInTz(clockNow.toISOString(), viewerTz));
+  let todayHeading = $derived.by(() => {
+    const raw = formatDayLong(today, LOCALE_TAG[locale]);
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : t('lens.desk', locale);
+  });
 
   const money = (n: number, cur: string | null) => fmtCurrency(n, cur, locale);
 
@@ -1519,9 +1522,9 @@
 <svelte:head><title>{docTitle(t('lens.desk', locale))}</title></svelte:head>
 
 <div class="desk" class:desk--calm={calm.on} aria-busy={busy}>
-  <!-- The lens heading, heard and not seen: the piece says the day (ADR-203 § 1). -->
-  {#snippet title()}{t('lens.desk', locale)}{/snippet}
-  <LensHeader help="desk" heard {title} />
+  <header class="desk__head">
+    <h1 class="desk__date">{todayHeading}</h1>
+  </header>
 
   <!-- 121 B (ADR-183): a late technician comes first, while nobody marked
        «Visto». A notice is never scoped (ADR-202 § 14). -->
@@ -1602,14 +1605,13 @@
     {/if}
   {/snippet}
 
-  <!-- THREE BLOCKS, IN A FIXED ORDER (ADR-202 § 1): the day, what comes,
-       what waits. On a wide desktop the sticky pass (with what changed folded
-       under it) sits at the left, the 3×2 coming-up grid and «Te espera» in
-       the reading column; «La temporada» closes below at full grid width. -->
+  <!-- TWO-COLUMN EDITORIAL DESK: wide main column on the left (day hero, tour
+       strip, coming up, season) and focused right sidebar separated by a subtle
+       hairline (waiting for you, unplaced notes, what changed). On mobile and
+       in calm mode, one column in strict reading order. -->
   <div class="desk__grid">
-    <div class="desk__col desk__col--pass">
+    <div class="desk__col desk__col--main">
       <div class="slot slot--next" data-slot="day" data-help-step="desk-next">
-        {#if !besidePass}{@render activeTour()}{/if}
         {#if shownDay && shownAgenda}
           <DeskDay
             agenda={shownAgenda}
@@ -1661,6 +1663,11 @@
           {locale}
         />
         {/if}
+        {#if tour && !tour.closed && tourStripComp.component}
+          <section class="dband desk__tour" aria-label={t('desk.on_tour', locale)}>
+            {@render activeTour()}
+          </section>
+        {/if}
         {#if tour && showClosedTour && tourStripComp.component}
           <tourStripComp.component
             strip={tour}
@@ -1695,15 +1702,6 @@
           <FirstVisitCard section="desk" steps={['desk-next', 'desk-coming', 'desk-waits']} />
         </div>
       {/if}
-      {#if besidePass}{@render sideBlocks()}{/if}
-    </div>
-    <div class="desk__col desk__col--read">
-      {#if besidePass && tour && !tour.closed && tourStripComp.component}
-        <section class="dband" aria-labelledby="desk-tour-h">
-          <BlockHead title={t('desk.on_tour', locale)} titleId="desk-tour-h" />
-          {@render activeTour()}
-        </section>
-      {/if}
       {#if !feeds.errored || tiles.length > 0}
         <div class="desk__slot" data-slot="coming">
         <DeskComing
@@ -1724,6 +1722,21 @@
         />
         </div>
       {/if}
+      {#if !phone.current && shows('desk', 'season', calm.on) && deskSeasonComp.component}
+        <div class="slot slot--season" data-slot="season">
+          <deskSeasonComp.component
+            planner={lensOn('planner') ? { value: plannerFig, errored: feeds.errored } : null}
+            conversations={readConversations ? { value: convFig, errored: $overviewQuery.isError } : null}
+            money={readMoney ? { value: moneyFig, errored: $invoicesQuery.isError || $bolosQuery.isError } : null}
+            {seasonLabel}
+            record={seasonActa}
+            horizontal={wide.current && !calm.on}
+            {locale}
+          />
+        </div>
+      {/if}
+    </div>
+    <div class="desk__col desk__col--side">
       {#if calm.on}
         <!-- S8 (ADR-283): calm is the block of now; what waits is said, never denied. -->
         <div class="desk__slot" data-slot="waits">
@@ -1784,23 +1797,9 @@
           </a>
         </div>
       {/if}
-      {#if !besidePass}{@render sideBlocks()}{/if}
+      {@render sideBlocks()}
     </div>
   </div>
-
-  {#if !phone.current && shows('desk', 'season', calm.on) && deskSeasonComp.component}
-    <div class="slot slot--season" data-slot="season">
-      <deskSeasonComp.component
-        planner={lensOn('planner') ? { value: plannerFig, errored: feeds.errored } : null}
-        conversations={readConversations ? { value: convFig, errored: $overviewQuery.isError } : null}
-        money={readMoney ? { value: moneyFig, errored: $invoicesQuery.isError || $bolosQuery.isError } : null}
-        {seasonLabel}
-        record={seasonActa}
-        horizontal={wide.current && !calm.on}
-        {locale}
-      />
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -1810,29 +1809,40 @@
       flex-direction: column;
       gap: var(--space-l);
     }
+    .desk__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-m);
+    }
+    .desk__date {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--h2);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--heading-color);
+    }
     .desk__composer {
       margin-block-end: var(--space-s);
     }
-    /* In a single column the active tour still sits just above the day. */
     .slot--next {
       display: flex;
       flex-direction: column;
-      gap: var(--space-s);
+      gap: var(--space-m);
       min-inline-size: 0;
     }
     .desk--calm .desk__composer {
       max-inline-size: var(--calm-measure);
     }
 
-    /* The pass's grid (the same as the record's `.pass-grid`, ADR-218): the
-       day's piece at the size of a phone's, then the reading column, aligned
-       left and never wider than --pass-grid-max (1.120 px, Marco 21-11). */
+    /* Editorial asymmetric desktop grid: wide main column on the left, clean
+       sidebar on the right separated by a subtle vertical hairline. */
     .desk__grid {
       display: grid;
-      grid-template-columns: var(--pass-width) minmax(0, 1fr);
-      column-gap: var(--pass-gap);
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      column-gap: var(--space-xl);
       row-gap: var(--space-l);
-      max-inline-size: var(--pass-grid-max);
       align-items: start;
     }
     .desk__col {
@@ -1842,32 +1852,27 @@
       min-inline-size: 0;
     }
     @media (min-width: 64rem) {
-      /* On a desk the blocks of Hoy breathe a step more (Marco, 15-12): the
-         page has the room the phone has not. */
-      .desk:not(.desk--calm),
       .desk:not(.desk--calm) .desk__col {
-        gap: var(--space-xl);
+        gap: var(--space-l);
       }
-      .desk:not(.desk--calm) .desk__col--pass {
-        --pin-top: calc(var(--header-height) + var(--space-l));
-        position: sticky;
-        inset-block-start: var(--pin-top);
-        max-block-size: calc(100dvh - var(--pin-top) - var(--space-l));
-        overflow-y: auto;
-        overscroll-behavior: contain;
+      .desk:not(.desk--calm) .desk__col--side {
+        padding-inline-start: var(--space-xl);
+        border-inline-start: var(--line-hairline) solid var(--border-color-light);
       }
     }
     /* Calm (S8, ADR-283): one column at a reading measure, CENTRED in the
        page, the same in every lens: the block of now, and air around it. */
+    .desk--calm .desk__head,
     .desk--calm .desk__grid {
-      grid-template-columns: minmax(0, 1fr);
       max-inline-size: var(--calm-measure);
       inline-size: 100%;
       margin-inline: auto;
     }
+    .desk--calm .desk__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .slot--season {
-      max-inline-size: var(--pass-grid-max);
-      padding-block-start: var(--space-s);
+      padding-block-start: var(--space-2xs);
     }
     .desk--calm .slot--season,
     .desk--calm .desk__composer {

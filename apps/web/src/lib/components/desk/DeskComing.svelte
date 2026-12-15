@@ -349,7 +349,7 @@
      «Te espera» stay above the fold; steps down cleanly by container width. */
   .coming__strip {
     display: grid;
-    gap: var(--space-xs);
+    gap: var(--space-s);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -409,8 +409,9 @@
   }
   .tile__n {
     grid-row: span 2;
-    font-family: var(--font-display);
-    font-size: var(--display-tile);
+    font-family: var(--font-sans);
+    font-size: var(--text-xl);
+    font-weight: 700;
     line-height: 1;
     color: var(--heading-color);
     font-variant-numeric: tabular-nums;
@@ -418,9 +419,10 @@
   .tile__wd,
   .tile__mo,
   .tile__more {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-l);
     text-transform: uppercase;
     line-height: 1.25;
   }
@@ -448,7 +450,8 @@
   }
   /* The place leads (ADR-227): whole, in two lines before an ellipsis. */
   .tile__place {
-    font-size: var(--text-m);
+    font-size: var(--text-s);
+    font-weight: 600;
     color: var(--heading-color);
     overflow-wrap: anywhere;
   }
@@ -456,20 +459,28 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: var(--space-2xs);
+    column-gap: var(--space-xs);
     font-size: var(--text-xs);
     color: var(--text-muted);
   }
-  /* WIDE (the Desk's 3×2 calendar grid): calm day container; the date header
-     always opens the day in the Planner and each event row always opens its
-     own sheet (ADR-223), with soft rounded hover surfaces and zero underlines. */
+  .tile__meta :global(.mark__chip) {
+    inline-size: auto;
+    min-inline-size: calc(var(--mark-mini) * 5 / 3);
+    padding-inline: var(--space-2xs);
+  }
+  /* WIDE: compact, crisp bordered day cards that keep Coming up + The season visible together. */
   .tile--card {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto auto;
     grid-template-areas: 'date' 'things' 'more' 'falta';
     align-items: stretch;
     gap: var(--space-xs);
-    padding: var(--space-s);
+    padding: var(--space-s) var(--space-m);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile--card:hover {
+      border-color: var(--border-color-dark);
+    }
   }
   .tile--card .tile__date {
     grid-area: date;
@@ -594,14 +605,14 @@
      orange row. */
   .coming__open {
     display: grid;
-    gap: var(--space-2xs);
+    gap: var(--space-xs);
     margin-block-start: var(--space-s);
   }
   .coming__line {
     margin: 0;
-    padding: var(--space-s);
+    padding: var(--space-2xs) 0;
     border-radius: var(--radius-m);
-    background: var(--bg-box);
+    background: transparent;
     font-size: var(--text-s);
     color: var(--text-muted);
   }
@@ -617,6 +628,7 @@
     }
   }
   .coming__line--urgent {
+    padding: var(--space-xs) var(--space-s);
     color: var(--missing-ink);
     background: var(--signal-urgent-wash);
     font-weight: var(--signal-urgent-weight);

@@ -418,7 +418,7 @@
      detail page. The shell (.shell__content) owns the page rhythm;
      components keep their own tokenized gaps. Login/public pages stay
      on the document default. */
-  .shell__content :where(section:not(section section)) {
+  .shell :where(section:not(section section)) {
     padding-block: 0;
     padding-inline: 0;
   }
@@ -1419,14 +1419,24 @@
     --avatar-paper: var(--bg);
     position: relative;
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
     inline-size: var(--avatar-size);
     block-size: var(--avatar-size);
     border-radius: var(--radius-circle);
-    background: var(--avatar-bg, color-mix(in oklch, var(--text-color) 11%, var(--bg-ultra-light)));
-    color: var(--avatar-color, var(--text-muted));
+    background: var(--avatar-bg, color-mix(in oklch, var(--text-color) 9%, var(--bg-ultra-light)));
+    color: var(--avatar-color, var(--heading-color));
     box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--text-color) 10%, transparent);
     user-select: none;
+  }
+  .avatar__initials::before {
+    content: attr(data-initials);
+    font-family: var(--font-sans);
+    font-size: calc(var(--avatar-size) * 0.42);
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
   }
   .avatar__photo {
     position: absolute;
@@ -1436,28 +1446,23 @@
     border-radius: inherit;
     object-fit: cover;
   }
-  /* The calm face: closed eyes in ink, the cheeks a breath of it. */
+  /* Minimal silhouette fallback when no name or photo exists. */
   .avatar__calm {
-    inline-size: 100%;
-    block-size: 100%;
+    inline-size: 62%;
+    block-size: 62%;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .avatar__calm circle {
-    fill: currentColor;
-    stroke: none;
-    opacity: 0.18;
-  }
-  /* The house ring: a slot of paper, then a ring of ink at 60 %, both
-     proportional to the circle (ADR-324). */
+  /* The house ring: subtle crisp ring for people of the workspace. */
   .avatar--home {
-    --_gap: max(1.5px, calc(var(--avatar-size) * 0.055));
-    --_ring: max(1.25px, calc(var(--avatar-size) * 0.045));
+    --_gap: max(1px, calc(var(--avatar-size) * 0.04));
+    --_ring: var(--line-hairline);
     box-shadow:
       0 0 0 var(--_gap) var(--avatar-paper),
-      0 0 0 calc(var(--_gap) + var(--_ring)) color-mix(in oklch, var(--text-color) 60%, var(--avatar-paper));
+      0 0 0 calc(var(--_gap) + var(--_ring)) color-mix(in oklch, var(--text-color) 28%, var(--avatar-paper));
   }
 
   .avatar--2xs {
@@ -3156,11 +3161,8 @@
 /* UTILITIES — text + sizing helpers                              */
 /* ============================================================ */
 @layer utilities {
-  /* A ZERO IS SAID, NOT SHOUTED (ADR-154): a figure that is 0 takes the
-     body's small step and the faint ink; with something, the figure is the
-     caller's. Hoy's doors, the space's portada, a line's stats. */
+  /* Keep zero figures on the same typographic scale as siblings, softened in ink. */
   .figure--zero {
-    font-size: var(--text-s);
     color: var(--text-faint);
   }
 

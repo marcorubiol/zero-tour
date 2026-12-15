@@ -222,22 +222,25 @@
         {@const showAccent = unit.mark?.accent ?? accentVarFor(unit)}
         {@const dateRange = projectDateRange(raw)}
         <article class="pcard" style={`--c: ${showAccent}`}>
-          <ShowBanner variant="strip" accent={showAccent} seed={unit.slug || unit.id} />
-          <div class="pcard__head">
-            <div class="pcard__kicker">
-              <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
-              <StateBadge label={projectStatusLabel(unit.status)} tone={unit.status === 'archived' ? 'faint' : 'neutral'} />
+          <ShowBanner variant="card" accent={showAccent} seed={unit.slug || unit.id}>
+            <div class="pcard__cover">
+              <div class="pcard__kicker">
+                <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
+                <StateBadge label={projectStatusLabel(unit.status)} tone={unit.status === 'archived' ? 'faint' : 'neutral'} />
+              </div>
+              <a class="pcard__name block-title" href={projectUrl(unit)}>
+                <IdentityMark
+                  variant="full"
+                  accent={showAccent}
+                  initials={unit.mark?.initials}
+                  name={unit.name}
+                  size="var(--scope-mark)"
+                  decorative
+                /><span class="visually-hidden">{unit.name}</span>
+              </a>
             </div>
-            <a class="pcard__name block-title" href={projectUrl(unit)}>
-              <IdentityMark
-                variant="full"
-                accent={showAccent}
-                initials={unit.mark?.initials}
-                name={unit.name}
-                size="var(--scope-mark)"
-                decorative
-              /><span class="visually-hidden">{unit.name}</span>
-            </a>
+          </ShowBanner>
+          <div class="pcard__head">
             <p class="pcard__meta">
               <span>{projectStatLabel(unit) || t('hall.no_activity', locale)}</span>
               {#if dateRange}<span>{dateRange}</span>{/if}
@@ -315,10 +318,16 @@
       transition: border-color var(--transition);
     }
 
+    .pcard__cover {
+      display: grid;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+
     .pcard__head {
       display: grid;
       gap: var(--space-xs);
-      padding-block: var(--space-s) var(--space-m);
+      padding-block: var(--space-s);
       padding-inline: var(--space-m);
       min-inline-size: 0;
     }
@@ -329,6 +338,11 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-xs);
+    }
+    .pcard__kicker :global(.badge) {
+      --badge-background: color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
+      --badge-border: transparent;
+      backdrop-filter: blur(4px);
     }
 
     .pcard__tag {

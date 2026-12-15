@@ -1531,58 +1531,61 @@
     {@const longPhrase = Boolean(head && head.what.length > 18)}
     {@const stopsShown = show.travel && todayStops.length > 0 && Boolean(tripStopsComp.component)}
     {@const alsoShown = show.travel && Boolean(alsoLine)}
+    {@const heroProject = head?.eyeProject ?? actionPerf?.project ?? focus.ref.row.project ?? null}
+    {@const heroAccent = heroProject ? accentVarFor(heroProject) : null}
     <div
-      class="piece on-focus"
+      class="piece piece--poster"
       class:piece--gig={gig}
       class:piece--road={roadDay}
       class:piece--door={Boolean(headHref)}
       class:grain={leans}
       class:piece--hold={leans}
+      style={heroAccent ? `--c: ${heroAccent}` : undefined}
       data-testid="desk-next"
       data-peek-from
       data-peek-day={agenda.day}
     >
-      {#if roadDay}
-        {@const project = head?.eyeProject ?? actionPerf?.project ?? focus.ref.row.project}
-        <div class="piece__motif" aria-hidden="true">
-          <ShowBanner variant="strip" seed={project?.slug || project?.id} />
-        </div>
-      {/if}
-      <div class="piece__head">
-        <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
-          >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{@render mark(
-            head?.eyeProject,
-            true,
-          )}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
-              class="piece__left"
-              class:piece__rel--urgent={eyeUrgent}
-              role={eyeUrgent ? 'status' : undefined}
-              data-testid={leaveNotice ? 'desk-leave-now' : callNotice ? 'desk-call-soon' : undefined}>{eyeTime}</span
-            >{/if}</span
-        >
-        <div class="piece__lead" class:piece__lead--long={longPhrase} aria-live="polite" data-testid="desk-next-now">
-          <svelte:element this={headHref ? 'a' : 'span'} href={headHref} class="piece__what" data-testid="desk-next-what"
-            ><Phrase phrase={headPhrase} {leans} /></svelte:element
-          >
-          {#if head?.atParts && head.atParts.length > 1}<span class="piece__at"
-              >{#each head.atParts as part, idx (idx)}{#if idx > 0}<span class="piece__at-sep" aria-hidden="true"> · </span>{/if}<span
-                  class:piece__at-past={part.past}>{part.text}</span
-                >{/each}</span
-            >{:else if headAt}<span class="piece__at">{headAt}</span>{/if}
-        </div>
-        <!-- The place's hour leads; the viewer's, beside it when it is another (Marco, 03-12). Landed, the zone
-             sentence says both, so this keeps quiet. -->
-        {#if head?.atHome && headAt && !zoneLine && !(head.atParts && head.atParts.length > 1)}<p class="piece__home" data-testid="desk-at-home">{t('pieza.at_home', locale, { time: head.atHome })}</p>{/if}
-        {#if sub}
-          <div class="piece__sub">
-            <span class:guess={leans}>{sub}</span>
+      <ShowBanner variant="hero" seed={heroProject?.slug || heroProject?.id} accent={heroAccent}>
+        <div class="piece__poster-body">
+          <div class="piece__head">
+            <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
+              >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{#if heroProject}<span class="piece__dot" aria-hidden="true"></span><span class="piece__eye-project">{heroProject.name}</span><span aria-hidden="true">·</span>{/if}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
+                  class="piece__left"
+                  class:piece__rel--urgent={eyeUrgent}
+                  role={eyeUrgent ? 'status' : undefined}
+                  data-testid={leaveNotice ? 'desk-leave-now' : callNotice ? 'desk-call-soon' : undefined}>{eyeTime}</span
+                >{/if}</span
+            >
+            <div class="piece__lead" class:piece__lead--long={longPhrase} aria-live="polite" data-testid="desk-next-now">
+              <svelte:element this={headHref ? 'a' : 'span'} href={headHref} class="piece__what" data-testid="desk-next-what"
+                >{#if headPhrase.place && !shows}{headPhrase.place}{:else}<Phrase phrase={headPhrase} {leans} />{/if}</svelte:element
+              >
+            </div>
+            {#if sub || headAt || (headPhrase.place && headPhrase.kind && !shows)}
+              <div class="piece__poster-meta">
+                {#if sub}<p class="piece__poster-venue" class:guess={leans}>{sub}</p>{/if}
+                <p class="piece__poster-time">
+                  {#if head?.atParts && head.atParts.length > 1}<strong>{#each head.atParts as part, idx (idx)}{#if idx > 0} · {/if}{part.text}{/each}</strong>{:else if headAt}<strong>{headAt}</strong>{/if}
+                  {#if headPhrase.place && headPhrase.kind && !shows}<span>·</span><span>{cap(headPhrase.kind.replace(/\s+(en|in|a|à)$/i, ''))}</span>{/if}
+                </p>
+              </div>
+            {/if}
+            {#if head?.atHome && headAt && !zoneLine && !(head.atParts && head.atParts.length > 1)}<p class="piece__home" data-testid="desk-at-home">{t('pieza.at_home', locale, { time: head.atHome })}</p>{/if}
+            {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}
+            {@render weather()}
+            {#if fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
+              >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
           </div>
-        {/if}
-        {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}
-        {@render weather()}
-        {#if fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
-          >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
-      </div>
+          {#if headHref}
+            <div class="piece__hollow-cta">
+              <a class="piece__cta-btn" href={headHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+            </div>
+          {/if}
+        </div>
+      </ShowBanner>
+    </div>
+
+    <div class="day__sheet" style={heroAccent ? `--c: ${heroAccent}` : undefined}>
       {#if roadShortcuts}{@render shortcuts(agenda.day)}{/if}
       {#if many}
         <!-- ADR-237: count what is left even when earlier stops are open. -->
@@ -1591,11 +1594,13 @@
           {#if dayDoor}<a href={dayDoor} data-testid="desk-see-all">{t('desk.see_all_n', locale, { n: many.count })} →</a>{/if}
         </p>
       {/if}
-      <!-- UNIFIED VERTICAL SCHEDULE (30-11): one consistent left hour column
-           for single-event and tour days alike, each fact said once. Real >= 1h
-           gaps after a written end time show as a quiet «15h15 Libre» row. -->
+      <!-- UNIFIED VERTICAL SCHEDULE on clean white paper (Tramo v9 rhythm). -->
       {#if hasSchedule || band}
         <div class="piece__day-wrap">
+          <div class="day__sheet-head">
+            <h2 class="day__sheet-title">{t('roadsheet.title', locale)}</h2>
+            <span class="day__sheet-now"><span class="piece__dot" aria-hidden="true"></span>{hour(now.toISOString(), viewerTz)}</span>
+          </div>
           {#if band}
             <p class="piece__call" data-testid="desk-road-call">
               <strong>{band.minutes > 0 ? cap(t('ahora.in_min', locale, { m: band.minutes })) : t('ahora.title', locale)}</strong>
@@ -1789,99 +1794,121 @@
       </div>
     {/if}
   {:else}
-    <!-- TODAY IS ALWAYS THE BIG PIECE (ADR-202 § 3): hollow, in its place. -->
-    <div class="piece piece--hollow" data-testid="desk-hollow">
-      <span class="piece__eye"
-        >{next && count ? t('pieza.count_eye', locale) : cap(t('desk.next_today', locale))}{#if next && count && count.days > 1}<span class="piece__left">{formatDay(next.day, { locale, today })}</span>{/if}</span
-      >
-      {#if next && count}
-        <div class="piece__lead">
-          <svelte:element
-            this={nextHref ? 'a' : 'span'}
-            href={nextHref}
-            class="piece__what piece__count"
-            data-testid="desk-count"
-            aria-label={count.days > 1 ? t('pieza.count_aria', locale, { n: count.days, place: nextPlace.text, day: formatDay(next.day, { locale, today }) }) : undefined}
-            >{#if count.days > 1}<span class="piece__figure">{count.days}</span>{' '}{/if}{countWords[0]}<span class:guess={nextPlace.held}>{nextPlace.text}</span
-            >{countWords[1]}</svelte:element
+    <!-- Quiet day hero: same atmospheric editorial poster card with rich ShowBanner artwork & show-accent CTA. -->
+    {@const nextProject = next?.ref.row.project ?? null}
+    {@const nextAccent = nextProject ? accentVarFor(nextProject) : null}
+    {@const nextVenue = next?.ref.of === 'performance' ? ((next.ref.row as PerformanceEvent).venue?.name || (next.ref.row as PerformanceEvent).venue_name || null) : null}
+    <div
+      class="piece piece--poster piece--hollow"
+      class:piece--hollow-hero={Boolean(next && count)}
+      style={nextAccent ? `--c: ${nextAccent}` : undefined}
+      aria-label={next && count ? t('pieza.count_eye', locale) : undefined}
+      data-testid="desk-hollow"
+    >
+      <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent}>
+        <div class="piece__poster-body">
+          <span class="piece__eye"
+            >{#if nextProject && count}<span class="piece__dot" aria-hidden="true"></span><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count && count.days > 1}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
           >
-        </div>
-        {#if beforeLine}
-          <!-- Its ring always (rule 23); amber only with hurry. -->
-          <p class="piece__before" class:piece__before--urgent={beforeAmber} role={beforeAmber ? 'status' : undefined} data-testid="desk-before">
-            <span class="missing-dot missing-dot--s" class:missing-dot--urgent={beforeAmber} aria-hidden="true"></span>{#if beforeHref}<a
-                class="piece__before-door"
-                href={beforeHref}>{beforeLine}</a
-              >{:else}{beforeLine}{/if}
-          </p>
-        {/if}
-        {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}
-        {@render weather()}
-      {:else}
-        <div class="piece__lead"><span class="piece__what">{t(todayHad ? 'desk.piece_done' : 'desk.piece_none', locale)}</span></div>
-      {/if}
-      <!-- The pocket's word in the hollow piece too (Neon M3): the hotel and tomorrow are kept. -->
-      {#if (stayFacts.length > 0 || tomorrowRows.length > 0) && fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
-        >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
-      {#if next && !count && tomorrowRows.length === 0}
-        <div class="piece__sub">
-          {#if nextHref}<a class="piece__next" href={nextHref}>{t('desk.piece_next', locale, { next: nextWords(next) })}</a
-            >{:else}<span>{t('desk.piece_next', locale, { next: nextWords(next) })}</span>{/if}
-          {#if nextStop}<span class="piece__left">{t('desk.you_at', locale, { time: hour(nextStop.at, next.ref.tz) })}</span
-            >{:else if next.at}<span class="piece__left">{hour(next.at, next.ref.tz)}</span>{/if}
-        </div>
-      {/if}
-      <!-- The day is over: the trips of others are not news any more (M5). -->
-
-      {#if stayFacts.length > 0}
-        <!-- H2: the hotel does not vanish when the day is over. -->
-        <dl class="piece__facts piece__facts--hollow" data-testid="desk-facts">
-          {#each stayFacts as f (f.k)}<dt>{f.k}</dt><dd>{f.v}</dd>{/each}
-        </dl>
-      {/if}
-      {#if dayNotes.length > 0}
-        <ul class="piece__notes piece__notes--hollow" data-testid="desk-notes">
-          {#each dayNotes as n (n.id)}
-            <li class="piece__note" data-source={n.source}>
-              <span class="piece__note-tag">{noteTag(n)}</span>
-              <span class="piece__note-text">{n.text}</span>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {#if (stayFacts.length > 0 && stayMap) || (canTune && (!show.hotel || !show.notes || Boolean(stay.tonight || leaving)))}
-          <nav class="piece__acts" class:piece__acts--single={!eatOn && !canTune} aria-label={t('ahora.actions', locale)}>
-            {#if stayFacts.length > 0 && stayMap}
-            <MapLink class="piece__act" parts={stayMap} changeIn="settings" testid="desk-stay-map"
-              ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-                ><path d="M2.5 13.5v-9h11v9M2.5 9.5h11M5.5 9.5V7h3v2.5" /></svg
-              >{t('stay.map', locale)}</MapLink
-            >
-            {#if eatOn}<button type="button" class="piece__act" data-testid="desk-eat" aria-haspopup="dialog" onclick={(e) => void openEat(e.currentTarget)}
-                ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-                  ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
-                >{t('eat.act', locale)}</button
-              >{/if}
+          {#if next && count}
+            <div class="piece__lead">
+              <svelte:element
+                this={nextHref ? 'a' : 'span'}
+                href={nextHref}
+                class="piece__what piece__count"
+                data-testid="desk-count"
+                aria-label={count.days > 1 ? t('pieza.count_aria', locale, { n: count.days, place: nextPlace.text, day: formatDay(next.day, { locale, today }) }) : undefined}
+                ><span class:guess={nextPlace.held}>{nextPlace.text}</span></svelte:element
+              >
+            </div>
+            {#if nextVenue || nextStop || next.at}
+              <div class="piece__poster-meta">
+                {#if nextVenue}<p class="piece__poster-venue">{nextVenue}</p>{/if}
+                {#if nextStop || next.at}
+                  <p class="piece__poster-time">
+                    {#if nextStop}<strong>{t('desk.you_at', locale, { time: hour(nextStop.at, next.ref.tz) })}</strong>{:else if next.at}<strong>{hour(next.at, next.ref.tz)}</strong>{/if}
+                  </p>
+                {/if}
+              </div>
             {/if}
-            {#if canTune}
-              <span class="piece__end">
-                <button
-                  type="button"
-                  class="piece__tune"
-                  aria-haspopup="dialog"
-                  aria-label={t('card_prefs.open', locale)}
-                  title={t('card_prefs.open', locale)}
-                  data-testid="desk-card-prefs"
-                  onclick={() => void openPrefs()}
-                  ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"
-                    ><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg
-                  ></button
+            {#if beforeLine}
+              <p class="piece__before" class:piece__before--urgent={beforeAmber} role={beforeAmber ? 'status' : undefined} data-testid="desk-before">
+                <span class="missing-dot missing-dot--s" class:missing-dot--urgent={beforeAmber} aria-hidden="true"></span>{#if beforeHref}<a
+                    class="piece__before-door"
+                    href={beforeHref}>{beforeLine}</a
+                  >{:else}{beforeLine}{/if}
+              </p>
+            {/if}
+            {#if nextHref}
+              <div class="piece__hollow-cta">
+                <a class="piece__cta-btn" href={nextHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+              </div>
+            {/if}
+            {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}
+            {@render weather()}
+          {:else}
+            <div class="piece__lead"><span class="piece__what">{t(todayHad ? 'desk.piece_done' : 'desk.piece_none', locale)}</span></div>
+          {/if}
+          {#if (stayFacts.length > 0 || tomorrowRows.length > 0) && fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
+            >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
+          {#if next && !count && tomorrowRows.length === 0}
+            <div class="piece__sub">
+              {#if nextHref}<a class="piece__next" href={nextHref}>{t('desk.piece_next', locale, { next: nextWords(next) })}</a
+                >{:else}<span>{t('desk.piece_next', locale, { next: nextWords(next) })}</span>{/if}
+              {#if nextStop}<span class="piece__left">{t('desk.you_at', locale, { time: hour(nextStop.at, next.ref.tz) })}</span
+                >{:else if next.at}<span class="piece__left">{hour(next.at, next.ref.tz)}</span>{/if}
+            </div>
+          {/if}
+          {#if stayFacts.length > 0}
+            <dl class="piece__facts piece__facts--hollow" data-testid="desk-facts">
+              {#each stayFacts as f (f.k)}<dt>{f.k}</dt><dd>{f.v}</dd>{/each}
+            </dl>
+          {/if}
+          {#if dayNotes.length > 0}
+            <ul class="piece__notes piece__notes--hollow" data-testid="desk-notes">
+              {#each dayNotes as n (n.id)}
+                <li class="piece__note" data-source={n.source}>
+                  <span class="piece__note-tag">{noteTag(n)}</span>
+                  <span class="piece__note-text">{n.text}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if (stayFacts.length > 0 && stayMap) || (canTune && (!show.hotel || !show.notes || Boolean(stay.tonight || leaving)))}
+            <nav class="piece__acts" class:piece__acts--single={!eatOn && !canTune} aria-label={t('ahora.actions', locale)}>
+              {#if stayFacts.length > 0 && stayMap}
+                <MapLink class="piece__act" parts={stayMap} changeIn="settings" testid="desk-stay-map"
+                  ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+                    ><path d="M2.5 13.5v-9h11v9M2.5 9.5h11M5.5 9.5V7h3v2.5" /></svg
+                  >{t('stay.map', locale)}</MapLink
                 >
-              </span>
-            {/if}
-          </nav>
-      {/if}
-      {@render tomorrow(Boolean(count && count.days === 1))}
+                {#if eatOn}<button type="button" class="piece__act" data-testid="desk-eat" aria-haspopup="dialog" onclick={(e) => void openEat(e.currentTarget)}
+                    ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+                      ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
+                    >{t('eat.act', locale)}</button
+                  >{/if}
+              {/if}
+              {#if canTune}
+                <span class="piece__end">
+                  <button
+                    type="button"
+                    class="piece__tune"
+                    aria-haspopup="dialog"
+                    aria-label={t('card_prefs.open', locale)}
+                    title={t('card_prefs.open', locale)}
+                    data-testid="desk-card-prefs"
+                    onclick={() => void openPrefs()}
+                    ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"
+                      ><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg
+                    ></button
+                  >
+                </span>
+              {/if}
+            </nav>
+          {/if}
+          {@render tomorrow(Boolean(count && count.days === 1))}
+        </div>
+      </ShowBanner>
     </div>
   {/if}
 
@@ -1988,25 +2015,6 @@
     grid-template-rows: auto;
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-s);
-  }
-  .piece__motif {
-    position: absolute;
-    grid-area: 1 / 1 / 2 / 2;
-    inset: calc(-1 * var(--space-m)) calc(-1 * var(--space-m)) 0;
-    z-index: -1;
-    pointer-events: none;
-    overflow: hidden;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    opacity: 0.45;
-    mask-image: linear-gradient(to right, transparent 20%, currentColor);
-  }
-  .piece__motif :global(.show-banner) {
-    block-size: 100%;
-    border: 0;
-    color: inherit;
-  }
-  .piece__motif :global(.show-banner__canvas) {
-    background: none;
   }
   .road {
     position: relative;
@@ -2118,19 +2126,192 @@
   /* NO WASH OVER THE WHOLE CARD (Marco, 29 and 30-11): under the pointer the
      card keeps its colour; each thing that can be touched says so on its
      own, quietly (the title, a row, an act). */
-  .piece a:not(.piece__act):not(.piece__chat):not(.piece__wx-src) {
+  .piece a:not(.piece__act):not(.piece__chat):not(.piece__wx-src):not(.piece__cta-btn) {
     color: inherit;
     text-decoration: none;
   }
   .piece a:hover {
     text-decoration: none;
   }
-  /* The same piece with nothing in it: no fill, its edge (rule 4). */
-  .piece--hollow {
+  /* Editorial poster hero (gig day & quiet day): ShowBanner owns the canvas,
+     layered artwork, warm ground and border; text sits cleanly over the left scrim. */
+  .piece--poster {
+    padding: 0;
+    border: 0;
     background: transparent;
+    --_c: var(--c, var(--accent-1));
+    --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
+    --surface-focus: var(--bg-light);
+    --surface-focus-ink: var(--heading-color);
+    --surface-focus-muted: var(--text-muted);
+    --surface-focus-faint: var(--text-faint);
+    --surface-focus-rule: var(--border-color-light);
+    --surface-focus-act: var(--bg-ultra-light);
+    --surface-focus-act-hover: var(--bg-hover);
+  }
+  .piece__poster-body {
+    display: grid;
+    gap: var(--space-s);
+    max-inline-size: min(32rem, 68%);
+  }
+  @media (max-width: 47.999rem) {
+    .piece__poster-body {
+      max-inline-size: 100%;
+    }
+  }
+  .piece__dot {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--dot-m);
+    block-size: var(--dot-m);
+    border-radius: var(--radius-circle);
+    background: var(--_fg, var(--heading-color));
+  }
+  .piece--poster .piece__eye {
+    margin-block-end: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+  }
+  .piece--poster .piece__lead {
+    color: var(--_fg, var(--heading-color));
+    font-family: var(--font-display);
+    font-size: var(--display-piece) /* headline: poster hero city */;
+    font-weight: 500;
+    line-height: 1.05;
+  }
+  .piece__poster-meta {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+  .piece__poster-venue {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-m);
     color: var(--text-color);
-    border: var(--line-hairline) solid var(--surface-hollow-edge);
-    --identity-tint-base: var(--bg);
+    line-height: 1.3;
+  }
+  .piece__poster-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs);
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-s);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .piece__poster-time strong {
+    font-weight: 600;
+    color: var(--heading-color);
+  }
+  .piece__eye-project {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--heading-color);
+  }
+  .piece__hollow-cta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    margin-block-start: var(--space-xs);
+  }
+  .piece__cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-block-size: var(--control-size-s);
+    padding-inline: var(--space-m);
+    border-radius: var(--radius-l);
+    background: var(--_fg, var(--heading-color));
+    color: var(--bg-ultra-light);
+    font-family: var(--font-sans);
+    font-size: var(--text-s);
+    font-weight: 500;
+    text-decoration: none;
+    transition: opacity var(--transition);
+  }
+  @media (hover: hover) {
+    .piece__cta-btn:hover {
+      opacity: 0.9;
+      text-decoration: none;
+    }
+  }
+  /* White-paper Escaleta & road controls directly below the gig poster card. */
+  .day__sheet {
+    display: grid;
+    gap: var(--space-m);
+    --_c: var(--c, var(--accent-1));
+    --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
+    --surface-focus: var(--bg);
+    --surface-focus-ink: var(--heading-color);
+    --surface-focus-muted: var(--text-muted);
+    --surface-focus-faint: var(--text-faint);
+    --surface-focus-rule: var(--border-color-light);
+    --surface-focus-act: var(--bg-light);
+    --surface-focus-act-hover: var(--bg-hover);
+  }
+  .day__sheet .piece__day-wrap {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .day__sheet-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-s);
+    margin-block-end: var(--space-s);
+  }
+  .day__sheet-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-m);
+    font-weight: 600;
+    color: var(--heading-color);
+  }
+  .day__sheet-now {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--_fg, var(--text-muted));
+  }
+  .day__sheet .piece__row--on .piece__h,
+  .day__sheet .piece__row--on .piece__row-main {
+    color: var(--_fg, var(--heading-color));
+    font-weight: 600;
+  }
+  .day__sheet .piece__row--on .piece__rail::after {
+    background: var(--_fg, var(--heading-color));
+    box-shadow:
+      0 0 0 var(--line-thin) var(--bg),
+      0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--_fg, var(--heading-color));
+  }
+  .day__sheet .piece__act,
+  .day__sheet .piece__chat {
+    border: var(--line-hairline) solid var(--border-color-light);
+    background: var(--bg-ultra-light);
+    color: var(--heading-color);
+  }
+  .day__sheet .piece__act:hover,
+  .day__sheet .piece__chat:hover {
+    border-color: var(--border-color-dark);
+    background: var(--bg-hover);
+  }
+  .day__sheet .piece__call {
+    margin-block-end: var(--space-s);
+    border: var(--line-hairline) solid var(--border-color-light);
+    background: var(--bg-light);
+    color: var(--heading-color);
   }
   .piece--wait {
     color: var(--text-faint);
@@ -2215,38 +2396,12 @@
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }
-  .piece__at {
-    flex: none;
-    margin-inline-start: auto;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .piece__at-sep,
-  .piece__at-past {
-    color: var(--surface-focus-faint);
-  }
   .piece__home {
     margin: 0;
     text-align: end;
     font-size: var(--text-s);
     font-variant-numeric: tabular-nums;
     color: var(--surface-focus-muted);
-  }
-  /* NOTHING TODAY, A SMALLER PIECE (ADR-234, amending ADR-202 § 3): still in
-     its place and hollow, but what waits and what comes lead the screen. */
-  .piece--hollow .piece__lead {
-    color: var(--heading-color);
-    font-size: var(--text-xl) /* headline: the hollow piece, never beside the full one */;
-  }
-  .piece--hollow {
-    gap: var(--space-xs);
-    padding-block: var(--space-s);
-  }
-  /* «9 días hasta Girona» (tarea 208, rule 24): one step, the hollow
-     headline's; the figure says itself with weight, not with size. */
-  .piece__figure {
-    font-weight: var(--lead-weight);
-    font-variant-numeric: tabular-nums;
   }
   .piece__before-door {
     color: inherit;
@@ -2304,7 +2459,7 @@
     font-weight: var(--signal-urgent-weight);
   }
   .piece__before .missing-dot {
-    margin-inline-end: var(--space-2xs);
+    margin-inline-end: var(--space-xs);
   }
   .piece__tomorrow {
     display: grid;

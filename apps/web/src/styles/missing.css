@@ -18,23 +18,20 @@
   .missing-dot {
     display: inline-block;
     flex: none;
-    inline-size: var(--dot-l);
-    block-size: var(--dot-l);
-    border-radius: var(--radius-50);
-    border: var(--line-hairline) dashed var(--text-muted);
-    box-sizing: border-box;
-    background: none;
-  }
-  .missing-dot--s {
     inline-size: var(--dot-m);
     block-size: var(--dot-m);
-    margin-inline-end: var(--space-2xs);
+    border-radius: var(--radius-circle);
+    background: var(--text-faint);
+    vertical-align: middle;
   }
-  /* With hurry the ring stays a ring (ADR-319): amber and a step thicker,
-     never a filled dot; one mark for «falta» in every case. */
+  .missing-dot--s {
+    inline-size: var(--dot-s);
+    block-size: var(--dot-s);
+    margin-inline-end: var(--space-xs);
+  }
+  /* With hurry the indicator switches cleanly to amber. */
   .missing-dot--urgent {
-    border-color: var(--missing-ink);
-    border-width: var(--line-thin);
+    background: var(--missing-ink);
   }
   .missing-word {
     font-family: var(--font-mono);

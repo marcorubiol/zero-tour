@@ -40,11 +40,9 @@
   import ShellField from '$lib/components/shell/ShellField.svelte';
   import ScopePicker from '$lib/components/shell/ScopePicker.svelte';
   import ThemeToggle from '$lib/components/ThemeToggle.svelte';
-  import ConceptHint from '$lib/components/ConceptHint.svelte';
   import { railProjects, sectionOf, type ShellSection } from '$lib/shell-nav';
   import { companySpaces, defaultCreateSpace } from '$lib/scope-picker';
   import CalmMark from '$lib/components/shell/CalmMark.svelte';
-  import HearMark from '$lib/components/shell/HearMark.svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { MOBILE_QUERY } from '$lib/breakpoints';
   import { isReservedWorkspaceSlug } from '$lib/reserved-slugs';
@@ -952,6 +950,11 @@
           : '',
   );
 
+  let topScope = $derived.by(() => {
+    if (pins.pins.length === 0) return t('scope.all', locale);
+    const first = tokenLabel(pins.pins[0]);
+    return pins.pins.length > 1 ? `${first} +${pins.pins.length - 1}` : first;
+  });
   /** Clear from the scope tag = abandoning the working combo too. */
   function clearScope() {
     rememberWorkingScope();
@@ -1038,16 +1041,18 @@
           />
         </div>
       {:else}
-        <!-- A DESKTOP'S TOP BAR, CLEAN (ADR-349 § 1): where you are, quiet,
-             on its left; calm, the theme, search and add on its right.
-             What you see and you live in the rail. -->
-        <p class="shell__context">{topContext}</p>
+        <!-- A DESKTOP'S TOP BAR, CLEAN: scope › section breadcrumb on the left;
+             calm, theme, search and add on the right. -->
+        <p class="shell__context">
+          {#if topScope && topContext && topScope !== topContext}
+            <span class="shell__crumb-scope">{topScope}</span>
+            <span class="shell__crumb-sep" aria-hidden="true">›</span>
+          {/if}
+          <span class="shell__crumb-here">{topContext}</span>
+        </p>
         <div class="shell__tools">
-          <!-- «Oír el día» (tarea 215), only while Hoy has a day to say. -->
-          <HearMark />
           <span class="shell__calm">
             <CalmMark />
-            <ConceptHint concept="calm" />
           </span>
           <ThemeToggle variant="plain" />
           <div class="shell__search">
@@ -1060,8 +1065,6 @@
 
     {#if !phone.current && scopeRail.component}
       <scopeRail.component
-        {clockNow}
-        {clockTime}
         {inSettings}
         door={scopeDoorValue}
         workspaces={wsItems}
@@ -1372,8 +1375,11 @@
     backdrop-filter: none;
   }
 
-  /* Where you are: a quiet word, never a second title. */
+  /* Where you are: crisp breadcrumb `All › Today` on the left of the top bar. */
   .shell__context {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
     flex: 0 1 auto;
     min-inline-size: 0;
     margin: 0;
@@ -1381,8 +1387,20 @@
     color: var(--text-muted);
     font-size: var(--text-s);
     font-weight: 500;
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .shell__crumb-scope {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shell__crumb-sep {
+    color: var(--text-faint);
+  }
+  .shell__crumb-here {
+    color: var(--heading-color);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .shell__tools {
     display: flex;
@@ -1467,11 +1485,10 @@
        line is never under it. */
     padding-block: var(--space-l) calc(var(--space-xxl) + var(--shell-foot));
     padding-inline: var(--shell-gutter);
-    /* One measure for every route. border-box puts the padding inside the
-       cap, so the body itself lands on --page-width. */
+    /* Left-anchored comfortable measure beside the rail (no huge dead void). */
     inline-size: 100%;
     max-inline-size: calc(var(--page-width) + var(--shell-gutter) * 2);
-    margin-inline: auto;
+    margin-inline: 0 auto;
   }
 
   /* Print: the cap is a screen-reading concern. Documents meant for paper

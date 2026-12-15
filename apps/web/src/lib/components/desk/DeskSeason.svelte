@@ -162,32 +162,32 @@
     display: grid;
     grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr) auto;
   }
-  /* Panoramic desktop band below the Hoy grid: one column per lens door,
-     each in the soft box of «Te espera» (Marco, 23-11-2026), so the band
-     weighs what the rest of Hoy weighs instead of floating. */
+  /* Clean white bordered cards on desktop with unified numeric scale. */
   .doors--horizontal {
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: var(--space-2xs);
-    padding-block-start: var(--space-s);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-s);
+    padding-block-start: var(--space-xs);
   }
   .doors--horizontal .door {
     grid-column: auto;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'lens arrow' 'n n' 'txt txt';
     align-content: start;
-    row-gap: var(--space-2xs);
+    row-gap: var(--space-xs);
     column-gap: var(--space-s);
-    padding: var(--space-s);
+    padding: var(--space-m);
     margin-inline: 0;
-    border-radius: var(--radius-m);
-    background: var(--bg-box);
+    border: var(--line-hairline) solid var(--border-color-light);
+    border-radius: var(--radius-l);
+    background: var(--bg-ultra-light);
   }
   .doors--horizontal .door + .door {
-    border-block-start: 0;
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
   }
   @media (hover: hover) and (pointer: fine) {
     .doors--horizontal .door:hover {
-      background: var(--bg-box-hover);
+      background: var(--bg-ultra-light);
+      border-color: var(--border-color-dark);
     }
   }
   .doors--horizontal .door__lens {
@@ -254,6 +254,11 @@
   .door__n {
     grid-area: n;
     white-space: nowrap;
+    font-family: var(--font-sans);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
   }
   .door__n--na {
     color: var(--text-faint);

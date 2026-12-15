@@ -325,13 +325,21 @@
   .pulse__line {
     display: flex;
     align-items: center;
-    gap: var(--space-2xs);
+    gap: var(--space-xs);
     block-size: 1rem;
     line-height: 1rem;
     font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
+  }
+  .pulse__line :global(.mark) {
+    flex: none;
+  }
+  .pulse__line :global(.mark__chip) {
+    inline-size: auto;
+    min-inline-size: calc(var(--mark-mini) * 5 / 3);
+    padding-inline: var(--space-2xs);
   }
   .pulse__doing {
     min-inline-size: 0;

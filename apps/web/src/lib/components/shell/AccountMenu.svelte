@@ -68,7 +68,7 @@
 >
   {#snippet trigger()}
     <Avatar home size="xs" src={$meQuery.data?.avatar_url} name={userDisplayName || session.user?.email || workspaceSlug} signal={someoneElse} />
-    {#if named}<span class="account-row__name">{userDisplayName || session.user?.email || ''}</span>{/if}
+    {#if named}<span class="account-row__name">{userDisplayName || session.user?.email || ''}</span><span class="account-row__dots" aria-hidden="true">···</span>{/if}
   {/snippet}
   {#snippet children({ close })}
     <AccountItems {workspaceSlug} {menuWorkspaceSlug} {inSettings} {rememberWorkingScope} {presence} {close} />
@@ -123,6 +123,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 500;
+    color: var(--heading-color);
+  }
+  .account-row__dots {
+    flex: none;
+    color: var(--text-faint);
+    letter-spacing: var(--tracking-m);
+    font-size: var(--text-xs);
   }
   :global(:is(.kebab.account, .account-row) .avatar) {
     --avatar-size: var(--control-size-xs);

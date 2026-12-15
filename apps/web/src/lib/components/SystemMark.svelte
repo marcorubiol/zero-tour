@@ -19,17 +19,15 @@
   class="zmark {className}"
   width={size}
   height={size}
-  viewBox="3.5 3.6 17.2 15"
+  viewBox="0 0 16 16"
   fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
   aria-hidden="true"
 >
-  <path
-    d="M5.4 15Q9.8 3.9 14.2 8.8"
-    stroke="currentColor"
-    stroke-width="2.4"
-    stroke-linecap="round"
-  />
-  <circle cx="17.6" cy="15" r="2.25" fill="currentColor" />
+  <path d="M8 2v2.4M8 11.6V14M2 8h2.4M11.6 8H14M3.8 3.8l1.7 1.7M10.5 10.5l1.7 1.7M12.2 3.8l-1.7 1.7M5.5 10.5l-1.7 1.7" />
+  <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
 </svg>
 
 <style>

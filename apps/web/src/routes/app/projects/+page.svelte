@@ -151,16 +151,19 @@
           {@const accent = p.mark?.accent ?? accentVarFor(p)}
           {@const meta = metaOf(p)}
           <li class="pcard" style={`--c: ${accent}`} data-testid="project-card">
-            <ShowBanner variant="strip" {accent} seed={p.slug || p.id} />
-            <div class="pcard__body">
-              <div class="pcard__kicker">
-                <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
-                <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
+            <ShowBanner variant="card" {accent} seed={p.slug || p.id}>
+              <div class="pcard__cover">
+                <div class="pcard__kicker">
+                  <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
+                  <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
+                </div>
+                <a class="pcard__name block-title" href={projectUrl(p)}>
+                  <IdentityMark variant="full" {accent} initials={p.mark?.initials} name={p.name} size="var(--scope-mark)" decorative />
+                  <span class="visually-hidden">{p.name}</span>
+                </a>
               </div>
-              <a class="pcard__name block-title" href={projectUrl(p)}>
-                <IdentityMark variant="full" {accent} initials={p.mark?.initials} name={p.name} size="var(--scope-mark)" decorative />
-                <span class="visually-hidden">{p.name}</span>
-              </a>
+            </ShowBanner>
+            <div class="pcard__body">
               <p class="pcard__meta">
                 {#if meta.length > 0}
                   {#each meta as m, i (i)}<span>{m}</span>{/each}
@@ -195,6 +198,7 @@
       list-style: none;
     }
     .pcard {
+      position: relative;
       display: grid;
       align-content: start;
       overflow: hidden;
@@ -203,11 +207,16 @@
       background: var(--bg-ultra-light);
       transition: border-color var(--transition);
     }
+    .pcard__cover {
+      display: grid;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
     .pcard__body {
       display: grid;
       gap: var(--space-xs);
       min-inline-size: 0;
-      padding-block: var(--space-s) var(--space-m);
+      padding-block: var(--space-s);
       padding-inline: var(--space-m);
     }
     .pcard__kicker {
@@ -217,12 +226,17 @@
       justify-content: space-between;
       gap: var(--space-xs);
     }
+    .pcard__kicker :global(.badge) {
+      --badge-background: color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
+      --badge-border: transparent;
+      backdrop-filter: blur(4px);
+    }
     .pcard__tag {
       font-size: var(--text-xs);
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
     .pcard__name {
       --mark-name-ink: var(--heading-color);
@@ -235,6 +249,11 @@
       min-block-size: var(--touch-target);
       text-decoration: none;
       transition: opacity var(--transition);
+    }
+    .pcard__name::after {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
     .pcard__meta {
       display: flex;

@@ -49,7 +49,7 @@
   import StateBadge from '$lib/components/StateBadge.svelte';
   import YNotes from '$lib/components/YNotes.svelte';
   import { dayMonthYear, localDayISO, localeDayMonth, localeWeekdayShort, formatDay } from '$lib/datetime';
-  import { LOCALE_TAG, appLocale, t } from '$lib/i18n';
+  import { LOCALE_TAG, appLocale, t, tradeFor } from '$lib/i18n';
   import { fetchJSON, mutateJSON } from '$lib/api';
   import { projectBolosQueryOptions } from '$lib/bolo-queries';
   import { booksHref } from '$lib/bolo-pick';
@@ -378,9 +378,19 @@
 {#snippet resumen()}
   {#if project}
     <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="hero">
-      {#if project.description}
-        <p class="project__about" data-testid="project-description">{project.description}</p>
-      {/if}
+      <div class="project__cover">
+        <span class="project__cover-kicker">{t('hall.project_tag', locale, undefined, tradeFor(project.workspace_id))}</span>
+        <p class="project__cover-title">{displayName}</p>
+        {#if project.description}
+          <p class="project__about" data-testid="project-description">{project.description}</p>
+        {/if}
+        {#if openLines.length > 0 || boloCount > 0}
+          <p class="project__cover-meta">
+            {#if boloCount > 0}<span>{t('project.bolos_all', locale, { n: boloCount })}</span>{/if}
+            {#if openLines.length > 0}<span>{openLines.length === 1 ? t('projects.lines_one', locale) : t('projects.lines_many', locale, { n: openLines.length })}</span>{/if}
+          </p>
+        {/if}
+      </div>
     </ShowBanner>
   {/if}
 
@@ -579,14 +589,42 @@
       gap: var(--space-m);
     }
 
-    .project__about {
-      max-inline-size: min(36ch, 75%);
+    .project__cover {
+      display: grid;
+      gap: var(--space-xs);
+      max-inline-size: min(38ch, 72%);
+    }
+    .project__cover-kicker {
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: var(--tracking-l);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .project__cover-title {
       margin: 0;
       font-family: var(--font-display);
-      font-size: var(--text-l);
-      line-height: 1.35;
-      overflow-wrap: anywhere;
+      font-size: var(--display-piece);
+      line-height: 1.1;
       color: var(--heading-color);
+    }
+    .project__about {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      color: var(--text-color);
+    }
+    .project__cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-s);
+      margin: var(--space-2xs) 0 0;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
     }
 
     /* Both columns start under the tabs. On a phone the shortcuts follow the panel. */

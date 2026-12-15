@@ -18,9 +18,8 @@
    */
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
-  import { localeWeekdayShort, localeMonthShort, localDayISO } from '$lib/datetime';
-  import { appLocale, LOCALE_TAG, t } from '$lib/i18n';
-  import RailPulse from './RailPulse.svelte';
+  import { appLocale, t } from '$lib/i18n';
+  import BrandMark from '$lib/components/BrandMark.svelte';
   import ScopePicker from './ScopePicker.svelte';
   import AccountMenu from './AccountMenu.svelte';
   import SectionIcon from './SectionIcon.svelte';
@@ -35,12 +34,6 @@
   import { railBranch, railHere, type RailLeaf, type RailPerformance } from '$lib/shell-nav';
 
   interface Props {
-    /** THE SHELL'S ONE CLOCK, ticking in the layout. `clockTime` is its
-        HH:MM, formatted once. */
-    clockNow: Date;
-    clockTime: string;
-    /** In Settings the pulse (Ahora / Siguiente) says nothing about what is
-        on screen: you came to change one thing, not to plan. */
     inSettings?: boolean;
     /** What you see: the selector's door and the nav caches. */
     door: ScopeDoor;
@@ -58,8 +51,6 @@
   }
 
   let {
-    clockNow,
-    clockTime,
     inSettings = false,
     door,
     workspaces,
@@ -74,11 +65,6 @@
   }: Props = $props();
 
   const locale = appLocale();
-
-  let clockDay = $derived.by(() => {
-    const iso = localDayISO(clockNow);
-    return `${localeWeekdayShort(iso, LOCALE_TAG[locale])} ${clockNow.getDate()} ${localeMonthShort(iso, LOCALE_TAG[locale])}`;
-  });
 
   const notesQuery = createQuery(unplacedNotesQueryOptions());
   let notesCount = $derived($notesQuery.data?.items.length ?? 0);
@@ -122,18 +108,12 @@
 
 <aside id="shell-rail" class="rail" aria-label={t('shell.rail_aria', locale)}>
   <div class="rail__head">
+    <div class="rail__brand">
+      <BrandMark href="/app/today" size="s" />
+    </div>
     <div class="rail__pick">
       <ScopePicker {door} {workspaces} {projects} {lines} {onpick} />
     </div>
-    <!-- THE TIME IS THE WAY HOME, a quiet line now (ADR-349): the hour and
-         the day, pressing it goes to Hoy. -->
-    <a class="rail__now" href="/app/today">
-      <time datetime={clockTime}>{clockTime}</time>
-      <span class="rail__day">{clockDay}</span>
-    </a>
-    {#if !inSettings}
-      <div class="rail__pulse"><RailPulse now={clockNow} {locale} /></div>
-    {/if}
   </div>
 
   <div class="rail__body">
@@ -237,14 +217,18 @@
   .rail__head {
     flex: none;
     display: grid;
-    gap: var(--space-xs);
-    padding: var(--space-m) var(--space-s) 0;
+    gap: var(--space-s);
+    padding: var(--space-m) var(--space-s) var(--space-xs);
+  }
+  .rail__brand {
+    display: flex;
+    align-items: center;
+    padding-inline: var(--space-xs);
   }
   /* What you see, at the rail's width: the tour's title gives way first. */
   .rail__pick {
     --shell-field-size: var(--control-size-m);
     --scope-title-max: 8.5rem;
-    margin-block-end: var(--space-xs);
     display: flex;
     min-inline-size: 0;
   }
@@ -252,34 +236,6 @@
     display: flex;
     min-inline-size: 0;
     inline-size: 100%;
-  }
-  .rail__now {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-xs);
-    min-inline-size: 0;
-    padding-inline: var(--space-s);
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .rail__now time {
-    font-variant-numeric: tabular-nums;
-    font-weight: 500;
-  }
-  .rail__day {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  @media (hover: hover) {
-    .rail__now:hover {
-      color: var(--text-color);
-    }
-  }
-  .rail__pulse {
-    min-inline-size: 0;
   }
 
   .rail__body {
@@ -293,12 +249,12 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-l);
-    padding-block: var(--space-m);
+    padding-block: var(--space-s) var(--space-m);
     padding-inline: var(--space-s);
   }
 
   .rail__shows {
-    --mark: 1.375rem;
+    --mark: 1.5rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
@@ -345,8 +301,14 @@
   }
   .rail__show :global(.mark__chip) {
     inline-size: var(--mark);
+    block-size: var(--mark);
     border-radius: var(--radius-m);
-    font-size: calc(var(--mark) * 0.46);
+    background: var(--_fg);
+    color: var(--bg-ultra-light);
+    box-shadow: none;
+    font-family: var(--font-sans);
+    font-size: calc(var(--mark) * 0.4);
+    font-weight: 700;
   }
   .rail__show-name {
     min-inline-size: 0;
@@ -493,7 +455,6 @@
     line-height: 1.6;
     text-align: center;
   }
-  .rail__now:focus-visible,
   .rail__show:focus-visible,
   .rail__twig:focus-visible,
   .rail__notes:focus-visible,

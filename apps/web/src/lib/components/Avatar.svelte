@@ -53,6 +53,14 @@
     imageFailed = false;
   });
   let photo = $derived(Boolean(src) && !imageFailed);
+  let initials = $derived.by(() => {
+    const raw = (name ?? '').trim();
+    if (!raw) return '';
+    const clean = raw.includes('@') ? raw.split('@')[0] : raw;
+    const parts = clean.split(/[\s._-]+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return clean.slice(0, 2).toUpperCase();
+  });
 </script>
 
 {#snippet face()}
@@ -66,13 +74,11 @@
   >
     {#if photo}
       <img class="avatar__photo" src={src} alt="" onerror={() => (imageFailed = true)} />
+    {:else if initials}
+      <span class="avatar__initials" data-initials={initials} aria-hidden="true"></span>
     {:else}
       <svg class="avatar__calm" viewBox="0 0 24 24" aria-hidden="true"
-        ><path d="M6.9 11.2c.8.9 2.1.9 2.9 0M14.2 11.2c.8.9 2.1.9 2.9 0" /><circle cx="8.3" cy="14.6" r="1.1" /><circle
-          cx="15.7"
-          cy="14.6"
-          r="1.1"
-        /></svg
+        ><circle cx="12" cy="8.5" r="3.5" /><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" /></svg
       >
     {/if}
   </span>

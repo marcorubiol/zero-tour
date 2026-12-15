@@ -554,9 +554,10 @@
   <!-- The pass's voice (Marco, 23-11-2026): the title alone, no figure and no
        red note (each row says its own «due» in amber); the filter is words on
        the title's line, and an empty block says so there, once. -->
-  <BlockHead title={t('desk.band_waiting', locale)} titleId="desk-waits-h" focusable  bind:el={headEl} inline={headWords}>
+  <BlockHead title={t('desk.band_waiting', locale)} titleId="desk-waits-h" focusable bind:el={headEl}>
     {#if add}{@render add()}{/if}
   </BlockHead>
+  <div class="waits__sub">{@render headWords()}</div>
   {#if composer}{@render composer()}{/if}
 
   {#if loading}
@@ -696,13 +697,17 @@
   .waits {
     container: waits / inline-size;
   }
-  /* Each row in its soft box (Marco, 23-11-2026: «más tranquilo viendo
-     cajas», at half the first tint): a touch of ink on the ground, the
-     button's radius, a breath between boxes and no hairline. */
+  .waits__sub {
+    margin-block-start: var(--space-2xs);
+  }
+  .waits__sub:empty {
+    display: none;
+  }
+  /* Clean hairline-divided sidebar list on white canvas (no mismatched grey/blue boxes). */
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2xs);
+    gap: 0;
     list-style: none;
     margin: var(--space-s) 0 0;
     padding: 0;
@@ -713,13 +718,21 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'body tail';
     column-gap: var(--space-s);
-    row-gap: var(--space-2xs);
+    row-gap: var(--space-xs);
     align-items: start;
-    padding-block: var(--space-s);
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-m);
-    background: var(--bg-box);
+    padding-block: var(--space-m);
+    padding-inline: var(--space-xs);
+    margin-inline: calc(-1 * var(--space-xs));
+    border-radius: 0;
+    border-block-end: var(--line-hairline) solid var(--border-color-light);
+    background: transparent;
     transition: background var(--transition);
+  }
+  .row:first-child {
+    padding-block-start: var(--space-xs);
+  }
+  .row:last-child {
+    border-block-end: 0;
   }
   .row--door {
     cursor: pointer;
@@ -727,27 +740,36 @@
   .row--has-acts {
     align-items: center;
   }
+  @container waits (max-width: 26rem) {
+    .row--has-acts {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'body' 'tail';
+      align-items: start;
+    }
+    .row--has-acts .row__tail {
+      justify-self: start;
+      margin-block-start: var(--space-2xs);
+    }
+  }
   @media (hover: hover) and (pointer: fine) {
     .row:not(.row--wait):hover {
-      background: var(--bg-box-hover);
+      background: var(--bg-hover);
+      border-radius: var(--radius-m);
     }
     .row--door:active:not(:has(.row__tail :active)) {
-      background: color-mix(in oklch, var(--bg), var(--text-color) 9%);
+      background: color-mix(in oklch, var(--bg), var(--text-color) 6%);
     }
   }
   .row:not(.row--wait):focus-within {
-    background: var(--bg-box-hover);
+    background: var(--bg-hover);
+    border-radius: var(--radius-m);
   }
   .row--wait {
     display: block;
   }
-  /* Late: an ink rule on the box's leading edge (the amber stays the one
-     word's, ADR-284), and the rows after the late ones take a breath. */
-  .row--over {
-    box-shadow: inset var(--line-thin) 0 0 var(--border-color-dark);
-  }
+  /* Late rows already carry amber overdue typography; no harsh inset box border. */
   .row--split {
-    margin-block-start: var(--space-s);
+    margin-block-start: var(--space-2xs);
   }
   /* Center body: unified title + optional 1-line excerpt + quiet metadata line. */
   .row__body {
@@ -803,11 +825,14 @@
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }
-  /* Zerø Tour proposals (rules 7, 18, 20): proposed surface + SystemMark, upright (italic is only doubt). */
+  /* Zerø Tour proposals: calm white row with subtle suggest-ink cue and sparkle mark. */
   .row--proposal,
   .row--ai {
-    background: var(--suggest-wash);
-    border: var(--line-hairline) solid var(--suggest-edge);
+    background: transparent;
+    border-inline-start: var(--line-thin) solid var(--suggest-edge);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    padding-inline-start: var(--space-s);
   }
   .row--proposal .row__cue,
   .row--ai .row__cue {
@@ -893,31 +918,24 @@
     display: inline-flex;
     align-items: center;
   }
-  /* The verb is a word at rest (Marco, 23-11-2026: «mucho botón»): no edge,
-     no fill; you always read what the row will do. Its box comes where you
-     are: under the pointer, with the keyboard, and on a finger, where two
-     answers need a target. None is ever filled: the filled one is the piece. */
+  /* Tactile, crisp action controls that always read as buttons. */
   .row__act {
-    --btn-border-color: transparent;
-    --btn-border-color-hover: var(--border-color-light);
-    --btn-background: transparent;
-    --btn-background-hover: var(--bg-ultra-light);
-  }
-  .row:hover .row__act--main,
-  .row:focus-within .row__act--main {
     --btn-border-color: var(--border-color-light);
+    --btn-border-color-hover: var(--border-color-dark);
     --btn-background: var(--bg-ultra-light);
+    --btn-background-hover: var(--bg-hover);
+    --btn-text-color: var(--heading-color);
   }
-  @media (hover: none) {
-    .row__act--main {
-      --btn-border-color: var(--border-color-light);
-      --btn-background: var(--bg-ultra-light);
-    }
+  .row__act--main {
+    --btn-border-color: var(--border-color-dark);
+    --btn-background: var(--bg-ultra-light);
+    font-weight: 500;
   }
   .row__act--quiet {
-    --btn-border-color: transparent;
-    --btn-border-color-hover: transparent;
-    --btn-background-hover: transparent;
+    --btn-border-color: var(--border-color-light);
+    --btn-border-color-hover: var(--border-color-dark);
+    --btn-background: transparent;
+    --btn-background-hover: var(--bg-hover);
     --btn-text-color: var(--text-muted);
   }
   .row__remove {
