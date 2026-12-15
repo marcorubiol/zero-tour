@@ -197,12 +197,24 @@ describe('peekOpensFrom', () => {
     expect(peekOpensFrom(perf, '/app/muk-cia/project/sirena', false, true)).toBe(false);
   });
 
-  it('on a phone, what needs the whole screen opens its page (ADR-248 § 2)', () => {
+  it.each(['venue', 'person', 'organization'] as const)('on a phone, a %s stays in an open sheet only', (kind) => {
+    const target = { kind, ws: 'w', slug: 's' };
+    expect(peekOpensFrom(target, '/app/today', false, true)).toBe(false);
+    expect(peekOpensFrom(target, '/app/today', true, true)).toBe(true);
+    expect(peekOpensFrom(target, '/app/today', false)).toBe(true);
+    expect(opensInSheet(target)).toBe(false);
+    expect(opensInSheet(target, true)).toBe(true);
+  });
+
+  it('on a phone, a conversation always opens its page (ADR-248 § 2)', () => {
     const conv: PeekTarget = { kind: 'conversation', ws: 'w', slug: 's' };
-    const person: PeekTarget = { kind: 'person', ws: 'w', slug: 's' };
     expect(peekOpensFrom(conv, '/app/today', false, true)).toBe(false);
-    expect(peekOpensFrom(person, '/app/today', true, true)).toBe(false);
+    expect(peekOpensFrom(conv, '/app/today', true, true)).toBe(false);
     expect(opensInSheet(conv)).toBe(false);
+    expect(opensInSheet(conv, true)).toBe(false);
+  });
+
+  it('a performance and a whole day stay in the sheet on a phone', () => {
     expect(opensInSheet(perf)).toBe(true);
     // The day's record (ADR-307) lives in the sheet, from anywhere.
     expect(opensInSheet({ kind: 'day', day: '2026-11-30' })).toBe(true);

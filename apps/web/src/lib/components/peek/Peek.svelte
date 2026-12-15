@@ -35,7 +35,7 @@
     label: string;
     /** La cabeza: dónde estás y qué es («Hoy · función»). */
     where: string;
-    /** La pastilla de vuelta, en la segunda ficha: el nombre de la primera. */
+    /** La pastilla de vuelta lleva el nombre de la ficha anterior. */
     back?: string | null;
     /** El × dice adónde vuelve («Cerrar y volver a Hoy»). */
     closeLabel: string;
@@ -43,7 +43,7 @@
     full?: { href: string; label: string } | null;
     /** Lo abierto: cuando cambia (la hoja siguió un enlace) empieza arriba y entra de lado. */
     contentKey?: string;
-    /** La segunda ficha entra de la derecha; volver a la primera, de la izquierda. */
+    /** Avanzar entra desde la derecha y volver desde la izquierda. */
     depth?: number;
     /** El móvil: la hoja desde abajo con sus gestos. */
     phone?: boolean;
@@ -197,9 +197,8 @@
     }, 5000);
   }
 
-  /* SUSTITUIR SIN APILAR. Otra ficha en la misma hoja: arriba del todo, de
-     lado (la segunda desde la derecha, volver desde la izquierda) y con el
-     foco en su título. */
+  /* Cada ficha entra desde arriba del scroll y con el foco en su título.
+     Al llegar al tope, sustituir sigue siendo avanzar. */
   let slide = $state<'in' | 'back' | null>(null);
   let lastKey = '';
   let lastDepth = 1;
@@ -209,7 +208,7 @@
     if (open && lastKey && key !== lastKey) {
       slide = d < lastDepth ? 'back' : 'in';
       closing = false;
-      bodyEl?.scrollTo({ top: 0 });
+      bodyEl?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       compactOn = false;
       void tick().then(focusTitle);
     }
@@ -370,7 +369,7 @@
       onpointercancel={endDrag}
     >
       {#if back}
-        <button type="button" class="peek__back" data-testid="peek-back" onclick={onback}>‹ {back}</button>
+        <button type="button" class="peek__back hit" data-testid="peek-back" onclick={onback}>‹ {back}</button>
       {:else if chrome.stickyHead}
         <span class="visually-hidden" data-testid="peek-where">{where}</span>
       {:else if chrome.compact}
@@ -556,8 +555,8 @@
       border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
     }
     .peek__back {
-      min-inline-size: 0;
-      max-inline-size: 100%;
+      min-inline-size: var(--touch-target);
+      max-inline-size: calc(100% - var(--sheet-close) - var(--space-s));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -607,6 +606,7 @@
     .peek__body {
       flex: 1;
       min-block-size: 0;
+      overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
       padding: var(--space-xs) var(--space-l) max(var(--space-xxl), env(safe-area-inset-bottom));
@@ -786,10 +786,15 @@
         padding: var(--space-s) var(--space-m);
         pointer-events: none;
       }
+      /* La columna de papel reserva la barra. La de la ficha empieza ya con su título. */
+      .peek__sheet:has(:global(.ficha--split)) .peek__head:has(.peek__back) {
+        inset-inline-start: 51%;
+      }
       .peek__sheet:has(:global(.ficha--split)) .peek__back,
       .peek__sheet:has(:global(.ficha--split)) .peek__tools {
         pointer-events: auto;
       }
+      .peek__sheet:has(:global(.ficha--split)) .peek__back,
       .peek__sheet:has(:global(.ficha--split)) .peek__tools .peek__x,
       .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.peek__x) {
         background: var(--paper-bg-light);
@@ -797,6 +802,7 @@
         border: 0;
       }
       @media (hover: hover) {
+        .peek__sheet:has(:global(.ficha--split)) .peek__back:hover,
         .peek__sheet:has(:global(.ficha--split)) .peek__tools .peek__x:hover,
         .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.peek__x:hover) {
           background: var(--paper-bg-hover);

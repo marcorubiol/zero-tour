@@ -3,15 +3,10 @@
  * vocabulario puro es `$lib/peek`; dónde se queda la hoja al soltarla,
  * `$lib/sheet`; el marco, `components/peek/Peek.svelte`.
  *
- * DOS NIVELES. Nivel 1 es la lente; nivel 2, la ficha de una cosa en la
- * hoja. Abrir desde la lente empuja una entrada superficial (no corre
- * ningún load, la lente conserva su estado y su scroll) y `page.state`
- * cuenta cuántas lleva (`peekDepth`). Abrir otra cosa desde dentro de la
- * hoja empuja una más con el nombre de la anterior (`peekBack`, la pastilla
- * «‹ …»); una tercera SUSTITUYE a la segunda, nunca apila (tope 2). Cerrar
- * (×, velo, Esc, deslizar) vuelve siempre a la lente de un gesto:
- * `history.go(-profundidad)`. El atrás del sistema da un paso: de la segunda
- * a la primera, de la primera a la lente.
+ * Cada ficha empuja una entrada superficial con el nombre de la anterior
+ * (`peekBack`). La lente conserva su estado y su scroll. Al llegar al tope
+ * se sustituye solo la última ficha. Atrás da un paso y cerrar (×, velo,
+ * Esc, deslizar) deshace todas las entradas de la hoja (`peekDepth`).
  *
  * Una hoja que llegó con la dirección (un enlace pegado, una recarga) no
  * tiene entradas debajo: cerrar reescribe la dirección sin ella, también
@@ -36,17 +31,23 @@ import { tick } from 'svelte';
 import { MOBILE_QUERY } from './breakpoints';
 import { PEEK_PARAM, focusBackTarget, formatPeek, fullHref, opensInSheet, parsePeek, samePeek, withPeek, type PeekTarget } from './peek';
 
-/** Nunca más de dos fichas en la historia de la hoja: la tercera sustituye a la segunda. */
-export const PEEK_MAX_DEPTH = 2;
+export const PEEK_MAX_DEPTH = 4;
 /** El nombre temporal del elemento compartido: lo tocado antes, la hoja después. */
 const MORPH = 'ficha';
 const LIFTED = 'data-peek-lifted';
 
-type PeekState = App.PageState & { peekDepth?: number; peekBack?: string };
+type PeekState = App.PageState & { peekDepth?: number; peekBack?: string; peekDirect?: boolean };
 
-function depthOf(state: unknown): number {
-  const d = (state as PeekState | undefined)?.peekDepth;
+function historyDepth(): number {
+  const d = (page.state as PeekState).peekDepth;
   return typeof d === 'number' && d > 0 ? d : 0;
+}
+
+/** Un enlace directo ocupa el primer nivel, pero no empujó una entrada que deshacer. */
+export function peekDepth(): number {
+  const pushed = historyDepth();
+  if (!pushed) return currentPeek() ? 1 : 0;
+  return (page.state as PeekState).peekDirect ? pushed + 1 : pushed;
 }
 
 export interface OpenPeekOptions {
@@ -87,10 +88,10 @@ export function currentPeek(): PeekTarget | null {
   return parsePeek(new URL(location.href).searchParams.get(PEEK_PARAM));
 }
 
-/** El nombre de la pastilla de vuelta, si la hoja está en su segunda ficha. */
+/** El título de la ficha anterior, si la hay. */
 export function peekBack(): string | null {
   const s = page.state as PeekState;
-  return depthOf(s) > 0 && typeof s.peekBack === 'string' && s.peekBack ? s.peekBack : null;
+  return historyDepth() > 0 && typeof s.peekBack === 'string' && s.peekBack ? s.peekBack : null;
 }
 
 /**
@@ -113,9 +114,10 @@ function reducedMotion(): boolean {
 
 /** El título de la ficha que hay en la hoja: el nombre por defecto de la pastilla. */
 function sheetTitle(): string | undefined {
-  const h = document.querySelector('[data-testid="peek"] h1');
-  const text = h?.textContent?.replace(/\s+/g, ' ').trim();
-  return text || undefined;
+  const sheet = document.querySelector('[data-testid="peek"]');
+  const h = sheet?.querySelector('h1');
+  const text = (h?.getAttribute('aria-label') || h?.textContent)?.replace(/\s+/g, ' ').trim();
+  return text || sheet?.getAttribute('aria-label') || undefined;
 }
 
 type Transitioning = Document & {
@@ -158,37 +160,43 @@ export function peekClosed(): void {
 }
 
 /**
- * Abre `t` en la hoja. Desde la lente, crece desde `from`; desde dentro de
- * la hoja, sustituye lo que hay (con la pastilla de vuelta, tope 2). En el
- * móvil, lo que necesita la pantalla entera (una conversación, una
- * persona) abre su página.
+ * Desde la lente la hoja crece desde `from`. Al seguir un enlace dentro,
+ * conserva ese origen para devolverle el foco al cerrar toda la pila.
  */
 export function openPeek(t: PeekTarget, opts: OpenPeekOptions = {}): void {
-  if (!opensInSheet(t) && phone()) {
+  const here = new URL(location.href);
+  const current = parsePeek(here.searchParams.get(PEEK_PARAM));
+  if (phone() && !opensInSheet(t, Boolean(current))) {
     const href = fullHref(t);
     if (href) {
       void goto(href);
       return;
     }
   }
-  const here = new URL(location.href);
-  const current = parsePeek(here.searchParams.get(PEEK_PARAM));
   const nextKey = formatPeek(t);
   peekSheet.focus = opts.focus ? { key: nextKey, row: opts.focus } : null;
   if (samePeek(current, t)) return;
-  const depth = depthOf(page.state);
   const next = withPeek(here, t);
 
   if (current) {
-    // Dentro de la hoja: la ficha nueva sustituye a la que hay.
-    if (depth >= PEEK_MAX_DEPTH) replaceState(next, { ...page.state });
-    else pushState(next, { ...page.state, peekDepth: depth + 1, peekBack: opts.back ?? sheetTitle() });
+    // Al sustituir se conserva la vuelta al penúltimo nivel.
+    if (peekDepth() >= PEEK_MAX_DEPTH) {
+      replaceState(next, { ...page.state });
+      return;
+    }
+    const depth = historyDepth();
+    pushState(next, {
+      ...page.state,
+      ...(depth === 0 && { peekDirect: true }),
+      peekDepth: depth + 1,
+      peekBack: opts.back ?? sheetTitle(),
+    });
     return;
   }
 
   const from = opts.from instanceof HTMLElement ? opts.from : null;
   peekSheet.from = from;
-  const push = () => pushState(next, { ...page.state, peekDepth: depth + 1, peekBack: undefined });
+  const push = () => pushState(next, { ...page.state, peekDepth: 1, peekBack: undefined });
   if (!canMorph(from)) {
     push();
     return;
@@ -227,7 +235,7 @@ export function closePeek(opts: ClosePeekOptions = {}): Promise<void> {
 async function closeOnce(opts: ClosePeekOptions): Promise<void> {
   const here = new URL(location.href);
   if (!here.searchParams.has(PEEK_PARAM)) return;
-  const depth = depthOf(page.state);
+  const depth = historyDepth();
   const from = opts.morph === false ? null : peekSheet.from;
   if (!canMorph(from)) {
     unlift();
@@ -259,9 +267,9 @@ async function closeOnce(opts: ClosePeekOptions): Promise<void> {
   }
 }
 
-/** Un paso atrás dentro de la hoja: de la segunda ficha a la primera (la pastilla). */
+/** La pastilla vuelve una sola ficha. */
 export function backInPeek(): void {
-  if (depthOf(page.state) > 0) history.back();
+  if (peekDepth() > 1) history.back();
 }
 
 /**

@@ -160,12 +160,11 @@ export function peekFromLink(href: URL, here: URL): PeekTarget | null {
 }
 
 /**
- * What opens in the sheet on a phone too (ADR-300): a day, a date, a bolo
- * and a performance, the things of a day. A conversation, a person, an
- * organization or a room needs the whole screen: on a phone it is its page,
- * a change of place the lens bar says (ADR-248 § 2 for those).
+ * On a phone the day's records open the sheet (ADR-300). Once inside,
+ * follow their contacts and rooms too. A chat always gets its own page.
  */
-export function opensInSheet(t: PeekTarget): boolean {
+export function opensInSheet(t: PeekTarget, insidePeek = false): boolean {
+  if (insidePeek) return t.kind !== 'conversation';
   return t.kind === 'day' || t.kind === 'date' || t.kind === 'bolo' || t.kind === 'performance';
 }
 
@@ -178,7 +177,7 @@ export function opensInSheet(t: PeekTarget): boolean {
  */
 export function peekOpensFrom(t: PeekTarget, herePath: string, insidePeek: boolean, phone = false): boolean {
   if (t.kind === 'day' || t.kind === 'date' || t.kind === 'bolo') return true;
-  if (phone && !opensInSheet(t)) return false;
+  if (phone && !opensInSheet(t, insidePeek)) return false;
   if (insidePeek) return true;
   return isLensPath(herePath);
 }

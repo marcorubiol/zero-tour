@@ -25,7 +25,7 @@
   import { activeProjectsQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
   import { usePins } from '$lib/stores/pins.svelte';
   import { fullHref, peekFromLink, peekOpensFrom, formatPeek, opensInSheet, type PeekTarget } from '$lib/peek';
-  import { backInPeek, closePeek, currentPeek, openPeek, peekBack, peekClosed, peekSheet } from '$lib/peek.svelte';
+  import { backInPeek, closePeek, currentPeek, openPeek, peekBack, peekClosed, peekDepth, peekSheet } from '$lib/peek.svelte';
   import { appLocale, LOCALE_TAG, t } from '$lib/i18n';
   import { formatDay } from '$lib/datetime';
   import { lazy } from '$lib/lazy.svelte';
@@ -38,6 +38,7 @@
   // Closing draws the sheet closed before the address has moved (`closeOnce`).
   let target = $derived(peekSheet.leaving ? null : currentPeek());
   let key = $derived(target ? formatPeek(target) : '');
+  let depth = $derived(peekDepth());
   // What the record was opened with, kept after the sheet closes. A record's
   // props are getters: closing makes `target` null BEFORE its branch is torn
   // down, and a record still loading (a query that answers mid-close, a
@@ -65,11 +66,10 @@
       void records[target.kind].load();
     }
   });
-  // An address that arrives with a peek of what needs the whole screen (a
-  // conversation pasted from a desktop): on a phone that thing opens its
-  // page, as a tap would (ADR-248 § 2). A performance stays in the sheet.
+  // A pasted address follows the same phone rule as a tap from the lens.
+  // Nested contacts and rooms stay in the sheet, including on Back.
   $effect(() => {
-    if (!target || !phone.current || opensInSheet(target)) return;
+    if (!target || !phone.current || opensInSheet(target, depth > 1)) return;
     const href = fullHref(target);
     if (href) void goto(href, { replaceState: true });
   });
@@ -125,7 +125,6 @@
     return lens ? t('peek.where', locale, { lens, kind }) : kind;
   });
   let back = $derived(target ? peekBack() : null);
-  let depth = $derived(back ? 2 : 1);
 
   // Closed by any road (the system's Back too): what was touched is back in
   // its place, with the focus.
