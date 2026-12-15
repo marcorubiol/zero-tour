@@ -1306,6 +1306,15 @@
       gap: var(--space-s);
       min-inline-size: 0;
     }
+    .mo__write:not(:empty),
+    .mo__who {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
+      gap: var(--space-m);
+      overflow-wrap: anywhere;
+    }
     .mo__write {
       grid-area: write;
     }
@@ -1320,7 +1329,7 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
-      padding-block-end: var(--space-m);
+      padding-block-end: var(--space-s);
     }
     /* Field rows, one under the other (ADR-139 p4). */
     .mo__row {
@@ -1328,6 +1337,9 @@
       flex-direction: column;
     }
     .mo__form :global(textarea) {
+      background: var(--bg-light);
+      padding: var(--space-s);
+      border-radius: var(--radius);
       line-height: 1.5;
     }
     .mo__reply {
@@ -1420,7 +1432,9 @@
     /* The send bar's note: how many are ready, and what still stands in the way. */
     .mo__headline {
       margin: 0 0 var(--space-2xs);
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-l);
     }
     .mo__why {

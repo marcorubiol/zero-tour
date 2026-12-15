@@ -108,9 +108,10 @@
 
   // Address (ADR-349, block 3): the quick way back to Hoy, then Space ›
   // Shows › this one. The shows of a space are listed on its portada.
+  let company = $derived(spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug));
   let crumbs = $derived([
     { label: t('lens.desk', locale), href: '/app/today' },
-    spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug),
+    company,
     { label: t('hall.projects', locale), href: '/app/projects' },
     { label: displayName },
   ]);
@@ -379,15 +380,15 @@
   {#if project}
     <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="hero">
       <div class="project__cover">
-        <span class="project__cover-kicker">{t('hall.project_tag', locale, undefined, tradeFor(project.workspace_id))}</span>
-        <p class="project__cover-title">{displayName}</p>
+        <span class="project__cover-kicker space-name">{company.label}</span>
+        <p class="project__cover-title">{t('hall.project_tag', locale, undefined, tradeFor(project.workspace_id))}</p>
         {#if project.description}
           <p class="project__about" data-testid="project-description">{project.description}</p>
         {/if}
         {#if openLines.length > 0 || boloCount > 0}
           <p class="project__cover-meta">
-            {#if boloCount > 0}<span>{t('project.bolos_all', locale, { n: boloCount })}</span>{/if}
-            {#if openLines.length > 0}<span>{openLines.length === 1 ? t('projects.lines_one', locale) : t('projects.lines_many', locale, { n: openLines.length })}</span>{/if}
+            {#if boloCount > 0}<a href={tabHref('bolos')}>{boloCount === 1 ? t('books.pm_bolos_one', locale) : t('books.pm_bolos_many', locale, { n: boloCount })}</a>{/if}
+            {#if openLines.length > 0}<a href={tabHref('lineas')}>{openLines.length === 1 ? t('projects.lines_one', locale) : t('projects.lines_many', locale, { n: openLines.length })}</a>{/if}
           </p>
         {/if}
       </div>
@@ -592,21 +593,20 @@
     .project__cover {
       display: grid;
       gap: var(--space-xs);
-      max-inline-size: min(38ch, 72%);
+      max-inline-size: min(38ch, 65%);
     }
     .project__cover-kicker {
       font-family: var(--font-sans);
       font-size: var(--text-xs);
-      font-weight: 600;
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-weight: 500;
       color: var(--text-muted);
     }
     .project__cover-title {
       margin: 0;
-      font-family: var(--font-sans);
-      font-size: var(--display-piece-hero);
-      font-weight: 700;
+      font-family: var(--font-display);
+      font-size: var(--text-xxl);
+      font-weight: 600;
+      overflow-wrap: anywhere;
       letter-spacing: var(--tracking-display);
       line-height: 1.08;
       color: var(--heading-color);
@@ -622,11 +622,26 @@
     .project__cover-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-xs) var(--space-s);
-      margin: var(--space-2xs) 0 0;
+      gap: var(--space-xs) var(--space-m);
+      margin: var(--space-s) 0 0;
       font-size: var(--text-xs);
       font-weight: 500;
       color: var(--text-muted);
+    }
+
+    .project__cover-meta a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--control-size-xs);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      text-decoration: none;
+    }
+    .project__cover-meta a:hover {
+      border-color: var(--text-muted);
     }
 
     /* Both columns start under the tabs. On a phone the shortcuts follow the panel. */
@@ -669,13 +684,24 @@
     .project__block {
       display: flex;
       flex-direction: column;
-      gap: var(--space-m);
+      gap: var(--space-s);
       min-inline-size: 0;
     }
 
+    .project__block :global(.mirror__bolo) {
+      flex-wrap: wrap;
+    }
+    .project__block :global(.mirror__what) {
+      flex-basis: 7em;
+      overflow-wrap: anywhere;
+    }
+    .project__block :global(.mirror__amount) {
+      margin-inline-start: auto;
+    }
+
     .project__block + .project__block {
-      padding-block-start: var(--space-l);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block-start: var(--space-m);
+      border-block-start: var(--divider-light);
     }
 
     .project__notes-text {
@@ -686,6 +712,9 @@
     }
 
     .project__outdoor {
+      background: var(--bg-light);
+      border-radius: var(--radius-l);
+      padding: var(--space-s) var(--space-m);
       display: flex;
       flex-wrap: wrap;
       align-items: center;

@@ -590,7 +590,16 @@
 
 <style>
   @layer components {
+    .organization {
+      --record-gap: var(--space-m);
+      max-inline-size: 58rem;
+      overflow-wrap: anywhere;
+    }
     .organization__section {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
@@ -604,16 +613,22 @@
       margin-block-start: var(--space-s);
     }
 
+    .organization__rows li:last-child {
+      border-block-end: 0;
+    }
+
     .organization__rows li {
       display: flex;
-      gap: var(--space-m);
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-m);
       align-items: baseline;
-      padding-block: var(--space-xs);
+      padding-block: var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
 
     .organization__row-name {
-      min-inline-size: var(--record-label-inline);
+      min-inline-size: min(var(--record-label-inline), 100%);
+      font-weight: 600;
       font-size: var(--text-s);
       color: var(--text-color);
       text-decoration: none;
@@ -644,6 +659,8 @@
 
     .organization__note {
       margin: 0;
+      max-inline-size: 72ch;
+      line-height: 1.6;
       font-size: var(--text-s);
       white-space: pre-line;
       overflow-wrap: anywhere;
@@ -657,8 +674,7 @@
     /* Narrow (the phone, the vistazo): a row is a card of lines, as the conversation row. */
     @container record (max-width: 47.999rem) {
       .organization__rows li {
-        flex-wrap: wrap;
-        gap: 0 var(--space-s);
+        gap: var(--space-xs) var(--space-s);
       }
 
       .organization__row-main {
@@ -667,6 +683,9 @@
       }
 
       .organization__row-meta {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
         order: 3;
       }
     }

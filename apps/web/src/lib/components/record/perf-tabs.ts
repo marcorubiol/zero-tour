@@ -17,7 +17,7 @@
  * reads nothing of the URL. Without network or DOM: the record asks here.
  */
 
-export const PERF_TABS = ['hoja', 'viaje', 'comidas', 'equipo', 'materiales', 'gestion'] as const;
+export const PERF_TABS = ['hoja', 'viaje', 'equipo', 'gestion'] as const;
 export type PerfTab = (typeof PERF_TABS)[number];
 
 export const DEFAULT_PERF_TAB: PerfTab = 'hoja';
@@ -27,10 +27,14 @@ export const PERF_TAB_PARAM = 'tab';
 export const PERF_TAB_WORD: Record<PerfTab, string> = {
   hoja: 'perf_tabs.hoja',
   viaje: 'perf_tabs.viaje',
-  comidas: 'perf_tabs.comidas',
   equipo: 'perf_tabs.equipo',
-  materiales: 'perf_tabs.materiales',
   gestion: 'perf_tabs.gestion',
+};
+
+/** Legacy `?tab=` params from the 6-tab version fold cleanly into the 4 icon sections. */
+const LEGACY_TAB_ALIAS: Readonly<Record<string, PerfTab>> = {
+  comidas: 'viaje',
+  materiales: 'gestion',
 };
 
 /** The id of each tab's panel. */
@@ -52,12 +56,12 @@ const ANCHOR_TAB: Readonly<Record<string, PerfTab>> = {
   venue: 'hoja',
   trips: 'viaje',
   stay: 'viaje',
-  eat: 'comidas',
+  eat: 'viaje',
   'who-goes': 'equipo',
   team: 'equipo',
   clash: 'equipo',
-  papers: 'materiales',
-  notes: 'materiales',
+  papers: 'gestion',
+  notes: 'gestion',
   details: 'gestion',
   money: 'gestion',
   roadsheet: 'gestion',
@@ -75,10 +79,11 @@ export function perfTabOfHash(hash: string): PerfTab | null {
   return panel ?? ANCHOR_TAB[id] ?? null;
 }
 
-/** The open tab of a URL: its hash's, else its `?tab=`, else Hoja de ruta. */
+/** The open tab of a URL: its hash's, else its `?tab=` (including legacy aliases), else Hoja de ruta. */
 export function perfTabOf(url: Pick<URL, 'searchParams' | 'hash'>): PerfTab {
   const param = url.searchParams.get(PERF_TAB_PARAM);
-  return perfTabOfHash(url.hash) ?? (isPerfTab(param) ? param : DEFAULT_PERF_TAB);
+  const resolved = isPerfTab(param) ? param : (param ? LEGACY_TAB_ALIAS[param] : undefined);
+  return perfTabOfHash(url.hash) ?? resolved ?? DEFAULT_PERF_TAB;
 }
 
 /**
@@ -113,6 +118,6 @@ export function perfTabByKey(current: PerfTab, key: string): PerfTab | null {
 export const DOOR_TAB: Readonly<Record<'roadsheet' | 'venue' | 'papers' | 'money', PerfTab>> = {
   roadsheet: 'gestion',
   venue: 'hoja',
-  papers: 'materiales',
+  papers: 'gestion',
   money: 'gestion',
 };

@@ -254,9 +254,10 @@
     .pav__gone h1,
     .pav__title {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-xxl);
-      font-weight: 400;
       color: var(--text-color);
       text-wrap: balance;
     }
@@ -273,10 +274,21 @@
       gap: var(--space-xs);
     }
 
+    .pav__free {
+      gap: var(--space-xs);
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
+    }
+    .pav__stretches li:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
+    }
     .pav__kicker {
       margin: 0 0 var(--space-xs);
-      font-size: var(--text-s);
-      font-weight: 500;
+      font-size: var(--text-m);
+      font-weight: 600;
       color: var(--text-color);
     }
 
@@ -293,7 +305,7 @@
       align-items: baseline;
       justify-content: space-between;
       gap: var(--space-s);
-      padding-block: var(--space-xs);
+      padding-block: var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       font-size: var(--text-m);
       color: var(--text-color);
@@ -306,6 +318,16 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .pav__month {
+      padding: 0;
+      gap: var(--space-s);
+    }
+    .pav__nav :global(button) {
+      min-inline-size: max(var(--control-size-s), var(--touch-target));
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius);
+    }
     .pav__nav {
       display: flex;
       align-items: center;
@@ -315,9 +337,10 @@
     }
     .pav__month-name {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-l);
-      font-weight: 400;
       color: var(--text-color);
       text-transform: capitalize;
     }
@@ -388,13 +411,14 @@
       margin-block-start: var(--space-xs);
       font-size: var(--text-xs);
       color: var(--text-color);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.2;
     }
 
     .pav__legend {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--space-m);
       margin: var(--space-s) 0 0;
       padding: 0;
@@ -441,11 +465,12 @@
         letter-spacing: 0;
       }
       .pav__day {
-        padding: var(--space-2xs);
+        padding: var(--space-2xs) 0;
         text-align: center;
       }
       .pav__word {
         margin-block-start: var(--space-2xs);
+        letter-spacing: var(--tracking-tight);
         font-size: var(--text-2xs);
       }
     }

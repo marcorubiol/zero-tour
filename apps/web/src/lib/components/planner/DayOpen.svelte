@@ -128,19 +128,22 @@
   @layer components {
     /* A ficha (rule 2): paper, the soft edge; never a second filled surface. */
     .do {
-      --do-pad: var(--space-m);
+      --do-pad: var(--day-panel-pad, var(--space-m));
       display: grid;
       padding: var(--space-xs) var(--do-pad) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-light);
+      border: var(--day-panel-rule, var(--line-hairline)) solid var(--border-color-light);
       border-radius: var(--radius-l);
-      background: var(--bg-ultra-light);
+      background: var(--day-panel-paper, var(--bg-ultra-light));
       color: var(--text-color);
       min-inline-size: 0;
       /* The face's ring is cut from this paper, not the page's (rule 7). */
-      --avatar-paper: var(--bg-ultra-light);
+      --avatar-paper: var(--day-panel-paper, var(--bg-ultra-light));
     }
     /* Rule 8: the big number, the day and the month beside it. */
     .do__head {
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      padding-block-end: var(--space-s);
+      margin-block-end: var(--space-xs);
       display: flex;
       align-items: center;
       gap: var(--space-s);
@@ -158,15 +161,13 @@
       line-height: 1.25;
     }
     .do__wd {
+      font-weight: 600;
       font-family: var(--font-display);
       font-size: var(--text-m);
       color: var(--heading-color);
     }
     .do__mo {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-size: var(--text-xs);
       color: var(--text-muted);
     }
     .do__close {
@@ -211,8 +212,8 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .do__at {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-s);
       font-weight: var(--lead-weight);
       color: var(--text-color);
       font-variant-numeric: tabular-nums;
@@ -319,7 +320,7 @@
       inline-size: 100%;
       min-block-size: var(--day-open-row);
       margin: 0;
-      padding: 0;
+      padding: var(--space-s) 0;
       border: 0;
       border-block-start: var(--line-hairline) solid var(--border-color-light);
       background: none;

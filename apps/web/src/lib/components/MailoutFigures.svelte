@@ -56,7 +56,7 @@
     .mfigs {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2xs) var(--space-m);
+      gap: var(--space-s) var(--space-l);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -66,9 +66,8 @@
     b {
       margin-inline-end: 0.25em;
       color: var(--heading-color);
-      font-family: var(--font-display);
       font-size: var(--stat-inline);
-      font-weight: 400;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
     a {

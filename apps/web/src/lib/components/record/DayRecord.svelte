@@ -1,17 +1,5 @@
 <script lang="ts">
-  /**
-   * DayRecord — la ficha abierta v4 de un día compuesto de gira (viaje +
-   * comidas + función + hotel), con el mismo formato "tarjeta oscura que crece"
-   * en móvil y 2 columnas en escritorio.
-   *
-   *   - Tarjeta oscura que crece: cabecera Hoy v4 (con estado y hora editables!),
-   *     avisos (`HoldDecide`, `TripDeparture`), escaleta oscura unificada
-   *     (tramos con conductor y billetes, momentos de la función y otros eventos,
-   *     paradas y hotel con habitaciones/quién paga).
-   *   - Papel: Gente (`WhoGoes`, `FichaTalk`) · Papeles (`FichaPapers` con la
-   *     hoja técnica enviada/recibida en 1 toque!) · Dinero y Gastos
-   *     (`BoloLine` con permiso + `FichaExpenses` para todo el equipo).
-   */
+  // The day brings travel, meals, the performance and the night into one schedule.
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { mutateJSON } from '$lib/api';
@@ -438,10 +426,9 @@
       />
     {/if}
     {#if stayProject}
-      <div class="day-record__stay-dark" data-testid="day-stay">
+      <div class="day-record__stay" data-testid="day-stay">
         <span class="day-record__block-eye">{t('ficha.night', locale)}</span>
         <StayBlock
-          dark
           compact
           projectId={stayProject.id}
           workspaceId={mainWorkspaceId}
@@ -623,28 +610,28 @@
       font-size: var(--text-xs);
       letter-spacing: var(--mono-letter-spacing);
       text-transform: uppercase;
-      color: var(--surface-focus-faint);
+      color: var(--text-muted);
     }
     .day-record__open {
       font-size: var(--text-s);
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
       text-decoration: none;
     }
     .day-record__open:hover {
-      color: var(--surface-focus-ink);
+      color: var(--heading-color);
     }
     .day-record__fact {
       margin: 0;
       display: grid;
       gap: var(--space-2xs);
       font-size: var(--text-s);
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
-    .day-record__stay-dark {
+    .day-record__stay {
       display: grid;
       gap: var(--space-xs);
       padding-block-start: var(--space-s);
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
   }
 </style>

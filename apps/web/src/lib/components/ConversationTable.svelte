@@ -114,15 +114,15 @@
   const tz = viewerTimeZone();
 
   /** The chat row's context line: the turn (ours in ink), the relation, the tag, the bolo, project and line. */
-  function chatContext(r: RowView): { text: string; ink?: boolean }[] {
+  function chatContext(r: RowView): { text: string; ink?: boolean; detail?: boolean }[] {
     const item = r.item;
-    const out: { text: string; ink?: boolean }[] = [];
+    const out: { text: string; ink?: boolean; detail?: boolean }[] = [];
     if (stages) {
       // Across stages (a search, a link from Hoy) the row says its stage.
       if (!filters.etapa && item.stage) out.push({ text: t(`stage.${item.stage}`, locale) });
       // Ours is the dot; theirs, since when.
       // With a day to write again, that day (on the right) is what is pending, not their reply.
-      if (r.turn?.reason === 'theirs' && !r.next) out.push({ text: `${r.turn.word} · ${r.turn.since}` });
+      if (r.turn?.reason === 'theirs' && !r.next) out.push({ text: `${r.turn.word} · ${r.turn.since}`, detail: true });
     } else if (r.turn?.word) {
     // Under «Nos toca» the chip says the turn: the row does not repeat it.
       if (filters.turno !== 'nuestro') out.push({ text: r.turn.word, ink: r.turn.tone === 'ours' || r.turn.tone === 'late' });

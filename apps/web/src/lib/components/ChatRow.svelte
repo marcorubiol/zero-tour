@@ -65,7 +65,7 @@
     next?: string | null;
     nextLabel?: string | null;
     /** La línea de contexto; `ink` la pone en tinta (te toca). */
-    context?: { text: string; ink?: boolean }[];
+    context?: { text: string; ink?: boolean; detail?: boolean }[];
     active?: boolean;
     /** Abrir al lado en vez de navegar (escritorio): recibe el clic del enlace. */
     onopen?: (event: MouseEvent) => void;
@@ -112,7 +112,7 @@
 
   const resolve = getContext<CommercialRow | undefined>(commercialRow);
   const info = $derived(details ?? (href && !group ? resolve?.(href) : undefined));
-
+  const summary = $derived([...words, ...context.map((c) => c.text)].join(' · ') || undefined);
 </script>
 
 <div
@@ -125,6 +125,7 @@
   class:chat--act={!!act}
   class:chat--due={due}
   class:chat--commercial={!!info}
+  class:chat--inbox={!!resolve && !flush && !group && !mark}
   data-group={group || undefined}
 >
   {#if picking && pick}<span class="chat__pick">{@render pick()}</span>{/if}
@@ -138,34 +139,41 @@
   >
   <span class="chat__name">
     {#if href}
-      <a class="chat__title" {href} aria-current={active ? 'true' : undefined} data-peek={onopen ? 'off' : undefined} onclick={onopen}
+      <a class="chat__title" {href} title={resolve && info ? summary : undefined} aria-current={active ? 'true' : undefined} data-peek={onopen ? 'off' : undefined} onclick={onopen}
         >{title}</a
       >
     {:else}
       <span class="chat__title">{title}</span>
     {/if}
-    {#if words.length > 0}<span class="chat__words">{words.join(' · ')}</span>{/if}
+    {#if words.length > 0}<span class="chat__words" class:visually-hidden={!!resolve && !!info}>{words.join(' · ')}</span>{/if}
   </span>
   {#if next}<span class="chat__when chat__when--next" title={nextLabel ?? undefined}
       ><span aria-hidden="true">{next}</span>{#if nextLabel}<span class="visually-hidden">{nextLabel}</span>{/if}</span
     >{:else if at}<time class="chat__when" datetime={at}>{when}</time>{/if}
   {#if act}<span class="chat__act">{@render act()}</span>{/if}
   {#if lead || last || due}
-    <span class="chat__last"
-      >{#if due}<span class="chat__dot" aria-hidden="true"></span>{#if dueLabel}<span class="visually-hidden">{dueLabel}: </span>{/if}{/if}{#if lead}<span class="chat__lead">{lead}{last ? ':' : ''}</span>{#if last}{' '}{/if}{/if}{last ?? ''}</span
-    >
+    <span class="chat__last">
+      {#if due}
+        <span class="chat__dot" aria-hidden="true">
+          {#if resolve}<svg viewBox="0 0 16 16"><path d="M6 3 2 7l4 4M2 7h7q5 0 5 6" /></svg>{/if}
+        </span>
+        {#if dueLabel}<span class="visually-hidden">{dueLabel}: </span>{/if}
+      {/if}
+      {#if lead}<span class="chat__lead">{lead}{last ? ': ' : ''}</span>{/if}{last ?? ''}
+    </span>
   {/if}
   {#if unread > 0}<span class="chat__unread" title={unreadLabel ?? undefined}
       ><span aria-hidden="true">{unread}</span>{#if unreadLabel}<span class="visually-hidden">{unreadLabel}</span>{/if}</span
     >{/if}
   {#if info || context.length > 0}
-    <span class="chat__ctx">
+    <span class="chat__ctx" title={summary}>
+      {#if resolve && info && words.length}<span aria-hidden="true">{words.at(-1)}</span>{/if}
       {#if info?.project}
         <span class="chat__project"><IdentityMark mini variant="full" {...info.project} /></span>
       {/if}
       {#if info?.stage}<span class="chat__stage">{info.stage}</span>{/if}
       {#if info && next && at}<time datetime={at}>{when}</time>{/if}
-      {#each context as c, i (i)}<span class:is-ink={c.ink}>{c.text}</span>{/each}
+      {#each context as c, i (i)}<span class:is-ink={c.ink} class:visually-hidden={!!info && !!c.detail}>{c.text}</span>{/each}
     </span>
   {/if}
 </div>
@@ -340,12 +348,12 @@
         transition: opacity var(--transition);
       }
       .chat:hover .chat__act,
-      .chat:focus-within .chat__act {
+      .chat:has(:focus-visible) .chat__act {
         opacity: 1;
         pointer-events: auto;
       }
       .chat--act:hover .chat__when,
-      .chat--act:focus-within .chat__when {
+      .chat--act:has(:focus-visible) .chat__when {
         opacity: 0;
       }
     }
@@ -487,6 +495,83 @@
       .chat__words {
         flex-shrink: 1;
       }
+    }
+    /* The inbox owns its whitespace and selection. Keep the more compact
+       embedded rows of Hoy and records independent. */
+    .chat.chat--inbox {
+      grid-template-columns: [body] minmax(0, 1fr) [side] auto;
+      grid-template-areas: 'name when' 'last count';
+      padding: var(--space-m);
+      row-gap: var(--space-2xs);
+      border-radius: var(--radius-l);
+      background: transparent;
+    }
+    .chat--inbox.chat--picking {
+      grid-template-columns: [pick] auto [body] minmax(0, 1fr) [side] auto;
+      grid-template-areas: 'pick name when' 'pick last count';
+    }
+    .chat--inbox .chat__mono {
+      display: none;
+    }
+    .chat--inbox .chat__name, .chat--inbox .chat__ctx {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+    .chat--inbox .chat__ctx > * {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat--inbox .chat__ctx > :first-child, .chat--inbox .chat__project {
+      flex-shrink: 0;
+      max-inline-size: 45%;
+    }
+    .chat--inbox .chat__title, .chat--inbox .chat__last {
+      display: block;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .chat--inbox .chat__title {
+      font-size: var(--text-m);
+      font-weight: 600;
+    }
+    .chat--inbox .chat__act {
+      line-height: 1;
+    }
+    .chat--inbox .chat__act :global(button) {
+      min-block-size: var(--touch-target);
+      padding-block: 0;
+    }
+    .chat--inbox .chat__dot {
+      background: none;
+      inline-size: 1em;
+      block-size: 1em;
+      margin-inline-end: 0;
+    }
+    .chat__dot svg {
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .chat--inbox .chat__lead {
+      color: inherit;
+    }
+    .chat--inbox:not(.is-new) .chat__last {
+      grid-column: body / -1;
+    }
+    .chat--inbox .chat__unread {
+      background: var(--bg-box-hover);
+      color: var(--heading-color);
+    }
+    .chat--inbox:hover {
+      background: var(--bg-hover);
+    }
+    .chat--inbox.is-active, .chat--inbox.is-picked {
+      background: var(--bg-light);
+      box-shadow: none;
     }
   }
 </style>

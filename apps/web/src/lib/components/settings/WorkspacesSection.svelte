@@ -503,9 +503,8 @@
     border-radius: var(--radius-xs);
   }
   .set-ws__name h3 {
-    font-family: var(--font-display);
-    font-size: var(--text-l);
-    font-weight: 500;
+    font-size: var(--text-m);
+    font-weight: 600;
     letter-spacing: var(--heading-letter-spacing);
     margin: 0;
     color: var(--text-color);
@@ -514,7 +513,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--text-faint);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .set-alias-list {
@@ -525,6 +524,7 @@
 
   .set-alias {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-m);
@@ -534,6 +534,7 @@
 
   .set-alias__what {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-s);
     min-inline-size: 0;
@@ -561,14 +562,11 @@
     gap: var(--space-xs);
   }
 
-  .set-access {
-    border: var(--line-hairline) solid var(--border-color-dark);
-    background: var(--bg-light);
-  }
   /* A framed panel: its parts meet at their rules, so the group's gap between
      blocks would only open empty bands inside the frame. */
   .set-group.set-access {
     row-gap: 0;
+    padding: 0;
   }
   /* The access box is a framed panel: its head (a BlockHead, whose rule
      closes it) sits inside the same padding as the invite row below. */
@@ -597,6 +595,7 @@
   }
   .set-access__link {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-m);
@@ -650,7 +649,7 @@
 
   /* By the page's column (`set-page`, the settings page), not the viewport:
      the rail and the settings nav take most of a 768 or 900 screen. */
-  @container set-page (width < 40rem) {
+  @container set-page (width < 46rem) {
     .set-access__row {
       grid-template-columns: var(--dot-l) 1fr auto;
       gap: var(--space-s);
@@ -662,7 +661,7 @@
     .set-access__row > button { grid-column: 3; grid-row: 1 / span 2; }
   }
   /* Narrower still, the role and the verb stack under the name. */
-  @container set-page (width < 22rem) {
+  @container set-page (width < 26rem) {
     .set-access__row { grid-template-columns: var(--dot-l) minmax(0, 1fr); }
     .set-access__role-select { min-inline-size: 0; }
     .set-access__row > button { grid-column: 2; grid-row: auto; justify-self: start; }

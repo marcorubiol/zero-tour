@@ -151,20 +151,27 @@
     }
     .pshow__sheet {
       display: grid;
-      gap: var(--space-l);
+      grid-template-columns: minmax(0, 1fr);
+      overflow-wrap: anywhere;
+      gap: var(--space-m);
     }
     .pshow__head {
       display: grid;
       gap: var(--space-xs);
-      padding-block-end: var(--space-m);
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      padding-block-end: var(--space-s);
     }
-    .pshow__kicker,
+    .pshow__kicker {
+      margin: 0;
+      font-size: var(--text-s);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
     .pshow__title {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-xxl);
-      font-weight: 400;
       line-height: 1.1;
       color: var(--heading-color);
     }
@@ -174,8 +181,13 @@
       color: var(--text-color);
     }
     .pshow__block {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       display: grid;
-      gap: var(--space-xs);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-s);
       justify-items: start;
     }
     .pshow__rider-title {

@@ -152,6 +152,12 @@
                 {#each s.items as m (m.id)}
                   {@const f = m.figures}
                   <li class="mrow" data-kind={m.kind} data-status={m.status}>
+                    <span class="mrow__icon" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="2" y="4" width="16" height="12" rx="2" />
+                        <path d="m3 6 7 5 7-5" />
+                      </svg>
+                    </span>
                     <a class="mrow__subject" href={href(m)}>{m.subject || t('mailout.untitled', locale)}</a>
                     <span class="mrow__when" class:is-ink={!m.queued_at}>{m.queued_at ? dayMonth(m.queued_at) : t(`mailout.s_${m.status}`, locale)}</span>
                     <span class="mrow__meta">
@@ -209,6 +215,7 @@
       align-items: start;
     }
     .envios__body--solo {
+      max-inline-size: 54rem;
       grid-template-columns: minmax(0, 1fr);
     }
     @container (max-width: 48rem) {
@@ -237,24 +244,39 @@
     }
     .envios__rows {
       margin: 0;
-      padding: 0;
+      padding: 0 var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       list-style: none;
     }
     /* Two lines: the subject and when (or, before it goes out, its state);
        under it, in one quiet line, what it is, to whom, and its figures. */
     .mrow {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas:
-        'subject when'
-        'meta meta';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'icon subject when' 'icon meta when';
       align-items: baseline;
       gap: var(--space-2xs) var(--space-m);
-      padding-block: var(--space-s);
-      border-block-start: var(--border);
+      padding-block: var(--space-m);
+    }
+    .mrow + .mrow {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .mrow__icon {
+      grid-area: icon;
+      display: grid;
+      place-items: center;
+      align-self: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      background: var(--bg-light);
+      border-radius: var(--radius);
+      color: var(--text-muted);
     }
     .mrow__subject {
       grid-area: subject;
+      font-weight: 600;
       min-inline-size: 0;
       overflow: hidden;
       color: var(--text-color);
@@ -263,10 +285,11 @@
       white-space: nowrap;
     }
     .mrow__subject:hover {
-      text-decoration: none;
+      color: var(--text-muted);
     }
     .mrow__when {
       grid-area: when;
+      align-self: center;
       font-size: var(--text-xs);
       color: var(--text-faint);
       font-variant-numeric: tabular-nums;
@@ -277,6 +300,7 @@
     }
     .mrow__meta {
       grid-area: meta;
+      overflow-wrap: anywhere;
       min-inline-size: 0;
       font-size: var(--text-s);
       color: var(--text-muted);
@@ -292,6 +316,16 @@
     }
     .mrow__meta a:hover {
       color: var(--text-color);
+    }
+    @container (width < 32rem) {
+      .mrow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'subject when' 'meta meta';
+        column-gap: var(--space-s);
+      }
+      .mrow__icon {
+        display: none;
+      }
     }
     .mrow__warn {
       color: var(--signal-urgent-strong);

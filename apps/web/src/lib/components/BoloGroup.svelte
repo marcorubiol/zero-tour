@@ -635,6 +635,10 @@
          page's own air above and under, the lens bar on a phone. */
       min-block-size: calc(100dvh - var(--header-height) - var(--space-l) - var(--space-xxl) - var(--shell-foot));
     }
+    .group:not(.group--sheet) {
+      max-inline-size: 58rem;
+      gap: var(--space-m);
+    }
     .group__body {
       display: flex;
       flex: 1;
@@ -745,8 +749,8 @@
       color: var(--heading-color);
       font-family: var(--font-sans);
       font-size: var(--text-l);
-      font-weight: 500;
-      letter-spacing: normal;
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -814,10 +818,10 @@
       align-items: baseline;
       gap: 0 var(--space-xs);
       margin: 0;
-      padding: var(--space-2xs) var(--space-s);
+      padding: var(--space-s) var(--space-m);
       color: var(--text-muted);
       background: var(--bg-light);
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-l);
       font-size: var(--text-s);
     }
     .group__sub strong {
@@ -865,8 +869,8 @@
       color: var(--heading-color);
       font-family: var(--font-sans);
       font-size: var(--text-m);
-      font-weight: 500;
-      letter-spacing: normal;
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
     }
     .group__info-meta {
       display: flex;
@@ -887,8 +891,8 @@
       align-items: center;
       gap: var(--space-2xs);
       margin: var(--space-2xs) 0 0;
-      padding: var(--space-2xs) var(--space-s);
-      border-radius: var(--radius-circle);
+      padding: var(--space-xs) var(--space-s);
+      border-radius: var(--radius);
       background: var(--bg-light);
       color: var(--text-muted);
       font-size: var(--text-xs);
@@ -975,7 +979,7 @@
       flex-direction: column;
       gap: 0;
       min-inline-size: 0;
-      padding: var(--space-2xs) var(--space-s);
+      padding: var(--space-s) var(--space-m);
       color: inherit;
       background: none;
       border: 0;

@@ -840,7 +840,7 @@
     .rt__head--guest .rt__head-word {
       max-inline-size: none;
       margin-inline-start: var(--space-2xs);
-      font-style: italic;
+      font-weight: 500;
     }
     /* A GROUP'S HEAD (ADR-338): the pill a face's size, so two never touch;
        its word the room a name has (one line's step on a desk, two on a phone,
@@ -909,7 +909,7 @@
       align-self: end;
       padding-block: var(--space-s) var(--space-2xs);
       font-family: var(--font-display);
-      font-style: italic;
+      font-weight: 600;
       font-size: var(--text-m);
       color: var(--text-muted);
     }

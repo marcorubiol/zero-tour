@@ -247,11 +247,11 @@
 
     /* The one headline (rule 24): the clock, its colon a step quieter (rule 5). */
     .wall__clock {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: var(--display-wall-clock);
-      font-weight: 400;
+      font-weight: 600;
       line-height: 1;
-      letter-spacing: var(--tracking-xs);
+      letter-spacing: var(--tracking-display);
     }
     .wall__sep {
       color: var(--text-faint);
@@ -292,8 +292,10 @@
       flex-wrap: wrap;
       align-items: baseline;
       gap: 0 var(--space-m);
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: var(--wall-lead);
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
       line-height: var(--display-line-height);
     }
     .wall__next-hour {
@@ -361,12 +363,10 @@
       color: var(--text-muted);
     }
     .wall__aside--moved {
-      font-style: italic;
+      font-weight: 600;
     }
     /* The show: the day's one moment that is the work (the sheet's rule). */
-    .wall__row--show .wall__word {
-      font-family: var(--font-display);
-    }
+    .wall__row--show .wall__word,
     .wall__row--show .wall__hour {
       font-weight: 600;
     }
@@ -377,6 +377,7 @@
     }
     .wall__row--current {
       border-inline-start-color: var(--text-color);
+      background: var(--bg-light);
       font-weight: 500;
     }
     /* Nothing under way: where «now» falls, a hairline (not only a colour). */

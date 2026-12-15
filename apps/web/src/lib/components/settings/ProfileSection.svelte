@@ -207,7 +207,7 @@
 
     <div class="set-row">
       <div class="set-row__lead">
-        <div class="set-row__label">{t('settings.profile_name', locale)}</div>
+        <label class="set-row__label" for="profile-name">{t('settings.profile_name', locale)}</label>
         <div class="set-row__hint">{t('settings.profile_name_hint', locale)}</div>
       </div>
       <div class="set-row__ctrl">
@@ -262,6 +262,8 @@
     </div>
   </div>
 </section>
+
+<AppearanceSetting />
 
 <section class="set-group">
   <BlockHead title={t('settings.profile_identity_kicker', locale)} count={t('settings.profile_identity_title', locale)} />
@@ -326,8 +328,6 @@
   </div>
 </section>
 
-<AppearanceSetting />
-
 <ViewScopeSetting />
 
 <MapsAppSetting />
@@ -345,7 +345,8 @@
     line-height: 1.5;
   }
   .set-person__lead em {
-    font-style: italic;
+    font-style: normal;
+    font-weight: 600;
   }
   .set-person__error {
     display: flex;

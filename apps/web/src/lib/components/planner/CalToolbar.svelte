@@ -8,7 +8,6 @@
    * and reports gestures up through callbacks.
    */
   import type { Snippet } from 'svelte';
-  import Button from '$lib/components/Button.svelte';
   import Menu from '$lib/components/Menu.svelte';
   import { t, type Locale } from '$lib/i18n';
   import type { LaneAxis } from '$lib/board-route';
@@ -197,22 +196,36 @@
     /* A finger's target on touch (móvil #5): 28px squares and 17px words
        were under half of it. The target reaches past them (`.hit`,
        base.css); the squares and the words keep the row's height. */
-    /* The same view tabs as the other lenses, with room for the dial. */
     .cal__views {
       display: flex;
       align-items: stretch;
-      gap: var(--space-m);
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
-      /* …so the dial beside it has a baseline to meet. */
-      align-self: baseline;
+      flex-wrap: wrap;
+      padding: var(--space-2xs);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
     }
-    .cal__view--on {
+    .cal__views:empty {
+      display: none;
+    }
+    .cal__views .cal__view {
+      min-block-size: var(--control-size-m);
+      margin: 0;
+      padding: var(--space-xs) var(--space-m);
+      border: var(--line-hairline) solid transparent;
+      border-radius: var(--radius-m);
+    }
+    .cal__views .cal__view--on[aria-pressed='true'] {
+      border-color: var(--border-color-light);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
       font-size: var(--text-m);
+      font-weight: 600;
     }
     /* THE DAY IS THE LIT WORD while you are in it, in the lit word's own
        size and ink, and its × is the dial's quiet voice: a way out, not a
        sixth control. */
     .cal__lens {
+      padding-inline: var(--space-s);
       display: inline-flex;
       align-items: baseline;
       gap: var(--space-xs);
@@ -264,47 +277,28 @@
       }
     }
 
-    /* ── the dial · metadata, and it looks like it ───────────────────── */
     .cal__dial {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: baseline;
-      gap: var(--space-xs);
-      /* THE TOOLBAR'S OWN GAP IS CANCELLED FIRST. `.cal__toolbar` puts
-         `--space-s` between every child, so a margin here ADDS to it — the
-         dial ended up 17px from the last word against the 18px that separates
-         the words themselves, which is the one distance it must not have.
-         Subtracting the row's gap makes this declaration the whole answer:
-         the phrase closes at `--space-xs`, a third of the list's spacing. */
-      margin-inline-start: calc(var(--space-xs) - var(--space-s));
-      align-self: baseline;
-    }
-    .cal__dial-by,
-    .cal__dial-v {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      gap: var(--space-s);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
     }
     .cal__dial-v {
-      border: 0;
+      font: inherit;
+      color: inherit;
       background: none;
-      padding: 0;
+      padding: var(--space-xs) 0;
+      border: 0;
+      border-block-end: var(--line) solid transparent;
       cursor: pointer;
     }
-    @media (hover: hover) {
-      .cal__dial-v:hover {
-        color: var(--text-muted);
-      }
+    .cal__dial-v--on, .cal__dial-v:hover {
+      color: var(--heading-color);
+      border-color: currentColor;
     }
-    /* Full ink, a rule, and HALF A POINT of size. One point more and a mono
-       word in caps stops reading as the same list — it is a qualifier, not a
-       title. */
-    .cal__dial-v--on {
-      font-size: var(--text-xs);
-      color: var(--text-color);
-      border-block-end: var(--line-hairline) solid var(--text-color);
-    }
+    .cal__dial-v--on { font-weight: 600; }
     /* Toolbar: ‹ month › · today · [projection] · [lanes] · + · ⋯ */
     /* ── THE BAR DOES NOT LIVE IN THE DOCUMENT (2026-08-03) ──────────────
        On a diary of months, changing the drawing meant scrolling back to
@@ -332,9 +326,8 @@
        the act ends where the column ends, the rest of the row is the spacer's. */
     .cal__lead {
       display: flex;
-      /* The words keep the row's baseline, as when they stand alone. */
-      align-items: baseline;
-      align-self: baseline;
+      align-items: center;
+      flex-wrap: wrap;
       gap: var(--space-m);
       flex: 1000 1 auto;
       max-inline-size: var(--cal-lead, none);
@@ -345,16 +338,11 @@
       margin-inline-start: auto;
     }
 
-    /* ── the two on the right, at the row's own height ────────────────
-       They were the shared `Button` at size `s` — 44px tall next to a 28px
-       arrow, so the loudest objects in the band were the two that do the
-       least reading. Same 28px and the same 8px corner as the arrows: one
-       row, one height. */
     .cal__add {
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      block-size: var(--control-size-xs);
+      block-size: var(--control-size-m);
       padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius);
@@ -365,10 +353,7 @@
       cursor: pointer;
     }
     .cal__add-word {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-weight: 600;
     }
     @media (hover: hover) {
       .cal__add:hover {
@@ -378,8 +363,8 @@
     /* The kebab lives inside `Menu`, so it is reached through its
        `triggerClass` and scoped by this row rather than styled globally. */
     .cal__toolbar :global(.cal__kebab) {
-      inline-size: var(--control-size-xs);
-      block-size: var(--control-size-xs);
+      inline-size: var(--control-size-m);
+      block-size: var(--control-size-m);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -400,12 +385,6 @@
     }
 
 
-    /* Agrupa per (ADR-080 §8) — its own row under the toolbar, left-aligned. */
-
-    /* Named projection toggle + Agrupa per — text tabs, active underlined
-       (ADR-076: nunca un icono). Lighter than a pill: the word is the tab. */
-
-    /* After the rules it bends, so it wins at their specificity. */
     @media (max-width: 47.999rem) {
       /* ONE ROW (ADR-145, fase 2): the words that name the drawing and the
          two acts share it, as on a desk. The acts were a row of their own,
@@ -416,8 +395,20 @@
       .cal__views {
         flex: 1 1 0;
         min-inline-size: 0;
-        flex-wrap: wrap;
-        gap: var(--space-xs) var(--space-s);
+        align-self: center;
+      }
+      .cal__views .cal__view {
+        flex: 1 1 auto;
+        min-block-size: var(--control-size-s);
+        padding-inline: var(--space-xs);
+        font-size: var(--text-xs);
+      }
+      .cal__views .cal__view--on[aria-pressed='true'] {
+        font-size: var(--text-s);
+      }
+      .cal__add, .cal__toolbar :global(.cal__kebab) {
+        inline-size: var(--control-size-s);
+        block-size: var(--control-size-s);
         align-self: center;
       }
       .cal__spacer {
@@ -438,13 +429,11 @@
       .cal__dial {
         order: 1;
         flex-basis: 100%;
-        margin-inline-start: 0;
       }
       /* The words, «＋ FECHA» and «⋯» measured 373 px on a row of 349:
          the add keeps its ground and its ＋, in the kebab's square, and its
          word is heard (the button's name), not drawn. */
       .cal__add {
-        inline-size: var(--control-size-xs);
         padding-inline: 0;
         justify-content: center;
       }

@@ -633,6 +633,7 @@
        hairline, each document ruled in the light one, the same quiet hover
        and the open one a step deeper, never a colour of its own. */
     .mny__invoices {
+      container: invoices / inline-size;
       display: flex;
       flex-direction: column;
       border-block-start: var(--line-hairline) solid var(--border-color-dark);
@@ -648,7 +649,7 @@
     }
 
     .mny__invoices > li.expanded {
-      background: var(--bg-box-hover);
+      background: var(--bg-light);
     }
 
     .mny-inv__row {
@@ -656,13 +657,13 @@
       grid-template-columns: minmax(5rem, 0.55fr) minmax(10rem, 1.5fr) minmax(8rem, 0.9fr) auto auto;
       gap: var(--space-m);
       align-items: center;
-      padding: var(--space-s);
+      padding: var(--space-m) var(--space-s);
     }
 
     .mny-inv__number,
     .mny-inv__label,
     .mny-inv__age {
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-size: var(--text-xs);
     }
 
@@ -681,7 +682,7 @@
     .mny-inv__total {
       font-variant-numeric: tabular-nums;
       font-size: var(--text-s);
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-color);
       text-align: end;
       white-space: nowrap;
@@ -714,6 +715,7 @@
     }
 
     .mny-inv__detail {
+      background: var(--bg-ultra-light);
       display: flex;
       flex-direction: column;
       gap: var(--space-m);
@@ -727,8 +729,7 @@
       font-size: var(--text-s);
     }
     .mny-inv__label {
-      letter-spacing: var(--tracking-m);
-      text-transform: uppercase;
+      font-weight: 600;
     }
     .mny-inv__provenance,
     .mny-inv__dialog-who {
@@ -844,7 +845,7 @@
       margin-block-start: var(--space-s);
     }
 
-    @media (max-width: 47.999rem) {
+    @container invoices (max-width: 58rem) {
       .mny-inv__row {
         grid-template-columns: 1fr auto;
         gap: var(--space-xs) var(--space-s);

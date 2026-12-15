@@ -846,7 +846,16 @@
   @layer components {
 
 
+    .person {
+      --record-gap: var(--space-m);
+      max-inline-size: 58rem;
+      overflow-wrap: anywhere;
+    }
     .person__section {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
@@ -880,11 +889,16 @@
       letter-spacing: var(--tracking-s);
     }
 
+    .person__rows li:last-child {
+      border-block-end: 0;
+    }
+
     .person__rows li {
       display: flex;
-      gap: var(--space-m);
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-m);
       align-items: baseline;
-      padding-block: var(--space-xs);
+      padding-block: var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
 
@@ -897,6 +911,7 @@
     }
 
     .person__row-main {
+      min-inline-size: min(12rem, 100%);
       font-size: var(--text-s);
       color: var(--text-color);
       flex: 1;
@@ -930,7 +945,13 @@
       gap: var(--space-xs);
     }
 
+    .person__composer textarea {
+      padding: var(--space-s);
+      border-radius: var(--radius);
+      background: var(--bg-light);
+    }
     .person__composer-row {
+      flex-wrap: wrap;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -952,6 +973,8 @@
 
     .person__note-meta {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
       align-items: baseline;
       gap: var(--space-s);
       font-family: var(--font-mono);
@@ -976,6 +999,8 @@
     }
 
     .person__note-body {
+      max-inline-size: 72ch;
+      margin: 0;
       font-size: var(--text-s);
       line-height: 1.55;
       white-space: pre-wrap;

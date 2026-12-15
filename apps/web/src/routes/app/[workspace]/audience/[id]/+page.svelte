@@ -387,7 +387,7 @@
   <section class="al" data-testid="audience-list">
     <header class="al__mast">
       <p class="eyebrow"><a href="/app/conversations?view=envios">{t('audience.view', locale)}</a></p>
-      <h1 class="al__title"><em>{a.name}</em></h1>
+      <h1 class="al__title">{a.name}</h1>
       <p class="al__sub">
         <span class="al__status" data-status={a.status} data-testid="audience-status">{t(`audience.status_${a.status}`, locale)}</span>
         <span>{t('audience.counts', locale, { n: counts.confirmed, m: counts.pending, k: counts.unsubscribed })}</span>
@@ -726,8 +726,15 @@
     .al__title {
       margin: 0;
     }
-    .al__title em {
-      font-style: italic;
+    .al__title {
+      overflow-wrap: anywhere;
+      font-size: var(--text-xxl);
+    }
+    .al__block {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
     }
     .al__sub {
       display: flex;
@@ -762,6 +769,7 @@
     }
     .al__langs,
     .al__basis {
+      min-inline-size: 0;
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-xs) var(--space-m);
@@ -808,8 +816,8 @@
       flex-wrap: wrap;
       align-items: baseline;
       gap: var(--space-2xs) var(--space-s);
-      padding-block: var(--space-xs);
-      border-block-end: var(--border);
+      padding-block: var(--space-s);
+      border-block-end: var(--divider-light);
       font-size: var(--text-s);
     }
     .al__who {

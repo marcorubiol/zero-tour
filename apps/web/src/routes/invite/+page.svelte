@@ -152,7 +152,6 @@
   <header class="invitation-page__brand"><BrandMark size="m" /></header>
 
   <section class="invitation-card" aria-busy={loading}>
-    <div class="invitation-card__rail" aria-hidden="true"></div>
     <p class="eyebrow invitation-card__kicker">{t('invite.kicker', locale)}</p>
 
     {#if loading}
@@ -252,39 +251,33 @@
       display: grid;
       grid-template-rows: auto 1fr auto;
       padding: clamp(var(--space-l), 5vw, var(--space-xxl));
-      background:
-        linear-gradient(90deg, transparent 49.9%, var(--border-color-light) 50%, transparent 50.1%),
-        var(--bg);
+      background: var(--bg-light);
+      gap: var(--space-l);
+      grid-template-columns: minmax(0, 1fr);
     }
     .invitation-page__brand { display: inline-flex; }
     .invitation-card {
+      gap: 0;
       align-self: center;
       justify-self: center;
-      position: relative;
-      inline-size: min(100%, 42rem);
-      padding: clamp(var(--space-l), 5vw, var(--space-xxl));
-      border: var(--line-hairline) solid var(--border-color-dark);
-      background: color-mix(in srgb, var(--bg) 94%, transparent);
-      box-shadow: var(--box-shadow-4);
-    }
-    .invitation-card__rail {
-      position: absolute;
-      inset-block: -1px;
-      inset-inline-start: -1px;
-      inline-size: var(--dot-m);
-      background: var(--fill-ink);
+      inline-size: min(100%, 36rem);
+      padding: clamp(var(--space-m), 4vw, var(--space-xl));
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
+      overflow-wrap: anywhere;
     }
     .invitation-card__kicker { margin: 0 0 var(--space-m); }
     .invitation-card h1 {
       margin: 0;
-      font-family: var(--font-display);
-      font-size: var(--display-xl);
-      font-weight: 400;
-      line-height: 0.98;
+      font-size: var(--text-xxl);
+      font-weight: var(--heading-font-weight);
+      line-height: 1.15;
       letter-spacing: var(--heading-letter-spacing);
       text-wrap: balance;
     }
-    .invitation-card h1 em { color: var(--text-muted); font-weight: 400; }
+    .invitation-card h1 em { font-style: normal; }
     .invitation-card__lede {
       max-inline-size: 48ch;
       margin: var(--space-l) 0;

@@ -1354,6 +1354,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-m);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     min-block-size: var(--header-height);
     padding-inline: var(--shell-gutter);
     border-block-end: var(--line-hairline) solid var(--border-color-light);
@@ -1406,13 +1408,15 @@
     display: flex;
     align-items: center;
     gap: var(--space-s);
+    flex: 0 1 auto;
     min-inline-size: 0;
     margin-inline-start: auto;
   }
   .shell__search {
     display: grid;
     inline-size: 13rem;
-    flex: 0 1 auto;
+    max-inline-size: 100%;
+    flex: 0 1 13rem;
     min-inline-size: 0;
   }
   .shell__calm {
@@ -1470,10 +1474,22 @@
     outline-offset: var(--focus-offset);
   }
   /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet beside the
-     rail: the field gives way first. */
+     rail: the field gives way first so 768px and stress never overflow. */
   @media (min-width: 48rem) and (max-width: 63.999rem) {
+    .shell__top {
+      gap: var(--space-s);
+    }
+    .shell__tools {
+      gap: var(--space-xs);
+    }
     .shell__search {
-      flex-basis: 12rem;
+      inline-size: auto;
+      flex: 0 1 9rem;
+      min-inline-size: 5.5rem;
+    }
+    .shell__add {
+      padding-inline: var(--space-s);
+      white-space: nowrap;
     }
   }
 

@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** A way out of the show's page to a lens (or a tab) already cut to this show. */
   export interface ProjectShortcut {
-    id: string;
+    id: 'planner' | 'conversations' | 'books' | 'rider';
     label: string;
     href: string;
   }
@@ -16,6 +16,7 @@
    * asks for the shortcuts only (`lines` null: Resumen lists the open lines
    * there, so they are not said twice).
    */
+  import SectionIcon from '$lib/components/shell/SectionIcon.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import Button from '$lib/components/Button.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
@@ -61,6 +62,7 @@
         {#each shortcuts as s (s.id)}
           <li>
             <a class="pside__go" href={s.href} data-testid={`project-shortcut-${s.id}`}>
+              <SectionIcon id={s.id === 'rider' ? 'notes' : s.id} />
               <span>{s.label}</span><span aria-hidden="true">›</span>
             </a>
           </li>
@@ -89,7 +91,7 @@
     .pside__block {
       display: flex;
       flex-direction: column;
-      gap: var(--space-m);
+      gap: var(--space-s);
       min-inline-size: 0;
     }
 
@@ -108,7 +110,7 @@
     .pside__go {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      --sicon-size: var(--text-l);
       gap: var(--space-s);
       min-block-size: max(3rem, var(--touch-target));
       padding-block: var(--space-s);
@@ -119,6 +121,7 @@
     }
 
     .pside__go span[aria-hidden] {
+      margin-inline-start: auto;
       color: var(--text-muted);
       font-size: var(--text-m);
     }

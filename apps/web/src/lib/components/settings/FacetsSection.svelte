@@ -453,6 +453,7 @@
     }
     .facetset__tools {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-2xs);
     }
@@ -473,8 +474,12 @@
     }
     .facetgrant__facet {
       display: inline-flex;
-      align-items: end;
-      gap: var(--space-2xs);
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-s);
+      background: var(--bg-light);
+      border-radius: var(--radius);
     }
   }
 </style>

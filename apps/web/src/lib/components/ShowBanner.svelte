@@ -4,8 +4,7 @@
    *
    * One shared visual treatment consumed by:
    *   - `hero`  — Hoy's editorial poster card & the show summary banner
-   *   - `card`  — Show cards in `/app/projects` and company home (title + badge
-   *               live INSIDE the illustrated cover, never an empty stripe)
+   *   - `card`  — Full artwork in Projects, or a cover with text on company home
    *   - `strip` — Decorative frieze when rendered without inner content
    *
    * Derives every surface, shadow layer and warm spotlight/sun accent solely
@@ -29,6 +28,8 @@
   let { accent = null, seed = null, variant = 'hero', children }: Props = $props();
 
   let motif = $derived(showMotifFor(seed));
+  // Gallery cards fill the frame with the scene, without the hero's text margin.
+  let artworkOnly = $derived(variant === 'card' && !children);
   let motifTransform = $derived(
     motif.flip ? `translate(${motif.shiftX} 0)` : `translate(${Math.round(motif.shiftX * 0.6)} 0)`,
   );
@@ -37,12 +38,12 @@
 {#snippet artwork()}
   <svg
     class="show-banner__svg"
-    viewBox="0 0 640 240"
+    viewBox={artworkOnly ? '296 0 344 212' : '0 0 640 240'}
     preserveAspectRatio="xMaxYMid slice"
     aria-hidden="true"
     focusable="false"
   >
-    <g transform={motifTransform}>
+    <g transform={artworkOnly ? undefined : motifTransform}>
       {#if motif.kind === 'horizon'}
         <!-- Coastal twilight / horizon stage: warm sun disc, terraced hills, calm water -->
         <circle class="art__glow" cx="492" cy="86" r="56" />
@@ -124,6 +125,7 @@
 
 <div
   class="show-banner show-banner--{variant}"
+  class:show-banner--art={variant === 'card' && !children}
   class:show-banner--neutral={!accent}
   data-motif={motif.kind}
   aria-hidden={variant === 'strip' ? true : undefined}
@@ -131,7 +133,7 @@
 >
   <div class="show-banner__canvas" aria-hidden="true">
     {@render artwork()}
-    <div class="show-banner__scrim"></div>
+    {#if children || variant !== 'card'}<div class="show-banner__scrim"></div>{/if}
   </div>
   {#if variant !== 'strip' && children}
     <div class="show-banner__body">
@@ -199,6 +201,14 @@
       min-block-size: 7.75rem;
       padding: var(--space-m);
       border-block-end: var(--line-hairline) solid var(--_paper-edge);
+    }
+
+    /* A poster with its caption below can use the full width for the motif. */
+    .show-banner--art {
+      padding: 0;
+      aspect-ratio: 2;
+      inline-size: 100%;
+      min-block-size: 0;
     }
 
     /* Decorative frieze fallback (when rendered empty). */

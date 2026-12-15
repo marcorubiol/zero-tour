@@ -3,7 +3,7 @@
    * Peek: la hoja (ADR-300, sobre ADR-139 p1 A). La ficha de una cosa,
    * siempre en la misma superficie: en el móvil, una hoja que sube desde
    * abajo hasta casi arriba (una sola altura, ADR-302) y se cierra deslizándola;
-   * en el escritorio, un diálogo centrado. Fuera de Conversaciones, que
+   * en el escritorio, un panel a la derecha para las fichas. Fuera de Conversaciones, que
    * conserva su segundo panel (ADR-176).
    *
    *   ┌ lente, velada ─────────────────────┐
@@ -622,23 +622,18 @@
       --ficha-head-radius: 0;
     }
 
-    /* STICKY FICHA MODE (v4): on mobile, the dark grab strip sits above the
-       scroll container, the × / ··· tools float cleanly at top-right, and the
-       ficha's OWN single real title sticks and scales smoothly inside the
-       scrollport (no duplicate text, warm parchment canvas behind cards). */
+    /* The ficha owns its heading. Leave the first line free at the end for
+       the tools, or reserve the entire line when navigating back. */
     .peek__sheet--sticky {
+      --sheet-pad: var(--space-l);
+      --sheet-tools: calc(2 * var(--sheet-close) + var(--space-m));
       background: var(--bg-ultra-light);
     }
     .peek__sheet--sticky .peek__grab {
       position: relative;
       inset: auto;
       flex: none;
-      block-size: 1.5rem;
-      background: var(--bg-light);
-      z-index: 5;
-    }
-    .peek__sheet--sticky .peek__grip {
-      background: var(--border-color-dark);
+      block-size: var(--space-m);
     }
     .peek__sheet--sticky .peek__head {
       position: absolute;
@@ -647,60 +642,46 @@
       z-index: 6;
       margin: 0;
       padding: 0 var(--space-m);
-      background: transparent;
       pointer-events: none;
+    }
+    .peek__sheet--sticky .peek__head:has(.peek__back, .block-head__act) {
+      position: relative;
+      inset: auto;
+      padding-block: var(--space-xs);
     }
     .peek__sheet--sticky .peek__back,
     .peek__sheet--sticky .peek__tools {
       pointer-events: auto;
+      gap: var(--space-2xs);
     }
     .peek__sheet--sticky .peek__body {
-      padding-block-start: 0;
-      padding-inline: var(--space-m);
-      scroll-padding-top: 4.5rem;
-      --ficha-bleed-inline: var(--space-m);
-      --ficha-bleed-top: 0rem;
-      --ficha-head-pad-inline: var(--space-l);
+      padding: 0 var(--sheet-pad) var(--space-l);
+      scroll-padding-block-start: 10rem; /* sticky event header */
+      --ficha-bleed-inline: var(--sheet-pad);
+      --ficha-head-pad-inline: var(--sheet-pad);
     }
-    /* When a fixed footer sits below the scrollport it already owns the
-       bottom safe-area inset; avoid a tall empty paper slab above it. */
-    .peek__sheet--sticky .peek__body:has(+ .peek__foot) {
-      padding-block-end: var(--space-l);
-    }
-    /* Without paper below the dark card (phone performance sheet with no
-       open door or alerts), keep the whole sheet on the focus surface so no
-       white gap opens between the schedule and the dock. */
-    .peek__sheet--sticky.peek__sheet--focus-only {
-      background: var(--bg-light);
-    }
-    .peek__sheet--sticky.peek__sheet--focus-only .peek__body {
-      padding-block-end: env(safe-area-inset-bottom);
-    }
-    .peek__sheet--sticky.peek__sheet--focus-only .peek__body:has(+ .peek__foot) {
-      padding-block-end: 0;
+    .peek__sheet--sticky .peek__foot {
+      padding-inline: var(--sheet-pad);
+      background: var(--bg-ultra-light);
+      --surface-focus-ink: var(--text-color);
+      --surface-focus-muted: var(--text-color);
+      --surface-focus-faint: var(--text-muted);
+      --surface-focus-act: var(--bg-box);
     }
     .peek__sheet--sticky .peek__content {
       overflow-anchor: none;
       gap: 0;
     }
-
-    .peek__sheet--sticky :is(.peek__x, .peek__back),
+    .peek__sheet--sticky .peek__tools .peek__x,
     .peek__sheet--sticky .peek__tools :global(.peek__x) {
-      background: var(--bg-box);
+      background: transparent;
       color: var(--heading-color);
+      border-radius: var(--radius-m);
     }
     @media (hover: hover) {
-      .peek__sheet--sticky :is(.peek__x, .peek__back):hover,
+      .peek__sheet--sticky .peek__tools .peek__x:hover,
       .peek__sheet--sticky .peek__tools :global(.peek__x:hover) {
         background: var(--bg-box-hover);
-      }
-    }
-    .peek__sheet--sticky .peek__head :global(.block-head__act) {
-      color: var(--text-muted);
-    }
-    @media (hover: hover) {
-      .peek__sheet--sticky .peek__head :global(.block-head__act:hover) {
-        color: var(--heading-color);
       }
     }
     .peek__body:focus {
@@ -752,9 +733,7 @@
       .peek__sheet .peek__grab {
         display: none;
       }
-      .peek__sheet--sticky .peek__head {
-        inset-block-start: var(--space-s);
-      }
+
       .peek__head {
         margin-block-start: 0;
         padding-block-start: var(--space-s);
@@ -762,81 +741,26 @@
       }
     }
 
-    /* Desktop 2-column open Ficha (Option B on wide viewports): left dark
-       grown card + fixed dark footer, right scrollable warm paper column.
-       The top bar floats cleanly so both columns rise flush to the top edge,
-       with tools sitting in the top-right corner on the paper surface. */
-    @media (min-width: 64rem) {
-      .peek__sheet:has(:global(.ficha--split)) {
-        inline-size: min(var(--sheet-wide), 100% - var(--dialog-gutter) * 2);
-        block-size: min(var(--sheet-block), 100dvh - var(--dialog-gutter) * 2);
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__head {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline: 0;
-        background: transparent;
-        --bg: var(--paper-bg);
-        --bg-light: var(--paper-bg-light);
-        --bg-ultra-light: var(--paper-bg-ultra-light);
-        --bg-box: var(--paper-bg-box);
-        --bg-box-hover: var(--paper-bg-box-hover);
-        --bg-hover: var(--paper-bg-hover);
-        --text-color: var(--paper-text-color);
-        --heading-color: var(--paper-heading-color);
-        --text-muted: var(--paper-text-muted);
-        --text-faint: var(--paper-text-faint);
-        --focus-color: var(--paper-focus-color);
-        color: var(--paper-text-color);
-        padding: var(--space-s) var(--space-m);
-        pointer-events: none;
-      }
-      /* La columna de papel reserva la barra. La de la ficha empieza ya con su título. */
-      .peek__sheet:has(:global(.ficha--split)) .peek__head:has(.peek__back) {
-        inset-inline-start: 51%;
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__back,
-      .peek__sheet:has(:global(.ficha--split)) .peek__tools {
-        pointer-events: auto;
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__back,
-      .peek__sheet:has(:global(.ficha--split)) .peek__tools .peek__x,
-      .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.peek__x) {
-        background: var(--paper-bg-light);
-        color: var(--paper-text-color);
+    @media (min-width: 48rem) {
+      .peek__sheet--sticky {
+        justify-self: end;
+        inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter));
+        block-size: 100dvh;
+        max-block-size: none;
+        border-radius: 0;
         border: 0;
+        border-inline-start: var(--line-hairline) solid var(--dialog-edge);
       }
-      @media (hover: hover) {
-        .peek__sheet:has(:global(.ficha--split)) .peek__back:hover,
-        .peek__sheet:has(:global(.ficha--split)) .peek__tools .peek__x:hover,
-        .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.peek__x:hover) {
-          background: var(--paper-bg-hover);
-        }
+      .peek__sheet--sticky .peek__head {
+        inset-block-start: var(--space-m);
       }
-      .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.block-head__act) {
-        color: var(--text-muted);
+      .peek__veil:has(+ .peek__sheet--sticky) {
+        backdrop-filter: blur(var(--space-2xs));
       }
-      .peek__sheet:has(:global(.ficha--split)) .peek__tools :global(.block-head__act:hover) {
-        color: var(--text-color);
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__body {
-        padding: 0;
-        overflow: hidden;
-        min-block-size: 0;
-        display: flex;
-        flex-direction: column;
-        --ficha-bleed-inline: 0rem;
-        --ficha-bleed-top: 0rem;
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__content {
-        flex: 1;
-        min-block-size: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-      }
-      .peek__sheet:has(:global(.ficha--split)) .peek__foot {
-        display: none;
+    }
+    @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+      :global(:root:not([data-morph])) .peek__sheet--sticky {
+        animation: peek-slide-in var(--duration-slow) var(--ease-snappy);
       }
     }
 

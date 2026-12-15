@@ -10,19 +10,9 @@
    * (a person, two shows, built with «Ver solo…» in the palette) is said in
    * the trigger and checked at the top of the list.
    *
-   * SAID BY ITS MARK (ADR-306): the trigger draws what you see with the
-   * double monogram (`IdentityMark` with `space`): the company's cell in
-   * lowercase, touching the show's. A tour adds its title, capped at
-   * `--scope-title-max`; two shows, two cells; three or more, two and «+N».
-   * «Todo» and «Personal» stay words. The whole name goes to the screen
-   * reader and to the menu, whose chosen row may take two lines.
-   *
-   * ON A PHONE, COMPACT AT THE START OF THE TOP BAR (ADR-349 § 1; it was a
-   * chip inside the island's capsule, ADR-305/306): `compact` says a show by
-   * its cells alone, its menu opens down and holds what you see only: you
-   * have your own monogram at the bar's other end (`AccountMenu`). On a
-   * desktop, at the head of the rail, the same cells carry the name beside
-   * them, as a pack.
+   * The rail names the selection. A company heads its projects in type,
+   * with its own symbol when available. The compact bar keeps the project glyph and
+   * the full accessible name, plus the company symbol when available.
    */
   import Menu from '$lib/components/Menu.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
@@ -57,9 +47,7 @@
   let name = $derived(head.company ? `${head.company} · ${what}` : what);
   let spoken = $derived(head.company ? `${head.company}, ${what}` : what);
 
-  // The cells: the company's and up to two shows'. On a desktop the words
-  // always go beside them; compact only when the cells cannot say it.
-  let marked = $derived(Boolean(head.company) || head.marks.length > 0);
+  let companyOnly = $derived(head.all && head.company && picked?.kind === 'space');
   let words = $derived(!compact || head.words);
   // A company's symbol (ADR-327), by the name the trigger says and by a row's space.
   let symbolByName = $derived(new Map(workspaces.map((w) => [spaceName(w.name), w.mark_url ?? null])));
@@ -72,6 +60,17 @@
   }
 </script>
 
+{#snippet layers()}
+  <svg class="pick__icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m2 7 10-5 10 5-10 5z" fill="currentColor" fill-opacity=".12" />
+    <path d="m2 12 10 5 10-5M2 17l10 5 10-5" />
+  </svg>
+{/snippet}
+
+{#snippet check()}
+  <svg class="pick__check" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
+{/snippet}
+
 <Menu
   align="start"
   direction="down"
@@ -83,19 +82,24 @@
   }}
 >
   {#snippet trigger()}
-    {#if marked}<IdentityMark
+    {#if head.marks.length}<IdentityMark
         variant={words ? 'full' : 'compact'}
         accent={head.marks[0]?.accent}
         initials={head.marks[0]?.initials}
+        icon={head.marks[0]?.icon}
         name={words ? what : head.marks[0]?.name}
         also={head.marks.slice(1)}
-        space={head.company ? { name: head.company, mark: symbolByName.get(head.company) } : null}
+        space={compact && head.company && symbolByName.get(head.company) ? { name: head.company, mark: symbolByName.get(head.company) } : null}
         size="var(--scope-mark)"
         decorative
       />{#if !words && head.rest > 0}<span class="pick__rest" aria-hidden="true">+{head.rest}</span>{/if}
-    {:else}<span class="pick__what">{what}</span>{/if}<svg class="pick__caret" viewBox="0 0 10 10" aria-hidden="true"
-      ><path d="M2 3.5 5 6.5 8 3.5" /></svg
-    >
+    {:else}
+      {@render layers()}
+      <span class="pick__what space-name">{companyOnly ? head.company : what}</span>
+    {/if}
+    <svg class="pick__caret" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="m6 8 4-4 4 4m-8 4 4 4 4-4" />
+    </svg>
   {/snippet}
   {#snippet children({ close })}
     {#if compact}
@@ -115,7 +119,7 @@
           onclick={() => close()}
         >
           <span class="pick__name">{custom}</span>
-          <span class="pick__check" aria-hidden="true">✓</span>
+          {@render check()}
         </button>
       </li>
     {/if}
@@ -132,6 +136,7 @@
           aria-checked={on}
           class="menu__item pick__row pick__row--{r.level}"
           class:pick__row--space={r.kind === 'space'}
+          class:pick__row--all={r.kind === 'all'}
           class:pick__row--on={on}
           onclick={() => {
             close();
@@ -139,13 +144,14 @@
             if (next) onpick(next);
           }}
         >
-          <!-- A company with its cell, closed (the trigger's «te» opened);
-               a show with its own. The mark is drawn, the name is said once. -->
           {#if r.kind === 'space'}
-            <span class="pick__name"
-              ><IdentityMark variant="full" space={{ name: r.label, mark: r.spaceId ? symbolById.get(r.spaceId) : null }} name={r.label} size="var(--scope-mark)" decorative
-              /><span class="visually-hidden">{r.label}</span></span
-            >
+            {@const symbol = r.spaceId ? symbolById.get(r.spaceId) : null}
+            {#if symbol}
+              <IdentityMark variant="full" space={{ name: r.label, mark: symbol }} name={r.label} size="var(--scope-mark)" decorative />
+              <span class="visually-hidden">{r.label}</span>
+            {:else}
+              <span class="pick__name space-name">{r.label}</span>
+            {/if}
           {:else if r.kind === 'project'}
             <span class="pick__name"
               ><IdentityMark
@@ -155,14 +161,21 @@
                 icon={r.mark?.icon}
                 slug={r.key}
                 name={r.label}
-                size="var(--scope-mark)"
+                size="var(--pick-icon)"
                 decorative
               /><span class="visually-hidden">{r.label}</span></span
             >
           {:else}
+            {#if r.kind === 'all'}{@render layers()}
+            {:else if r.kind === 'line'}
+              <svg class="pick__route" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="5" cy="5" r="2" /><circle cx="15" cy="15" r="2" />
+                <path d="M7 5h7.5a2.5 2.5 0 0 1 0 5h-9a2.5 2.5 0 0 0 0 5H13" />
+              </svg>
+            {/if}
             <span class="pick__name">{rowLabel(r)}</span>
           {/if}
-          {#if on}<span class="pick__check" aria-hidden="true">✓</span>{/if}
+          {#if on}{@render check()}{/if}
         </button>
       </li>
     {/each}
@@ -172,182 +185,148 @@
         type="button"
         role="menuitem"
         class="menu__item pick__row pick__more"
+        aria-label={t('scope.more', locale)}
         onclick={() => {
           close(false);
           door.openPalette();
-        }}>{t('scope.more', locale)}</button
-      >
+        }}>
+        <svg class="pick__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+        </svg>
+        <span class="pick__name">{t('palette.filter_head', locale)}</span>
+        <svg class="pick__caret" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button>
     </li>
   {/snippet}
 </Menu>
 
 <style>
-  /* THE TRIGGER. The company's cell and the show's, what you see in ink,
-     and a caret: a control in the body's face, the same height as the field.
-     On a phone that height is the bar's one control size and `.hit` gives the
-     finger its 44px (ADR-303). The name beside the cells keeps the trigger's
-     ink and stops at the title's measure (IdentityMark's contract). */
   :global(.pick) {
     --mark-name-ink: currentColor;
     --mark-name-max: var(--scope-title-max);
-    --mark-name-gap: var(--space-xs);
+    --mark-name-gap: var(--space-s);
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: var(--space-s);
     max-inline-size: 100%;
     min-inline-size: 0;
-    block-size: var(--shell-field-size, var(--control-size-m));
+    inline-size: 100%;
+    min-block-size: max(var(--touch-target), var(--space-xl));
     padding-inline: var(--space-m) var(--space-s);
     border: var(--line-hairline) solid var(--border-color-light);
-    border-radius: var(--radius-circle);
+    border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
+    box-shadow: var(--box-shadow-1);
     color: var(--heading-color);
     font: inherit;
     font-size: var(--text-s);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: border-color var(--transition);
-  }
-  :global(.pick:not(.pick--compact)) {
-    inline-size: 100%;
-    justify-content: space-between;
-    min-block-size: max(2.75rem, var(--touch-target));
-    border-radius: var(--radius-l);
-    box-shadow: var(--box-shadow-1);
     font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
   }
-  /* With cells, they open the trigger closer to its edge than a word. */
-  :global(.pick:has(.mark)) {
-    padding-inline-start: var(--space-s);
+  :global(.pick.pick--compact) {
+    inline-size: auto;
+    min-block-size: var(--control-size-s);
+    padding-inline: var(--space-xs);
+    gap: var(--space-2xs);
   }
-  /* Inside the rounded scope pill, omit the company stage bottom rule so it
-     never reads as an underline across the pill label. */
-  :global(.pick .mark__stage) {
-    min-inline-size: 0;
-    flex-shrink: 1;
-    border-block-end: 0;
-    padding-block: 0;
+  :global(.pick--compact) .pick__icon {
+    display: none;
   }
-  @media (hover: hover) {
-    :global(.pick:hover) {
-      border-color: var(--border-color-dark);
-    }
+  :global(.pick[aria-expanded='true']) {
+    border-color: var(--border-color-dark);
   }
   :global(.pick:focus-visible) {
     outline: var(--focus-width) solid var(--focus-color);
     outline-offset: var(--focus-offset);
   }
-  .pick__what {
-    flex: 0 1 auto;
+  .pick__what, .pick__name {
+    text-align: start;
     min-inline-size: 0;
-    max-inline-size: var(--scope-title-max);
     overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .pick__rest {
-    flex: none;
+  .pick__name, .pick__name :global(.mark) {
+    max-inline-size: 100%;
   }
-  .pick__caret {
+  .pick__row--on .pick__name, .pick__row--on :global(.mark__name) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  svg {
     flex: none;
-    inline-size: 0.625rem;
-    block-size: 0.625rem;
     fill: none;
-    stroke: var(--text-muted);
-    stroke-width: var(--mark-stroke);
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    inline-size: 1.25em;
+    block-size: 1.25em;
   }
-
-  /* COMPACT (ADR-349): the phone's top bar, the cells alone, the air of a
-     chip round them; `.hit` gives it the finger's 44. */
-  :global(.pick.pick--compact) {
-    padding-inline: var(--space-xs) var(--space-s);
+  .pick__icon {
+    inline-size: 1.4em;
+    block-size: 1.4em;
   }
-  :global(.pick.pick--compact:has(.pick__what)) {
-    padding-inline-start: var(--space-s);
+  .pick__caret, .pick__check {
+    margin-inline-start: auto;
   }
-  /* The compact menu opens with what it is, in the label's voice; the
-     company's name inside it stays lowercase (`.space-name`, base.css). */
+  .pick__caret, .pick__route, .pick__group {
+    color: var(--text-muted);
+  }
   .pick__group {
-    padding-block: var(--space-xs) var(--space-2xs);
-    padding-inline: var(--space-s);
-    font-size: var(--text-2xs);
-    font-weight: 500;
-    letter-spacing: var(--mono-letter-spacing);
-    text-transform: uppercase;
-    color: var(--text-faint);
+    padding: var(--space-xs) var(--space-s);
+    font-size: var(--text-xs);
   }
-
-  /* THE LIST, THE LEGEND (ADR-313). Rows touch, each drawn at --pick-row
-     (44 on a phone: the reach is the row, no neighbour's is stepped on).
-     The cells at --scope-mark, as in the trigger, with --pick-name-gap of
-     air; and a ladder: a show starts under its company's name, a tour under
-     its show's (--pick-step, one cell and that air). */
   :global(.menu:has(.pick__row)) {
-    --mark-name-gap: var(--pick-name-gap);
+    --pick-icon: 1.5rem; /* project glyph in the switcher */
+    --mark-name-gap: var(--space-s);
+    --mark-name-ink: currentColor;
     gap: 0;
-    inline-size: max-content;
-    max-inline-size: min(22rem, calc(100vw - 2 * var(--shell-gutter)));
-    max-block-size: calc(100dvh - var(--header-height) - var(--space-l));
+    padding: var(--space-s);
+    inline-size: min(21rem, 100vw - 2 * var(--shell-gutter));
+    max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--radius-xl);
+    background: var(--bg-ultra-light);
+    border-color: var(--border-color-light);
+    box-shadow: var(--box-shadow-3);
   }
   .pick__row {
     gap: var(--space-s);
-    min-block-size: var(--pick-row);
-    padding: var(--space-2xs) var(--space-s);
-    border-radius: var(--radius-s);
+    min-block-size: max(var(--control-size-m), var(--touch-target));
+    padding: var(--space-xs) var(--space-s);
+    font-weight: 500;
+    border-radius: var(--radius-m);
   }
-  .pick__row--1 {
-    padding-inline-start: calc(var(--space-s) + var(--space-m));
+  .pick__row--space, .pick__row--all {
+    font-size: var(--text-m);
+    font-weight: 600;
+    letter-spacing: var(--heading-letter-spacing);
+    color: var(--heading-color);
   }
   .pick__row--2 {
-    padding-inline-start: calc(var(--space-s) + var(--space-xl));
+    padding-inline-start: calc(2 * var(--space-s) + var(--pick-icon));
     color: var(--text-muted);
-    font-size: var(--text-s);
+    font-weight: 400;
+    min-block-size: var(--pick-row);
   }
-  /* A company heads its group: crisp ink, 600 weight. */
-  .pick__row--space {
-    --mark-name-ink: var(--heading-color);
-    font-weight: 600;
-  }
-  /* Active selection: calm soft highlight with subtle hairline (no harsh dark box). */
-  .pick__row--on,
-  .pick__row--on:hover {
-    --mark-name-ink: var(--heading-color);
-    background: var(--bg-light);
-    box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-light);
-    color: var(--heading-color);
-    font-weight: 600;
-  }
-  /* A pointer passing is quieter (a mouse only: base.css). */
-  @media (hover: hover) {
-    .pick__row:not(.pick__row--on):hover {
-      background: var(--bg-light);
-    }
-  }
-  /* The chosen row says the whole name, in two lines if it needs them. */
-  .pick__row--on > .pick__name {
-    white-space: normal;
-  }
-  .pick__name {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pick__check {
-    flex: none;
-    color: var(--text-muted);
-  }
-  .pick__row--on > .pick__check {
-    color: var(--heading-color);
-  }
-  .pick__sep {
-    block-size: 0;
-    margin-block: var(--space-xs);
+  :global(.menu) .pick__sep {
+    margin: var(--space-s) var(--space-s) var(--space-xs);
     border-block-start: var(--line-hairline) solid var(--border-color-light);
   }
   .pick__more {
-    color: var(--text-muted);
+    min-block-size: max(var(--touch-target), var(--control-size-m));
+  }
+  .pick__row--on, .pick__row--on:focus-visible {
+    color: var(--heading-color);
+    background: var(--bg-light);
+    font-weight: 600;
+  }
+  @media (hover: hover) {
+    :global(.pick:hover), .pick__row:hover {
+      background: var(--bg-box-hover);
+    }
   }
 </style>

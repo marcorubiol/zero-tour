@@ -3520,6 +3520,7 @@
 
 <section
   class="cal"
+  class:cal--season={view === 'season'}
   class:cal--calm={calm.on}
   class:cal--pinned={view === 'month' || view === 'agenda' || view === 'board'}
   data-pinned-head={view === 'month' || view === 'agenda' || view === 'board' ? '' : undefined}
@@ -4203,11 +4204,13 @@
     z-index: auto;
   }
   .cal__yr {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-style: normal;
-    letter-spacing: var(--tracking-l);
+    font-size: var(--text-l);
+    font-weight: 500;
+    letter-spacing: var(--tracking-tight);
     color: var(--text-muted);
+  }
+  .cal--season {
+    --planner-gap: var(--space-xs);
   }
   /* On a phone the year of now goes unsaid (21-11): beside «Who's out» and
      «Go to today» it fell to a second line, the head grew 28 px and the bar
@@ -4220,11 +4223,13 @@
   /* «Plegar» wears the title's acts' drawing; its own class keeps `.cal__now` the one «Ir a hoy». */
   .cal__now,
   .cal__fold {
-    padding: var(--space-2xs) var(--space-m);
+    min-block-size: var(--control-size-s);
+    padding: var(--space-xs) var(--space-s);
     border: var(--line-hairline) solid var(--border-color-dark);
     border-radius: var(--btn-border-radius);
-    background: none;
-    color: var(--text-muted);
+    background: var(--bg-ultra-light);
+    color: var(--text-color);
+    font-weight: 500;
     font-family: var(--font-sans);
     font-size: var(--text-s);
     font-style: normal;
@@ -4238,7 +4243,7 @@
   }
   .cal__now:hover,
   .cal__fold:hover {
-    color: var(--text-color);
+    background: var(--bg-hover);
   }
   /* Three acts on a phone's title row («Quién falta» in the Month and the
      Agenda, ADR-332 § 6): narrower, so they fit at 390 (the 44 px reach is `.hit`'s). */
@@ -4310,7 +4315,7 @@
 
       display: flex;
       flex-direction: column;
-      gap: var(--space-m);
+      gap: var(--planner-gap, var(--space-s));
     }
 
     /* BAND 3 · the machine. Mono in caps at the margin voice (`--text-2xs`) —

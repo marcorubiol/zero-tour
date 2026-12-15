@@ -79,6 +79,14 @@
   {#if !model.companies.length}
     <p class="season__empty">{t('planner.season_empty', locale)}</p>
   {:else}
+    <div class="season__legend">
+      {#each activity.projects as project (project.id)}
+        <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} /></span>
+      {/each}
+      <span><i class="season__mark"></i>{confirmed}</span>
+      {#if !calm}<span><i class="season__mark season__mark--option"></i>{option}</span>{/if}
+      <span><i class="season__mark season__mark--clash"></i>{clash}</span>
+    </div>
     <div class="season__months">
       {#each model.months as m (m.ym)}
         {@const name = formatMonth(m.ym + '-15', tag)}
@@ -103,7 +111,7 @@
             {#each m.days as d (d.day)}
               {@const info = dayInfo(m, d)}
               <button type="button" class="season__cell"
-                class:season__cell--wknd={d.isWeekend}
+                class:season__cell--busy={info.marks.length > 0}
                 class:season__cell--past={d.isPast}
                 class:season__cell--today={d.isToday}
                 class:season__cell--tour={info.tour}
@@ -135,14 +143,6 @@
         </section>
       {/each}
     </div>
-    <footer class="season__legend">
-      {#each activity.projects as project (project.id)}
-        <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} /></span>
-      {/each}
-      <span><i class="season__mark"></i>{confirmed}</span>
-      {#if !calm}<span><i class="season__mark season__mark--option"></i>{option}</span>{/if}
-      <span><i class="season__mark season__mark--clash"></i>{clash}</span>
-    </footer>
   {/if}
 </div>
 
@@ -156,7 +156,7 @@
     .season--loading { opacity: 0.65; }
     .season__months {
       display: grid;
-      gap: var(--space-s) var(--space-m);
+      gap: var(--space-s);
       grid-template-columns: minmax(0, 1fr);
     }
     @media (min-width: 48rem) {
@@ -167,11 +167,13 @@
     }
     .season__month {
       display: block;
-      padding: 0;
+      padding: var(--space-xs) var(--space-s);
       min-inline-size: 0;
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-ultra-light);
     }
-    .season__month--current { border-color: var(--text-color); }
+    .season__month--current { border-color: var(--border-color-dark); }
     .season__mbtn, .season__cell {
       display: flex;
       align-items: center;
@@ -187,7 +189,8 @@
       gap: var(--space-xs);
       min-block-size: var(--season-cell-block);
       font-size: var(--text-s);
-      font-weight: var(--lead-weight);
+      padding-inline: var(--space-xs);
+      font-weight: 600;
       flex-wrap: wrap;
     }
     .season__totals {
@@ -217,14 +220,17 @@
       padding-block-end: var(--line-bar);
     }
     @media (min-width: 64rem) {
-      .season__cell { min-block-size: max(1.6em, 2.45dvh); }
+      /* Allow six weeks per month and reserve the header, legend and month labels. */
+      .season__cell { min-block-size: clamp(1.65em, (100dvh - 26rem) / 18, var(--control-size-s)); }
     }
-    .season__cell--wknd { background: var(--month-alt-ground); }
+    .season__days > span { font-size: var(--text-2xs); }
+    .season__cell { color: var(--text-muted); }
+    .season__cell--busy { color: var(--heading-color); font-weight: 600; }
     .season__cell--tour { background: var(--tour-tray); }
     .season__cell--tour-start { border-start-start-radius: var(--radius-m); border-end-start-radius: var(--radius-m); }
     .season__cell--tour-end { border-start-end-radius: var(--radius-m); border-end-end-radius: var(--radius-m); }
     .season__cell--closed { background: var(--closed-hatch); }
-    .season__month--past .season__mbtn, .season__cell--past { color: var(--text-muted); }
+    .season__month--past .season__mbtn, .season__cell--past.season__cell--busy { color: var(--text-muted); }
     .season__cell--today {
       border-radius: var(--radius-s);
       background: var(--surface-focus);
@@ -233,7 +239,7 @@
     .season__cell:not(.season__cell--today):hover, .season__mbtn:hover { background: var(--bg-hover); }
     .season__marks {
       position: absolute;
-      inset-inline: 12%;
+      inset-inline: 18%;
       inset-block-end: var(--line-hairline);
       display: flex;
       gap: var(--line-hairline);
@@ -246,7 +252,7 @@
     }
     .season__mark--option {
       background: none;
-      border: var(--line-hairline) dashed var(--project, currentColor);
+      border: var(--line-hairline) solid var(--project, currentColor);
     }
     .season__mark--clash {
       background: var(--signal-clash);
@@ -259,14 +265,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-xs) var(--space-m);
-      position: sticky;
-      inset-block-end: 0;
-      max-block-size: 22dvh;
-      overflow-y: auto;
-      margin-block-start: var(--space-s);
-      padding-block: var(--space-s);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      background: var(--bg);
+      padding-block: var(--space-xs) var(--space-s);
     }
     .season__legend > span {
       max-inline-size: 100%;
@@ -279,7 +278,7 @@
     .season__legend .season__mark { flex: none; inline-size: 1.25rem; block-size: var(--season-bar); }
     @media (max-width: 47.999rem) {
       .season__mbtn, .season__cell { min-block-size: var(--touch-target); }
-      .season__legend { inset-block-end: var(--lensbar-block); }
+      .season__month { padding-inline: var(--space-xs); }
     }
   }
 </style>

@@ -6,10 +6,8 @@ import { perfPanelId, type PerfTab } from './perf-tabs';
 const tabs: PerfTabItem[] = [
   { id: 'hoja', label: 'Hoja de ruta' },
   { id: 'viaje', label: 'Viaje' },
-  { id: 'comidas', label: 'Comidas' },
   { id: 'equipo', label: 'Equipo', flag: 'choque' },
-  { id: 'materiales', label: 'Materiales', count: 2 },
-  { id: 'gestion', label: 'Gestión' },
+  { id: 'gestion', label: 'Gestión', count: 2 },
 ];
 
 function draw(active: PerfTab, onselect = vi.fn()) {
@@ -21,19 +19,20 @@ function draw(active: PerfTab, onselect = vi.fn()) {
 }
 
 describe('PerfTabs', () => {
-  it('is a tablist of six tabs, the open one selected and the only Tab stop', () => {
+  it('is a tablist of four icon sections, the open one selected and the only Tab stop', () => {
     const { all } = draw('equipo');
-    expect(all).toHaveLength(6);
+    expect(all).toHaveLength(4);
     expect(all.filter((el) => el.getAttribute('aria-selected') === 'true').map((el) => el.id)).toEqual(['perf-tab-equipo']);
-    expect(all.map((el) => el.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1]);
+    expect(all.map((el) => el.tabIndex)).toEqual([-1, -1, 0, -1]);
   });
 
-  it('each tab names its panel', () => {
+  it('each tab names its panel and renders an icon', () => {
     const { all } = draw('hoja');
     expect(all.map((el) => el.getAttribute('aria-controls'))).toEqual(tabs.map((tab) => perfPanelId(tab.id)));
+    for (const el of all) expect(el.querySelector('svg')).not.toBeNull();
   });
 
-  it('wears the view tabs (a rule under the open one, never an underline of its own)', () => {
+  it('wears the viewtabs class contract', () => {
     const { list, all } = draw('hoja');
     expect(list.className).toContain('viewtabs');
     for (const el of all) expect(el.className).toContain('viewtabs__tab');
@@ -41,8 +40,8 @@ describe('PerfTabs', () => {
 
   it('says a clash with a word on its tab and a figure only where there is something to count', () => {
     const { all } = draw('hoja');
-    expect(all[3]!.textContent).toContain('choque');
-    expect(all[4]!.querySelector('.ftabs__n')!.textContent).toBe('2');
+    expect(all[2]!.textContent).toContain('choque');
+    expect(all[3]!.querySelector('.ftabs__n')!.textContent).toBe('2');
     expect(all[0]!.querySelector('.ftabs__n')).toBeNull();
   });
 
@@ -50,12 +49,12 @@ describe('PerfTabs', () => {
     const { all, onselect } = draw('gestion');
     await fireEvent.click(all[1]!);
     expect(onselect).toHaveBeenLastCalledWith('viaje');
-    await fireEvent.keyDown(all[5]!, { key: 'ArrowRight' });
+    await fireEvent.keyDown(all[3]!, { key: 'ArrowRight' });
     expect(onselect).toHaveBeenLastCalledWith('hoja');
     expect(document.activeElement).toBe(all[0]);
-    await fireEvent.keyDown(all[5]!, { key: 'Home' });
+    await fireEvent.keyDown(all[3]!, { key: 'Home' });
     expect(onselect).toHaveBeenLastCalledWith('hoja');
-    await fireEvent.keyDown(all[5]!, { key: 'End' });
+    await fireEvent.keyDown(all[3]!, { key: 'End' });
     expect(onselect).toHaveBeenLastCalledWith('gestion');
   });
 });

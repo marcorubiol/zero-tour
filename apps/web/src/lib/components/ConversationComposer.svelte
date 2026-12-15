@@ -176,7 +176,10 @@
   function choose(next: ComposerTarget) {
     chosen = true;
     fellBack = false;
-    if (next === 'log' && target !== 'log' && !logFirst) beforeLog = target;
+    if (next === 'log' && target !== 'log' && !logFirst) {
+      beforeLog = target;
+      logDetailsOpen = true;
+    }
     target = next;
   }
 
@@ -335,7 +338,7 @@
   // «Llamada», saliente, hoy: lo que más se apunta a mano (la difusión que
   // sale por correo ya la trae el buzón).
   let log = $state<ContactLog>(freshContactLog());
-  /** Mobile fold for «Apuntar» (181): 1-line summary by default on phones, expanded on tap. */
+  /** Channel, direction and date stay folded until the user asks for them. */
   let logDetailsOpen = $state(false);
   /** Dejar de apuntar: vuelve a donde se escribía. */
   let beforeLog: ComposerTarget = 'mail';
@@ -447,6 +450,13 @@
   $effect(() => {
     const guard = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
+      // An empty insertion menu has no focusable item. Esc belongs to its
+      // trigger in that case, before it reaches the enclosing conversation.
+      if (e.key === 'Escape' && e.target instanceof HTMLButtonElement &&
+          e.target.matches('[aria-haspopup="menu"][aria-expanded="true"]')) {
+        e.preventDefault();
+        e.target.click();
+      }
     };
     formEl?.addEventListener('keydown', guard);
     return () => formEl?.removeEventListener('keydown', guard);
@@ -506,55 +516,8 @@
   bind:this={formEl}
   data-testid="thread-composer"
 >
-  <div class="composer__targets" role="group" aria-label={t('thread.target_label', locale)}>
-    {#if logFirst}
-      <!-- Sin buzón, apuntar va primero (C6): es lo que se hace con una sala. -->
-      <button
-        type="button"
-        class="composer__target hit"
-        aria-pressed={target === 'log'}
-        data-testid="composer-to-log"
-        onclick={() => focus('log')}><ThreadIcon name="note" /><span>{t('thread.log_open', locale)}</span></button
-      >
-    {/if}
-    {#if conv.can_edit}
-      <span class="composer__group">{name ? t('thread.to_who', locale, { name: firstName(name) }) : t('thread.to_them', locale)}</span>
-      {#each CHANNELS as ch (ch.id)}
-        <button
-          type="button"
-          class="composer__target hit"
-          aria-pressed={target === ch.id}
-          data-testid="composer-to-{ch.id}"
-          onclick={() => focus(ch.id)}
-          ><ThreadIcon name={ch.icon} /><span class:visually-hidden--narrow={target !== ch.id}>{t(ch.label, locale)}</span></button
-        >
-      {/each}
-      <span class="composer__sep" aria-hidden="true"></span>
-    {/if}
-    {#if !logFirst}<span class="composer__group">{t('thread.to_us', locale)}</span>{/if}
-    <button
-      type="button"
-      class="composer__target hit"
-      class:composer__target--apart={logFirst}
-      aria-pressed={target === 'team'}
-      data-testid="composer-to-team"
-      onclick={() => focus('team')}
-      ><ThreadIcon name="team" /><span class:visually-hidden--narrow={target !== 'team'}>{t('thread.to_team', locale)}</span></button
-    >
-    {#if conv.can_edit && !logFirst}
-      <!-- Apuntar no es escribir a nadie: deja constancia de algo que ya pasó (ADR-185). -->
-      <button
-        type="button"
-        class="composer__log-btn hit"
-        aria-pressed={target === 'log'}
-        data-testid="composer-to-log"
-        onclick={() => (target === 'log' ? cancelLog() : focus('log'))}><ThreadIcon name="plus" />{t('thread.log_open', locale)}</button
-      >
-    {/if}
-  </div>
-
   <!-- Quién lo lee, antes de escribir (ADR-177 § 6). -->
-  <p class="composer__reads" id={ids.reads} data-testid="composer-reads">
+  <p class="composer__reads" class:visually-hidden={target === 'log' && !logDetailsOpen && !body} id={ids.reads} data-testid="composer-reads">
     {#if target === 'mail'}
       {#if mailBlocked}
         {t('thread.mail_off', locale, { reason: t(`record.write_${mailBlocked}`, locale) })}
@@ -596,16 +559,9 @@
   {/if}
 
   {#if target === 'log'}
-    <button
-      type="button"
-      class="composer__log-toggle hit"
-      aria-expanded={logDetailsOpen}
-      data-testid="composer-log-toggle"
-      onclick={() => (logDetailsOpen = !logDetailsOpen)}
-    >
-      <span class="composer__log-sum">{logSummary}</span>
-      <span class="composer__log-caret" aria-hidden="true">{logDetailsOpen ? '▴' : '▾'}</span>
-    </button>
+    {#if !logDetailsOpen && (body || log.edited)}
+      <p class="composer__reads">{logSummary}</p>
+    {/if}
     <div class="composer__log" class:composer__log--open={logDetailsOpen} data-testid="composer-log">
       <ContactLogFields bind:log kinds={logFirst ? SAID_KINDS : undefined} them={name ? firstName(name) : null} locale={locale} />
     </div>
@@ -625,6 +581,71 @@
       enterkeyhint={enterSends ? 'send' : 'enter'}
       onkeydown={onKey}
     ></textarea>
+  </div>
+  <div class="composer__bar">
+    <div class="composer__targets" role="group" aria-label={t('thread.target_label', locale)}>
+      {#if logFirst}
+        <!-- Sin buzón, apuntar va primero (C6): es lo que se hace con una sala. -->
+        <button
+          type="button"
+          class="composer__target hit"
+          aria-pressed={target === 'log'}
+          data-testid="composer-to-log"
+          onclick={() => (target === 'log' ? (logDetailsOpen = !logDetailsOpen) : focus('log'))}><ThreadIcon name="note" /><span>{t('thread.log_open', locale)}</span></button
+        >
+      {/if}
+      {#if conv.can_edit}
+        <span class="visually-hidden">{name ? t('thread.to_who', locale, { name: firstName(name) }) : t('thread.to_them', locale)}</span>
+        {#each CHANNELS as ch (ch.id)}
+          <button
+            type="button"
+            class="composer__target hit"
+            aria-pressed={target === ch.id}
+            title={t(ch.label, locale)}
+            data-testid="composer-to-{ch.id}"
+            onclick={() => focus(ch.id)}
+            ><ThreadIcon name={ch.icon} /><span class:visually-hidden--narrow={target !== ch.id}>{t(ch.label, locale)}</span></button
+          >
+        {/each}
+      {/if}
+      {#if !logFirst}<span class="visually-hidden">{t('thread.to_us', locale)}</span>{/if}
+      <button
+        type="button"
+        class="composer__target hit"
+        aria-pressed={target === 'team'}
+        title={t('thread.to_team', locale)}
+        data-testid="composer-to-team"
+        onclick={() => focus('team')}
+        ><ThreadIcon name="team" /><span class:visually-hidden--narrow={target !== 'team'}>{t('thread.to_team', locale)}</span></button
+      >
+      {#if conv.can_edit && !logFirst}
+        <!-- Apuntar no es escribir a nadie: deja constancia de algo que ya pasó (ADR-185). -->
+        <button
+          type="button"
+          class="composer__target hit"
+          aria-pressed={target === 'log'}
+          data-testid="composer-to-log"
+          onclick={() => (target === 'log' ? cancelLog() : focus('log'))}><ThreadIcon name="plus" />{t('thread.log_open', locale)}</button
+        >
+      {/if}
+    </div>
+
+    {#if target === 'log'}
+      <button
+        type="button"
+        class="composer__log-toggle hit"
+        aria-label={logSummary}
+        title={logSummary}
+        aria-expanded={logDetailsOpen}
+        data-testid="composer-log-toggle"
+        onclick={() => (logDetailsOpen = !logDetailsOpen)}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/>
+        </svg>
+        <span class="composer__log-sum">{logSummary}</span>
+      </button>
+    {/if}
     <span class="composer__btns">
       {#if target === 'log' && !logFirst}
         <Button size="s" variant="quiet" onclick={cancelLog}>{t('create.cancel', locale)}</Button>
@@ -634,25 +655,25 @@
           {full ? t('thread.close_mail', locale) : t('thread.open_as_mail', locale)}
         </Button>
       {/if}
-      <Button size="s" type="submit" loading={busy} disabled={!ready}><ThreadIcon name={verbIcon} />{verb}</Button>
+      <Button size="s" type="submit" loading={busy} disabled={!ready} label={verb}><ThreadIcon name={verbIcon} /><span class="composer__verb">{verb}</span></Button>
     </span>
   </div>
 
   {#if target === 'mail' && full}
     <div class="composer__insert">
       {#if conv.line_id}
-        <Menu items={materialActions} align="start" label={t('mail.insert_material', locale)} triggerClass="btn--quiet btn--xs">
+        <Menu items={materialActions} align="start" direction="up" label={t('mail.insert_material', locale)} triggerClass="btn--quiet btn--xs">
           {#snippet trigger()}{t('mail.insert_material', locale)}<span aria-hidden="true"> ▾</span>{/snippet}
         </Menu>
       {/if}
-      <Menu items={textActions} align="start" label={t('mail.insert_text', locale)} triggerClass="btn--quiet btn--xs">
+      <Menu items={textActions} align="start" direction="up" label={t('mail.insert_text', locale)} triggerClass="btn--quiet btn--xs">
         {#snippet trigger()}{t('mail.insert_text', locale)}<span aria-hidden="true"> ▾</span>{/snippet}
       </Menu>
     </div>
     {#if signature}<p class="composer__sig">-- <br />{signature}</p>{/if}
   {/if}
 
-  <p class="composer__hint" id={ids.hint} data-testid="write-why">
+  <p class="composer__hint" class:visually-hidden={target === 'log' && !logDetailsOpen && !body && !futureDay} id={ids.hint} data-testid="write-why">
     {#if target === 'mail'}
       {#if mailBlocked}
         <!-- El porqué ya está encima; aquí, dónde se arregla. -->
@@ -670,7 +691,7 @@
       {#if enterSends}{t('thread.team_hint', locale)}{/if}
     {:else}
       {futureDay ? t('conversations.not_future', locale) : touch ? t('thread.log_hint_touch', locale) : t('thread.log_hint', locale, { mod })}
-      {#if logFirst && mailBlocked === 'no_mailbox'}{' · '}<a href={`/app/${workspaceSlug}/settings?section=mail`}
+      {#if logFirst && mailBlocked === 'no_mailbox' && (logDetailsOpen || body || futureDay)}{' · '}<a href={`/app/${workspaceSlug}/settings?section=mail`}
           >{t('thread.log_connect', locale)}</a
         >{/if}
     {/if}
@@ -680,239 +701,156 @@
 <style>
   @layer components {
     .composer {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-      padding: var(--space-m);
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-l);
-      background: var(--bg-light);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      padding: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
       container-type: inline-size;
     }
-    .composer__targets {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2xs) var(--space-xs);
+    .composer:focus-within {
+      border-color: var(--text-muted);
     }
-    /* Where a word can go (ADR-184): her channels on the left, what stays
-       at home on the right, a hairline between; each with its glyph. The
-       chosen one on a soft card, the others as quiet words beside it. */
-    .composer__group {
-      color: var(--text-faint);
-      font-size: var(--text-xs);
-    }
-    .composer__sep {
-      align-self: stretch;
-      inline-size: var(--line-hairline);
-      margin-inline: var(--space-xs);
-      background: var(--border-color-dark);
-    }
-    .composer__target {
-      display: inline-flex;
-      align-items: baseline;
-      gap: var(--space-xs);
-      padding: var(--space-2xs) var(--space-s);
-      color: var(--text-muted);
-      background: none;
-      border: var(--line-hairline) solid transparent;
-      border-radius: var(--btn-border-radius);
-      font: inherit;
-      font-size: var(--text-s);
-      cursor: pointer;
-      transition:
-        color var(--transition),
-        border-color var(--transition);
-    }
-    .composer__target:hover {
-      color: var(--heading-color);
-    }
-    .composer__target[aria-pressed='true'] {
-      color: var(--heading-color);
-      font-weight: 600;
-      background: var(--bg-ultra-light);
-      border-color: var(--border-color-light);
-      box-shadow: var(--box-shadow-1);
-    }
-    /* Equipo, at the end when apuntar goes first (C6): a quieter tab. */
-    .composer__target--apart {
-      margin-inline-start: auto;
-      font-size: var(--text-xs);
-    }
-    /* «+ Apuntar», apart at the end of the row: not a place to write to,
-       a record of something that already happened (ADR-185). */
-    .composer__log-btn {
-      display: inline-flex;
-      align-items: baseline;
-      gap: var(--space-xs);
-      margin-inline-start: auto;
-      padding: var(--space-2xs) var(--space-s);
-      color: var(--text-muted);
-      background: none;
-      border: var(--line-hairline) dashed var(--border-color-dark);
-      border-radius: var(--btn-border-radius);
-      font: inherit;
-      font-size: var(--text-s);
-      cursor: pointer;
-    }
-    .composer__log-btn:hover,
-    .composer__log-btn[aria-pressed='true'] {
-      color: var(--heading-color);
-      border-style: solid;
-    }
-    /* For the team the field is drawn apart, without colour (C6, ADR-264;
-       the system's rule S1: what is the team's goes with a dashed edge, the
-       amber is for what is late): what is written here stays home. */
     .composer--team {
-      padding: var(--space-s);
-      border: var(--line-hairline) dashed var(--border-color-dark);
-      border-radius: var(--radius-l);
-    }
-    /* On a phone the row keeps one line: the word only on the chosen one
-       (`.visually-hidden--narrow`, heard everywhere), no group words. */
-    @media (max-width: 47.999rem) {
-      .composer__group {
-        display: none;
-      }
-      /* OVER THE KEYBOARD (--keyboard-inset, the frame's measure): on the
-         page the foot sits on the bar of sections, which the keyboard also
-         covers, so it rises by what is left; in a sheet (a dialog) it rises
-         by all of it. */
-      .composer {
-        margin-block-end: max(0px, calc(var(--keyboard-inset, 0px) - var(--shell-foot)));
-      }
-      :global(dialog) .composer {
-        margin-block-end: var(--keyboard-inset, 0px);
-      }
-    }
-
-    /* Who reads it, said before writing: the note's in the team's amber, the
-       same as a note in the thread, so the field already looks like what it
-       becomes. */
-    .composer__reads {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: var(--text-s);
-    }
-    .composer__reads strong {
-      font-weight: 500;
-    }
-    .composer__off {
-      color: var(--text-muted);
-    }
-    .composer__row {
-      display: flex;
-      align-items: flex-end;
-      gap: var(--space-xs);
+      border-style: dashed;
+      background: var(--bg-light);
     }
     .composer__row textarea {
-      flex: 1;
-      min-inline-size: 0;
+      display: block;
+      inline-size: 100%;
       field-sizing: content;
-      min-block-size: var(--control-size-m);
-      max-block-size: 40vh;
-      background: var(--bg-ultra-light);
+      min-block-size: var(--piece-control);
+      max-block-size: 28dvh;
+      padding: var(--space-xs);
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      color: var(--text-color);
+      font-size: var(--text-m);
       resize: none;
     }
-    /* Without field-sizing (Firefox, older Safari) the field does not grow
-       with the text: give it room for a few lines, and let it be dragged. */
     @supports not (field-sizing: content) {
       .composer__row textarea {
-        min-block-size: calc(var(--control-size-m) * 2);
+        min-block-size: calc(2 * var(--control-size-m));
         resize: vertical;
       }
     }
-    .composer__btns {
-      display: inline-flex;
-      flex: none;
-      gap: var(--space-xs);
-    }
-    /* The send button as tall as the empty field beside it: one row, one
-       height; the field grows upward with the text, the button stays. */
-    .composer__btns > :global(*) {
-      min-block-size: var(--control-size-m);
-    }
-    /* On a phone the field takes the row; «Abrir como correo» goes under. */
-    @container (max-width: 27.999rem) {
-      .composer__row {
-        flex-wrap: wrap;
-      }
-      .composer__btns {
-        justify-content: flex-end;
-        inline-size: 100%;
-      }
-    }
-
-    .composer__mail,
-    .composer__log {
+    .composer__bar, .composer__targets, .composer__btns, .composer__insert {
       display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-    }
-    /* Mobile fold for «Apuntar» (181): desktop always shows the fields inline;
-       phones collapse them into a 1-line summary above the textarea until tapped. */
-    .composer__log-toggle {
-      display: none;
-    }
-    @media (max-width: 47.999rem) {
-      .composer__log-toggle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-s);
-        inline-size: 100%;
-        padding: var(--space-2xs) var(--space-xs);
-        border: var(--line-hairline) solid var(--border-color-light);
-        border-radius: var(--btn-border-radius);
-        background: var(--bg-ultra-light);
-        color: var(--text-muted);
-        font: inherit;
-        font-size: var(--text-xs);
-        text-align: start;
-        cursor: pointer;
-      }
-      .composer__log-toggle[aria-expanded='true'] {
-        color: var(--heading-color);
-        border-color: var(--border-color-dark);
-      }
-      .composer__log-sum {
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .composer__log-caret {
-        flex: none;
-        color: var(--text-faint);
-      }
-      .composer__log:not(.composer__log--open) {
-        display: none;
-      }
-    }
-    .composer__to {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: var(--text-s);
-      overflow-wrap: anywhere;
-    }
-    .composer__insert {
-      display: flex;
+      align-items: center;
       flex-wrap: wrap;
       gap: var(--space-2xs);
     }
-    .composer__sig {
-      margin: 0;
-      color: var(--text-faint);
+    .composer__insert :global(.menu) {
+      max-block-size: 24dvh;
+      overflow-y: auto;
+    }
+    .composer__btns {
+      margin-inline-start: auto;
+      justify-content: flex-end;
+    }
+    .composer__target, .composer__log-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      justify-content: center;
+      padding: var(--space-xs) var(--space-s);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      border: 0;
+      border-radius: var(--radius-m);
+      font: inherit;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+      background: none;
+      cursor: pointer;
+    }
+    .composer__target[aria-pressed='true'] {
+      font-weight: 600;
+      color: var(--heading-color);
+      background: var(--bg-box);
+    }
+    .composer__log-toggle {
       font-size: var(--text-xs);
+      min-inline-size: 0;
+      max-inline-size: 38%;
+    }
+    .composer__log-toggle svg {
+      inline-size: 1.4em;
+      block-size: 1.4em;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-width: 1.5;
+      flex: none;
+    }
+    .composer__log-sum {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .composer__target:hover, .composer__log-toggle:hover,
+    .composer__log-toggle[aria-expanded='true'] {
+      background: var(--bg-hover);
+      color: var(--heading-color);
+    }
+    .composer__mail, .composer__log {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .composer__log:not(.composer__log--open) {
+      display: none;
+    }
+    .composer__reads, .composer__hint, .composer__sig, .composer__to {
+      margin: 0;
+      padding-inline: var(--space-xs);
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      overflow-wrap: anywhere;
+    }
+    .composer__reads strong {
+      font-weight: 600;
+    }
+    .composer__sig {
       white-space: pre-line;
     }
-    .composer__hint {
-      margin: 0;
-      color: var(--text-faint);
-      font-size: var(--text-xs);
-    }
     .composer__hint a {
-      color: var(--text-muted);
+      color: inherit;
+    }
+    @container (max-width: 47.999rem) {
+      .composer__log-sum {
+        display: none;
+      }
+      .composer__log-toggle {
+        min-inline-size: max(var(--touch-target), var(--control-size-s));
+        margin-inline-start: var(--space-xs);
+      }
+    }
+    @container (max-width: 39.999rem) {
+      .composer__target[aria-pressed='false'] span, .composer__verb {
+        position: absolute;
+        clip-path: inset(50%);
+        inline-size: var(--line-hairline);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .composer__target {
+        min-inline-size: var(--touch-target);
+      }
+    }
+    @container (max-width: 27.999rem) {
+      .composer__target, .composer__log-toggle {
+        padding-inline: var(--space-xs);
+      }
+    }
+    @media (pointer: coarse) {
+      .composer__btns :global(button) {
+        min-block-size: var(--touch-target);
+        min-inline-size: var(--touch-target);
+      }
     }
   }
 </style>

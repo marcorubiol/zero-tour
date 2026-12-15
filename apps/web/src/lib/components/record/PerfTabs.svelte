@@ -66,6 +66,33 @@
   });
 </script>
 
+{#snippet tabIcon(id: PerfTab)}
+  {#if id === 'hoja'}
+    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+      <path d="M8 8.5h8M8 12.5h8M8 16.5h5" />
+    </svg>
+  {:else if id === 'viaje'}
+    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="6.5" cy="17.5" r="2.5" />
+      <circle cx="17.5" cy="6.5" r="2.5" />
+      <path d="M9 17.5h4.5a3 3 0 0 0 0-6h-3a3 3 0 0 1 0-6H15" />
+    </svg>
+  {:else if id === 'equipo'}
+    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9.5" cy="8.5" r="3" />
+      <path d="M4 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+      <circle cx="16.5" cy="9.5" r="2.2" />
+      <path d="M16.5 14.5c2 0 3.5 1.3 3.5 3.5" />
+    </svg>
+  {:else}
+    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3.5" y="6.5" width="17" height="13" rx="2.5" />
+      <path d="M8.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v1.5M3.5 11.5h17" />
+    </svg>
+  {/if}
+{/snippet}
+
 <div class="viewtabs ftabs" role="tablist" aria-label={label} data-testid="perf-tabs" bind:this={bar}>
   {#each tabs as tab (tab.id)}
     <button
@@ -81,55 +108,126 @@
       onclick={() => onselect(tab.id)}
       {onkeydown}
     >
-      {tab.label}{#if tab.count}<span class="ftabs__n">{tab.count}</span>{/if}{#if tab.flag}<span
-          class="ftabs__flag"
-          data-testid={`perf-tab-flag-${tab.id}`}>{tab.flag}</span
-        >{/if}
+      <span class="ftabs__glyph">
+        {@render tabIcon(tab.id)}
+        {#if tab.count}<span class="ftabs__n">{tab.count}</span>{/if}
+        {#if tab.flag}<span class="ftabs__dot" aria-hidden="true"></span>{/if}
+      </span>
+      <span class="ftabs__label">{tab.label}</span>
+      {#if tab.flag}<span class="ftabs__flag" data-testid={`perf-tab-flag-${tab.id}`}>{tab.flag}</span>{/if}
     </button>
   {/each}
 </div>
 
 <style>
   @layer components {
-    .ftabs {
-      /* Positioned: the tabs measure their place in the bar (offsetLeft). */
+    .viewtabs.ftabs {
       position: relative;
-      gap: var(--space-m);
-      /* Six tabs do not fit a phone: the bar scrolls inside itself, so the
-         page never grows sideways. Its closing line is drawn inside (a border
-         would sit outside the scroll box and the open tab's rule under it). */
-      overflow: auto hidden;
-      overscroll-behavior-inline: contain;
-      scrollbar-width: none;
-      border-block-end: 0;
-      box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0 var(--border-color-light);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-2xs);
+      padding: var(--space-2xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       min-inline-size: 0;
       max-inline-size: 100%;
     }
 
-    .ftabs__tab {
-      display: inline-flex;
+    button.viewtabs__tab.ftabs__tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: var(--space-xs);
-      flex: none;
-      min-block-size: max(var(--control-size-m), var(--touch-target));
-      margin-block-end: 0;
-      white-space: nowrap;
-      /* Inside the tab: the bar clips what is drawn outside it. */
+      justify-content: center;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      min-block-size: calc(var(--touch-target) + var(--space-s));
+      padding: var(--space-xs) var(--space-2xs);
+      margin: 0;
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: center;
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
       outline-offset: calc(-1 * var(--line));
     }
-
-    /* The figure: a datum, in the data's mono, at the word's own size. */
-    .ftabs__n {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--text-muted);
+    button.viewtabs__tab.ftabs__tab::after {
+      display: none;
+    }
+    @media (hover: hover) {
+      button.viewtabs__tab.ftabs__tab:hover:not([aria-selected='true']) {
+        background: color-mix(in oklch, var(--bg-ultra-light) 65%, transparent);
+        color: var(--text-color);
+      }
+    }
+    button.viewtabs__tab.ftabs__tab[aria-selected='true'] {
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
+      font-weight: 600;
+      border: 0;
+      box-shadow: var(--box-shadow-1), inset 0 0 0 var(--line-hairline) var(--border-color-light);
     }
 
-    /* «Choque»: a word in ink beside the tab, not a colour alone. */
+    .ftabs__glyph {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ftabs__ico {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      flex: none;
+    }
+    .ftabs__label {
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Count badge tucked neatly beside the icon. */
+    .ftabs__n {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-2xs));
+      inset-inline-end: calc(-1 * var(--space-s));
+      min-inline-size: 1rem;
+      padding: 0 var(--space-2xs);
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
+      color: var(--text-dark-muted);
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    .ftabs__tab[aria-selected='true'] .ftabs__n {
+      background: var(--bg-light);
+      color: var(--heading-color);
+    }
+
+    .ftabs__dot {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: calc(-1 * var(--space-2xs));
+      inline-size: var(--dot-s);
+      block-size: var(--dot-s);
+      border-radius: var(--radius-50);
+      background: var(--signal-urgent);
+    }
+
+    /* «Choque»: spoken & legible under/beside the label without relying on colour alone. */
     .ftabs__flag {
-      font-size: var(--text-s);
-      color: var(--text-muted);
+      font-size: var(--text-2xs);
+      color: var(--signal-urgent);
+      font-weight: 600;
+      line-height: 1;
     }
   }
 </style>

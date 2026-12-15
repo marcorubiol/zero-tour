@@ -257,7 +257,8 @@
       overflow-wrap: anywhere;
     }
     .pf__s--open {
-      font-style: italic;
+      color: var(--text-color);
+      font-weight: 500;
     }
     /* The list, its rows and the current row are `styles/listbox.css`. */
     .pf__name {

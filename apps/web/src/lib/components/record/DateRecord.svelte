@@ -1,19 +1,5 @@
 <script lang="ts">
-  /**
-   * DateRecord — la ficha abierta v4 de un viaje, ensayo, día libre, residencia,
-   * prensa u otra fecha.
-   *
-   *   - Tarjeta oscura que crece: cabecera Hoy v4 (monograma + estado editable,
-   *     cuenta atrás + hora editable, fecha y lugar editables en la sublínea),
-   *     `TripDeparture` si toca, tramos (`TravelStages surface="focus"` con
-   *     conductor y billetes) o escaleta (`RunningOrder surface="focus"`), y
-   *     hotel (`StayBlock dark` con habitaciones y quién paga — también en
-   *     `day_off` fuera de casa!).
-   *   - Papel: Gente (`WhoGoes`) · Papeles (notas, enlace a la función) ·
-   *     Dinero y Gastos (bolo con permiso + `FichaExpenses` para todo el equipo).
-   *   - `···` en la barra superior abre `EditDateDialog` para edición avanzada
-   *     de serie o borrado.
-   */
+  // A date keeps its own travel, rehearsal and hotel editors in the shared sheet.
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON, mutateJSON } from '$lib/api';
@@ -497,7 +483,7 @@
       />
     {/if}
     {#if showHotel && row.project}
-      <div class="date-record__stay-dark" data-testid="trip-stay">
+      <div class="date-record__stay" data-testid="trip-stay">
         <span class="date-record__stay-eye">{t('stay.name', locale)}</span>
         <StayBlock
           compact
@@ -729,19 +715,19 @@
       display: flex;
       gap: var(--space-xs);
     }
-    .date-record__stay-dark {
+    .date-record__stay {
       display: grid;
       gap: var(--space-xs);
       margin-block-start: var(--space-s);
       padding-block-start: var(--space-s);
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .date-record__stay-eye {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       letter-spacing: var(--mono-letter-spacing);
       text-transform: uppercase;
-      color: var(--surface-focus-faint);
+      color: var(--text-muted);
     }
   }
 </style>

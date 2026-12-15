@@ -132,14 +132,15 @@
       gap: var(--space-m);
     }
     .lcal__cell-date {
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-size: var(--text-xs);
       color: var(--text-muted);
       white-space: nowrap;
     }
     .lcal__cell-venue {
       font-size: var(--text-s);
-      color: var(--text-dark-muted);
+      color: var(--text-color);
+      font-weight: 500;
     }
     .lcal__past {
       margin: 0;

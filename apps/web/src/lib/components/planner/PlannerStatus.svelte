@@ -93,11 +93,8 @@
       gap: var(--space-2xs) var(--space-s);
       min-block-size: 1lh;
       margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
     }
     .pstat__line :global(.cal__stat) {
       white-space: nowrap;
@@ -162,10 +159,9 @@
       }
     }
     .pstat__line :global(.cal__stat b) {
-      font-family: var(--font-mono);
-      font-weight: 400;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--text-muted);
+      color: var(--heading-color);
       margin-inline-end: var(--space-2xs);
     }
     /* The two that ask for something, underlined because they open what

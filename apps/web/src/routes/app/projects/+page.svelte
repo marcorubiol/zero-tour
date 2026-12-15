@@ -11,7 +11,9 @@
   import { createQuery } from '@tanstack/svelte-query';
   import { docTitle } from '$lib/doc-title';
   import { fetchJSON } from '$lib/api';
-  import { appLocale, t, tradeFor } from '$lib/i18n';
+  import { formatDay, localDayISO } from '$lib/datetime';
+  import { perfDayKey } from '$lib/month-events';
+  import { appLocale, LOCALE_TAG, t, tradeFor } from '$lib/i18n';
   import { usePins } from '$lib/stores/pins.svelte';
   import { useCreation } from '$lib/stores/creation.svelte';
   import {
@@ -44,6 +46,8 @@
   type Performance = {
     id: string;
     status: string;
+    performed_at: string;
+    city: string | null;
     project: { id: string } | null;
   };
 
@@ -69,6 +73,18 @@
   let shown = $derived(
     projectIndex.filter((p) => p.status !== 'archived' && inScope(scope, { workspaceId: p.workspaceId, projectId: p.id })),
   );
+
+  // The next confirmed day per project, from the existing portada feed.
+  const today = localDayISO();
+  let nextByProject = $derived.by(() => {
+    const next = new Map<string, Performance>();
+    for (const p of $performancesQuery.data?.items ?? []) {
+      if (!p.project || p.status !== 'confirmed' || !p.performed_at || perfDayKey(p) < today) continue;
+      const previous = next.get(p.project.id);
+      if (!previous || p.performed_at < previous.performed_at) next.set(p.project.id, p);
+    }
+    return next;
+  });
 
   function statOf(projectId: string) {
     const list = ($performancesQuery.data?.items ?? []).filter((p) => p.project?.id === projectId);
@@ -150,20 +166,18 @@
         {#each g.projects as p (p.id)}
           {@const accent = p.mark?.accent ?? accentVarFor(p)}
           {@const meta = metaOf(p)}
+          {@const next = nextByProject.get(p.id)}
           <li class="pcard" style={`--c: ${accent}`} data-testid="project-card">
-            <ShowBanner variant="card" {accent} seed={p.slug || p.id}>
-              <div class="pcard__cover">
-                <div class="pcard__kicker">
-                  <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
-                  <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
-                </div>
-                <a class="pcard__name block-title" href={projectUrl(p)}>
-                  <IdentityMark variant="full" {accent} initials={p.mark?.initials} icon={p.mark?.icon} slug={p.slug} name={p.name} size="var(--scope-mark)" decorative />
-                  <span class="visually-hidden">{p.name}</span>
-                </a>
-              </div>
-            </ShowBanner>
+            <ShowBanner variant="card" {accent} seed={p.slug || p.id} />
             <div class="pcard__body">
+              <div class="pcard__kicker">
+                <span>{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
+                <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
+              </div>
+              <a class="pcard__name block-title" href={projectUrl(p)}>
+                <IdentityMark variant="full" {accent} initials={p.mark?.initials} icon={p.mark?.icon} slug={p.slug} name={p.name} size="var(--control-size-xs)" decorative />
+                <span class="visually-hidden">{p.name}</span>
+              </a>
               <p class="pcard__meta">
                 {#if meta.length > 0}
                   {#each meta as m, i (i)}<span>{m}</span>{/each}
@@ -171,6 +185,12 @@
                   <span>{t('hall.no_activity', locale)}</span>
                 {/if}
               </p>
+              {#if next}
+                <p class="pcard__next">
+                  {[formatDay(perfDayKey(next), { locale: LOCALE_TAG[locale], today }), next.city].filter(Boolean).join(' · ')}
+                  <span aria-hidden="true">↗</span>
+                </p>
+              {/if}
             </div>
           </li>
         {/each}
@@ -191,7 +211,7 @@
     }
     .projects__grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
       gap: var(--space-m);
       margin: 0;
       padding: 0;
@@ -200,24 +220,31 @@
     .pcard {
       position: relative;
       display: grid;
-      align-content: start;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr);
       overflow: hidden;
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
       transition: border-color var(--transition);
     }
-    .pcard__cover {
-      display: grid;
-      gap: var(--space-s);
-      min-inline-size: 0;
-    }
     .pcard__body {
-      display: grid;
+      display: flex;
+      flex-direction: column;
       gap: var(--space-xs);
       min-inline-size: 0;
-      padding-block: var(--space-s);
-      padding-inline: var(--space-m);
+      padding: var(--space-m);
+    }
+    .pcard__next {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-s);
+      margin: var(--space-xs) 0 0;
+      padding-block-start: var(--space-s);
+      border-block-start: var(--divider-light);
+      font-size: var(--text-s);
+      font-weight: 500;
+      overflow-wrap: anywhere;
     }
     .pcard__kicker {
       display: flex;
@@ -225,32 +252,28 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-xs);
-    }
-    .pcard__kicker :global(.badge) {
-      --badge-background: color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
-      --badge-border: transparent;
-      backdrop-filter: blur(4px);
-    }
-    .pcard__tag {
       font-size: var(--text-xs);
-      font-weight: 600;
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
       color: var(--text-muted);
     }
+    .pcard__kicker :global(.badge) {
+      --badge-background: var(--bg-light);
+      --badge-border: transparent;
+    }
     .pcard__name {
+      position: static;
       --mark-name-ink: var(--heading-color);
+      font-size: var(--text-xl);
       --mark-name-gap: var(--space-s);
       display: inline-flex;
       align-items: center;
-      justify-self: start;
+      align-self: flex-start;
       max-inline-size: 100%;
       min-inline-size: 0;
       min-block-size: var(--touch-target);
       text-decoration: none;
       transition: opacity var(--transition);
     }
-    .pcard__name::after {
+    .pcard__name::before {
       content: '';
       position: absolute;
       inset: 0;
@@ -260,8 +283,8 @@
       flex-wrap: wrap;
       align-items: baseline;
       gap: var(--space-2xs) var(--space-xs);
-      margin: 0;
-      font-size: var(--text-xs);
+      margin: 0 0 auto;
+      font-size: var(--text-s);
       color: var(--text-muted);
     }
     .pcard__meta > :not(:last-child)::after {
@@ -269,9 +292,13 @@
       margin-inline-start: var(--space-xs);
       color: var(--text-faint);
     }
+    .pcard:focus-within {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--space-2xs);
+    }
     @media (hover: hover) {
       .pcard:hover {
-        border-color: var(--border-color-dark);
+        border-color: var(--c);
       }
       .pcard__name:hover {
         opacity: 0.78;

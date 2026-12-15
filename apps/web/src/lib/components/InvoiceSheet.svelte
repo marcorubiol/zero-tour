@@ -249,7 +249,9 @@
     .inv-sheet__title {
       font-family: var(--font-display);
       font-size: var(--text-xxl);
-      font-weight: 400;
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
+      overflow-wrap: anywhere;
     }
 
     .inv-sheet__faint {
@@ -297,11 +299,12 @@
 
     .inv-sheet__parties {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
       gap: var(--space-l);
     }
 
     .inv-sheet__party {
+      overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
       gap: var(--space-2xs);
@@ -314,12 +317,9 @@
 
     .inv-sheet__label {
       margin-block-end: var(--space-xs);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      font-weight: 400;
-      letter-spacing: var(--tracking-m);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     /* The hole where a field would go: on screen, faint; never on paper. */
@@ -366,13 +366,14 @@
 
     .inv-sheet__totals {
       align-self: flex-end;
-      min-inline-size: 16rem;
+      min-inline-size: min(100%, 16rem);
     }
 
     .inv-sheet__total {
-      padding-block-start: var(--space-xs);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      font-weight: 500;
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-dark);
+      font-weight: 600;
+      font-size: var(--text-m);
     }
 
     .inv-sheet__total dt {

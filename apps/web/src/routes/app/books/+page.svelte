@@ -605,6 +605,7 @@
     openPeek({ kind: 'bolo', projectId: b.project_id, id: b.id });
   }
   async function showExpenses() {
+    ledgerProjectPick = null;
     calm.set(false);
     tabPick = 'expenses';
     await tick();
@@ -798,6 +799,7 @@
   // The book is not in calm: a door to it (a figure, a row of «Pide
   // atención») leaves calm first, so it never opens onto nothing.
   async function showLedger(f: LedgerFilter) {
+    ledgerProjectPick = null;
     calm.set(false);
     filter = f;
     tabPick = 'bolos';
@@ -1606,6 +1608,16 @@
       <!-- Under each figure, what it is for the taxman (ADR-349, bloque 6): the
            bank's with its VAT, the business' without, and what is left is
            not cash. Always there, in ink, at a label's size. -->
+      {#snippet cardHead(title: string, count: number, jump: () => void)}
+        <BlockHead {title}>
+          <button
+            type="button"
+            class="card__jump"
+            onclick={jump}
+            aria-label={`${title} · ${t('books.card_see_all', locale, { n: count })}`}
+          >›</button>
+        </BlockHead>
+      {/snippet}
       {#snippet cardFigure(rows: [string, number][], card: 'owed' | 'to_invoice' | 'debts' | 'result', note: string | null, ready: boolean)}
         {@const f = figure(rows)}
         <p class="card__num stat">{ready ? f.main : DASH}{#if ready && f.rest}<span class="card__rest">{` · ${f.rest}`}</span>{/if}</p>
@@ -1619,120 +1631,136 @@
       {:else}
       <div class="cards" class:cards--calm={calm.on} aria-busy={loading} data-help-step="books-figs">
         <section class="card" data-card="owed" aria-label={t('books.card_owed', locale)}>
-          <BlockHead title={t('books.card_owed', locale)}  />
-          {@render cardFigure(owedSums, 'owed', owedSums.length > 0 ? owedNote : null, documentsReady)}
-          {#if documentsReady}
-            <p class="card__sub">
-              <!-- The one amber of the screen (S1): what is late. -->
-              {#if owedLate.length > 0}<span class:card__urgent={overdueUrgent.holds}>{t('books.card_owed_late', locale, { amount: owedLate.map(([c, n]) => fmtAmount(n, c)).join(' · ') })}</span>{:else if owedList.length > 0}{t('books.fig_nothing_late', locale)}{/if}{#if position[0] && position[0].inflow30 > 0}{owedList.length > 0 ? ' · ' : ''}{t('books.card_inflow30', locale, { amount: fmtAmount(position[0].inflow30, position[0].currency) })}{/if}
-            </p>
-          {/if}
-          {#if invoicesError}
-            {@render failed('books.err_invoices', () => $invoicesQuery.refetch())}
-          {:else if documentsLoading}
-            {@render ghost(2)}
-          {:else if owedList.length === 0}
-            <p class="card__empty">{t('books.card_owed_none', locale)}</p>
-          {:else}
-            <ul class="card__rows" role="list">
-              {#each owedList.slice(0, CARD_ROWS) as r (r.bolo.id)}
-                <li class="card__row">
-                  <button type="button" class="card__what hit" onclick={() => openBolo(r.bolo)}>
-                    <span class="card__who">{r.money.doc?.payer?.name ?? r.bolo.venue_name ?? r.bolo.project?.name ?? DASH}</span>
-                    <span class="card__why">{[r.money.doc?.number, owedWhy(r.money)].filter(Boolean).join(' · ')}</span>
-                  </button>
-                  <span class="card__amt">{fmtAmount(r.amount, r.money.currency)}</span>
-                  <span class="card__acts">
-                    <Button size="xs" variant="secondary" onclick={() => openPay(r.bolo)}>{t('books.paid_it', locale)}</Button>
-                    <Button size="xs" variant="quiet" onclick={() => openRemind(r.bolo)}>{t('books.remind', locale)}</Button>
-                  </span>
-                </li>
-              {/each}
-            </ul>
-            {#if owedList.length > CARD_ROWS}
-              <button type="button" class="card__more hit" onclick={() => showLedger('owed')}>{t('books.card_see_all', locale, { n: owedList.length })}</button>
+          <div class="card__summary">
+            {@render cardHead(t('books.card_owed', locale), owedList.length, () => showLedger('owed'))}
+            {@render cardFigure(owedSums, 'owed', owedSums.length > 0 ? owedNote : null, documentsReady)}
+          </div>
+          <div class="card__detail">
+            {#if documentsReady}
+              <p class="card__sub">
+                <!-- The one amber of the screen (S1): what is late. -->
+                {#if owedLate.length > 0}<span class:card__urgent={overdueUrgent.holds}>{t('books.card_owed_late', locale, { amount: owedLate.map(([c, n]) => fmtAmount(n, c)).join(' · ') })}</span>{:else if owedList.length > 0}{t('books.fig_nothing_late', locale)}{/if}{#if position[0] && position[0].inflow30 > 0}{owedList.length > 0 ? ' · ' : ''}{t('books.card_inflow30', locale, { amount: fmtAmount(position[0].inflow30, position[0].currency) })}{/if}
+              </p>
             {/if}
-          {/if}
+            {#if invoicesError}
+              {@render failed('books.err_invoices', () => $invoicesQuery.refetch())}
+            {:else if documentsLoading}
+              {@render ghost(2)}
+            {:else if owedList.length === 0}
+              <p class="card__empty">{t('books.card_owed_none', locale)}</p>
+            {:else}
+              <ul class="card__rows" role="list">
+                {#each owedList.slice(0, CARD_ROWS) as r (r.bolo.id)}
+                  <li class="card__row">
+                    <button type="button" class="card__what hit" onclick={() => openBolo(r.bolo)}>
+                      <span class="card__who">{r.money.doc?.payer?.name ?? r.bolo.venue_name ?? r.bolo.project?.name ?? DASH}</span>
+                      <span class="card__why">{[r.money.doc?.number, owedWhy(r.money)].filter(Boolean).join(' · ')}</span>
+                    </button>
+                    <span class="card__amt">{fmtAmount(r.amount, r.money.currency)}</span>
+                    <span class="card__acts">
+                      <Button size="xs" variant="secondary" onclick={() => openPay(r.bolo)}>{t('books.paid_it', locale)}</Button>
+                      <Button size="xs" variant="quiet" onclick={() => openRemind(r.bolo)}>{t('books.remind', locale)}</Button>
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+              {#if owedList.length > CARD_ROWS}
+                <button type="button" class="card__more hit" onclick={() => showLedger('owed')}>{t('books.card_see_all', locale, { n: owedList.length })}</button>
+              {/if}
+            {/if}
+          </div>
         </section>
 
         <section class="card" data-card="to_invoice" aria-label={t('books.card_to_invoice', locale)}>
-          <BlockHead title={t('books.card_to_invoice', locale)}  />
-          {@render cardFigure(invoiceSums, 'to_invoice', null, documentsReady)}
-          {#if invoicesError}
-            {@render failed('books.err_invoices', () => $invoicesQuery.refetch())}
-          {:else if documentsLoading}
-            {@render ghost(2)}
-          {:else if invoiceList.length === 0}
-            <p class="card__empty">{t('books.card_to_invoice_none', locale)}</p>
-          {:else}
-            <ul class="card__rows" role="list">
-              {#each invoiceList.slice(0, CARD_ROWS) as r (r.bolo.id)}
-                {@const verb = invoiceAct(r)}
-                <li class="card__row" data-why={r.why}>
-                  <button type="button" class="card__what hit" onclick={() => openBolo(r.bolo)}>
-                    <span class="card__who">{r.bolo.venue_name ?? r.bolo.city ?? r.bolo.project?.name ?? DASH}{#if r.bolo.city && r.bolo.venue_name}<span class="card__city">{` · ${r.bolo.city}`}</span>{/if}</span>
-                    <span class="card__why" class:card__need={r.money.doc?.status === 'draft' && !!needOf(r.money.doc).what}>{lastDayWords(r)}</span>
-                  </button>
-                  <span class="card__amt">{fmtAmount(r.amount, r.money.currency)}</span>
-                  <span class="card__acts"><Button size="xs" variant="secondary" onclick={verb.run}>{verb.label}</Button></span>
-                </li>
-              {/each}
-            </ul>
-            {#if invoiceList.length > CARD_ROWS}
-              <button type="button" class="card__more hit" onclick={() => showLedger('to_invoice')}>{t('books.card_see_all', locale, { n: invoiceList.length })}</button>
+          <div class="card__summary">
+            {@render cardHead(t('books.card_to_invoice', locale), invoiceList.length, () => showLedger('to_invoice'))}
+            {@render cardFigure(invoiceSums, 'to_invoice', null, documentsReady)}
+          </div>
+          <div class="card__detail">
+            {#if invoicesError}
+              {@render failed('books.err_invoices', () => $invoicesQuery.refetch())}
+            {:else if documentsLoading}
+              {@render ghost(2)}
+            {:else if invoiceList.length === 0}
+              <p class="card__empty">{t('books.card_to_invoice_none', locale)}</p>
+            {:else}
+              <ul class="card__rows" role="list">
+                {#each invoiceList.slice(0, CARD_ROWS) as r (r.bolo.id)}
+                  {@const verb = invoiceAct(r)}
+                  <li class="card__row" data-why={r.why}>
+                    <button type="button" class="card__what hit" onclick={() => openBolo(r.bolo)}>
+                      <span class="card__who">{r.bolo.venue_name ?? r.bolo.city ?? r.bolo.project?.name ?? DASH}{#if r.bolo.city && r.bolo.venue_name}<span class="card__city">{` · ${r.bolo.city}`}</span>{/if}</span>
+                      <span class="card__why" class:card__need={r.money.doc?.status === 'draft' && !!needOf(r.money.doc).what}>{lastDayWords(r)}</span>
+                    </button>
+                    <span class="card__amt">{fmtAmount(r.amount, r.money.currency)}</span>
+                    <span class="card__acts"><Button size="xs" variant="secondary" onclick={verb.run}>{verb.label}</Button></span>
+                  </li>
+                {/each}
+              </ul>
+              {#if invoiceList.length > CARD_ROWS}
+                <button type="button" class="card__more hit" onclick={() => showLedger('to_invoice')}>{t('books.card_see_all', locale, { n: invoiceList.length })}</button>
+              {/if}
             {/if}
-          {/if}
+          </div>
         </section>
 
         {#if shows('books', 'debts', calm.on)}
         <section class="card" data-card="debts" aria-label={t('books.card_debts', locale)} data-testid="books-owed">
-          <BlockHead title={t('books.card_debts', locale)}  />
-          {@render cardFigure(debtSums, 'debts', null, !expensesLoading && !expensesError)}
-          {#if expensesError}
-            {@render failed('books.err_expenses', () => $expensesQuery.refetch())}
-          {:else if expensesLoading}
-            {@render ghost(2)}
-          {:else if debts.length === 0}
-            <p class="card__empty">{t('books.card_debts_none', locale)}</p>
-          {:else}
-            <ul class="card__rows" role="list">
-              {#each debts.slice(0, CARD_ROWS) as d (d.personId)}
-                <li class="card__row">
-                  <button type="button" class="card__what hit" onclick={showExpenses}>
-                    <span class="card__who">{d.name ?? t('books.owed_someone', locale)}</span>
-                    <span class="card__why">{t(d.advances.length === 1 ? 'books.card_debts_advances_one' : 'books.card_debts_advances_many', locale, { n: d.advances.length })}</span>
-                  </button>
-                  <span class="card__amt">{d.totals.map(([c, n]) => fmtAmount(n, c)).join(' · ')}</span>
-                  <span class="card__acts"><Button size="xs" variant="secondary" loading={payingPerson === d.personId} disabled={payingPerson !== null} onclick={() => void payPerson(d)}>{t('books.debt_pay', locale)}</Button></span>
-                </li>
-              {/each}
-            </ul>
-            {#if debts.length > CARD_ROWS}
-              <button type="button" class="card__more hit" onclick={showExpenses}>{t('books.card_see_all', locale, { n: debts.length })}</button>
+          <div class="card__summary">
+            {@render cardHead(t('books.card_debts', locale), debts.length, showExpenses)}
+            {@render cardFigure(debtSums, 'debts', null, !expensesLoading && !expensesError)}
+          </div>
+          <div class="card__detail">
+            {#if expensesError}
+              {@render failed('books.err_expenses', () => $expensesQuery.refetch())}
+            {:else if expensesLoading}
+              {@render ghost(2)}
+            {:else if debts.length === 0}
+              <p class="card__empty">{t('books.card_debts_none', locale)}</p>
+            {:else}
+              <ul class="card__rows" role="list">
+                {#each debts.slice(0, CARD_ROWS) as d (d.personId)}
+                  <li class="card__row">
+                    <button type="button" class="card__what hit" onclick={showExpenses}>
+                      <span class="card__who">{d.name ?? t('books.owed_someone', locale)}</span>
+                      <span class="card__why">{t(d.advances.length === 1 ? 'books.card_debts_advances_one' : 'books.card_debts_advances_many', locale, { n: d.advances.length })}</span>
+                    </button>
+                    <span class="card__amt">{d.totals.map(([c, n]) => fmtAmount(n, c)).join(' · ')}</span>
+                    <span class="card__acts"><Button size="xs" variant="secondary" loading={payingPerson === d.personId} disabled={payingPerson !== null} onclick={() => void payPerson(d)}>{t('books.debt_pay', locale)}</Button></span>
+                  </li>
+                {/each}
+              </ul>
+              {#if debts.length > CARD_ROWS}
+                <button type="button" class="card__more hit" onclick={showExpenses}>{t('books.card_see_all', locale, { n: debts.length })}</button>
+              {/if}
             {/if}
-          {/if}
+          </div>
         </section>
         {/if}
 
         {#if shows('books', 'result', calm.on)}
         {@const r = result.total[0] ?? { currency: currencies[0] ?? 'EUR', collected: 0, other: 0, pending: 0, spent: 0, left: 0 }}
         <section class="card" data-card="result" aria-label={t('books.card_result', locale)}>
-          <BlockHead title={t('books.card_result', locale)} >
-            {#snippet inline()}<span class="card__season">{seasonLabel(season, startMonth)}</span>{/snippet}
+          <div class="card__summary">
+            <BlockHead title={t('books.card_result', locale)}>
+              {#snippet inline()}<span class="card__season">{seasonLabel(season, startMonth)}</span>{/snippet}
+            </BlockHead>
+            {@render cardFigure([[r.currency, r.left], ...result.total.slice(1).map((x): [string, number] => [x.currency, x.left])], 'result', null, resultReady)}
+          </div>
+          <div class="card__detail">
+            {#if resultFailures.length}
+              {#each resultFailures as { retry, key } (key)}
+                {@render failed(key, () => retry())}
+              {/each}
+            {:else if loading}
+              {@render ghost(3)}
+            {:else}
+              <!-- A subtraction anyone can check: collected + to collect − spent (K3). -->
+              <!-- The card says «Sin IVA · No es caja» under its figure: not twice. -->
+              <div class="card__sum"><ResultSum figures={r} fiscal={false} /></div>
+            {/if}
             <button type="button" class="block-head__act hit" onclick={openIncome} disabled={incomeHomes.length === 0}>{t('books.income_add_short', locale)}</button>
-          </BlockHead>
-          {@render cardFigure([[r.currency, r.left], ...result.total.slice(1).map((x): [string, number] => [x.currency, x.left])], 'result', null, resultReady)}
-          {#if resultFailures.length}
-            {#each resultFailures as { retry, key } (key)}
-              {@render failed(key, () => retry())}
-            {/each}
-          {:else if loading}
-            {@render ghost(3)}
-          {:else}
-            <!-- A subtraction anyone can check: collected + to collect − spent (K3). -->
-            <!-- The card says «Sin IVA · No es caja» under its figure: not twice. -->
-            <div class="card__sum"><ResultSum figures={r} fiscal={false} /></div>
-          {/if}
+          </div>
         </section>
         {/if}
       </div>
@@ -2101,7 +2129,37 @@
 
 <style>
   @layer components {
-    .mny { display: flex; flex-direction: column; gap: var(--space-l); }
+    .mny {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+      container: books / inline-size;
+    }
+    /* The company bar remains pinned. The tax ID belongs below its own name. */
+    .mny :global(.cbar__co) {
+      display: grid;
+      justify-items: start;
+      min-block-size: var(--control-size-m);
+      border-color: var(--border-color-light);
+      border-radius: var(--radius-l);
+      padding: var(--space-s) var(--space-m);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+    .mny :global(.cbar__co[aria-pressed='true']) {
+      border-color: var(--text-color);
+      box-shadow: none;
+    }
+    .mny :global(.cbar__co[aria-pressed='true'] .cbar__name)::after {
+      content: '✓';
+      margin-inline-start: var(--space-s);
+    }
+    .mny :global(.cbar__tax) {
+      font-size: var(--text-2xs);
+      letter-spacing: var(--tracking-xs);
+    }
+    .mny :global(.pm__item) { padding-block: var(--space-m); }
+    .mny :global(.pm__pick), .mny :global(.pm__row .pm__margin) { font-weight: 600; }
+    .mny :global(.pm__bar) { block-size: var(--line-thick); }
     .mny__subrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-m); inline-size: 100%; }
     .mny__subleft { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-s); }
     /* The export keeps its one line beside a season list that wraps (the phone scale, ADR-145 § 4). */
@@ -2114,9 +2172,9 @@
     /* At the line's own size: at the shared 2xs, beside a line this small, it read as a loose «·» (ADR-167 § 2). */
     .mny__seasons .status-caret { position: absolute; inset-inline-end: 0; pointer-events: none; font-size: inherit; }
     .mny__ghost { display: grid; gap: var(--space-xs); font-size: var(--text-s); }
-    .mny__note { font-size: var(--text-xs); color: var(--text-faint); }
+    .mny__note { font-size: var(--text-xs); color: var(--text-muted); }
     /* The company bar's own line: it hangs from the bar, not a block's gap away. */
-    .mny__only { margin: calc(var(--space-xs) - var(--space-l)) 0 0; font-size: var(--text-xs); color: var(--text-muted); }
+    .mny__only { margin: calc(var(--space-xs) - var(--space-m)) 0 0; font-size: var(--text-xs); color: var(--text-muted); }
     .mny__empty { display: flex; flex-direction: column; gap: var(--space-s); align-items: flex-start; }
     .mny__section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-m); }
     /* The tab's verb keeps its one line beside a lede that wraps (review M6). */
@@ -2125,24 +2183,89 @@
     .mny__income-total { color: var(--text-color); font-variant-numeric: tabular-nums; }
 
     /* ── 1 · the four questions (K1, ADR-259) ── */
-    /* What waits sits on the page, without a box (design-system rule 2;
-       tarea 188, Marco 29-11: «Cuentas, estética, una pasada propia»): a
-       ruled sheet, two by two on a desk, one under the other in a hand. Each
-       question opens under a hairline, then its figure, at most three rows
-       with one verb each. */
-    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-m); align-items: stretch; }
+    /* Each summary and its actions stay together in reading order. Subgrid
+       aligns the four figures even when a tax note runs to another line. */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-s) var(--space-m);
+    }
+    @container books (min-width: 62rem) {
+      .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
     .cards[aria-busy='true'] { min-block-size: 14rem; }
-    .card { display: flex; flex-direction: column; gap: var(--space-2xs); min-inline-size: 0; padding: var(--space-m); border-radius: var(--radius-l); background: var(--bg-light); }
-    .card :global(.block-head) { margin-block-end: var(--space-xs); }
-    /* The card's one headline (rule 24): the figure, set tight on its line. */
-    .card__num { margin: 0; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+    .card {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
+    }
+    .card__summary {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-m);
+      gap: var(--space-xs);
+      border: var(--divider-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-light);
+    }
+    .card[data-card='owed'] .card__summary {
+      background: color-mix(in oklch, var(--brand) 9%, var(--bg-light));
+    }
+    .card__summary:has(.card__jump:hover, .card__jump:focus-visible) {
+      border-color: var(--text-muted);
+    }
+    .card__summary :global(.block-head) {
+      min-block-size: var(--control-size-xs);
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .card__summary :global(.block-head__title) {
+      font-size: var(--text-m);
+      letter-spacing: var(--tracking-tight);
+    }
+    .card__summary:has(.card__jump) :global(.block-head) {
+      padding-inline-end: var(--space-m);
+    }
+    .card__jump {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      padding: var(--space-m);
+      border: 0;
+      border-radius: inherit;
+      background: none;
+      color: var(--text-muted);
+      font-size: var(--text-l);
+      line-height: var(--control-size-xs);
+      cursor: pointer;
+    }
+    .card__num {
+      margin: 0;
+      line-height: 1.25;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    .card__detail {
+      container: figure / inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .card__detail > .block-head__act { align-self: flex-end; font-weight: 500; }
     .card__rest { font-family: var(--font-sans); font-size: var(--text-s); color: var(--text-muted); }
     .card__note, .card__sub { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
     /* The fiscal word of a figure (ADR-349, bloque 6): a tag in ink under it,
        in the body face at a label's size. Never the margin's faint voice:
        «No es caja» has to be read. */
-    .card__tax { align-self: flex-start; margin: var(--space-xs) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; color: var(--text-muted); white-space: nowrap; }
-    .card__tax + .card__note, .card__tax + .card__sub { margin-block-start: var(--space-xs); }
+    .card__tax { align-self: flex-start; margin: var(--space-xs) 0 0; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; color: var(--text-muted); }
+    .card__tax + .card__note { margin-block-start: var(--space-xs); }
     /* The one amber of the screen (S1), with its step of weight (rule 23): what is late and asks for a hand. */
     .card__urgent { color: var(--signal-urgent-strong); font-weight: var(--signal-urgent-weight); }
     /* The company's fiscal data missing (ADR-295): one line on top, its verb beside it. */
@@ -2157,7 +2280,7 @@
     .card__season { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); margin-inline-start: var(--space-xs); }
     .card__empty { margin: var(--space-xs) 0 0; font-size: var(--text-s); color: var(--text-muted); }
     /* One grid for the rows of a card (rows are subgrids): amounts and verbs in columns. */
-    .card__rows { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-m); margin: var(--space-m) 0 0; padding: 0; list-style: none; }
+    .card__rows { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-s); margin: 0; padding: 0; list-style: none; }
     .card__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: var(--space-s); border-block-start: var(--line-hairline) solid var(--border-color-light); }
     .card__row:last-child { border-block-end: var(--line-hairline) solid var(--border-color-light); }
     .card__what { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; display: flex; flex-direction: column; min-inline-size: 0; }
@@ -2186,7 +2309,18 @@
       --btn-text-decoration-hover: none;
     }
     .card__more { appearance: none; border: 0; background: none; padding: 0; margin-block-start: var(--space-s); font: inherit; font-size: var(--text-xs); color: var(--text-muted); text-align: start; cursor: pointer; text-decoration: none;}
-    .card__sum { margin-block-start: var(--space-s); }
+    .card__sum { min-inline-size: 0; }
+    .card__sum :global(.rsum div) { padding-block: var(--space-s); }
+    .card__sum :global(.rsum dd) { font-weight: 500; }
+    @container figure (max-width: 27rem) {
+      .card__rows { grid-template-columns: minmax(0, 1fr) auto; }
+      .card__row { row-gap: var(--space-xs); }
+      .card__why { overflow-wrap: anywhere; }
+      .card__what { gap: var(--space-2xs); }
+      .card__acts { grid-column: 1 / -1; flex-wrap: wrap; }
+      .card__who, .card__amt { font-weight: 600; }
+      .card__amt { align-self: start; white-space: normal; }
+    }
     /* Calm (S8, ADR-283): one column at the reading measure, centred, as in every lens. */
     .mny--calm > :global(:not(.lenshead)) { inline-size: 100%; max-inline-size: var(--calm-measure); margin-inline: auto; }
     .mny--calm .cards { grid-template-columns: minmax(0, 1fr); }
@@ -2194,7 +2328,7 @@
     /* ── 2 · what the cards do not say ── */
     .att :global(.block-head) { margin-block-end: var(--space-xs); }
     .att__list { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-m); row-gap: var(--space-2xs); margin: 0; padding: 0; }
-    .att__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-m); }
+    .att__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: var(--space-s); border-block-end: var(--divider-light); }
     .att__row:focus-within { background: var(--row-hover, var(--bg-hover)); }
     @media (hover: hover) {
       .att__row:hover, .book__row:hover, .card__row:hover, .mny__expenses li:hover { background: var(--row-hover, var(--bg-hover)); }
@@ -2213,9 +2347,9 @@
     .ledger { display: flex; flex-direction: column; gap: var(--space-s); scroll-margin-block-start: calc(var(--header-height) + 6rem); }
     .ledger__tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); border-block-end: var(--border-width) solid var(--border-color-light); }
     .ledger__project { margin-inline-start: auto; }
-    .ledger__tabs { display: flex; flex-wrap: wrap; gap: var(--space-m); }
-    .ledger__tabs button { min-block-size: var(--touch-target); min-inline-size: var(--touch-target); appearance: none; border: 0; background: none; font: inherit; font-size: var(--text-s); color: var(--text-muted); padding: var(--space-xs) 0; border-block-end: var(--line) solid transparent; margin-block-end: calc(-1 * var(--line-hairline)); cursor: pointer; }
-    .ledger__tabs button[aria-selected='true'] { color: var(--text-color); border-block-end-color: var(--text-color); }
+    .ledger__tabs { display: flex; flex-wrap: wrap; gap: var(--space-s) var(--space-l); }
+    .ledger__tabs button { min-block-size: max(var(--touch-target), var(--control-size-m)); min-inline-size: var(--touch-target); appearance: none; border: 0; background: none; font: inherit; font-size: var(--text-s); color: var(--text-muted); padding: var(--space-xs) 0; border-block-end: var(--line) solid transparent; margin-block-end: calc(-1 * var(--line-hairline)); cursor: pointer; }
+    .ledger__tabs button[aria-selected='true'] { color: var(--heading-color); font-weight: 600; border-block-end-color: currentColor; }
     .ledger__filters { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
     .ledger__filters :global(button) { white-space: nowrap; flex-shrink: 0; }
     .ledger__scope { align-self: center; font-size: var(--text-xs); color: var(--text-muted); }
@@ -2225,8 +2359,15 @@
        in the body face, tabular and to the right (the same figures as the
        cards above); what is still owed in ink and a step of weight. */
     .book { inline-size: 100%; border-collapse: collapse; font-size: var(--text-s); }
-    .book th { text-align: start; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 400; letter-spacing: var(--tracking-m); text-transform: uppercase; color: var(--text-faint); padding: var(--space-xs) var(--space-s); border-block-end: var(--line-hairline) solid var(--border-color-dark); }
-    .book td { padding: var(--space-s); border-block-end: var(--line-hairline) solid var(--border-color-light); vertical-align: baseline; }
+    .book th {
+      text-align: start;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: var(--space-s);
+      border-block-end: var(--divider-light);
+    }
+    .book td { padding: var(--space-m) var(--space-s); border-block-end: var(--divider-light); vertical-align: middle; }
     .book .book__collect { padding-inline-start: var(--space-m); white-space: nowrap; }
     .book__acts { display: inline-flex; gap: var(--space-s); margin-inline-start: var(--space-xs); vertical-align: middle; }
     .book .book__num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -2267,7 +2408,7 @@
     .mny__owed-total { font-size: var(--text-s); font-variant-numeric: tabular-nums; color: var(--text-muted); }
     .mny__cell-date { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
 
-.mny__dialog-who { font-size: var(--text-s); color: var(--text-muted); }
+    .mny__dialog-who { font-size: var(--text-s); color: var(--text-muted); }
     .mny__dialog-note { font-size: var(--text-xs); color: var(--text-faint); margin-block-start: var(--space-s); }
     /* The dialogs' fields are rows, one under the other (ADR-139 p4). */
     .mny__fee-form, .mny__pay-form, .mny__inv-form { display: flex; flex-direction: column; gap: var(--field-gap); margin-block-start: var(--space-s); }
@@ -2275,13 +2416,21 @@
     .mny__inv-fee-line { font-size: var(--text-s); color: var(--text-muted); margin-block-start: var(--space-xs); }
     .mny__inv-total-preview { font-size: var(--text-s); margin-block-start: var(--space-s); }
     @media (max-width: 47.999rem) {
-      .cards { grid-template-columns: minmax(0, 1fr); }
-      .cards { gap: var(--space-l); }
+      .cards { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-m); }
+      .mny :global(.cbar__co) { padding: var(--space-xs) var(--space-s); align-content: center; }
+      .ledger__tabs { gap: var(--space-xs) var(--space-m); }
       /* In a hand the verb goes under the amount, at the row's end (ADR-248). */
-      .card__rows, .att__list { grid-template-columns: minmax(0, 1fr) auto; }
-      .card__what, .att__what { grid-row: span 2; }
-      .card__acts, .att__row :global([class*="btn--"]) { grid-column: 2; justify-self: end; }
-      /* The five filters wrap to a second line rather than run off the edge cut (tarea 131). */
+      .att__list { grid-template-columns: minmax(0, 1fr) auto; }
+      .att__what { grid-row: span 2; }
+      .att__row :global([class*="btn--"]) { grid-column: 2; justify-self: end; }
+    }
+    /* The ledger shares the page with a sidebar. Use the book's actual
+       width to decide when the eight columns should fold into rows. */
+    @container books (max-width: 79rem) {
+      .book__acts { display: flex; flex-wrap: wrap; margin-inline-start: 0; }
+      .book__chip { white-space: normal; overflow-wrap: anywhere; }
+    }
+    @container books (max-width: 62rem) {
       .book thead { display: none; }
       .book, .book tbody { display: block; }
       .book__row {
@@ -2298,6 +2447,7 @@
       .book__row .book__status { display: block; grid-column: 2; grid-row: 2; justify-self: start; }
       .book__row .book__num[data-label]::before { content: attr(data-label) "\00a0"; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
       .book__collect { grid-column: 3; grid-row: 2; justify-self: end; }
+      .book__acts { justify-content: flex-end; }
       .book .book__collect { padding-inline-start: 0; }
       .book__doc, .book__row .book__num:nth-of-type(6), .book__owed { display: none; }
       /* What is still owed (with taxes) stands where the fee was, when there is any (M6). */
@@ -2306,7 +2456,15 @@
       .book__group { display: block; }
       .book__group th { display: block; }
       /* What is owed takes its own line, its two verbs at the end (K7). */
-      .book__row.has-owed .book__collect { grid-column: 1 / -1; grid-row: 3; justify-self: end; }
+      .book__row.has-owed .book__collect {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-s);
+      }
       .mny__expenses li { grid-template-columns: 1fr auto; gap: var(--space-2xs) var(--space-s); }
       .mny__expense-description { grid-column: 1 / -1; }
       .mny__expenses strong { grid-column: 2; grid-row: 1; }

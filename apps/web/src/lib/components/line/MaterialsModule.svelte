@@ -235,10 +235,8 @@
 <style>
   @layer components {
     .mat__cell-direction {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       color: var(--text-muted);
-      text-transform: lowercase;
     }
 
     .mat__cell-date {
@@ -250,7 +248,8 @@
 
     .mat__link {
       display: inline-block;
-      max-inline-size: 20rem;
+      font-weight: 500;
+      max-inline-size: min(20rem, 55vw);
       overflow: hidden;
       text-overflow: ellipsis;
       vertical-align: bottom;

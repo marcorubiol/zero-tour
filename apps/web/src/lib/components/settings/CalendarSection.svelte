@@ -942,6 +942,7 @@
 
   .cal-inline-alarm {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
     margin-block-start: var(--space-xs);
@@ -949,19 +950,21 @@
 
   .cal-open {
     display: inline-flex;
+    min-block-size: max(var(--control-size-s), var(--touch-target));
     align-items: center;
     padding-block: var(--space-xs);
     padding-inline: var(--space-m);
     border-radius: var(--radius-s);
-    background: var(--fill-ink);
-    color: var(--bg);
+    border: var(--line-hairline) solid var(--border-color-dark);
+    background: var(--bg-ultra-light);
+    color: var(--heading-color);
     font-size: var(--text-s);
     font-weight: 500;
     text-decoration: none;
-    transition: opacity var(--transition);
+    transition: background var(--transition);
   }
   .cal-open:hover {
-    opacity: 0.9;
+    background: var(--bg-light);
   }
 
   .cal-share {

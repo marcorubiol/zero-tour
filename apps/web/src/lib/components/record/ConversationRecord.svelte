@@ -646,53 +646,7 @@
           {#if askKind}{@render kindAsk('head')}{/if}
         </p>
       </div>
-      {#if !wide}
-        <button
-          type="button"
-          class="chat__details"
-          aria-expanded={detailsOpen}
-          aria-controls="{conv.id}-details"
-          data-testid="conversation-who"
-          bind:this={detailsBtn}
-          onclick={() => (detailsOpen ? closeDetails() : void openDetails())}
-          ><ThreadIcon name="details" /><span class="visually-hidden--narrow">{t('record.details', locale)}</span></button
-        >
-      {/if}
-      {#if onclose}
-        <button type="button" class="block-head__act chat__close" aria-keyshortcuts="Escape" onclick={onclose}
-          >{t('peek.close', locale)}</button
-        >
-      {/if}
-    </header>
-
-    <!-- Los hechos, fijos y en una línea: el turno primero (ADR-184). -->
-    <div class="chat__facts" data-testid="conversation-facts">
-      {#if turn?.reason === 'reply'}
-        <span class="chat__fact chat__fact--ours" data-testid="conversation-turn">
-          {t('thread.turn_ours', locale, { when: relativeContactDate(turn.since, locale) })}
-          {#if conv.can_edit}
-            <button
-              type="button"
-              class="fact-act"
-              disabled={$patch.isPending}
-              onclick={() => $patch.mutate({ reply_settled_at: turn!.since })}>{t('chat.done', locale)}</button
-            >
-          {/if}
-        </span>
-      {:else if turn?.reason === 'follow_up'}
-        <!-- Un paso nuestro vencido: nos toca, aunque esperemos su respuesta (la lista dice lo mismo). -->
-        <span class="chat__fact chat__fact--ours" data-testid="conversation-turn">
-          {turn.waitingSince
-            ? t('thread.turn_follow_up_waiting', locale, { day: dayMonth(turn.since), when: relativeContactDate(turn.waitingSince, locale) })
-            : t('thread.turn_follow_up', locale, { day: dayMonth(turn.since) })}
-        </span>
-      {:else if turn?.reason === 'theirs' && !nextAhead}
-        <!-- With a day of ours to write again ahead, that day is what is pending, not their reply (Neon M2). -->
-        <span class="chat__fact" data-testid="conversation-turn">
-          {t('thread.turn_theirs', locale, { when: relativeContactDate(turn.since, locale) })}
-        </span>
-      {/if}
-      <span class="chat__fact">
+      <span class="chat__status">
         {#if conv.can_edit}
           <ConversationStatusMenu
             relation={conv.relation}
@@ -706,46 +660,65 @@
           <span class="fact-word">{stage ? t(`stage.${stage}`, locale) : relationLabel(conv.relation, locale)}</span>
         {/if}
       </span>
-      {#each bolos.slice(0, 2) as b (b.bolo_id)}
-        {@const when = b.first_performed_at ? dayMonth(b.first_performed_at) : t('conversations.bolo_undated', locale)}
-        <span class="chat__fact" data-testid="conversation-fact-bolo">
-          <span class="chat__fact-label">{t('thread.bolo', locale)}</span>
-          {#if b.performance_slug}<a href={`/app/${workspaceSlug}/performance/${b.performance_slug}`}>{when}</a
-            >{:else if projectBolosHref}<a href={projectBolosHref}>{when}</a>{:else}{when}{/if}
-          · {performanceStatusLabel(b.status, locale)}
-        </span>
-      {/each}
-      {#if bolos.length > 2}
-        <button type="button" class="fact-act chat__fact" onclick={() => void openDetails()}
-          >{t('thread.more_bolos', locale, { n: bolos.length - 2 })}</button
+      {#if conv.can_edit && !hasStep}
+        <button type="button" class="chat__tool hit" aria-expanded={stepOpen}
+          title={`${t('mail.next_step', locale)} · ${t('record.step_none', locale)}`} aria-label={t('mail.next_step', locale)}
+          data-testid="conversation-next-step" onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M7 2v5M17 2v5M3 10h18M18 14v8m-4-4h8"/>
+          </svg>
+        </button>
+      {/if}
+      {#if !wide}
+        <button
+          type="button"
+          class="chat__tool chat__details"
+          title={t('record.details', locale)}
+          aria-expanded={detailsOpen}
+          aria-controls="{conv.id}-details"
+          data-testid="conversation-who"
+          bind:this={detailsBtn}
+          onclick={() => (detailsOpen ? closeDetails() : void openDetails())}
+          ><ThreadIcon name="details" /><span class="visually-hidden">{t('record.details', locale)}</span></button
         >
       {/if}
-      <!-- While the sala is not in Bolo this season (ADR-261): a bolo of a past season does not hide it. -->
-      {#if canOpenBolo && stage !== 'bolo'}
-        <!-- El momento más importante de la difusión, a la vista (C4). -->
-        <span class="chat__fact"
-          ><button type="button" class="btn--secondary btn--xs" data-testid="said-yes-open" onclick={() => (yesOpen = true)}
-            >{t('said_yes.open', locale)}</button
-          ></span
-        >
+      {#if onclose}
+        <button type="button" class="chat__tool hit" aria-keyshortcuts="Escape" onclick={onclose}
+          aria-label={t('peek.close', locale)} title={t('peek.close', locale)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
       {/if}
-      <span class="chat__fact" class:chat__fact--due={stepDue}>
-        <span class="chat__fact-label">{t('mail.next_step', locale)}:</span>
-        {#if conv.can_edit}
-          <button
-            type="button"
-            class="fact-act"
-            aria-expanded={stepOpen}
-            aria-label={hasStep ? t('record.step_edit_aria', locale, { step: stepText }) : undefined}
-            data-testid="conversation-next-step"
-            onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>{hasStep ? stepText : t('record.step_none', locale)}</button
+    </header>
+
+    {#if bolos.length || hasStep || conv.private}
+      <div class="chat__facts" data-testid="conversation-facts">
+        {#each bolos.slice(0, 2) as b (b.bolo_id)}
+          {@const when = b.first_performed_at ? dayMonth(b.first_performed_at) : t('conversations.bolo_undated', locale)}
+          <span class="chat__fact" data-testid="conversation-fact-bolo">
+            <span class="chat__fact-label">{t('thread.bolo', locale)}</span>
+            {#if b.performance_slug}<a href={`/app/${workspaceSlug}/performance/${b.performance_slug}`}>{when}</a
+              >{:else if projectBolosHref}<a href={projectBolosHref}>{when}</a>{:else}{when}{/if}
+            · {performanceStatusLabel(b.status, locale)}
+          </span>
+        {/each}
+        {#if bolos.length > 2}
+          <button type="button" class="fact-act chat__fact" onclick={() => void openDetails()}
+            >{t('thread.more_bolos', locale, { n: bolos.length - 2 })}</button
           >
-        {:else}
-          {hasStep ? stepText : t('record.step_none', locale)}
         {/if}
-      </span>
-      {#if conv.private}<span class="chat__fact chat__private">{t('mail.private_word', locale)}</span>{/if}
-    </div>
+        {#if hasStep}
+          <span class="chat__fact" class:chat__fact--due={stepDue}>
+            <span class="chat__fact-label">{t('mail.next_step', locale)}</span>
+            {#if conv.can_edit}
+              <button type="button" class="fact-act" aria-expanded={stepOpen}
+                aria-label={t('record.step_edit_aria', locale, { step: stepText })}
+                data-testid="conversation-next-step" onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>{stepText}</button>
+            {:else}{stepText}{/if}
+          </span>
+        {/if}
+        {#if conv.private}<span class="chat__fact chat__private"><ThreadIcon name="team" />{t('mail.private_word', locale)}</span>{/if}
+      </div>
+    {/if}
     {#if stepOpen && conv.can_edit}
       <div class="conv__step" role="group" aria-label={t('record.step_shortcuts', locale)} bind:this={stepEl}>
         <span class="conv__step-acts">
@@ -799,8 +772,8 @@
                   <span class="bub__what"><ThreadIcon name="mail" />{evLabel(e, x.side)}</span>
                   {#if e.mailbox_scope === 'workspace'}<span class="mb mb--shared" title={e.mailbox_address ?? ''}>{t('mail.via_shared', locale)}</span>{/if}
                   <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
-                  {#if team}<button type="button" class="bub__cite" onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.subject ? `${e.subject}. ${e.body ?? ''}` : e.body)}
-                      ><ThreadIcon name="team" />{t('thread.comment_team', locale)}</button
+                  {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.subject ? `${e.subject}. ${e.body ?? ''}` : e.body)}
+                      ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
                     >{/if}
                 </p>
                 {#if x.showSubject}<p class="bub__subject">{e.subject}</p>{/if}
@@ -860,8 +833,8 @@
                     <span class="bub__logged">{logger ? t('thread.ev_logged_by', locale, { name: logger }) : t('thread.ev_logged', locale)}</span>
                   {/if}
                   <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
-                  {#if team}<button type="button" class="bub__cite" onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.body)}
-                      ><ThreadIcon name="team" />{t('thread.comment_team', locale)}</button
+                  {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.body)}
+                      ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
                     >{/if}
                 </p>
                 {#if e.body}<p class="bub__text">{e.body}</p>{/if}
@@ -899,6 +872,44 @@
           {/each}
           {#if $teamQuery.isError}
             <li><EmptyLine text={t('threads.team_error', locale)} /></li>
+          {/if}
+          {#if !inSheet && ((turn && !(turn.reason === 'theirs' && nextAhead)) || (canOpenBolo && stage !== 'bolo'))}
+            <li class="chat__outcome">
+              {#if turn?.reason === 'reply'}
+                <span class="chat__fact chat__fact--ours" data-testid="conversation-turn">
+                  {t('thread.turn_ours', locale, { when: relativeContactDate(turn.since, locale) })}
+                  {#if conv.can_edit}
+                    <button
+                      type="button"
+                      class="fact-act chat__done"
+                      disabled={$patch.isPending}
+                      onclick={() => $patch.mutate({ reply_settled_at: turn!.since })}><ThreadIcon name="done" />{t('chat.done', locale)}</button
+                    >
+                  {/if}
+                </span>
+              {:else if turn?.reason === 'follow_up'}
+                <!-- Un paso nuestro vencido: nos toca, aunque esperemos su respuesta (la lista dice lo mismo). -->
+                <span class="chat__fact chat__fact--ours" data-testid="conversation-turn">
+                  {turn.waitingSince
+                    ? t('thread.turn_follow_up_waiting', locale, { day: dayMonth(turn.since), when: relativeContactDate(turn.waitingSince, locale) })
+                    : t('thread.turn_follow_up', locale, { day: dayMonth(turn.since) })}
+                </span>
+              {:else if turn?.reason === 'theirs' && !nextAhead}
+                <!-- With a day of ours to write again ahead, that day is what is pending, not their reply (Neon M2). -->
+                <span class="chat__fact" data-testid="conversation-turn">
+                  {t('thread.turn_theirs', locale, { when: relativeContactDate(turn.since, locale) })}
+                </span>
+              {/if}
+              <!-- While the sala is not in Bolo this season (ADR-261): a bolo of a past season does not hide it. -->
+              {#if canOpenBolo && stage !== 'bolo'}
+                <!-- El momento más importante de la difusión, a la vista (C4). -->
+                <span class="chat__fact"
+                  ><button type="button" class="fact-act chat__yes hit" data-testid="said-yes-open" onclick={() => (yesOpen = true)}
+                    >{t('said_yes.open', locale)}</button
+                  ></span
+                >
+              {/if}
+            </li>
           {/if}
         </ol>
 
@@ -1135,9 +1146,12 @@
 
     /* ── Cabecera: una fila ── */
     .chat__head {
+      flex: none;
+      padding-block-end: var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
       display: flex;
       align-items: center;
-      gap: var(--space-s);
+      gap: var(--space-xs);
     }
     .chat__back {
       display: none;
@@ -1151,6 +1165,7 @@
       text-decoration: none;
     }
     .chat__who {
+      margin-inline-start: var(--space-xs);
       display: flex;
       flex: 1;
       flex-direction: column;
@@ -1199,54 +1214,89 @@
       margin-inline-end: var(--space-xs);
       color: var(--text-faint);
     }
-    .chat__details {
-      display: inline-flex;
+    .chat__tool {
+      display: inline-grid;
+      place-items: center;
       flex: none;
-      align-items: baseline;
-      gap: var(--space-xs);
-      padding: var(--space-2xs) var(--space-s);
+      min-inline-size: max(var(--touch-target), var(--control-size-s));
+      min-block-size: max(var(--touch-target), var(--control-size-s));
+      padding: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
       color: var(--text-muted);
-      background: none;
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--btn-border-radius);
+      border: 0;
       font: inherit;
-      font-size: var(--text-s);
       cursor: pointer;
     }
-    .chat__details[aria-expanded='true'] {
+    .chat__tool svg {
+      inline-size: 1.15em;
+      block-size: 1.15em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+    }
+    .chat__tool:hover, .chat__tool[aria-expanded='true'] {
       color: var(--heading-color);
       background: var(--bg-light);
     }
-    .chat__close {
-      flex: none;
+    .chat__status :global(.fact-word) {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      font: inherit;
+      font-size: var(--text-s);
+      text-transform: none;
+      letter-spacing: normal;
+      font-weight: 500;
+      color: var(--text-color);
+      border: 0;
+      border-radius: var(--radius-circle);
+      background: var(--bg-light);
     }
-
-    /* ── Hechos: una línea, el turno primero ── */
-    .chat__facts {
+    .chat__status :global(.menu) {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+    }
+    .chat__facts, .chat__outcome {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-2xs) var(--space-l);
-      padding-block: var(--space-xs);
-      border-block: var(--line-hairline) solid var(--border-color-light);
+      align-items: center;
+      gap: var(--space-xs) var(--space-m);
       font-size: var(--text-s);
+    }
+    .chat__outcome {
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
+    .chat__done, .chat__yes {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-block-size: var(--control-size-xs);
+      padding-inline: var(--space-xs);
+      border-radius: var(--radius-m);
+      font-size: var(--text-xs);
+    }
+    .chat__yes {
+      border: var(--line-hairline) solid var(--border-color-light);
+      padding-inline: var(--space-s);
+    }
+    .chat__done:hover, .chat__yes:hover {
+      background: var(--bg-light);
     }
     .chat__fact {
       display: inline-flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       gap: var(--space-xs);
       max-inline-size: 100%;
     }
     .chat__fact-label {
       color: var(--text-muted);
-    }
-    /* The state in the line's own voice here, not the records' mono word
-       (ADR-184, after ADR-179 § 5): one voice in a chat's head. */
-    .chat__facts :global(.fact-word) {
-      font-family: inherit;
-      font-size: inherit;
-      letter-spacing: normal;
     }
     /* A long step («margen · 03 nov 2026») on a phone wraps inside its fact
        instead of running past the edge, where the page cut it. */
@@ -1260,7 +1310,7 @@
       font-weight: 500;
     }
     .chat__fact--ours .fact-act {
-      font-weight: 400;
+      font-weight: 500;
     }
     .chat__fact--due .fact-act {
       color: var(--signal-urgent-strong);
@@ -1376,29 +1426,30 @@
       opacity: 0.35;
     }
 
-    /* Weight 1, what was said with them: a bubble on its side. */
+    /* Incoming correspondence sits on the page. A quiet inset and the
+       opposite edge distinguish what we sent, including in monochrome. */
     .bub {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2xs);
+      gap: var(--space-xs);
       max-inline-size: var(--thread-letter-max);
-      padding: var(--space-xs) var(--space-m) var(--space-s);
-      background: var(--thread-theirs-bg);
-      border: var(--line-hairline) solid var(--thread-theirs-rule);
-      border-radius: var(--thread-bubble-radius);
+      padding-block: var(--space-xs);
     }
     .bub--theirs {
       align-self: flex-start;
-      border-end-start-radius: var(--thread-bubble-tail);
     }
     .bub--ours {
       align-self: flex-end;
-      background: var(--thread-ours-bg);
-      border-color: var(--thread-ours-rule);
-      border-end-end-radius: var(--thread-bubble-tail);
+      padding: var(--space-m);
+      background: var(--bg-light);
+      border-radius: var(--radius-l);
     }
     .bub--mail {
       inline-size: var(--thread-letter-max);
+    }
+    .bub--theirs {
+      inline-size: 100%;
+      max-inline-size: 100%;
     }
     .bub p {
       margin: 0;
@@ -1408,8 +1459,11 @@
       flex-wrap: wrap;
       align-items: baseline;
       gap: var(--space-xs);
-      color: var(--text-faint);
-      font-size: var(--text-s);
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
+    .bub__head :global(.ticon) {
+      align-self: center;
     }
     .bub__what {
       display: inline-flex;
@@ -1425,6 +1479,8 @@
     /* «Comentar al equipo»: where there is a pointer it waits for the bubble
        (hover or focus), on a touch screen it stays; in the team's amber. */
     .bub__cite {
+      min-inline-size: var(--control-size-xs);
+      justify-content: center;
       display: inline-flex;
       align-items: baseline;
       gap: var(--space-2xs);
@@ -1437,11 +1493,11 @@
     }
     @media (hover: hover) and (pointer: fine) {
       .bub__cite {
-        display: none;
+        opacity: 0;
       }
       .bub:hover .bub__cite,
       .bub:focus-within .bub__cite {
-        display: inline-flex;
+        opacity: 1;
       }
     }
     .bub__subject {
@@ -1537,9 +1593,11 @@
       position: sticky;
       inset-block-end: var(--shell-foot);
       z-index: var(--z-sticky);
-      padding-block: var(--space-s);
-      background: var(--bg);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block: var(--space-xs);
+      background: var(--bg-ultra-light);
+      max-block-size: 55dvh;
+      flex-shrink: 0;
+      overflow-y: auto;
     }
 
     /* ── Detalles: columna al lado, o panel encima del hilo ── */
@@ -1705,7 +1763,85 @@
         gap: var(--space-2xs);
       }
     }
+    @container record (max-width: 27.999rem) {
+      .chat__head {
+        display: grid;
+        gap: 0;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        padding-block-end: var(--space-s);
+      }
+      .chat__head :global(.mono) {
+        display: none;
+      }
+      .chat__who {
+        display: contents;
+      }
+      .chat__back {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      .chat__title {
+        min-inline-size: 0;
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .chat__sub {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      .chat__status {
+        grid-column: 3 / -1;
+        grid-row: 2;
+        justify-self: end;
+        max-inline-size: 42cqi;
+      }
+      .chat__status :global(.fact-word) {
+        font-size: var(--text-xs);
+        white-space: normal;
+      }
+      .chat__tool {
+        grid-row: 1;
+      }
+      .bub {
+        max-inline-size: 100%;
+      }
+      .bub--mail {
+        inline-size: 100%;
+      }
+      .bub__head time {
+        padding-inline-start: 0;
+      }
+    }
     @media (max-width: 47.999rem) {
+      /* Reserve the keyboard space outside the scrolling composer so its
+         expanded mail fields and submit button can both be reached. */
+      .chat__foot {
+        margin-block-end: max(0px, calc(var(--keyboard-inset, 0px) - var(--shell-foot)));
+        max-block-size: min(55dvh, max(var(--touch-target), calc(100% - var(--keyboard-inset, 0px))));
+      }
+      :global(dialog) .chat__foot {
+        margin-block-end: var(--keyboard-inset, 0px);
+      }
+      .chat[data-chat-open] {
+        block-size: calc(100dvh - var(--header-height) - var(--shell-foot) - var(--space-l) - var(--space-s));
+        margin-block-end: calc(var(--space-s) - var(--space-xxl));
+      }
+      .chat[data-chat-open] .chat__body {
+        flex: 1;
+        min-block-size: 0;
+        grid-template-rows: minmax(0, 1fr);
+      }
+      .chat[data-chat-open] .chat__main, .chat[data-chat-open] .flow {
+        min-block-size: 0;
+      }
+      .chat[data-chat-open] .flow {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .chat[data-chat-open] .chat__foot {
+        position: static;
+        flex-shrink: 0;
+      }
       .chat__back {
         display: inline-flex;
       }

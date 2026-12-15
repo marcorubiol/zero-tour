@@ -92,7 +92,7 @@
     .ptabs {
       /* Positioned: the tabs measure their place in the bar (offsetLeft). */
       position: relative;
-      gap: var(--space-m);
+      gap: var(--space-l);
       /* Six tabs do not fit a phone: the bar scrolls inside itself, so the
          page never grows sideways. Its closing line is drawn inside (a border
          would sit outside the scroll box and the open tab's rule under it). */
@@ -115,10 +115,12 @@
       outline-offset: calc(-1 * var(--line));
     }
 
-    /* The figure: a datum, in the data's mono, at the word's own size (a
-       smaller grey figure was the unreadable label ADR-349 retires). */
+    .ptabs__tab[aria-selected='true'] {
+      font-weight: 600;
+    }
     .ptabs__n {
-      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);
     }

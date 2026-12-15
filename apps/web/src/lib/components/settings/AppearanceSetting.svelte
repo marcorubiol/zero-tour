@@ -4,12 +4,18 @@
    * and a custom primary hue picker. Pure client preferences (`localStorage`).
    */
   import BlockHead from '$lib/components/BlockHead.svelte';
-  import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
   import { appLocale, t } from '$lib/i18n';
-  import { USER_THEMES, useTheme, type ThemeId } from '$lib/theme.svelte';
+  import { USER_THEMES, useTheme, type ThemeId, type ThemeMode } from '$lib/theme.svelte';
 
   const locale = appLocale();
   const theme = useTheme();
+
+  const modes: { value: ThemeMode; label: string }[] = [
+    { value: 'light', label: t('ui.theme_light', locale) },
+    { value: 'system', label: t('ui.theme_auto', locale) },
+    { value: 'dark', label: t('ui.theme_dark', locale) },
+  ];
 
   type UserTheme = (typeof USER_THEMES)[number];
 
@@ -44,8 +50,13 @@
         <div class="set-row__label">{t('shell.theme_mode', locale)}</div>
         <div class="set-row__hint">{t('settings.appearance_mode_hint', locale)}</div>
       </div>
-      <div class="set-row__ctrl">
-        <ThemeToggle />
+      <div class="set-row__ctrl set-theme__mode">
+        <Segmented
+          options={modes}
+          value={theme.mode}
+          ariaLabel={t('shell.theme_mode', locale)}
+          onchange={(mode) => theme.setMode(mode)}
+        />
       </div>
     </div>
 
@@ -116,6 +127,18 @@
 
 <style>
   @layer components {
+    .set-theme__mode :global(.seg) {
+      inline-size: 100%;
+    }
+    .set-theme__mode :global(.seg__opt) {
+      flex: 1;
+      justify-content: center;
+      padding-inline: var(--space-xs);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+    }
+    .set-theme__mode :global(.seg__opt:has(:checked)) {
+      font-weight: 600;
+    }
     .set-theme__ctrl {
       flex-direction: column;
       align-items: stretch;
@@ -129,18 +152,20 @@
       padding: 0;
       border: 0;
       min-inline-size: 0;
+      inline-size: 100%;
     }
 
     .set-theme__item {
       display: inline-flex;
+      flex: 1 1 8rem;
       align-items: center;
       gap: var(--space-xs);
       min-block-size: max(var(--control-size-m), var(--touch-target));
-      padding-block: var(--space-2xs);
+      padding-block: var(--space-xs);
       padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--btn-border-radius);
-      background: var(--bg);
+      border-radius: var(--radius);
+      background: var(--bg-ultra-light);
       color: var(--text-color);
       font-size: var(--text-s);
       cursor: pointer;
@@ -161,7 +186,7 @@
     .set-theme__item--active {
       border-color: var(--text-color);
       background: var(--bg-light);
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .set-theme__dot {

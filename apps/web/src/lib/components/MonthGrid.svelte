@@ -377,16 +377,19 @@
     const iso = picked;
     const grid = gridEl;
     if (!iso || !grid || !inPlace || desktop) return;
-    const id = setTimeout(async () => {
+    const view = grid.ownerDocument.defaultView;
+    if (!view) return;
+    const id = view.setTimeout(async () => {
       await tick();
+      if (!grid.isConnected) return;
       const el = grid.querySelector<HTMLElement>(`[data-testid="month-pick"][data-peek-day="${iso}"]`);
       if (!el) return;
       const bar = grid.querySelector<HTMLElement>('.cal__wkh');
-      const edge = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height : 0;
+      const edge = bar ? (parseFloat(view.getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height : 0;
       el.style.scrollMarginBlockStart = `${Math.ceil(edge)}px`;
       el.scrollIntoView?.({ block: 'nearest', behavior: calmMotion ? 'instant' : 'smooth' });
     }, PICK_UNFOLD.duration + 20);
-    return () => clearTimeout(id);
+    return () => view.clearTimeout(id);
   });
   function openOrPick(iso: string) {
     if (inPlace) pick(iso);
@@ -787,6 +790,7 @@
     })}
     <div
       class="cal__stop"
+      style:--stop-ink={projects.length === 1 ? accentVarFor(projects[0]) : undefined}
       class:cal__stop--tour={piece.tour !== null}
       class:cal__stop--hold={lean}
       class:grain={lean}
@@ -885,11 +889,16 @@
     }
     .cal__side {
       --side-top: calc(var(--month-axis-top, var(--header-height)) + var(--space-s));
+      padding-inline-start: var(--space-m);
+      border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      --day-panel-pad: 0;
+      --day-panel-paper: var(--bg);
+      --day-panel-rule: 0;
       position: sticky;
       inset-block-start: var(--side-top);
       align-self: start;
       display: grid;
-      gap: var(--space-s);
+      gap: var(--space-m);
       max-block-size: calc(100dvh - var(--side-top) - var(--space-s));
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -904,7 +913,7 @@
       --cal-head-pad: var(--space-s);
       --cal-ink: calc(var(--cal-pad) + var(--cal-head-pad));
       /* How far a tour's tray shows around its fichas, on every side. */
-      --cal-tray-in: var(--space-xs);
+      --cal-tray-in: var(--space-2xs);
       display: flex;
       flex-direction: column;
       transition: opacity var(--transition);
@@ -931,19 +940,18 @@
     .cal__wkh {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      margin-block-start: var(--space-s);
       position: sticky;
       inset-block-start: var(--month-axis-top, var(--header-height));
       z-index: 2;
-      background-color: var(--bg);
+      background: var(--bg-light);
+      border-radius: var(--radius-l) var(--radius-l) 0 0;
     }
     .cal__weekday {
-      padding: var(--space-xs) var(--cal-pad) var(--space-xs) var(--cal-ink);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      color: var(--text-faint);
-      text-transform: uppercase;
+      text-transform: capitalize;
+      padding: var(--space-s) var(--cal-pad) var(--space-s) var(--cal-ink);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
     }
     .cal__wd--s,
     .cal__mname--s,
@@ -951,14 +959,20 @@
       display: none;
     }
 
-    /* A WEEK: its numbers, its bars and its lane. One fine rule between
-       weeks is the whole of the ruling (no column lines: ADR-332 § 3). */
+    /* A continuous week lets a multi-day stop span its days. */
     .cal__wk {
       border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .cal__wk:has(+ .cal__foot) {
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .cal__wkc {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
+      min-block-size: calc(var(--control-size-m) * 2);
+    }
+    .cal__day--sel {
+      background: color-mix(in oklch, var(--brand) 8%, var(--bg));
     }
     .cal__num {
       position: relative;
@@ -981,17 +995,20 @@
     .cal__day-head {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       gap: 0 var(--space-xs);
-      padding: var(--line-hairline) var(--cal-head-pad);
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      padding: var(--space-xs) var(--cal-head-pad);
       border-radius: var(--radius-s);
     }
     .cal__day-num {
       padding: 0;
       border: 0;
       background: none;
-      font-family: var(--font-display);
-      font-size: var(--text-l);
+      font-family: var(--font-sans);
+      font-weight: 500;
+      font-size: var(--text-s);
       line-height: 1.1;
       color: var(--text-color);
       font-variant-numeric: tabular-nums;
@@ -1020,10 +1037,10 @@
         text-align: start;
       }
     }
-    /* THE MONTH ON ITS 1ST, in the same serif one step up (ADR-209). */
+    /* On the first, the month name replaces the day number (ADR-209). */
     .cal__mname {
-      font-size: var(--text-l);
-      font-weight: var(--month-name-weight);
+      font-size: inherit;
+      font-weight: 600;
     }
     @container (max-width: 5rem) {
       .cal__mname--l {
@@ -1045,11 +1062,8 @@
       color: var(--surface-focus-ink);
     }
     .cal__today {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
-      color: var(--surface-focus-muted);
+      font-size: var(--text-xs);
+      color: var(--surface-focus-ink);
     }
     /* The open day: its number underlined, the door it came through. */
     .cal__num.cal__day--sel .cal__day-head {
@@ -1140,7 +1154,7 @@
          is left to the column's ink, so the city starts on the axis. */
       --m-s: var(--cal-pad);
       --m-e: var(--cal-pad);
-      --b-s: var(--line-hairline);
+      --b-s: var(--line-thick);
       --b-e: var(--line-hairline);
       --pad-e: var(--space-xs);
       display: flex;
@@ -1153,8 +1167,9 @@
       padding-inline: calc(var(--cal-ink) - var(--m-s) - var(--b-s)) var(--pad-e);
       border: var(--line-hairline) solid var(--border-color-light);
       border-inline-width: var(--b-s) var(--b-e);
-      border-radius: var(--radius-l);
-      background: var(--bg-ultra-light);
+      border-inline-start-color: var(--stop-ink, var(--border-color-light));
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
       overflow: hidden;
     }
     /* On a tour's tray the ficha stands in from it on every side: the tray
@@ -1163,6 +1178,7 @@
       --m-s: calc(var(--cal-pad) + var(--cal-tray-in));
       --m-e: calc(var(--cal-pad) + var(--cal-tray-in));
       margin-block: var(--cal-tray-in);
+      background: var(--bg-ultra-light);
     }
     .cal__stop--cutl {
       --m-s: 0px;
@@ -1181,6 +1197,16 @@
       background: transparent;
       border-style: dashed;
       border-color: var(--border-color-dark);
+    }
+    .cal__month-body--split .cal__stop-venue {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+      mask-image: none;
+    }
+    .cal__month-body--split .cal__stop-head {
+      flex-direction: column;
+      align-items: flex-start;
     }
     .cal__stop-head {
       display: flex;
@@ -1368,9 +1394,7 @@
       min-inline-size: 0;
       margin-inline: var(--cal-pad);
       padding-inline: calc(var(--cal-ink) - var(--cal-pad)) var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-s);
+      font-size: var(--text-xs);
       color: var(--text-muted);
     }
     /* A day off's name breaks between words, never inside one, in two lines
@@ -1510,10 +1534,12 @@
       }
       .cal__day-head {
         column-gap: var(--space-2xs);
+        padding-block: 0;
       }
       .cal__day-num {
-        font-size: var(--text-m);
+        font-size: var(--text-s);
       }
+      .cal__stop:not(.cal__stop--cutl) { --b-s: var(--line); }
       .cal__stop {
         --pad-e: var(--line-hairline);
         border-radius: var(--radius-m);
@@ -1527,7 +1553,7 @@
         align-items: flex-start;
       }
       .cal__stop-city {
-        font-family: var(--font-mono);
+        font-family: var(--font-sans);
         white-space: nowrap;
         font-size: var(--text-xs);
       }

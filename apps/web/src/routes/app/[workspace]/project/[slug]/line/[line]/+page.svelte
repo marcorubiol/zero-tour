@@ -31,7 +31,7 @@
   import { fetchJSON, mutateJSON } from '$lib/api';
   import StateBadge from '$lib/components/StateBadge.svelte';
   import { lineKindGlyph, lineKindLabel } from '$lib/utils/line-kind';
-  import { accentVar } from '$lib/utils/accent';
+  import { accentVarFor } from '$lib/utils/accent';
   import RecordHead from '$lib/components/RecordHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import MissingBand from '$lib/components/MissingBand.svelte';
@@ -376,8 +376,8 @@
         <div class="line-detail__sib-row">
           {#each siblings as l (l.id)}
             {#if l.id === activeLine.id}
-              <span class="line-detail__sib line-detail__sib--on">
-                <span class="line-detail__sib-dot" style={`--c: ${accentVar(workspaceSlug)}`}></span>
+              <span class="line-detail__sib line-detail__sib--on" aria-current="page">
+                <span class="line-detail__sib-dot" style={`--c: ${accentVarFor(activeProject ?? { slug: projectSlug })}`}></span>
                 {l.name}
                 <span class="line-detail__sib-kind">{lineKindLabel(l.kind)}</span>
               </span>
@@ -399,7 +399,7 @@
     {#if stack.length > 1}
       <nav class="line-detail__chips" aria-label={t('line.modules', locale)}>
         {#each stack as key (key)}
-          <a class="pill--sm pill--mono line-detail__chip" href={`#mod-${key}`}>{moduleLabel(key, locale)}</a>
+          <a class="line-detail__chip" href={`#mod-${key}`}>{moduleLabel(key, locale)}</a>
         {/each}
       </nav>
     {/if}
@@ -418,11 +418,12 @@
 <style>
   @layer components {
 
+    .line-detail {
+      gap: var(--space-l);
+    }
     .line-detail__kind {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      text-transform: lowercase;
-      letter-spacing: var(--tracking-s);
+      font-size: var(--text-s);
+      font-weight: 500;
       color: var(--text-muted);
     }
 
@@ -431,14 +432,17 @@
       flex-wrap: wrap;
       gap: var(--space-m);
       margin: 0;
-      margin-block-start: var(--space-xs);
+      padding: var(--space-m);
+      background: var(--bg-light);
+      border-radius: var(--radius-l);
       font-size: var(--text-s);
       color: var(--text-muted);
     }
     .line-detail__stat b {
       font-family: var(--font-display);
-      font-size: var(--text-l);
-      font-weight: 500;
+      font-size: var(--text-m);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--text-color);
     }
     .line-detail__stat--danger,
@@ -463,8 +467,9 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-s);
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-m);
+      padding: var(--space-xs) var(--space-s);
+      min-block-size: var(--control-size-m);
+      overflow-wrap: anywhere;
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
       background: transparent;
@@ -494,11 +499,8 @@
       background: var(--border-color-dark);
     }
     .line-detail__sib-kind {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
 
     /* Anchor chips — sticky under the shell top bar. --header-height is the
@@ -509,16 +511,27 @@
       inset-block-start: var(--header-height);
       z-index: calc(var(--z-sticky) - 10);
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs);
-      padding-block: var(--space-xs);
-      background: color-mix(in oklch, var(--bg) 92%, transparent);
-      backdrop-filter: blur(6px);
+      gap: var(--space-l);
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      background: var(--bg);
+      border-block-end: var(--divider-light);
     }
-    /* Typography/border via the shared .pill--sm .pill--mono contract;
-       only the tighter block padding is local. */
     .line-detail__chip {
-      --pill-padding-block: var(--space-2xs);
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: max(var(--touch-target), var(--control-size-m));
+      border-block-end: var(--line) solid transparent;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      font-weight: 500;
+      text-decoration: none;
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+    .line-detail__chip:is(:hover, :focus-visible) {
+      border-color: currentColor;
+      color: var(--heading-color);
     }
 
     .line-detail__stack {

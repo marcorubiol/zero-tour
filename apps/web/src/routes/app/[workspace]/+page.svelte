@@ -49,7 +49,9 @@
     {locale}
   />
 {:else if known}
-  <HomeView workspaceSlug={slug} />
+  <div class="space-overview">
+    <HomeView workspaceSlug={slug} />
+  </div>
 {:else if $workspacesQuery.isError}
   <RecordState
     loading={false}
@@ -63,3 +65,21 @@
 {:else}
   <RecordState loading={true} error={null} missingText="" failedText="" onretry={() => {}} {locale} />
 {/if}
+
+<style>
+  @layer components {
+    .space-overview :global(.home__projects) {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-l);
+    }
+    .space-overview :global(.home__projects-head) {
+      margin-block: var(--space-xl) var(--space-m);
+    }
+    .space-overview :global(.pcard__head) {
+      padding: var(--space-m);
+    }
+    .space-overview :global(.pcard__line) {
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+    }
+  }
+</style>

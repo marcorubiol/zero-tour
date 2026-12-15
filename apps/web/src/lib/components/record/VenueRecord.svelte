@@ -243,24 +243,46 @@
 
 <style>
   @layer components {
+    .venue {
+      --record-gap: var(--space-m);
+      max-inline-size: 58rem;
+      overflow-wrap: anywhere;
+    }
     .venue__section {
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
     }
 
+    .venue__section :global(.badge--neutral) {
+      --badge-border-color: transparent;
+      --badge-background: var(--bg-light);
+    }
+    .venue__section :global(.perf-rows__row),
+    .venue__contacts li {
+      padding-block: var(--space-s);
+    }
+    .venue__section :global(.perf-rows__row:last-child),
+    .venue__contacts li:last-child {
+      border-block-end: 0;
+      padding-block-end: 0;
+    }
     .venue__contacts li {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-2xs) var(--space-m);
       align-items: baseline;
-      padding-block: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       font-size: var(--text-s);
     }
 
     .venue__contact-name {
-      min-inline-size: var(--record-label-inline);
+      font-weight: 600;
+      min-inline-size: min(100%, var(--record-label-inline));
       color: var(--text-color);
     }
 
@@ -274,8 +296,21 @@
       color: var(--text-muted);
     }
 
+    @container record (width < 44rem) {
+      .venue__contact-role {
+        flex-basis: 100%;
+      }
+      .venue__contact-reach {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+      }
+    }
+
     .venue__notes {
       margin: 0;
+      max-inline-size: 72ch;
+      line-height: 1.6;
       font-size: var(--text-s);
       white-space: pre-line;
     }

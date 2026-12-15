@@ -391,6 +391,9 @@
       flex-direction: column;
       gap: var(--space-xs);
       max-inline-size: var(--calm-measure);
+      padding: var(--space-m);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
     }
 
     .lmm__bolo {
@@ -423,6 +426,7 @@
     }
 
     .lmm__cell-amount {
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       font-size: var(--text-s);
       text-align: end;
@@ -441,9 +445,10 @@
 
     .lmm__invoices li {
       display: flex;
-      gap: var(--space-m);
+      gap: var(--space-xs) var(--space-m);
+      flex-wrap: wrap;
       align-items: baseline;
-      padding-block: var(--space-xs);
+      padding-block: var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
 

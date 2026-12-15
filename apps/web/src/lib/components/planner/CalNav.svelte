@@ -52,13 +52,9 @@
 
 <style>
   @layer components {
-    /* Sizes verbatim from the prototype: 28px squares, 13px glyph,
-       `var(--radius)` for the squares. On a coarse
-       pointer, a finger's target (móvil #5) that reaches past the square
-       without growing it (`.hit`, base.css). */
     .cal__arw {
-      inline-size: var(--control-size-xs);
-      block-size: var(--control-size-xs);
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -66,7 +62,7 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius);
       background: var(--bg-ultra-light);
-      color: var(--text-faint);
+      color: var(--text-muted);
       font-size: var(--text-s);
       font-style: normal;
       line-height: 1;
@@ -74,7 +70,7 @@
     }
     .cal__arw:hover {
       color: var(--text-color);
-      border-color: var(--text-faint);
+      border-color: var(--text-muted);
     }
   }
 </style>

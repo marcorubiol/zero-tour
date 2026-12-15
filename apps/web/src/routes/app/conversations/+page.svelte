@@ -8,13 +8,13 @@
    *
    * Conversaciones is a list of chats: one row per conversation or bolo
    * thread (ChatRow), with who, the last word, when, how many unread and
-   * whose turn. Over it, the search and the chips Todo · Te toca · Se enfría
-   * · En opción · Equipo with their figure (the panel of ADR-117 folded into them), which
-   * filter the same list without changing the screen (`?turno=nuestro`,
+   * whose turn. Beside search, one menu switches stages and quick views
+   * (Todo, Te toca, Se enfría, En opción, Equipo). Their links filter the
+   * same list without changing the screen (`?turno=nuestro`,
    * `?temp=fria`, `?etiqueta=team`). «Filtrar ▾» holds the tag, the relation,
    * the line, the temperature, a mailout and the order, all in the URL. The
    * order by default is «lo que pide». Equipo reads the thread feed. The
-   * commercial chips read the filtered list, including «En opción», which
+   * commercial views read the filtered list, including «En opción», which
    * combines the open options from Bolo with active talks.
    *
    * On a wide screen two panes: the list and the open conversation beside it
@@ -218,8 +218,6 @@
     const project = row.project;
     return {
       project: projectMarkById.get(row.project_id) ?? (project && { accent: accentVarFor(project), name: project.name ?? project.slug }),
-      // Across stages the table already includes the stage in the context.
-      stage: !calm.on && activeStage ? t(`stage.${activeStage}`, locale) : undefined,
     };
   });
 
@@ -523,6 +521,11 @@
     noAccess ? [] : STAGES.filter((st) => st !== 'not_now' || activeStage === 'not_now' || (stageCounts?.not_now.count ?? 0) > 0),
   );
 
+  const inboxView = $derived(
+    listChip === 'equipo' ? t('conversations.view_team', locale)
+      : activeStage ? t(`stage.${activeStage}`, locale)
+      : t(quickFilters.find((f) => f.key === quick)?.label ?? 'scope.all', locale),
+  );
   /** The feed handles team threads and the union of two stages for options. */
   let mixed = $derived(listChip === 'equipo' || optionsOnly);
   let optionFeed = $state<ReturnType<typeof ConversationFeed>>();
@@ -1009,9 +1012,15 @@
 </svelte:head>
 
 <section class="conversations" class:conversations--calm={calm.on && !noAccess && !envios} aria-busy={busy}>
-  <LensHeader help={envios ? undefined : listChip === 'equipo' ? 'team' : 'conversations'}>
+  <LensHeader heard help={envios ? undefined : listChip === 'equipo' ? 'team' : 'conversations'}>
     {#snippet title()}<LensTitle text={t('lens.conversations', locale)} />{/snippet}
-    {#snippet tools()}
+  </LensHeader>
+  <div class="inbox-head">
+    <nav class="inbox-views" aria-label={t('chat.views_label', locale)}>
+      <a href={viewHref('conversations')} aria-current={envios ? undefined : 'page'} data-view="conversations">{t('lens.conversations', locale)}</a>
+      <a href={viewHref('envios')} aria-current={envios ? 'page' : undefined} data-view="envios">{t('envios.view', locale)}</a>
+    </nav>
+    <div class="inbox-tools">
       {#if envios && canNewMailout}
         <Button size="s" variant="secondary" onclick={() => void goto(conversationsHref('seleccionar=1'))} label={t('envios.new', locale)}
           ><span class="conversations__add-long">{t('envios.new', locale)}</span><span class="conversations__add-short" aria-hidden="true"
@@ -1034,20 +1043,8 @@
             >{/snippet}
         </Menu>
       {/if}
-    {/snippet}
-    {#snippet sub()}
-      <!-- The two views (ADR-176): by the verb, what goes and comes back, what goes out to many.
-           One child of the sub line, so it takes no «·»: tabs, a rule under the one you are on. -->
-      <nav class="viewtabs" aria-label={t('chat.views_label', locale)}>
-        <a class="viewtabs__tab" href={viewHref('conversations')} aria-current={envios ? undefined : 'page'} data-view="conversations"
-          >{t('lens.conversations', locale)}</a
-        >
-        <a class="viewtabs__tab" href={viewHref('envios')} aria-current={envios ? 'page' : undefined} data-view="envios"
-          >{t('envios.view', locale)}</a
-        >
-      </nav>
-    {/snippet}
-  </LensHeader>
+    </div>
+  </div>
 
   {#if envios}
     <!-- Envíos has no first-visit card of its own yet. -->
@@ -1097,41 +1094,60 @@
       <div class="conversations__list" id="lista" data-help-step="conv-list">
         <h2 class="visually-hidden" tabindex="-1" bind:this={listHeading}>{t('overview.list', locale)}</h2>
         <div class="conversations__chips">
-          {#if shownStages.length}
-            <nav class="listfilter conversations__chiprow" aria-label={t('stage.tabs_label', locale)}>
+          <Menu
+            label={`${t('chat.views_label', locale)} · ${inboxView}`}
+            triggerClass="inbox-view hit"
+            triggerAttrs={{ 'data-help-step': 'conv-due' }}
+          >
+            {#snippet trigger()}
+              <span class="inbox-view__word">{inboxView}</span>
+              {#if activeStage && tabFigures}<span class="inbox-count">{tabFigures[activeStage].count}</span>
+              {:else if listChip === 'equipo' && teamNew}<span class="inbox-count">{teamNew}</span>{/if}
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            {/snippet}
+            {#snippet children({ close })}
               {#each shownStages as st (st)}
-                {@const n = tabFigures?.[st].count ?? null}
                 {@const due = tabFigures?.[st].due ?? 0}
-                <a
-                  class="listfilter__opt conversations__chip"
-                  class:conversations__folded={st === 'not_now'}
-                  href={stageHref(st)}
-                  aria-current={activeStage === st ? 'page' : undefined}
-                  data-chip={STAGE_SLUG[st]}
-                  data-help-step={st === 'talking' ? 'conv-due' : undefined}
-                  >{#if due > 0}<span class="conversations__chip-dot" aria-hidden="true"></span>{/if}{t(`stage.${st}`, locale)}{#if n !== null}<span
-                      class="listfilter__n conversations__chip-n">{n}</span
-                    >{/if}{#if due > 0}<span class="visually-hidden">{t(due === 1 ? 'stage.due_one' : 'stage.due_n', locale, { n: due })}</span>{/if}</a
-                >
+                <li role="none">
+                  <a
+                    class="menu__item conversations__chip"
+                    role="menuitemradio"
+                    href={stageHref(st)}
+                    aria-checked={activeStage === st}
+                    aria-current={activeStage === st ? 'page' : undefined}
+                    data-chip={STAGE_SLUG[st]}
+                    onclick={() => close()}
+                  >
+                    {t(`stage.${st}`, locale)}
+                    {#if due > 0}
+                      <span class="inbox-due">{t(due === 1 ? 'stage.due_one' : 'stage.due_n', locale, { n: due })}</span>
+                    {/if}
+                    {#if tabFigures}<span class="inbox-count">{tabFigures[st].count}</span>{/if}
+                  </a>
+                </li>
               {/each}
-            </nav>
-          {/if}
-          <nav class="listfilter conversations__chiprow" aria-label={t('conversations.filter', locale)}>
-            {#if !noAccess}
-              {#each quickFilters as f (f.key)}
-                <a class="listfilter__opt conversations__quick" href={quickHref(f.key)}
-                  data-quick={f.key} aria-current={quick === f.key ? 'page' : undefined}
-                  title={f.key === 'opcion' ? t('chat.option_scope', locale) : undefined}>{t(f.label, locale)}</a>
-              {/each}
-            {/if}
-            <a class="listfilter__opt conversations__chip" href={stageHref('equipo')}
-              aria-current={listChip === 'equipo' ? 'page' : undefined} data-chip="equipo"
-              >{t('conversations.view_team', locale)}{#if teamNew}<span class="listfilter__n conversations__chip-n">{teamNew}</span>{/if}</a>
-          </nav>
+              {#if !noAccess}
+                <li role="separator" class="inbox-rule"></li>
+                {#each quickFilters as f (f.key)}
+                  <li role="none">
+                    <a class="menu__item conversations__chip" role="menuitemradio" href={quickHref(f.key)}
+                      data-quick={f.key} aria-checked={quick === f.key} aria-current={quick === f.key ? 'page' : undefined}
+                      onclick={() => close()}
+                      title={f.key === 'opcion' ? t('chat.option_scope', locale) : undefined}>{t(f.label, locale)}</a>
+                  </li>
+                {/each}
+              {/if}
+              <li role="none">
+                <a class="menu__item conversations__chip" role="menuitemradio" href={stageHref('equipo')}
+                  aria-checked={listChip === 'equipo'} aria-current={listChip === 'equipo' ? 'page' : undefined}
+                  onclick={() => close()} data-chip="equipo"
+                  >{t('conversations.view_team', locale)}{#if teamNew}<span class="inbox-count">{teamNew}</span>{/if}</a>
+              </li>
+            {/snippet}
+          </Menu>
           {#if !noAccess}
-            <!-- Search the list: a word with its glass in the chips' row, no box (the
-                 bar at the top is the app's search); it opens as it takes the focus. -->
-            <label class="conversations__search" class:is-on={qRaw !== ''}>
+            <!-- Search is local to this list. -->
+            <label class="conversations__search">
               <svg class="conversations__glass" viewBox="0 0 16 16" aria-hidden="true"
                 ><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg
               >
@@ -1150,9 +1166,12 @@
                   ? t('conversations.filter_on_one', locale)
                   : t('conversations.filter_on', locale, { n: sheetFilters.length })}
               onclick={() => (filtersOpen = true)}
-              >{t('conversations.filter', locale)}{#if sheetFilters.length > 0}<span class="conversations__filter-n" aria-hidden="true"
+              title={t('conversations.filter', locale)}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M5 10h10M8 15h4"/></svg>
+              <span class="visually-hidden">{t('conversations.filter', locale)}</span>{#if sheetFilters.length > 0}<span class="conversations__filter-n" aria-hidden="true"
                   >{sheetFilters.length}</span
-                >{/if}<span class="conversations__caret" aria-hidden="true">▾</span></button
+                >{/if}</button
             >
           {/if}
         </div>
@@ -1447,7 +1466,7 @@
     }
     /* Calm (S8, ADR-283): one column at the reading measure, centred, as in
        every lens; the head keeps the page's width. */
-    .conversations--calm > :global(:not(.lenshead)) {
+    .conversations--calm > :global(:not(.inbox-head, .visually-hidden)) {
       inline-size: 100%;
       max-inline-size: var(--calm-measure);
       margin-inline: auto;
@@ -1480,16 +1499,9 @@
       .conversations .conversations__add-short {
         display: inline;
       }
-      /* On a phone the search is its glass until it takes the focus. */
-      .conversations__search:not(:focus-within, .is-on) input {
-        inline-size: 0;
-      }
     }
     .conversations__add-short {
       display: none;
-    }
-    .conversations__caret {
-      margin-inline-start: var(--space-2xs);
     }
     .conversations__plus:not(:last-child) {
       margin-inline-end: var(--space-2xs);
@@ -1500,14 +1512,14 @@
        The page fills the screen and does not scroll itself (it gives back
        the shell's air at the foot), so the pane's field is always in view. */
     .conversations:has(> .conversations__panes--two) {
-      block-size: calc(100dvh - var(--header-height) - var(--space-l));
-      margin-block-end: calc(-1 * var(--space-xxl));
+      block-size: calc(100dvh - var(--header-height) - var(--space-l) - var(--space-m));
+      margin-block-end: calc(var(--space-m) - var(--space-xxl));
     }
     .conversations__panes--two {
       flex: 1;
       min-block-size: 0;
       display: grid;
-      grid-template-columns: var(--chat-list-inline) minmax(0, 1fr);
+      grid-template-columns: min(36%, var(--chat-list-inline)) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
       gap: 0;
       border: var(--line-hairline) solid var(--border-color-light);
@@ -1524,8 +1536,7 @@
     }
     .conversations__panes--two .conversations__list {
       overflow-y: auto;
-      padding: var(--space-m);
-      background: var(--bg-light);
+      padding: 0 var(--space-s) var(--space-m);
       border-inline-end: var(--line-hairline) solid var(--border-color-light);
     }
     .conversations__pane:focus {
@@ -1541,7 +1552,7 @@
       min-block-size: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: var(--space-l) var(--space-l) var(--space-m);
+      padding: var(--space-m) var(--space-l);
       background: var(--bg-ultra-light);
     }
     /* A conversation in the pane, as a chat: its head on top, the field at
@@ -1574,97 +1585,132 @@
       overscroll-behavior: contain;
     }
 
-    /* The chips with their figure, and «Filtrar ▾» apart, in another shape:
-       a quiet word with its caret, never a chip among chips. */
-    .conversations__chips {
+    .inbox-head, .inbox-views, .inbox-tools, .conversations__chips,
+    .conversations__search, .conversations__filter-open, :global(.inbox-view) {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: var(--space-s);
+      min-inline-size: 0;
     }
-    /* The stages take their own line (ADR-261): five words and their figures
-       do not fit beside the search in the list's measure; they wrap, never
-       scroll out of sight. */
+    .inbox-head {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .inbox-views {
+      gap: var(--space-m);
+      flex-wrap: wrap;
+      align-items: baseline;
+    }
+    .inbox-views a {
+      color: var(--text-muted);
+      font-size: var(--text-m);
+      font-weight: 500;
+      text-decoration: none;
+      letter-spacing: var(--heading-letter-spacing);
+    }
+    .inbox-views a[aria-current] {
+      color: var(--heading-color);
+      font-size: var(--display-piece);
+      font-weight: 700;
+      letter-spacing: var(--tracking-display);
+    }
+    .inbox-views a:hover {
+      color: var(--heading-color);
+    }
     .conversations__chips {
-      flex-wrap: wrap;
-    }
-    .conversations__chiprow {
-      flex: 1 0 100%;
-      flex-wrap: wrap;
-      row-gap: var(--space-2xs);
-    }
-    /* Something is ours to do in this stage (ADR-261): the row's dot, on its tab. */
-    .conversations__chip-dot {
-      display: inline-block;
-      inline-size: var(--chat-dot);
-      block-size: var(--chat-dot);
-      margin-inline-end: var(--space-2xs);
-      border-radius: var(--radius-circle);
-      background: var(--text-color);
-      vertical-align: middle;
-    }
-    /* «No esta vez» is folded: quieter than the stages that move. */
-    .conversations__folded:not([aria-current]) {
-      color: var(--text-faint);
-    }
-    .conversations__quick {
-      font-weight: var(--lead-weight);
-    }
-    /* Search the list: the glass and a word, no box; it grows as it takes the
-       focus or holds a query. */
-    .conversations__search {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
+      background: var(--bg-ultra-light);
+      padding-block: var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
       gap: var(--space-xs);
-      flex: 0 1 auto;
-      min-inline-size: max(var(--touch-target), calc(1em + 2 * var(--space-xs)));
-      min-block-size: var(--touch-target);
-      overflow: hidden;
-      margin-inline-start: auto;
-      padding: var(--space-2xs) var(--space-xs);
-      border-radius: var(--radius-s);
-      color: var(--text-faint);
-      cursor: text;
-      transition: background-color var(--transition);
     }
-    @media (hover: hover) {
-      .conversations__search:hover {
-        color: var(--text-muted);
-      }
+    .conversations__list :global(.crow-list--chat > li + li)::before {
+      content: none;
     }
-    .conversations__search:focus-within,
-    .conversations__search.is-on {
-      flex: 1 1 auto;
+    .conversations__chips :global(.menu-wrapper) {
+      min-inline-size: 0;
+      max-inline-size: 52%;
+    }
+    .conversations__chips :global(.menu) {
+      inline-size: min(17rem, 80vw);
+      max-block-size: 60dvh;
+      overflow-y: auto;
+      border-radius: var(--radius-l);
+      box-shadow: var(--box-shadow-3);
+    }
+    .conversations__chip {
+      gap: var(--space-xs);
+      min-block-size: max(var(--touch-target), var(--control-size-s));
+    }
+    .conversations__chip[aria-current] {
       background: var(--bg-light);
+      font-weight: 600;
+    }
+    .inbox-rule {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .inbox-count, .inbox-due {
+      margin-inline-start: auto;
+      font-size: var(--text-xs);
+      font-weight: 400;
       color: var(--text-muted);
     }
-    /* From a tablet up the search gives way before a chip: at rest its shrink
-       outweighs the chips', so it folds to its glass first and only then the
-       chips slide, and «Filtrar» is never cut. With the focus or a query it
-       keeps room to read what is typed, and the chips give it theirs. On a
-       phone the chips slide, as they did. */
-    @media (min-width: 48rem) {
-      .conversations__search {
-        flex-shrink: 1000;
-      }
-      .conversations__search:focus-within,
-      .conversations__search.is-on {
-        flex-shrink: 0;
-        min-inline-size: calc(9em + 3 * var(--space-xs));
-      }
+    .inbox-count {
+      font-variant-numeric: tabular-nums;
     }
-    .conversations__glass {
-      flex-shrink: 0;
-      inline-size: 1em;
-      block-size: 1em;
-      fill: none;
+    :global(.inbox-view), .conversations__filter-open {
+      justify-content: center;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--heading-color);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      border: 0;
+      padding-inline: var(--space-s);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 600;
+      gap: var(--space-xs);
+      cursor: pointer;
+    }
+    .inbox-view__word {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .conversations__filter-open {
+      min-inline-size: max(var(--control-size-s), var(--touch-target));
+      color: var(--text-muted);
+    }
+    :global(.inbox-view:hover), :global(.inbox-view[aria-expanded='true']),
+    .conversations__filter-open:hover, .conversations__filter-open:has(.conversations__filter-n) {
+      background: var(--bg-light);
+      color: var(--heading-color);
+    }
+    .conversations__search {
+      flex: 1;
+      gap: var(--space-xs);
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      color: var(--text-muted);
+      background: var(--bg-light);
+    }
+    .conversations__chips svg {
+      flex: none;
+      inline-size: 1.15em;
+      block-size: 1.15em;
       stroke: currentColor;
-      stroke-width: var(--line-thin);
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.5;
     }
     .conversations__search input {
-      inline-size: 4.5em;
+      inline-size: 100%;
       min-inline-size: 0;
+      min-block-size: inherit;
       padding: 0;
       border: 0;
       background: none;
@@ -1673,41 +1719,15 @@
       font-size: var(--text-s);
       outline: none;
     }
-    .conversations__search:focus-within input,
-    .conversations__search.is-on input {
-      inline-size: 100%;
-    }
     .conversations__search:focus-within {
       outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: calc(-1 * var(--focus-width));
     }
-    .conversations__search input::placeholder {
-      color: var(--text-faint);
-    }
-    .conversations__search input::-webkit-search-cancel-button {
-      appearance: none;
-    }
-    .conversations__filter-open {
-      flex-shrink: 0;
-      padding: var(--space-2xs) 0;
-      border: 0;
-      border-block-end: var(--line-hairline) solid var(--border-color-dark);
-      background: none;
-      color: var(--text-muted);
-      font: inherit;
-      font-size: var(--text-s);
-      cursor: pointer;
-    }
-    .conversations__filter-open:hover {
-      color: var(--text-color);
-    }
-    .conversations__filter-n {
-      margin-inline-start: var(--space-xs);
-      font-variant-numeric: tabular-nums;
-    }
-    .conversations__filter-n::before {
-      content: '·';
-      margin-inline-end: var(--space-xs);
+    @media (max-width: 47.999rem) {
+      .conversations__chips {
+        position: relative;
+        padding-block: 0 var(--space-s);
+        background: transparent;
+      }
     }
     .conversations__active {
       display: flex;

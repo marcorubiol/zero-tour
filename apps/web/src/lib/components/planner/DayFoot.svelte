@@ -241,15 +241,15 @@
       border: 0;
       background: none;
       resize: none;
-      font-family: var(--font-display);
-      font-style: italic;
+      font-family: var(--font-sans);
       font-size: var(--text-s);
       line-height: 1.45;
       color: var(--text-color);
       field-sizing: content;
     }
-    .df__input:focus {
-      outline: none;
+    .df__input:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--space-2xs);
     }
     .df__input::placeholder {
       color: var(--text-faint);
@@ -257,10 +257,8 @@
     /* Who will read it — the one thing to know before writing. */
     .df__aud {
       margin: var(--space-2xs) 0 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
+      font-size: var(--text-xs);
+      font-weight: 500;
       color: var(--text-faint);
     }
     /* The open day's note: one row of 44 px, «privada» at its end. */

@@ -442,10 +442,9 @@
        the place is the datum you read after it. Same size, same place; only
        the ink moved. */
     .slip__kind {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
       color: var(--text-color);
       white-space: nowrap;
     }

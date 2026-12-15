@@ -227,7 +227,7 @@
       <span class="eyebrow login__kicker">{t(KICKER[mode], locale)}</span>
       <h1 class="login__title">
         {t(TITLE[mode][0], locale)}
-        <em>{t(TITLE[mode][1], locale)}</em>
+        {t(TITLE[mode][1], locale)}
       </h1>
       <p class="login__sub">{t(SUB[mode], locale)}</p>
 
@@ -358,6 +358,22 @@
 
   <aside class="login__right" aria-hidden="true">
     <div class="login__quote">
+      <svg class="login__stage" viewBox="0 0 480 234" fill="currentColor" aria-hidden="true">
+        <!-- A paper stage, framed by the wings and two crossing beams. -->
+        <rect width="480" height="234" fill="var(--surface-focus)" />
+        <path opacity=".13" d="M32 211V18h416v193z" />
+        <path opacity=".14" d="M64 211V36h352v175z" />
+        <path opacity=".16" d="M96 211V54h288v157z" />
+        <path opacity=".2" d="M128 211V72h224v139z" />
+        <path opacity=".24" d="M160 211V90h160v121z" />
+        <path opacity=".4" d="M107 0h19l208 204H208z" />
+        <path opacity=".44" d="M365 0h18L264 204H149z" />
+        <ellipse cx="241" cy="204" rx="93" ry="7" />
+        <g fill="var(--surface-focus)">
+          <circle cx="248" cy="142" r="6" />
+          <path d="M220 153l18-1 13-4 18-21 2 2-17 26-4 18 12 13 16 1 1 3-20 1-15-12-10 22 6 3h-14l12-32 1-16-19 1-12-6 2-2z" />
+        </g>
+      </svg>
       <div class="login__quote-kicker">{t('login.quote_kicker', locale)}</div>
       <p class="login__quote-text">
         {t('login.quote_a', locale)} <em>{t('login.quote_b', locale)}</em>
@@ -407,7 +423,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      max-inline-size: 22.5rem;
+      max-inline-size: 24rem;
       inline-size: 100%;
       margin-inline: auto;
       padding-block: var(--space-xl);
@@ -419,34 +435,30 @@
     }
 
     .login__title {
-      font-family: var(--font-display);
       font-size: var(--display-l);
-      font-weight: 400;
-      letter-spacing: var(--heading-letter-spacing);
-      line-height: 1.05;
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--tracking-display);
+      line-height: 1.1;
+      text-wrap: balance;
       margin: 0;
       color: var(--text-color);
-    }
-    .login__title em {
-      font-style: italic;
-      color: var(--text-muted);
     }
 
     .login__sub {
       margin-block-start: var(--space-m);
-      margin-block-end: var(--space-xl);
+      margin-block-end: var(--space-l);
       color: var(--text-muted);
       font-size: var(--text-m);
       line-height: 1.55;
       text-wrap: pretty;
-      max-inline-size: 32ch;
+      max-inline-size: 38ch;
     }
 
     /* form */
     .login__form {
       display: flex;
       flex-direction: column;
-      gap: var(--space-s);
+      gap: var(--space-m);
     }
 
     .login__field {
@@ -555,21 +567,16 @@
       overflow: hidden;
     }
 
-    /* Subtle decorative diamond — same vocab as section kind glyphs. */
-    .login__right::before {
-      content: "";
-      position: absolute;
-      inset-block-start: -2.5rem;
-      inset-inline-end: -2.5rem;
-      inline-size: 13.75rem;
-      block-size: 13.75rem;
-      border: var(--line-hairline) solid var(--border-color-dark);
-      transform: rotate(45deg);
-      opacity: 0.45;
+    .login__stage {
+      display: block;
+      inline-size: 100%;
+      color: var(--surface-focus-ink);
+      border-radius: var(--radius-xl);
+      margin-block-end: var(--space-l);
     }
 
     .login__quote {
-      align-self: center;
+      place-self: center;
       max-inline-size: 30rem;
       position: relative;
     }
@@ -577,25 +584,25 @@
     .login__quote-kicker {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-xl);
+      letter-spacing: var(--tracking-s);
       text-transform: uppercase;
       color: var(--text-faint);
       margin-block-end: var(--space-m);
     }
 
     .login__quote-text {
-      font-family: var(--font-display);
-      font-size: var(--text-xxl) /* headline: the quote, on the other half of the page */;
+      font-size: var(--text-l);
       font-weight: 400;
       letter-spacing: var(--heading-letter-spacing);
-      line-height: 1.2;
-      color: var(--text-color);
+      line-height: 1.5;
+      color: var(--text-muted);
       margin: 0;
       text-wrap: balance;
     }
     .login__quote-text em {
-      font-style: italic;
-      color: var(--text-muted);
+      font-style: normal;
+      font-weight: 600;
+      color: var(--heading-color);
     }
   }
 </style>

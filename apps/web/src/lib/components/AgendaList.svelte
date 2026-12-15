@@ -475,9 +475,11 @@
     lastOpen = day;
     const id = setTimeout(async () => {
       await tick();
-      const el = document.querySelector<HTMLElement>(`.ag__open[data-day="${day}"]`);
-      const r = el?.getBoundingClientRect();
-      if (el && r && (r.top < 0 || r.bottom > window.innerHeight)) el.scrollIntoView({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' });
+      const el = listEl?.querySelector<HTMLElement>(`.ag__open[data-day="${day}"]`);
+      const view = el?.ownerDocument.defaultView;
+      if (!el?.isConnected || !view) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > view.innerHeight) el.scrollIntoView?.({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' });
     }, DAY_UNFOLD.duration + 20);
     return () => clearTimeout(id);
   });
@@ -684,7 +686,7 @@
     setTimeout(async () => {
       await tick();
       // `nearest` keeps one already in view; the island's room is the page's scroll padding, the heads' the piece's margin.
-      document.querySelector<HTMLElement>(`.rt__piece[data-day="${at}"]`)?.scrollIntoView({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' });
+      listEl?.querySelector<HTMLElement>(`.rt__piece[data-day="${at}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' });
     }, DAY_UNFOLD.duration + 20);
   }
 
@@ -1401,9 +1403,8 @@
     .ag__empty {
       padding-block: var(--space-xl);
       text-align: center;
-      font-family: var(--font-display);
-      font-style: italic;
-      color: var(--text-faint);
+      font-size: var(--text-s);
+      color: var(--text-muted);
     }
 
     /* The months before: the line's own height, empty or not (no shift). */
@@ -1663,7 +1664,7 @@
     .ag-stop__head {
       display: grid;
       grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr);
-      column-gap: var(--space-s);
+      column-gap: var(--space-xs);
       align-items: baseline;
       padding-block-end: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
@@ -1693,8 +1694,8 @@
       min-inline-size: 0;
     }
     .ag-stop__city {
-      font-family: var(--font-display);
-      font-size: var(--text-l);
+      font-weight: 600;
+      font-size: var(--text-m);
       line-height: 1.15;
       color: var(--text-color);
       overflow-wrap: anywhere;
@@ -1759,8 +1760,8 @@
       color: var(--text-muted);
     }
     .ag-row__hh {
-      font-family: var(--font-display);
-      font-size: var(--text-l);
+      font-size: var(--text-m);
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       color: var(--text-color);
@@ -1948,8 +1949,8 @@
       color: var(--text-muted);
     }
     .ag-line__hh {
-      font-family: var(--font-display);
-      font-size: var(--text-l);
+      font-size: var(--text-m);
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       color: var(--text-color);

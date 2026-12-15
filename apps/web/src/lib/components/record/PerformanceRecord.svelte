@@ -1226,7 +1226,6 @@
      the project goes in the monogram, never in the headline. */
   let fichaPhrase = $derived(perf ? showPhrase(perf, (k) => t(k, locale)) : null);
   let fichaTitle = $derived(fichaPhrase ? phraseText(fichaPhrase) : title);
-  let fichaDay = $derived(perf ? formatDay(perf.performed_at.slice(0, 10), { locale: LOCALE_TAG[locale] }) : '');
   /* THE CARD IN THE SHEET (ADR-319): opened from Hoy's card (its day's one
      thing), the line above, the stop marked and the three acts are the card's. */
   let card = $derived(perf ? pieceFor({ thing: perf.id }) : null);
@@ -1248,12 +1247,7 @@
     if (tone === 'warning') return 'var(--signal-urgent)';
     return 'var(--text-muted)';
   }
-  let fichaEye = $derived.by(() => {
-    if (card) return card.eye;
-    if (!perf || !passWhen) return '';
-    const when = passWhen[0]!.toLocaleUpperCase() + passWhen.slice(1);
-    return dayIso !== today ? `${when} · ${fichaDay}` : when;
-  });
+  let fichaEye = $derived(card?.eye ?? passWhen ?? '');
   /* «Dónde» as rows (ADR-319): label · value · verb, the verb a word beside
      its datum («Mapa», «Llamar»), never another box with the same act. */
   let venueCallRow = $derived(perf ? venueCall(perf.venue?.contacts) : null);
@@ -1679,11 +1673,11 @@
     whoPickerOpen = false;
   });
   $effect(() => {
-    if (tab !== 'materiales') papersAutoAdd = false;
+    if (tab !== 'gestion') papersAutoAdd = false;
   });
-  /** The dock's door lit for the tab that is open (the road sheet and the money share Gestión). */
+  /** The dock's door lit for the tab that is open. */
   let activeDoor = $derived<DossierSectionKey | null>(
-    tab === 'hoja' ? 'venue' : tab === 'materiales' ? 'papers' : tab === 'gestion' ? 'money' : null,
+    tab === 'hoja' ? 'venue' : tab === 'gestion' ? 'money' : null,
   );
 
   /* THE CLASH (ADR-349, block 4): who of this performance is somewhere else
@@ -1783,7 +1777,7 @@
     PERF_TABS.map((id) => ({
       id,
       label: t(PERF_TAB_WORD[id], locale),
-      count: id === 'materiales' ? fichaMaterials.length : null,
+      count: id === 'gestion' ? fichaMaterials.length : null,
       flag: id === 'equipo' && clashOpen ? t('perf_tabs.clash_flag', locale) : null,
     })),
   );
@@ -1818,7 +1812,7 @@
           latest: perfRider.diff.latestVersion,
         }),
         verb: t('ficha.papers', locale),
-        onclick: () => void openTab('materiales'),
+        onclick: () => void openTab('gestion'),
       });
     }
     const holdLine = prepLines.find((l) => l.id === 'hold_deadline');
@@ -1944,7 +1938,7 @@
               ariaLabel: t('ficha.add_material', locale).replace(/^\+\s*/, ''),
               onclick: () => {
                 papersAutoAdd = true;
-                void openTab('materiales');
+                void openTab('gestion');
               },
               testid: 'ficha-papers-upload-direct',
             }
@@ -2084,7 +2078,7 @@
           <Menu
             label={t('perf.status_menu', locale, { status: performanceStatusLabel(perf!.status, locale) })}
             align={inPeek ? 'start' : 'end'}
-            triggerClass="pass__tag"
+            triggerClass="pass__tag hit"
             triggerAttrs={{ 'data-testid': 'perf-status', style: `--pass-tone: ${statusDotVar(perf!.status)}` }}
           >
             {#snippet trigger()}{performanceStatusLabel(perf!.status, locale)}<span class="status-caret" aria-hidden="true">▾</span>{/snippet}
@@ -2187,16 +2181,8 @@
       {/if}
     {/snippet}
 
-    <!-- THE FICHA v4 ("La tarjeta que crece" en móvil + 2 columnas en escritorio):
-         1. Tarjeta oscura que crece: cabecera Hoy v4 (monograma + estado a izq.,
-            cuenta atrás + hora grande editable a dcha., sala + fecha editables
-            en la sublínea) + escaleta oscura vertical con cajones inline +
-            acciones v4 fijas al pie (Cómo llegar, Llamar, chat circular).
-         2. Papel: Por preparar (solo hasta la víspera) · Gente · Papeles (hoja
-            técnica enviada/recibida en 1 toque, hoja de ruta, nota compartida,
-            técnica/acogida/logística, notas privadas) · Dinero y Gastos (gastos
-            visibles y añadibles para todo el equipo; bolo solo con read:money). -->
     {#snippet fichaSubline()}
+      {@const room = heroVenue || placeLine || passPlace}
       {#if editingDate}
         {@render dateEdit()}
       {:else if canEdit}
@@ -2210,16 +2196,16 @@
       {:else}
         <span>{showDateText}</span>
       {/if}
-      {#if passPlace && !editingPlace}
+      {#if room && !editingPlace}
         <span aria-hidden="true"> · </span>
         {#if canEdit}<button
             type="button"
             class="ficha__door hit"
             aria-label={t('record.edit_where', locale)}
             data-testid="perf-where"
-            onclick={() => (editingPlace = true)}>{passPlace}</button
-          >{:else}{passPlace}{/if}
-      {:else if !passPlace && !editingPlace && canEdit}
+            onclick={() => (editingPlace = true)}>{room}</button
+          >{:else}{room}{/if}
+      {:else if !room && !editingPlace && canEdit}
         <span aria-hidden="true"> · </span>
         <button type="button" class="ficha__door hit" data-testid="pass-put-place" onclick={() => (editingPlace = true)}>{t('ficha.add_place', locale)}</button>
       {/if}
@@ -2246,7 +2232,7 @@
       {#if canBindTrips && !hasBoloOutbound}
         <button
           type="button"
-          class="perf__bookend-btn"
+          class="perf__bookend-btn hit"
           data-testid="perf-trip-add-outbound"
           disabled={$addTripMutation.isPending}
           onclick={() => $addTripMutation.mutate('outbound')}
@@ -2259,7 +2245,7 @@
 
     {#snippet fichaBookendBottom()}
       {#if stayAddQuiet}
-        <button type="button" class="perf__bookend-btn" data-testid="perf-stay-add" onclick={openStayDraft}>
+        <button type="button" class="perf__bookend-btn hit" data-testid="perf-stay-add" onclick={openStayDraft}>
           <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true">
             <path class="perf__bookend-duo" d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
           </svg>
@@ -2285,7 +2271,7 @@
       {#if canBindTrips && !hasBoloReturn}
         <button
           type="button"
-          class="perf__bookend-btn"
+          class="perf__bookend-btn hit"
           data-testid="perf-trip-add-return"
           disabled={$addTripMutation.isPending}
           onclick={() => $addTripMutation.mutate('return')}
@@ -2323,7 +2309,7 @@
           focusSlot={peekFocusSlot}
           {editStartNonce}
           onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
-          title={t(effectiveStart ? 'pass.day_title' : 'pass.day_title_open', locale)}
+          title={t(effectiveStart ? 'planner.ro_title' : 'pass.day_title_open', locale)}
           extras={dayExtras}
           today={live}
           footAdd={inPeek}
@@ -2498,9 +2484,9 @@
       <FichaDossier cells={dossierCells} doors activeSection={activeDoor} ondoor={(k) => void openTab(DOOR_TAB[k])} {locale} />
     {/snippet}
 
-    {#snippet fichaDossier()}
+    {#snippet preparation()}
       {#if visibleAttnItems.length > 0}
-        <section class="perf__attn" class:perf__attn--single={visibleAttnItems.length === 1} aria-label={t('ficha.prep', locale)} data-testid="ficha-prep">
+        <section class="perf__attn" aria-label={t('ficha.prep', locale)} data-testid="ficha-prep">
           {#if visibleAttnItems.length === 1}
             {@const item = visibleAttnItems[0]!}
             <span class="perf__attn-text"><span class="perf__attn-dot" aria-hidden="true"></span><span>{item.text}</span></span>
@@ -2526,11 +2512,9 @@
           {/if}
         </section>
       {/if}
-      {@render tabsBlock()}
     {/snippet}
 
-    <!-- THE TABS (ADR-349, block 4): one bar, six panels; only the open one
-         is drawn (each reads its own feeds). -->
+    <!-- Six panels share the same navigation in Peek and on the full page. -->
     {#snippet tabsBlock()}
       <div class="perf__tabs" data-testid="perf-tabbed">
         <PerfClashStrip
@@ -2550,12 +2534,15 @@
             hidden={id !== tab}
             data-testid={`perf-panel-${id}`}
           >
+            <!-- Keep schedule edits and live updates through tab changes. -->
+            {#if inPeek && id === 'hoja'}
+              {@render fichaTimeline()}
+              {@render preparation()}
+            {/if}
             {#if id === tab}
               {#if id === 'hoja'}{@render panelHoja()}
               {:else if id === 'viaje'}{@render panelViaje()}
-              {:else if id === 'comidas'}{@render panelComidas()}
               {:else if id === 'equipo'}{@render panelEquipo()}
-              {:else if id === 'materiales'}{@render panelMateriales()}
               {:else}{@render panelGestion()}{/if}
             {/if}
           </div>
@@ -2566,7 +2553,7 @@
     <!-- 1 · Hoja de ruta: on the full page, clean 2-column Tramo layout
          (left: Qué falta horizontal band + Escaleta + Venue/Promoter;
          right: utility rail with offline sheet, rider, directions, En gira).
-         In Peek, Escaleta lives above in Ficha's timeline so only Venue/Talk render here. -->
+         In Peek, the schedule stays mounted in this tab. -->
     {#snippet panelHoja()}
       {#if !inPeek}
         <div class="perf-sheet-grid">
@@ -2627,7 +2614,7 @@
                 <span class="perf-rail__chev" aria-hidden="true">›</span>
               </button>
 
-              <button type="button" class="perf-rail__row" onclick={() => void selectTab('materiales')}>
+              <button type="button" class="perf-rail__row" onclick={() => void selectTab('gestion')}>
                 <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
                 </svg>
@@ -2664,7 +2651,7 @@
               </div>
 
               <div class="perf-rail__group">
-                <button type="button" class="perf-rail__row" onclick={() => void selectTab('comidas')}>
+                <button type="button" class="perf-rail__row" onclick={() => void selectTab('viaje')}>
                   <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17.5 21V3c-2.2 0-3.5 2.5-3.5 6s1.3 5 3.5 5" />
                   </svg>
@@ -2708,32 +2695,35 @@
           </aside>
         </div>
       {:else}
-        <section class="perf__block" id="venue" aria-label={t('ficha.venue_title', locale)}>
-          <div class="perf__block-bar">
-            <h3 class="block-title block-title--s">{perf!.venue?.name ?? perf!.venue_name ?? t('ficha.venue_title', locale)}</h3>
-            {#if canEdit}
-              <button type="button" class="btn--secondary btn--s" data-testid="perf-change-venue" onclick={openVenueDialog}
-                >{t('pass.change_venue', locale)}</button
-              >
-            {/if}
+        <details class="perf__room" id="venue">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20V5l8-3 8 3v15M2 20h20M8 20V9h8v11M12 9v11"/>
+            </svg>
+            <span class="perf__room-title">
+              <strong>{heroVenue || t('ficha.venue_title', locale)}</strong>
+              <span>{[perf!.venue?.address, placeLine].filter(Boolean).join(' · ')}</span>
+            </span>
+            <svg class="perf__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </summary>
+          <div class="perf__room-content">
+            <FichaVenue
+              venue={perf!.venue}
+              logistics={perf!.logistics}
+              hospitality={perf!.hospitality}
+              technical={perf!.technical}
+              {canEdit}
+              saveJson={canEdit ? saveJson : null}
+              onChangeVenue={canEdit ? openVenueDialog : null}
+              {locale}
+            />
+            <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
+            <div class="perf__sheet-sun">
+              {@render outdoorToggle()}
+              {@render sunBlock()}
+            </div>
           </div>
-          <FichaVenue
-            venue={perf!.venue}
-            logistics={perf!.logistics}
-            hospitality={perf!.hospitality}
-            technical={perf!.technical}
-            {canEdit}
-            hideHeading
-            saveJson={canEdit ? saveJson : null}
-            onChangeVenue={null}
-            {locale}
-          />
-          <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
-          <div class="perf__sheet-sun">
-            {@render outdoorToggle()}
-            {@render sunBlock()}
-          </div>
-        </section>
+        </details>
         {#if boardView?.bolo || withWhom}
           <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
             <FichaTalk
@@ -2863,6 +2853,7 @@
           <p class="perf__empty">{t('perf_tabs.stay_none', locale)}</p>
         {/if}
       </section>
+      {@render panelComidas()}
     {/snippet}
 
     <!-- 3 · Comidas: where to eat near the venue or the hotel, the space's
@@ -2963,6 +2954,7 @@
           {locale}
         />
       </section>
+      {@render panelMateriales()}
       <section class="perf__block" id="roadsheet" aria-label={t('roadsheet.title', locale)}>
         <h3 class="block-title block-title--s">{t('roadsheet.title', locale)}</h3>
         <FichaPapers
@@ -3006,6 +2998,20 @@
       {/if}
     {/snippet}
 
+    {#snippet sheetActions()}
+      <div class="perf__actions">
+        {#if card?.acts}{@render card.acts()}{:else}{@render ownActs()}{/if}
+        <a
+          class="btn--primary btn--s perf__open"
+          data-peek="off"
+          title={t('peek.open_full', locale)}
+          href={perfTabHref({ pathname: `/app/${workspaceSlug}/performance/${slug}`, search: '' }, tab)}
+        >{t('create.open_target', locale, { name: t('roadsheet.title', locale).toLocaleLowerCase(locale) })}
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+        </a>
+      </div>
+    {/snippet}
+
     {#snippet fichaView()}
       <Ficha
         {locale}
@@ -3013,21 +3019,19 @@
         eye={live ? '' : fichaEye}
         eyeNow={card?.eyeNow ?? false}
         eyeUrgent={card?.urgent ?? false}
-        title={fichaTitle}
-        phrase={fichaPhrase}
+        title={heroTitle}
         at={startTime}
-        atDoor={canEdit ? { label: t('ficha.edit_time', locale), onclick: () => (editStartNonce += 1), testid: 'perf-when' } : null}
+        atDoor={canEdit ? { label: t('ficha.edit_time', locale), onclick: () => { peekTab = 'hoja'; editStartNonce += 1; }, testid: 'perf-when' } : null}
         leans={isHoldStatus(perf!.status)}
         label={t('pass.label', locale)}
         saved={headSaved}
         tag={statusTag}
         more={canEdit ? fichaMore : undefined}
         subline={fichaSubline}
-        timeline={fichaTimeline}
-        acts={card?.acts ?? (footKeys.length > 0 || boardView?.bolo ? ownActs : undefined)}
+        acts={sheetActions}
         pinned={inPeek}
-        dock={phoneSheet ? fichaDoors : undefined}
-        dossier={fichaDossier}
+        dock={phoneSheet && live ? fichaDoors : undefined}
+        dossier={tabsBlock}
       />
       {#if perf!.workspace_id && perf!.id}
         <ExpenseDialog bind:open={directExpenseOpen} anchors={expenseAnchors} anchor={`performance:${perf!.id}`} lockAnchor />
@@ -3671,66 +3675,190 @@
       fill-opacity: 0.16;
     }
 
-    /* Dossier Sereno (5++): single calm anti-cascade attention bar above Equipo */
-    .perf__attn {
+    .perf__actions, .perf__actions :global(.piece__acts) {
       display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-      padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid color-mix(in oklch, var(--signal-urgent) 22%, var(--border-color-light));
-      border-radius: var(--radius-m);
-      background: var(--signal-urgent-wash);
-      color: var(--signal-urgent-ink);
-      font-size: var(--text-xs);
-    }
-    .perf__attn--single {
-      flex-direction: row;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--space-s);
+      gap: var(--space-m);
+      flex-wrap: wrap;
     }
-    .perf__attn-head,
-    .perf__attn-text {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-xs);
-      font-weight: 500;
+    .perf__actions {
       min-inline-size: 0;
     }
+    .perf__actions :global(.piece__acts) {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      flex-wrap: nowrap;
+    }
+    .perf__actions :global(.piece__act) {
+      align-items: center;
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      min-block-size: var(--piece-control);
+    }
+    .perf__actions :global(.piece__icon) {
+      inline-size: 1.25em;
+      block-size: 1.25em;
+    }
+    .perf__actions :global(.piece__act-sub) {
+      color: var(--text-muted);
+    }
+    .perf__actions :global(.piece__chat) {
+      min-inline-size: max(var(--touch-target), var(--control-size-s));
+      min-block-size: max(var(--touch-target), var(--control-size-s));
+      color: var(--heading-color);
+      background: var(--bg-light);
+    }
+    .perf__open {
+      margin-inline-start: auto;
+      min-block-size: var(--piece-control);
+    }
+    .perf__open svg, .perf__room svg {
+      flex: none;
+      inline-size: 1em;
+      block-size: 1em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .perf--peek .perf__panel {
+      gap: var(--space-s);
+    }
+    .perf--peek :global(.ftabs) {
+      justify-content: space-between;
+    }
+    .perf--peek :global(.ro__label::first-letter) {
+      text-transform: uppercase;
+    }
+    .perf--peek :global(.hours__line) {
+      min-block-size: var(--control-size-m);
+    }
+    .perf--peek :global(.hours) {
+      margin-block-start: 0;
+      gap: var(--space-s);
+    }
+    .perf--peek :global(.ro__foot) {
+      margin-block: var(--space-s);
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .perf__room-content :global(.ficha-kv.prom) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-s);
+    }
+    .perf__room-content :global(.prom .ficha-kv__act) {
+      margin-inline-start: auto;
+    }
+    .perf__attn, .perf__room, .perf__team-chat {
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
+      padding: var(--space-s) var(--space-m);
+      font-size: var(--text-s);
+      min-inline-size: 0;
+    }
+    .perf__room summary, .perf__attn, .perf__attn-head,
+    .perf__attn-text, .perf__attn-chips {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .perf__room summary {
+      cursor: pointer;
+      list-style: none;
+      min-block-size: var(--piece-control);
+    }
+    .perf__room summary::-webkit-details-marker {
+      display: none;
+    }
+    .perf__room-title {
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    .perf__room-content .perf__sheet-sun {
+      margin-block-start: var(--space-xs);
+    }
+    .perf__room-title span {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+    .perf__room svg {
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      padding: var(--space-xs);
+      color: var(--text-muted);
+    }
+    .perf__chevron {
+      margin-inline-start: auto;
+    }
+    .perf__room[open] .perf__chevron {
+      rotate: 90deg;
+    }
+    .perf__room-content {
+      display: grid;
+      gap: var(--space-s);
+      padding-block: var(--space-m) var(--space-xs);
+    }
+    .perf__attn {
+      min-block-size: calc(var(--piece-control) + 2 * var(--space-s));
+    }
+    .perf__attn-text {
+      padding-inline-start: var(--space-xs);
+    }
+    .perf__attn, .perf__attn-chips {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
     .perf__attn-dot {
-      inline-size: 0.4rem;
-      block-size: 0.4rem;
+      inline-size: 1em;
+      block-size: 1em;
       border-radius: var(--radius-circle);
-      background: var(--signal-urgent);
+      border: var(--line) dotted var(--text-muted);
       flex: none;
     }
-    .perf__attn-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2xs);
-    }
     .perf__attn-chip {
-      appearance: none;
       display: inline-flex;
       align-items: center;
-      min-block-size: 1.65rem;
-      padding: 0 var(--space-s);
-      border: var(--line-hairline) solid color-mix(in oklch, var(--signal-urgent) 26%, var(--border-color-light));
-      border-radius: var(--radius-circle);
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
       background: var(--bg-ultra-light);
-      color: var(--signal-urgent-ink);
+      color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-xs);
       font-weight: 500;
       text-decoration: none;
-      white-space: nowrap;
       cursor: pointer;
-      transition: background var(--transition);
     }
-    @media (hover: hover) {
-      .perf__attn-chip:hover {
-        background: var(--bg);
-        text-decoration: none;
+    .perf__attn-chip:hover {
+      background: var(--bg-box-hover);
+    }
+    @media (max-width: 47.999rem) {
+      .perf--peek .perf__tabs {
+        gap: var(--space-m);
+      }
+      .perf--peek :global(.hours__line) {
+        min-block-size: var(--control-size-s);
+      }
+      .perf__actions {
+        gap: var(--space-xs);
+      }
+      .perf__actions :global(.piece__acts) {
+        gap: var(--space-s);
+        justify-content: space-between;
+      }
+      .perf__actions :global(.piece__act .piece__big-word) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .perf__open {
+        white-space: normal;
+        inline-size: 100%;
       }
     }
 
@@ -3810,10 +3938,17 @@
       display: flex;
       flex-direction: column;
     }
-    .perf__team-chat {
-      padding: var(--space-xs) var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      background: color-mix(in oklch, var(--bg) 42%, var(--bg-ultra-light));
+    .perf__team-chat :global(.talk__bubble-ico) {
+      background: transparent;
+      border: 0;
+      color: var(--text-muted);
+    }
+    .perf__team-chat :global(.talk__bubble-ico svg) {
+      inline-size: 1.45em;
+      block-size: 1.45em;
+    }
+    .perf__team-chat :global(.talk__row) {
+      padding-block: 0;
     }
     /* ADR-344 § 8: in the chat's Info the team takes the panel's own margins. */
     :global(.group__info-section > .perf__team-head),
@@ -4282,9 +4417,9 @@
     }
 
     .perf__outdoor-hint {
-      flex-basis: 100%;
+      margin-inline-start: auto;
       color: var(--text-muted);
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
     }
   }
   /* 217 in the sheet: the switch and the sun stand apart from the card above. */

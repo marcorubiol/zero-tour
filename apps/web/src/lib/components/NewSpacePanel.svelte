@@ -148,13 +148,16 @@
       flex-direction: column;
       gap: var(--space-m);
       max-inline-size: var(--newspace-measure);
-      padding-block: var(--space-l);
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
     }
     .newspace__title {
       margin: 0;
-      font-family: var(--font-display);
-      font-style: italic;
-      font-weight: 400;
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-xxl);
       line-height: var(--display-line-height);
       color: var(--heading-color);
@@ -188,9 +191,6 @@
     }
     /* A phone (48rem, $lib/breakpoints): one column, the button the whole width. */
     @media (max-width: 47.999rem) {
-      .newspace {
-        padding-block: var(--space-m);
-      }
       .newspace__submit :global(button) {
         inline-size: 100%;
         justify-content: center;

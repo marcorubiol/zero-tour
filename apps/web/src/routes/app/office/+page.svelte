@@ -44,7 +44,7 @@
     return settingsWorkspace(workspaces, workspaces, null, companies)?.slug ?? '';
   });
 
-  type Card = { id: ShellSection; href: string; title: string; hint: string; count?: number };
+  type Card = { id: ShellSection; href: string; title: string; hint: string };
   let cards = $derived.by<Card[]>(() => {
     const out: Card[] = [];
     if (lensOn('conversations') && !($convAccess.isSuccess && $convAccess.data?.read === false)) {
@@ -61,7 +61,6 @@
       href: '/app/notes',
       title: t('nav.notes', locale),
       hint: notesCount > 0 ? t('nav.notes_unplaced', locale, { n: notesCount }) : t('office.notes_hint', locale),
-      count: notesCount || undefined,
     });
     return out;
   });
@@ -74,28 +73,31 @@
     {#snippet title()}<LensTitle text={t('nav.office', locale)} />{/snippet}
   </LensHeader>
 
-  <ul class="office__cards" role="list">
-    {#each cards as c (c.id)}
-      <li>
-        <a class="office__card" href={c.href} data-testid="office-{c.id}">
-          <span class="office__glyph"><SectionIcon id={c.id} /></span>
-          <span class="office__words">
-            <span class="office__title">{c.title}</span>
-            <span class="office__hint">{c.hint}</span>
-          </span>
-          {#if c.count}<span class="office__count" aria-hidden="true">{c.count}</span>{/if}
-          <span class="office__go" aria-hidden="true">→</span>
-        </a>
-      </li>
-    {/each}
-  </ul>
+  <div class="office__body">
+    <ul class="office__cards" role="list">
+      {#each cards as c (c.id)}
+        <li>
+          <a class="office__card" href={c.href} data-testid="office-{c.id}">
+            <span class="office__glyph"><SectionIcon id={c.id} /></span>
+            <span class="office__words">
+              <span class="office__title">{c.title}</span>
+              <span class="office__hint">{c.hint}</span>
+            </span>
+            <svg class="office__go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </a>
+        </li>
+      {/each}
+    </ul>
 
-  <div class="office__quiet">
-    <span class="office__calm"><CalmMark /><ConceptHint concept="calm" /></span>
-    <span class="office__theme"><span>{t('shell.theme_mode', locale)}</span><ThemeToggle variant="plain" /></span>
-    {#if settingsSlug}
-      <a class="office__settings" href="/app/{settingsSlug}/settings">{t('shell.all_settings', locale)}</a>
-    {/if}
+    <div class="office__quiet">
+      <span class="office__calm"><CalmMark /><ConceptHint concept="calm" /></span>
+      <span class="office__theme"><span>{t('shell.theme_mode', locale)}</span><ThemeToggle variant="plain" /></span>
+      {#if settingsSlug}
+        <a class="office__settings" href="/app/{settingsSlug}/settings">{t('shell.all_settings', locale)}</a>
+      {/if}
+    </div>
   </div>
 </div>
 
@@ -103,15 +105,26 @@
   @layer components {
     .office {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      container: office / inline-size;
+      gap: var(--space-l);
+    }
+    .office__body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
       gap: var(--space-l);
     }
     .office__cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-      gap: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    .office__cards li + li {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .office__card {
       --sicon-size: 1.25rem;
@@ -119,15 +132,12 @@
       align-items: center;
       gap: var(--space-m);
       min-block-size: 4.5rem;
-      padding-inline: var(--space-m);
-      border: var(--line-hairline) solid var(--border-color-dark);
+      margin: var(--space-xs);
+      padding: var(--space-s) var(--space-m);
       border-radius: var(--radius-l);
-      background: var(--bg-ultra-light);
       color: var(--text-color);
       text-decoration: none;
-      transition:
-        border-color var(--transition),
-        background var(--transition);
+      transition: background var(--transition);
     }
     .office__glyph {
       display: inline-grid;
@@ -135,8 +145,8 @@
       flex: none;
       inline-size: var(--control-size-m);
       block-size: var(--control-size-m);
-      border-radius: var(--radius-circle);
-      background: var(--bg-box);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       color: var(--heading-color);
     }
     .office__words {
@@ -151,23 +161,9 @@
       font-weight: 600;
     }
     .office__hint {
-      overflow: hidden;
       color: var(--text-muted);
-      font-size: var(--text-xs);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .office__count {
-      flex: none;
-      min-inline-size: 1.5rem;
-      padding-inline: var(--space-xs);
-      border-radius: var(--radius-circle);
-      background: var(--heading-color);
-      color: var(--bg);
-      font-size: var(--text-xs);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.6;
-      text-align: center;
+      font-size: var(--text-s);
+      overflow-wrap: anywhere;
     }
     .office__go {
       flex: none;
@@ -175,8 +171,7 @@
     }
     @media (hover: hover) {
       .office__card:hover {
-        border-color: var(--text-muted);
-        background: var(--bg-box);
+        background: var(--bg-light);
       }
     }
     .office__card:focus-visible,
@@ -185,14 +180,19 @@
       outline-offset: var(--focus-offset);
     }
     .office__quiet {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-m) var(--space-l);
-      padding-block-start: var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      display: grid;
+      padding-inline: var(--space-m);
       color: var(--text-muted);
       font-size: var(--text-s);
+    }
+    .office__quiet > * {
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding-block: var(--space-s);
+      justify-content: space-between;
+      --calm-pad: 0;
+    }
+    .office__quiet > * + * {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .office__calm,
     .office__theme {
@@ -204,9 +204,32 @@
     .office__settings {
       display: inline-flex;
       align-items: center;
-      min-block-size: max(var(--control-size-s), var(--touch-target));
+      font-weight: 600;
       color: var(--text-color);
       text-decoration: none;
+      transition: color var(--transition);
+    }
+    .office__settings:hover {
+      color: var(--text-muted);
+    }
+    @container office (width < 21rem) {
+      .office__card {
+        gap: var(--space-s);
+        padding-inline: var(--space-xs);
+      }
+      .office__title {
+        overflow-wrap: anywhere;
+      }
+    }
+    @container office (width >= 44rem) {
+      .office__body {
+        grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+        gap: var(--space-xl);
+      }
+      .office__quiet {
+        padding-inline: var(--space-l) 0;
+        border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      }
     }
   }
 </style>

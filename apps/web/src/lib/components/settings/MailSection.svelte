@@ -227,21 +227,22 @@
     }
     .reads {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
       gap: var(--space-m);
       font-size: var(--text-s);
     }
     .reads p {
       margin: 0;
     }
-    .reads__k {
-      color: var(--text-faint);
-      font-size: var(--text-xs);
+    .reads .reads__k {
+      margin-block-end: var(--space-xs);
+      color: var(--heading-color);
+      font-weight: 600;
     }
     .conn {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2xs);
+      gap: var(--space-xs);
       min-inline-size: 0;
     }
     .conn p {

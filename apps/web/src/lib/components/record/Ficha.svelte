@@ -1,24 +1,6 @@
 <script lang="ts">
-  /**
-   * Ficha — la ficha abierta v4 ("La tarjeta que crece" en móvil + 2 columnas
-   * en escritorio).
-   *
-   * Anatomía fiel a las Hoy Cards v4:
-   *   ┌─ Tarjeta oscura que crece (.ficha__card.on-focus) ────────────┐
-   *   │ [MK] Estado ▾                       HOY · EN 55 MIN           │
-   *   │ Función en **Toulouse**                           21h         │ ← único título; en móvil se fija y encoge al subir
-   *   │ Théâtre Garonne · sáb 30 nov                                  │
-   *   │ (aviso / salida si toca: `now`)                               │
-   *   │ ── Escaleta oscura vertical (`timeline`, 1 cajón abierto) ──  │
-   *   │ (acciones v4 al pie en escritorio; fijas en `Peek` en móvil)  │
-   *   └───────────────────────────────────────────────────────────────┘
-   *   ┌─ Papel cálido (--bg) con tarjetas elevadas (--bg-ultra-light) ┐
-   *   │ Por preparar (solo hasta la víspera)                          │
-   *   │ Gente (chips con inicial + tarjeta de contacto)               │
-   *   │ Papeles (hojas técnicas, hoja de ruta, nota compartida, etc.) │
-   *   │ Dinero y Gastos (gastos para todo el equipo; bolo con permiso)│
-   *   └───────────────────────────────────────────────────────────────┘
-   */
+  // One scrolling record. Peek owns the fixed actions, Ficha the heading.
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
   import type { Snippet } from 'svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import MissingBand, { type MissingItem } from '$lib/components/MissingBand.svelte';
@@ -33,9 +15,9 @@
 
   interface Props {
     locale: Locale;
-    /** De quién es: su monograma (`--mark-head`), a la izquierda de la cabecera. */
+    /** Identidad del proyecto junto al estado. */
     project?: { slug: string | null; name: string; accent: string | null; initials?: string | null; icon?: string | null } | null;
-    /** Cuándo desde ahora («Hoy · en 55 min», «Mañana»): siempre a la derecha, sobre la hora. */
+    /** Cuánto falta para la fecha («Hoy · en 55 min», «Mañana»). */
     eye?: string;
     /** «Ahora»: un paso de peso, nunca solo color. */
     eyeNow?: boolean;
@@ -65,9 +47,9 @@
     saved?: SavedMark | null;
     /** Lo que toca ahora dentro de la tarjeta oscura (`TripDeparture`, `HoldDecide`). */
     now?: Snippet;
-    /** Escaleta oscura vertical integrada dentro de la tarjeta oscura que crece. */
+    /** Plan de trabajo de una fecha o un día de gira. */
     timeline?: Snippet;
-    /** Acciones v4 (fijas al pie de la hoja en móvil; al pie de la tarjeta oscura en escritorio). */
+    /** Acciones fijas al pie del vistazo. */
     acts?: Snippet;
     /** ADR-344: la ficha de una función que es hoy. La cabecera entera (marca,
         estado, título, hora, fecha y sala) se queda fija mientras el día se
@@ -81,7 +63,7 @@
     venue?: Snippet;
     papers?: Snippet;
     money?: Snippet;
-    /** Dossier Sereno (5++): columna derecha unificada (aviso + Equipo + matriz 2×2 con detalle en sitio). */
+    /** Pestañas de la función en Vistazo. */
     dossier?: Snippet;
     /** Slots heredados (compatibilidad con BoloRecord). */
     where?: Snippet;
@@ -146,9 +128,6 @@
         (pieces.has('missing') && missing.length > 0),
     ),
   );
-  /** Split 2-column mode on desktop whenever the ficha uses the grown card (`timeline`) + paper. */
-  let splitMode = $derived(Boolean(timeline && hasPaper));
-
   $effect(() => {
     if (!chrome) return;
     const foot = acts ?? null;
@@ -178,7 +157,8 @@
 {#snippet markOf()}
   {#if project}<span class="ficha__mark"
       ><IdentityMark
-        size="var(--mark-head)"
+        variant="full"
+        size="var(--scope-mark)"
         accent={accentVarFor(project)}
         name={project.name}
         initials={project.initials ?? null}
@@ -240,7 +220,7 @@
 
 <article
   class="ficha"
-  class:ficha--split={splitMode}
+  style:--ficha-accent={project ? accentVarFor(project) : undefined}
   class:ficha--in-peek={Boolean(chrome)}
   class:ficha--pinned={pinned}
   class:ficha--focus-only={!hasPaper}
@@ -251,11 +231,13 @@
     class="ficha__card"
     class:grain={leans}
     class:ficha__card--hold={leans}
-    style:--ficha-accent={project ? accentVarFor(project) : undefined}
   >
     <div class="ficha__card-scroll">
       {#if pinned}
         <div class="ficha__pin" class:grain={leans} data-testid="ficha-pin">
+          {#if project}
+            <div class="ficha__art"><ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" /></div>
+          {/if}
           {@render headOf()}
           {@render subOf()}
         </div>
@@ -274,8 +256,8 @@
       </div>
     </div>
 
-    {#if acts && (!chrome || splitMode)}
-      <div class="ficha__card-foot" class:ficha__card-foot--desktop={Boolean(chrome && splitMode)} data-piece="acts">
+    {#if acts && !chrome}
+      <div class="ficha__card-foot" data-piece="acts">
         {@render acts()}
       </div>
     {/if}
@@ -311,26 +293,17 @@
       min-inline-size: 0;
     }
 
-    /* Unified light-paper Ficha card (matches Today, Projects, and Roadsheet) */
     .ficha__card {
-      display: flex;
-      flex-direction: column;
       background: var(--bg-light);
-      color: var(--text-color);
-      border-radius: var(--ficha-head-radius, var(--radius-xl));
-      overflow: hidden;
-    }
-    .ficha__card-scroll {
-      display: flex;
-      flex-direction: column;
+      border-radius: var(--radius-xl);
     }
     .ficha__top {
-      background: var(--bg-light);
-      padding: var(--space-m) var(--ficha-head-pad-inline, var(--space-l)) var(--space-2xs);
+      position: relative;
+      padding: var(--space-m) var(--space-l) var(--space-s);
     }
     .ficha__sticky {
       position: relative;
-      background: var(--bg-light);
+      background: var(--bg-ultra-light);
       padding: var(--space-2xs) var(--ficha-head-pad-inline, var(--space-l)) var(--space-xs);
     }
     .ficha__card-body {
@@ -346,9 +319,7 @@
       border-block-end: 0;
     }
 
-    /* INSIDE PEEK ON MOBILE: flatten `.ficha__card` & `.ficha__card-scroll`
-       via `display: contents` so the SINGLE real `.ficha__sticky` title bar
-       sticks across both the timeline AND the entire warm paper column! */
+    /* Keep the same title sticky across the whole record. */
     .ficha--in-peek .ficha__card,
     .ficha--in-peek .ficha__card-scroll {
       display: contents;
@@ -359,8 +330,19 @@
       margin-inline: calc(-1 * var(--ficha-bleed-inline, 0rem));
     }
     .ficha--in-peek .ficha__top {
-      /* Clears the floating × button in the top-right corner on initial view */
-      padding-block-start: calc(var(--sheet-close) + var(--space-xs));
+      padding-inline-end: var(--sheet-tools, var(--sheet-close));
+      min-block-size: calc(var(--sheet-close) + var(--space-m));
+    }
+    .ficha--in-peek .ficha__card-body {
+      background: transparent;
+      padding-block: var(--space-m) 0;
+    }
+    .ficha__card-body:empty {
+      display: none;
+    }
+    .ficha--in-peek:not(.ficha--pinned) .ficha__sticky {
+      padding-inline-end: var(--sheet-tools, var(--sheet-close));
+      min-block-size: var(--sheet-close);
     }
     .ficha--in-peek .ficha__sticky {
       position: sticky;
@@ -417,58 +399,68 @@
       }
     }
 
-    /* ADR-344 § 6: the today ficha keeps its whole head fixed (mark, state,
-       title, hour, date and room, and the rule) while the day scrolls. */
     .ficha__pin {
       display: grid;
-      background: var(--bg-light);
-      padding-block-end: var(--space-s);
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      grid-template-columns: minmax(0, 1fr);
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 4;
+      isolation: isolate;
+      margin-inline: calc(-1 * var(--ficha-bleed-inline, 0rem));
+      background: color-mix(in oklch, var(--ficha-accent, var(--bg-light)) 7%, var(--bg-ultra-light));
+      padding-block-end: var(--space-m);
+    }
+    .ficha__art {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.26;
+      mask-image: linear-gradient(to right, transparent 30%, currentColor);
+      pointer-events: none;
+    }
+    .ficha__art :global(.show-banner) {
+      block-size: 100%;
+      border: 0;
     }
     .ficha__pin .ficha__sub {
       padding-inline: var(--ficha-head-pad-inline, var(--space-l));
     }
-    .ficha--pinned :global(.ro--focus) {
-      margin-block-start: 0;
-      border-block-start: 0;
-    }
-    .ficha--in-peek .ficha__pin {
-      position: sticky;
-      inset-block-start: 0;
-      z-index: 4;
-      margin-inline: calc(-1 * var(--ficha-bleed-inline, 0rem));
-    }
-    .ficha--in-peek .ficha__pin > .ficha__top,
-    .ficha--in-peek .ficha__pin > .ficha__sticky {
-      position: static;
+    .ficha--in-peek .ficha__pin > .ficha__top {
+      display: flex;
+      align-items: center;
       margin-inline: 0;
     }
-    .ficha--in-peek .ficha__pin .ficha__sticky::after {
+    .ficha--in-peek .ficha__pin > .ficha__sticky {
+      position: static;
+      background: transparent;
+      margin-inline: 0;
+    }
+    .ficha__pin .ficha__sticky::after {
       display: none;
     }
     .ficha--in-peek.ficha--pinned .ficha__lead {
       animation: none;
       transform: none;
     }
-
     .ficha__eyeline {
       display: flex;
+      min-inline-size: 0;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: var(--space-xs) var(--space-s);
     }
     .ficha__id {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-xs);
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-s);
       min-inline-size: 0;
     }
     .ficha__when-meta {
       display: inline-flex;
       align-items: center;
       gap: var(--space-s);
-      margin-inline-start: auto;
+      min-inline-size: 0;
       --saved-line-ink: var(--text-muted);
     }
     .ficha__eye {
@@ -476,28 +468,33 @@
       align-items: center;
       gap: var(--space-xs);
       min-inline-size: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--text-muted);
     }
     .ficha__mark {
+      --mark-name-gap: var(--space-xs);
       display: inline-flex;
-      flex: none;
+      min-inline-size: 0;
+      font-size: var(--text-s);
+      font-weight: 600;
     }
     .ficha__tag {
+      min-inline-size: 0;
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
     }
+    .ficha__tag :global(.menu-wrapper) {
+      min-inline-size: 0;
+    }
     .ficha__tag :global(.pass__tag) {
+      overflow-wrap: anywhere;
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      padding: var(--space-2xs) var(--space-s);
+      padding: var(--space-xs) var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--btn-border-radius);
+      border-radius: var(--radius-circle);
       background: var(--bg-ultra-light);
       color: var(--heading-color);
       font: inherit;
@@ -559,9 +556,11 @@
       outline: none;
     }
     .ficha__at {
-      flex: none;
+      flex: 0 1 auto;
+      max-inline-size: 100%;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     .ficha__at--door {
       appearance: none;
@@ -612,9 +611,6 @@
     .ficha__now:empty {
       display: none;
     }
-    .ficha__timeline {
-      min-inline-size: 0;
-    }
     .ficha__card-foot {
       flex: none;
       display: grid;
@@ -623,153 +619,30 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
     }
-    /* On mobile inside Peek, chrome.foot owns the fixed footer; show card-foot only on desktop split */
-    .ficha__card-foot--desktop {
-      display: none;
-    }
-    .ficha__card-foot--desktop :global(.piece__chat) {
-      display: none;
-    }
-    .ficha__card-foot :global(.piece__acts--card) {
-      gap: var(--space-xs);
-    }
-    .ficha__card-foot :global(.piece__act) {
-      margin: 0;
-      padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-m);
-      background: var(--bg-ultra-light);
-      color: var(--heading-color);
-      transition: background var(--transition), border-color var(--transition);
-    }
-    .ficha__card-foot :global(.piece__act-sub),
-    .ficha__card-foot :global(.piece__icon) {
-      color: var(--text-muted);
-    }
-    @media (hover: hover) {
-      .ficha__card-foot :global(.piece__act:hover) {
-        background: var(--bg-box);
-        border-color: var(--border-color-dark);
+    @media (max-width: 47.999rem) {
+      .ficha__pin .ficha__top {
+        padding-block: var(--space-xs);
       }
     }
-    .ficha__dossier {
-      display: flex;
-      flex-direction: column;
+    .ficha__paper, .ficha__dossier {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-m);
+      min-inline-size: 0;
+    }
+    .ficha__piece, .ficha__timeline {
+      display: grid;
       gap: var(--space-s);
-      max-inline-size: 34rem;
+      padding: var(--space-m);
       min-inline-size: 0;
-    }
-
-    /* «LIBRO DE GIRA»: continuous warm paper (--bg ground), one firm hairline
-       between sections (as in Cuentas), light hairlines between the rows of a
-       section, no boxes, no dashed pills. */
-    .ficha__paper {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      padding-block-start: var(--space-xs);
-      min-inline-size: 0;
-    }
-    .ficha__piece {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-      min-inline-size: 0;
-      padding: var(--space-m) 0;
-      background: none;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-      border-block-start: var(--line-hairline) solid var(--border-color-dark);
-    }
-    .ficha__piece:first-child {
-      border-block-start: 0;
-      padding-block-start: var(--space-s);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
     }
     .ficha__piece:empty {
       display: none;
     }
-
-    /* DESKTOP 2-COLUMN SPLIT (Option B) */
-    @media (min-width: 64rem) {
-      .ficha--split {
-        flex: 1;
-        min-block-size: 0;
-        display: grid;
-        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-        grid-template-rows: minmax(0, 1fr);
-        gap: 0;
-      }
-      .ficha--split .ficha__card {
-        display: flex;
-        flex-direction: column;
-        margin: 0;
-        border-radius: 0;
-        border-inline-end: var(--line-hairline) solid var(--border-color-light);
-        min-block-size: 0;
-        overflow: hidden;
-      }
-      .ficha--split .ficha__card-scroll {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-        flex: 1;
-        min-block-size: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: var(--space-l) var(--space-l) var(--space-l);
-      }
-      .ficha--split .ficha__top,
-      .ficha--split .ficha__sticky,
-      .ficha--split .ficha__card-body {
-        margin-inline: 0;
-        padding: 0;
-        background: transparent;
-      }
-      .ficha--split .ficha__sticky {
-        position: static;
-      }
-      .ficha--split .ficha__sticky::after {
-        display: none;
-      }
-      .ficha--split .ficha__lead {
-        animation: none;
-        transform: none;
-      }
-      .ficha--split .ficha__card-body--hold {
-        border-block-end: 0;
-      }
-      /* The pinned head reaches the card's edges, so the project's glow
-         behind it draws the same as the card's (one glow, no darker band). */
-      .ficha--split.ficha--pinned .ficha__card-scroll {
-        padding-block-start: 0;
-      }
-      .ficha--split .ficha__pin {
-        margin-inline: calc(-1 * var(--space-l));
-        padding: var(--space-l) var(--space-l) var(--space-s);
-        background: var(--bg-light);
-      }
-      .ficha--split .ficha__pin .ficha__sub {
-        padding-inline: 0;
-      }
-      .ficha--split .ficha__card-foot--desktop {
-        display: grid;
-      }
-      .ficha--split .ficha__paper {
-        min-block-size: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: calc(var(--sheet-close) + var(--space-s)) var(--space-xl) var(--space-xxl);
-        background: var(--bg-ultra-light);
-        gap: 0;
-      }
-      .ficha--split .ficha__piece {
-        max-inline-size: 34rem;
-        padding-block: var(--space-m);
-      }
-      .ficha--split .ficha__piece:first-child {
-        padding-block-start: var(--space-2xs);
-      }
+    .ficha__paper:not(.ficha__paper--dossier) {
+      margin-block-start: var(--space-m);
     }
 
     /* Shared section & editorial row grammar inside Ficha paper */

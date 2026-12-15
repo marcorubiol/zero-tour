@@ -167,10 +167,11 @@
       align-items: baseline;
       gap: var(--space-2xs) var(--space-s);
       padding-block: var(--space-s);
-      border-block-end: var(--border);
+      border-block-end: var(--divider-light);
+      overflow-wrap: anywhere;
     }
     .aud__name {
-      font-weight: 500;
+      font-weight: 600;
     }
     .aud__status,
     .aud__ws {
@@ -179,6 +180,9 @@
     }
     .aud__counts {
       margin-inline-start: auto;
+      padding: var(--space-xs) var(--space-s);
+      background: var(--bg-light);
+      border-radius: var(--radius-m);
       color: var(--text-muted);
       font-size: var(--text-s);
       font-variant-numeric: tabular-nums;

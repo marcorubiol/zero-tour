@@ -199,21 +199,24 @@
 
   .cast__row {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-xs);
+    align-items: center;
+    flex-wrap: wrap;
+    padding-block: var(--space-s);
+    border-block-end: var(--divider-light);
+    gap: var(--space-xs) var(--space-s);
+    overflow-wrap: anywhere;
   }
 
   .cast__name {
+    font-weight: 600;
     font-size: var(--text-s);
     color: var(--text-color);
   }
 
   .cast__role {
-    flex: 1;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-s);
-    color: var(--text-faint);
+    flex: 1 1 8rem;
+    font-size: var(--text-s);
+    color: var(--text-muted);
   }
 
   .cast__phone {
@@ -226,7 +229,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
-    padding-block-start: var(--space-xs);
+    padding: var(--space-m);
+    border-radius: var(--radius-l);
+    background: var(--bg-light);
   }
   .cast__add > :global(button) {
     align-self: flex-end;

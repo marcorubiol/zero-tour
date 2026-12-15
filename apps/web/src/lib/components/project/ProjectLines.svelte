@@ -62,9 +62,10 @@
     }
 
     .plines__row {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
       align-items: center;
-      gap: var(--space-s);
+      column-gap: var(--space-s);
       /* A row's height; a finger's on a touch screen (--touch-target). */
       min-block-size: max(var(--control-size-m), var(--touch-target));
       padding-block: var(--space-s);
@@ -75,17 +76,21 @@
     }
 
     .plines__glyph {
-      flex: none;
-      inline-size: 1.25em;
+      display: grid;
+      place-items: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
+      font-size: var(--text-m);
       text-align: center;
       color: var(--text-muted);
     }
 
     .plines__name {
-      flex: 1;
       min-inline-size: 0;
       overflow-wrap: anywhere;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--heading-color);
     }
 
@@ -107,17 +112,20 @@
       transition: color var(--transition);
     }
 
-    /* In a narrow column the kind goes under the name's line: the name first
-       (the name's basis is 0, so glyph, name and arrow always share a line). */
-    @container plines (max-width: 18rem) {
+    @container plines (max-width: 24rem) {
       .plines__row {
-        flex-wrap: wrap;
-        row-gap: 0;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+      .plines__glyph, .plines__go {
+        grid-row: 1 / 3;
+      }
+      .plines__go {
+        grid-column: 3;
       }
       .plines__meta {
-        order: 1;
-        flex-basis: 100%;
-        padding-inline-start: calc(1.25em + var(--space-s));
+        grid-column: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
     }
 

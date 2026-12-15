@@ -183,6 +183,55 @@
     .prs > :global(*) {
       min-inline-size: 0;
     }
+    @media screen {
+      .prs :global(.pass__show),
+      .prs :global(.pass__time) {
+        font-weight: 600;
+        letter-spacing: var(--tracking-display);
+      }
+      .prs :global(.pass__tag-slot .pass__tag) {
+        min-block-size: 0;
+        border: 0;
+        cursor: default;
+        gap: var(--space-xs);
+      }
+      .prs :global(.pass__acts .pass__act) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+      .prs :global(.ps__where) {
+        gap: var(--space-xs);
+        font-size: var(--text-s);
+        overflow-wrap: anywhere;
+      }
+      .prs :global(.ps__late:empty) {
+        display: none;
+      }
+      .prs :global(.ps__shared) {
+        border: 0;
+        padding: var(--space-m);
+        border-radius: var(--radius-l);
+      }
+      .prs :global(.ps__day-block) {
+        padding: var(--space-m);
+        border: var(--line-hairline) solid var(--border-color-light);
+        border-radius: var(--radius-xl);
+        background: var(--bg-ultra-light);
+        margin-block-start: 0;
+      }
+      .prs :global(.ps__point) {
+        padding-block: var(--space-s);
+      }
+      .prs :global(.ps__folds .lid) {
+        font-family: var(--font-sans);
+        font-size: var(--text-s);
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+      }
+    }
+
     /* The screen takes the whole window, edge to edge. */
     .prs--wall {
       display: block;
@@ -222,9 +271,10 @@
     }
 
     .prs__gone h1 {
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--text-xxl);
-      font-weight: 400;
       color: var(--text-color);
     }
 

@@ -916,7 +916,7 @@
     /* A leg's tickets (G4), under its words, in the moment's column. */
     .ts__tickets {
       grid-column: 2 / -1;
-      padding-block-end: var(--space-xs);
+      padding-block: var(--space-xs) var(--space-s);
     }
     /* The list (columns, rows, fields, verbs) is `styles/hours.css`, the
        running order's. Only the route is the trip's own.
@@ -935,10 +935,11 @@
       display: grid;
       grid-template-columns: var(--ts-mode) minmax(0, 1fr) auto minmax(0, 1fr);
       column-gap: var(--space-2xs);
-      row-gap: var(--space-2xs);
+      row-gap: var(--space-xs);
       align-items: baseline;
     }
     .ts__mode {
+      font-weight: 500;
       cursor: pointer;
     }
     .ts__driver {
