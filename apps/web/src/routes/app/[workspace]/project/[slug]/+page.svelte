@@ -1,10 +1,14 @@
 <script lang="ts">
   /**
-   * Project detail — /app/[workspace]/project/[slug]/ — Phase 0.1 surface.
+   * Project detail — /app/[workspace]/project/[slug]/ — the show's command
+   * centre (ADR-349, block 3).
    *
-   * Editorial v0.5 layout: kicker + display serif title + mono meta line,
-   * Relationships block (conversations), and dashed deferred-phase stubs
-   * (Lines, Assets, Team).
+   * The editorial head (banner, title, facts, «Falta») with the way to the
+   * public sheet, then six tabs: Resumen · Bolos · Líneas · Equipo · Rider y
+   * ficha · Público. Which tab is open is a fact of the URL (`?tab=`, or the
+   * hash of a block: `$lib/project-tabs`). On a wide screen a context column
+   * stands at the right: the open lines and the ways out to the lenses, cut
+   * to this show.
    *
    * Shares the ['projects', { status: 'active' }] cache the shell warms, so
    * arriving from the home grid or ⌘K costs no extra fetch. Resolution is
@@ -14,6 +18,10 @@
 
   import { docTitle } from '$lib/doc-title';
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import type { Snippet } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { WIDE_QUERY } from '$lib/breakpoints';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import Switch from '$lib/components/Switch.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -22,14 +30,14 @@
     activeProjectsQueryOptions,
     allLinesQueryOptions,
   } from '$lib/nav-queries';
-  import RecordHead from '$lib/components/RecordHead.svelte';
+  import RecordHead, { type RecordTool } from '$lib/components/RecordHead.svelte';
+  import Button from '$lib/components/Button.svelte';
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import { accentVarFor } from '$lib/utils/accent';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import { spaceCrumb } from '$lib/record-crumbs';
   import CastPanel from '$lib/components/CastPanel.svelte';
-  import { TEAM_ANCHOR } from '$lib/first-day';
   import { scrollWhenNamed } from '$lib/thread-reading.svelte';
   import ProjectIdentityPopover from '$lib/components/ProjectIdentityPopover.svelte';
   import RelationshipStub from '$lib/components/RelationshipStub.svelte';
@@ -46,12 +54,25 @@
   import { projectBolosQueryOptions } from '$lib/bolo-queries';
   import { booksHref } from '$lib/bolo-pick';
   import { fmtCurrency } from '$lib/money';
-  import { boloLine, bolosBySala, projectFacts } from '$lib/sheet-mirror';
+  import { boloLine, bolosBySala, orderBolos, projectFacts, type SalaGroup } from '$lib/sheet-mirror';
+  import type { MoneyBolo } from '$lib/money';
   import MirrorRows, { type MirrorRow } from '$lib/components/MirrorRows.svelte';
   import ProjectAudience from '$lib/components/audience/ProjectAudience.svelte';
   import ProjectRiderSection from '$lib/components/ProjectRiderSection.svelte';
   import ProjectEditors from '$lib/components/ProjectEditors.svelte';
   import { canEditShow, projectEditorsQueryOptions, showsEditors } from '$lib/project-editors';
+  import ProjectTabs, { type ProjectTabItem } from '$lib/components/project/ProjectTabs.svelte';
+  import ProjectLines, { type ProjectLineRow } from '$lib/components/project/ProjectLines.svelte';
+  import ProjectSide, { type ProjectShortcut } from '$lib/components/project/ProjectSide.svelte';
+  import { useCreation } from '$lib/stores/creation.svelte';
+  import {
+    PROJECT_PANEL_ID,
+    PROJECT_TABS,
+    projectTabHref,
+    projectTabId,
+    projectTabOf,
+    type ProjectTab,
+  } from '$lib/project-tabs';
 
   const locale = appLocale();
 
@@ -83,13 +104,16 @@
       : null,
   );
 
-  // Address: Space › Proyecto (the title names which).
-  let crumbs = $derived([
-    spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug),
-    { label: t('create.project', locale) },
-  ]);
-
   let displayName = $derived(project?.name ?? projectSlug);
+
+  // Address (ADR-349, block 3): the quick way back to Hoy, then Space ›
+  // Shows › this one. The shows of a space are listed on its portada.
+  let crumbs = $derived([
+    { label: t('lens.desk', locale), href: '/app/today' },
+    spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug),
+    { label: t('hall.projects', locale), href: `/app/${workspaceSlug}/` },
+    { label: displayName },
+  ]);
 
   // 217 (ADR-328): «al aire libre», the show's; its performances follow unless they say otherwise.
   const queryClient = useQueryClient();
@@ -173,8 +197,9 @@
   const bolosQuery = createQuery(ownedStore(() => projectBolosQueryOptions(project?.id ?? '')));
   let projectBolos = $derived($bolosQuery.data?.items ?? []);
 
-  let salaRows = $derived.by<MirrorRow[]>(() =>
-    bolosBySala(projectBolos, today).map((g, i) => ({
+  /** One row per venue, its bolos under it: the same drawing in Bolos and in Resumen. */
+  function mirrorRows(groups: SalaGroup<MoneyBolo>[]): MirrorRow[] {
+    return groups.map((g, i) => ({
       key: g.conversationId ?? `venue-${i}`,
       href: g.conversationId ? `/app/${workspaceSlug}/conversation/${g.conversationId}` : null,
       title: g.name || t('perf.bolo_unnamed', locale),
@@ -182,7 +207,24 @@
       mark: { kind: 'organization' as const, orgKind: 'theatre' },
       // A bolo lives in Cuentas, where the money is written (ADR-043).
       bolos: g.bolos.map((b) => boloLine(b, { locale, href: booksHref(b.project_id, { boloId: b.id }), where: b.city })),
-    })),
+    }));
+  }
+
+  let salaRows = $derived(mirrorRows(bolosBySala(projectBolos, today)));
+  let boloCount = $derived(salaRows.reduce((n, r) => n + r.bolos.length, 0));
+
+  // Resumen's bolos: the ones ahead, the nearest first (the mirror's own
+  // order, cut where the past starts; a bolo with no day is not «ahead»).
+  const NEXT_BOLOS = 3;
+  let nextRows = $derived(
+    mirrorRows(
+      bolosBySala(
+        orderBolos(projectBolos, today)
+          .filter((b) => (b.last_performed_at ?? b.first_performed_at ?? '').slice(0, 10) >= today)
+          .slice(0, NEXT_BOLOS),
+        today,
+      ),
+    ),
   );
 
   // «3 por responder»: the conversations of the project whose turn is ours,
@@ -228,19 +270,258 @@
     return dayMonthYear(iso);
   }
 
-  // `#team` (the first day's list, tarea 137): down to the cast once it is
-  // drawn, which is after the project resolves, so the browser cannot.
-  let castEl = $state<HTMLElement>();
-  scrollWhenNamed(`#${TEAM_ANCHOR}`, () => castEl);
+  // ── Tabs (ADR-349, block 3) ─────────────────────────────────────────
+  // The open tab is read from the URL and written to it: the bar replaces
+  // the entry (Back leaves the page, it does not walk the tabs) and keeps
+  // the scroll where it is.
+  let tab = $derived(projectTabOf(page.url));
+
+  function selectTab(next: ProjectTab) {
+    if (next === tab) return;
+    void goto(projectTabHref(page.url, next), { replaceState: true, noScroll: true, keepFocus: true });
+  }
+
+  /** A link to a tab from elsewhere in the page: it opens it and goes down to its panel. */
+  const tabHref = (to: ProjectTab) => projectTabHref(page.url, to, { anchor: true });
+
+  // A panel is drawn the first time its tab opens, and stays: a tab nobody
+  // opens asks the network for nothing, and one left half-written (a rider's
+  // form, its upload) is still there on the way back.
+  const visited = new Set<ProjectTab>();
+  let opened = $derived.by(() => {
+    visited.add(tab);
+    return new Set(visited);
+  });
+
+  // A link to a block (`#team` from the first day's list, `#publico`,
+  // `#bolos`, `#rider`): its tab is open by the hash; the page goes down to
+  // it once the project is drawn, which the browser cannot wait for.
+  let panels = $state<Partial<Record<ProjectTab, HTMLElement>>>({});
+  for (const id of PROJECT_TABS) scrollWhenNamed(`#${PROJECT_PANEL_ID[id]}`, () => (project ? panels[id] : undefined));
+
+  // Its lines as the page lists them: the open ones first.
+  let lineRows = $derived<ProjectLineRow[]>(
+    projectLines
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        kind: l.kind,
+        status: l.status,
+        href: `/app/${workspaceSlug}/project/${projectSlug}/line/${l.slug ?? l.id}`,
+      }))
+      .sort((a, b) => Number(a.status !== 'open') - Number(b.status !== 'open')),
+  );
+  let openLines = $derived(lineRows.filter((l) => l.status === 'open'));
+
+  let tabItems = $derived<ProjectTabItem[]>([
+    { id: 'resumen', label: t('project.tab_summary', locale) },
+    { id: 'bolos', label: t('conversations.bolos', locale), count: boloCount },
+    { id: 'lineas', label: t('project.lines', locale), count: lineRows.length },
+    { id: 'equipo', label: t('project.tab_team', locale) },
+    { id: 'rider', label: t('project.tab_rider', locale) },
+    { id: 'publico', label: t('project.audience', locale) },
+  ]);
+
+  const creation = useCreation();
+  function newLine() {
+    if (project) creation.openLine({ workspaceId: project.workspace_id, projectId: project.id });
+  }
+
+  // The lenses cut to this show (`scope=p:<id>`, ADR-067). Cuentas only to
+  // who reads money here: the bolos feed answers to nobody else.
+  let plannerHref = $derived(project && lensOn('planner') ? `/app/planner?scope=p:${project.id}` : null);
+  let shortcuts = $derived.by<ProjectShortcut[]>(() => {
+    if (!project) return [];
+    const out: ProjectShortcut[] = [];
+    if (plannerHref) out.push({ id: 'planner', label: t('project.go_planner', locale), href: plannerHref });
+    if (lensOn('conversations')) {
+      out.push({ id: 'conversations', label: t('project.go_conversations', locale), href: `/app/conversations?scope=p:${project.id}` });
+    }
+    if (lensOn('books') && $bolosQuery.isSuccess) {
+      out.push({ id: 'books', label: t('project.go_books', locale), href: booksHref(project.id) });
+    }
+    out.push({ id: 'rider', label: t('project.go_public', locale), href: tabHref('rider') });
+    return out;
+  });
+
+  // «Ficha pública · Dossier», in the head: the public sheet and the rider
+  // live in their tab.
+  let headTools = $derived<RecordTool[]>(
+    project ? [{ label: t('project.public_sheet', locale), href: tabHref('rider'), testid: 'project-public-link' }] : [],
+  );
+
+  // The context column stands at the right from the wide cut; under it the
+  // page is one column and Resumen lists the open lines itself.
+  const wide = new MediaQuery(WIDE_QUERY, true);
 </script>
 
 <svelte:head>
   <title>{docTitle(displayName)}</title>
 </svelte:head>
 
+<!-- A tab's panel: there from the start (its id is the block's address), its
+     content drawn the first time the tab opens. -->
+{#snippet panel(id: ProjectTab, body: Snippet)}
+  <div
+    class="project__panel"
+    role="tabpanel"
+    id={PROJECT_PANEL_ID[id]}
+    aria-labelledby={projectTabId(id)}
+    hidden={tab !== id}
+    bind:this={panels[id]}
+    data-testid={`project-panel-${id}`}
+  >
+    {#if opened.has(id)}{@render body()}{/if}
+  </div>
+{/snippet}
+
+{#snippet resumen()}
+  {#if salaRows.length > 0}
+    <!-- What comes next, at a glance; the whole list is the Bolos tab. -->
+    <section class="project__block" aria-label={t('project.next_bolos', locale)} data-testid="project-next-bolos">
+      <BlockHead title={t('project.next_bolos', locale)}>
+        <a class="block-head__act" href={tabHref('bolos')} data-testid="project-bolos-all"
+          >{t('project.bolos_all', locale, { n: boloCount })}</a
+        >
+      </BlockHead>
+      {#if nextRows.length > 0}
+        <MirrorRows rows={nextRows} />
+      {:else}
+        <EmptyLine text={t('project.bolos_none_next', locale)} />
+      {/if}
+    </section>
+  {/if}
+
+  {#if !wide.current && openLines.length > 0}
+    <!-- One column: the open lines at hand here (the context column is at the foot). -->
+    <section class="project__block" aria-label={t('project.lines_active', locale)} data-testid="project-quick-lines">
+      <BlockHead title={t('project.lines_active', locale)} count={openLines.length}>
+        <a class="block-head__act" href={tabHref('lineas')}>{t('project.lines_all', locale)}</a>
+      </BlockHead>
+      <ProjectLines lines={openLines} />
+    </section>
+  {/if}
+
+  <div class="project__block">
+    <RelationshipStub projectId={project?.id ?? null} {workspaceSlug} />
+  </div>
+
+  {#if project}
+    <section class="project__block" aria-label={t('person.notes', locale)}>
+      <BlockHead title={t('person.notes', locale)} />
+      {#if canEditProject}
+        <YNotes
+          targetTable="project"
+          targetId={project.id}
+          placeholder={t('project.notes_ph', locale)}
+        />
+      {:else if $notesQuery.isSuccess}
+        {#if notesText}
+          <p class="project__notes-text" data-testid="project-notes-readonly">{notesText}</p>
+        {:else}
+          <EmptyLine text={t('project.notes_none', locale)} />
+        {/if}
+      {/if}
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet bolos()}
+  <!-- The mirror of the venue's projects: one row per venue, its bolos with their fee. -->
+  <section class="project__block" aria-label={t('conversations.bolos', locale)} data-testid="project-bolos">
+    <BlockHead title={t('conversations.bolos', locale)} count={boloCount > 0 ? boloCount : null}>
+      {#if plannerHref}
+        <a class="btn--secondary btn--xs" href={plannerHref} data-testid="project-bolos-planner"
+          >{t('project.open_planner', locale)}</a
+        >
+      {/if}
+    </BlockHead>
+    {#if salaRows.length > 0}
+      <MirrorRows rows={salaRows} />
+    {:else if project && $bolosQuery.isPending}
+      <EmptyLine text={t('desk.loading', locale)} busy />
+    {:else}
+      <EmptyLine text={t('project.bolos_empty', locale)} />
+    {/if}
+  </section>
+{/snippet}
+
+{#snippet lineas()}
+  <section class="project__block" aria-label={t('project.lines', locale)}>
+    <BlockHead title={t('project.lines', locale)} count={lineRows.length > 0 ? lineRows.length : null} concept="lines">
+      <!-- 229 (ADR-334): a line is added by whoever edits the show. -->
+      {#if canEditProject}
+        <Button variant="secondary" size="xs" onclick={newLine}>+ {t('line.new_title', locale)}</Button>
+      {/if}
+    </BlockHead>
+    {#if lineRows.length > 0}
+      <ProjectLines lines={lineRows} testid="project-lines" />
+    {:else}
+      <EmptyLine text={t('project.no_lines', locale)} />
+    {/if}
+  </section>
+{/snippet}
+
+{#snippet equipo()}
+  {#if project}
+    <section class="project__block" aria-label={t('project.cast', locale)}>
+      <BlockHead title={t('project.cast', locale)} />
+      <CastPanel projectId={project.id} />
+    </section>
+
+    {#if showsEditors($editorsQuery.data)}
+      <!-- «Quién lo edita» (229, ADR-334): Coordinació, Direcció, and the space's admins. -->
+      <div class="project__block">
+        <ProjectEditors projectId={project.id} projectName={project.name} {workspaceSlug} data={$editorsQuery.data} {locale} />
+      </div>
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet rider()}
+  {#if project}
+    <!-- Rider maestro y ficha pública (tarea 199): versions, history and the revocable public link. -->
+    <section class="project__block" aria-label={t('rider.title', locale)}>
+      <BlockHead title={t('rider.title', locale)} />
+      <!-- 217 (ADR-328): «al aire libre» is the show's technical fact; its performances follow unless they say otherwise. -->
+      {#if canEditProject}
+        <div class="project__outdoor" data-testid="project-outdoor">
+          <Switch
+            checked={project.outdoor ?? false}
+            label={t('sun.outdoor', locale)}
+            disabled={$outdoorMutation.isPending}
+            onchange={(next) => $outdoorMutation.mutate(next)}
+          />
+          <span>{t('sun.outdoor', locale)}</span>
+          {#if project.outdoor}<span class="project__outdoor-hint">{t('sun.outdoor_project_hint', locale)}</span>{/if}
+        </div>
+      {/if}
+      <!-- Keyed: another show starts with a fresh form, never the last one's draft or upload. -->
+      {#key project.id}
+        <ProjectRiderSection projectId={project.id} workspaceId={project.workspace_id} {locale} />
+      {/key}
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet publico()}
+  {#if project}
+    <!-- Público (C9, ADR-269): its lists and invitations live with the show, not in Conversaciones. -->
+    <section class="project__block" aria-label={t('project.audience', locale)}>
+      <BlockHead title={t('project.audience', locale)} />
+      <ProjectAudience
+        project={{ id: project.id, workspace_id: project.workspace_id }}
+        {workspaceSlug}
+        workspaces={$workspacesQuery.data?.items ?? []}
+        {locale}
+      />
+    </section>
+  {/if}
+{/snippet}
+
 <article class="record project" aria-busy={projectLoading}>
   <ShowBanner accent={project ? accentVarFor(project) : null} seed={project?.slug ?? projectSlug} variant="hero">
-    <RecordHead {crumbs} title={projectLoading ? '…' : displayName}>
+    <RecordHead {crumbs} title={projectLoading ? '…' : displayName} tools={headTools}>
       {#snippet mark()}
         {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
       {/snippet}
@@ -267,100 +548,26 @@
     {/if}
   </ShowBanner>
 
-  <RelationshipStub projectId={project?.id ?? null} {workspaceSlug} />
+  <div class="project__body">
+    <div class="project__main">
+      <ProjectTabs tabs={tabItems} active={tab} label={t('project.tabs', locale)} onselect={selectTab} />
+      {@render panel('resumen', resumen)}
+      {@render panel('bolos', bolos)}
+      {@render panel('lineas', lineas)}
+      {@render panel('equipo', equipo)}
+      {@render panel('rider', rider)}
+      {@render panel('publico', publico)}
+    </div>
 
-  {#if salaRows.length > 0}
-    <!-- The mirror of the venue's projects: one row per venue, its bolos with their fee. -->
-    <section id="bolos" class="project__block" aria-label={t('conversations.bolos', locale)} data-testid="project-bolos">
-      <BlockHead title={t('conversations.bolos', locale)} count={salaRows.reduce((n, r) => n + r.bolos.length, 0)} />
-      <MirrorRows rows={salaRows} />
-    </section>
-  {/if}
-
-  {#if project}
-    <section class="project__notes" aria-label={t('person.notes', locale)}>
-      <BlockHead title={t('person.notes', locale)} />
-      {#if canEditProject}
-        <YNotes
-          targetTable="project"
-          targetId={project.id}
-          placeholder={t('project.notes_ph', locale)}
-        />
-      {:else if $notesQuery.isSuccess}
-        {#if notesText}
-          <p class="project__notes-text" data-testid="project-notes-readonly">{notesText}</p>
-        {:else}
-          <EmptyLine text={t('project.notes_none', locale)} />
-        {/if}
-      {/if}
-    </section>
-  {/if}
-
-  <section class="project__block" aria-label={t('project.lines', locale)}>
-    {#if projectLines.length > 0}
-      <BlockHead title={t('project.lines', locale)} count={projectLines.length} concept="lines" />
-      <ul class="project__lines" role="list">
-        {#each projectLines as l (l.id)}
-          <li>
-            <a class="link-arrow" href={`/app/${workspaceSlug}/project/${projectSlug}/line/${l.slug ?? l.id}`}>
-              {l.name} →
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <EmptyLine label={t('project.lines', locale)} text={t('project.no_lines', locale)} />
-    {/if}
-  </section>
-
-  {#if project}
-    <!-- Rider maestro y ficha pública (tarea 199): versions, history and the revocable public link. -->
-    <section class="project__block" id="rider" aria-label={t('rider.title', locale)}>
-      <BlockHead title={t('rider.title', locale)} />
-      <!-- 217 (ADR-328): «al aire libre» is the show's technical fact; its performances follow unless they say otherwise. -->
-      {#if canEditProject}
-        <div class="project__outdoor" data-testid="project-outdoor">
-          <Switch
-            checked={project.outdoor ?? false}
-            label={t('sun.outdoor', locale)}
-            disabled={$outdoorMutation.isPending}
-            onchange={(next) => $outdoorMutation.mutate(next)}
-          />
-          <span>{t('sun.outdoor', locale)}</span>
-          {#if project.outdoor}<span class="project__outdoor-hint">{t('sun.outdoor_project_hint', locale)}</span>{/if}
-        </div>
-      {/if}
-      <!-- Keyed: another show starts with a fresh form, never the last one's draft or upload. -->
-      {#key project.id}
-        <ProjectRiderSection projectId={project.id} workspaceId={project.workspace_id} {locale} />
-      {/key}
-    </section>
-  {/if}
-
-  {#if project}
-    <!-- Público (C9, ADR-269): its lists and invitations live with the show, not in Conversaciones. -->
-    <section class="project__block" id="publico" aria-label={t('project.audience', locale)}>
-      <BlockHead title={t('project.audience', locale)} />
-      <ProjectAudience
-        project={{ id: project.id, workspace_id: project.workspace_id }}
-        {workspaceSlug}
-        workspaces={$workspacesQuery.data?.items ?? []}
-        {locale}
+    {#if project}
+      <ProjectSide
+        lines={wide.current ? openLines : null}
+        linesHref={tabHref('lineas')}
+        onnewline={canEditProject ? newLine : undefined}
+        {shortcuts}
       />
-    </section>
-  {/if}
-
-  {#if project}
-    <section class="project__block" id={TEAM_ANCHOR} bind:this={castEl} aria-label={t('project.cast', locale)}>
-      <BlockHead title={t('project.cast', locale)} />
-      <CastPanel projectId={project.id} />
-    </section>
-  {/if}
-
-  {#if project && showsEditors($editorsQuery.data)}
-    <!-- «Quién lo edita» (229, ADR-334): Coordinació, Direcció, and the space's admins. -->
-    <ProjectEditors projectId={project.id} projectName={project.name} {workspaceSlug} data={$editorsQuery.data} {locale} />
-  {/if}
+    {/if}
+  </div>
 </article>
 
 <style>
@@ -378,14 +585,52 @@
       color: var(--text-muted);
     }
 
-    .project__notes,
+    /* The tabs and, from the wide cut, the context column at their right
+       (ADR-349, block 3). Under it, one column: the context goes to the foot. */
+    .project__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--section-space-s);
+      min-inline-size: 0;
+    }
+
+    @media (min-width: 64rem) {
+      .project__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 19rem;
+        column-gap: var(--space-xl);
+        align-items: start;
+      }
+    }
+
+    .project__main,
+    .project__panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-l);
+      min-inline-size: 0;
+    }
+
+    /* A link to a block lands with the tab bar still in sight over it. */
+    .project__panel {
+      scroll-margin-block-start: calc(
+        var(--offset, 0px) + max(var(--control-size-m), var(--touch-target)) + var(--space-l)
+      );
+    }
+
+    /* The class sets a display: a closed tab's panel is not drawn. */
+    .project__panel[hidden] {
+      display: none;
+    }
+
     .project__block {
       display: flex;
       flex-direction: column;
       gap: var(--space-m);
+      min-inline-size: 0;
     }
 
-    :where(.project__notes, .project__block) + :where(.project__notes, .project__block) {
+    .project__block + .project__block {
       padding-block-start: var(--space-l);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
@@ -395,14 +640,6 @@
       font-size: var(--text-s);
       line-height: var(--text-line-height);
       white-space: pre-wrap;
-    }
-
-    .project__lines {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-      margin: 0;
-      padding: 0;
     }
 
     .project__outdoor {
