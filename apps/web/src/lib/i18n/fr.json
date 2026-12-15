@@ -1790,6 +1790,7 @@
   "desk.toast_try_again": "{reason}. Réessayez.",
   "desk.toast_remove_failed": "Tâche non supprimée",
   "desk.toast_removed": "Tâche retirée : {title}",
+  "desk.toast_done": "Tâche faite : {title}",
   "desk.undo": "Annuler",
   "desk.you_at_eye": "Tu es attendu à",
   "desk.you_at": "tu es attendu à {time}",

@@ -189,4 +189,18 @@
   .piece__icon--chat {
     opacity: 1;
   }
+  /* Under the pointer an act's icon leans a hair toward where it goes and
+     takes the full ink (Marco, 15-12): the act answers without a wash
+     bigger than its own. Still with reduced motion. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .piece__acts .piece__act .piece__icon {
+      transition:
+        transform var(--transition),
+        opacity var(--transition);
+    }
+    .piece__acts .piece__act:hover .piece__icon {
+      opacity: 1;
+      transform: translateX(var(--space-2xs));
+    }
+  }
 }

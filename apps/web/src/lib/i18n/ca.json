@@ -1826,6 +1826,7 @@
   "desk.toast_try_again": "{reason}. Torna-ho a provar.",
   "desk.toast_remove_failed": "Tasca no eliminada",
   "desk.toast_removed": "Tasca treta: {title}",
+  "desk.toast_done": "Tasca feta: {title}",
   "desk.undo": "Desfés",
   "desk.you_at_eye": "Hi ets a les",
   "desk.you_at": "hi ets a les {time}",

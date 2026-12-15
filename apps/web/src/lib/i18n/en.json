@@ -1826,6 +1826,7 @@
   "desk.toast_try_again": "{reason}. Try again.",
   "desk.toast_remove_failed": "Task not removed",
   "desk.toast_removed": "Task removed: {title}",
+  "desk.toast_done": "Task done: {title}",
   "desk.undo": "Undo",
   "desk.you_at_eye": "You’re due at",
   "desk.you_at": "you’re due at {time}",

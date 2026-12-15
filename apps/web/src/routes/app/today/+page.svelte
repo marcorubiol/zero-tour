@@ -1366,6 +1366,23 @@
     });
   }
 
+  // Done is said like removed (Marco, 15-12): the row leaves at once and a
+  // toast with «Deshacer» puts it back open, for the same 5 s.
+  function toggleWithUndo(id: string, done: boolean) {
+    $patchTask.mutate({ id, patch: { status: done ? 'done' : 'open' } });
+    if (!done) return;
+    const title = tasks.find((tk) => tk.id === id)?.title ?? '';
+    addToast({
+      tone: 'info',
+      message: t('desk.toast_done', locale, { title }),
+      duration: UNDO_MS,
+      action: {
+        label: t('desk.undo', locale),
+        run: () => $patchTask.mutate({ id, patch: { status: 'open' } }),
+      },
+    });
+  }
+
   // AI consent inbox (ADR-069, ADR-131): «Añadir» makes the proposal a normal
   // task (origin → manual, persisted); «Descartar» removes it, with «Deshacer».
   const isGhost = (i: DeskItem) => i.concern === 'task' && i.isProposal && i.taskId != null;
@@ -1723,7 +1740,7 @@
           chat={deskChat}
           {money}
           {isGhost}
-          ontoggle={(id, done) => $patchTask.mutate({ id, patch: { status: done ? 'done' : 'open' } })}
+          ontoggle={toggleWithUndo}
           onremove={removeWithUndo}
           onaccept={(id) => $patchTask.mutate({ id, patch: { origin: 'manual' } })}
           {deciding}
@@ -1817,6 +1834,12 @@
       min-inline-size: 0;
     }
     @media (min-width: 64rem) {
+      /* On a desk the blocks of Hoy breathe a step more (Marco, 15-12): the
+         page has the room the phone has not. */
+      .desk:not(.desk--calm),
+      .desk:not(.desk--calm) .desk__col {
+        gap: var(--space-xl);
+      }
       .desk:not(.desk--calm) .desk__col--pass {
         --pin-top: calc(var(--header-height) + var(--space-l));
         position: sticky;

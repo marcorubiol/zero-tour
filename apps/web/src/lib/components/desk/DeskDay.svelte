@@ -1474,6 +1474,8 @@
     {@const sub = hasSchedule && focus.ref.of === 'date' && (focus.ref.row as DateEvent).kind === 'travel_day' ? '' : headSub}
     {@const leans = !shows && focus.ref.tentative}
     {@const longPhrase = Boolean(head && head.what.length > 18)}
+    {@const stopsShown = show.travel && todayStops.length > 0 && Boolean(tripStopsComp.component)}
+    {@const alsoShown = show.travel && Boolean(alsoLine)}
     <div
       class="piece on-focus"
       class:piece--gig={gig}
@@ -1567,7 +1569,8 @@
                 <span class="piece__rail" aria-hidden="true"
                   >{#if nowAt?.index === i}<span
                       class="piece__now"
-                      style:--now-at={agenda.current === i ? 0.5 + nowAt.at / 2 : 0}
+                      class:piece__now--ahead={agenda.current !== i}
+                      style:--now-at={agenda.current === i ? nowAt.at : undefined}
                       data-testid="desk-now-line"
                     ></span>{/if}</span
                 >
@@ -1616,18 +1619,6 @@
           </ol>
         </div>
       {/if}
-      {#if dayNotes.length > 0}
-        <!-- Task 197: the note of the moment, one step ahead; at most two lines. -->
-        <ul class="piece__notes" data-testid="desk-notes">
-          {#each dayNotes as n (n.id)}
-            <li class="piece__note" data-source={n.source}>
-              <span class="piece__note-tag">{noteTag(n)}</span>
-              <span class="piece__note-text">{n.text}</span>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {@render tomorrow()}
 
       <!-- 2 · What touches now: an option past its deadline, decided here;
            «Sales a las…», «¿A qué hora salís?» / «Salimos ahora», «Llego tarde». -->
@@ -1675,36 +1666,53 @@
            three at the foot of the sheet (ADR-319). -->
       {@render pieceActs('card')}
 
-      <!-- 4 and 5 · Who and the detail: in the ficha; here only when the
-           company or the bolo turns them on (`$lib/card-prefs`, task 183). -->
-      {#if show.travel}
-      {#if focus.what.of === 'stage' && agenda.points.length <= 1}<div class="piece__tickets piece__tickets--lead">{@render legTickets(focus)}</div>{/if}
-      {#if todayStops.length > 0 && tripStopsComp.component}
-        <!-- ADR-293: the day's stops without a leg (the show's, your own). -->
-        <div class="piece__tickets piece__tickets--lead" data-testid="desk-day-stops">
-          <tripStopsComp.component
-            stops={todayStops}
-            workspaceId={eatSpace}
-            names={teamNames}
-            {me}
-            edits={producesIn(eatSpace)}
-            tz={actionPoint?.tz ?? viewerTz}
-            {viewerTz}
-            city={gig ? (sheet?.venue?.city ?? actionPerf?.city ?? null) : (stay.tonight?.city ?? null)}
-            {locale}
-          />
-        </div>
-      {/if}
-      {#if alsoLine}<p class="piece__fresh" data-testid="desk-also">{alsoLine}</p>{/if}
-      {/if}
-      {#if facts.length > 0}
-        <dl class="piece__facts" data-testid="desk-facts">
-          {#each facts as f (f.k)}<dt>{f.k}</dt><dd
-              >{#if f.map}<MapLink class="piece__factlink" parts={f.map} changeIn="settings">{f.v}</MapLink>{:else}{f.v}{/if}</dd
-            >{/each}
-        </dl>
-      {/if}
+      <!-- A lone leg's tickets stay at the thumb: they are a thing to do. -->
+      {#if show.travel && focus.what.of === 'stage' && agenda.points.length <= 1}<div class="piece__tickets piece__tickets--lead">{@render legTickets(focus)}</div>{/if}
     </div>
+    {#if dayNotes.length > 0 || stopsShown || alsoShown || facts.length > 0 || tomorrowRows.length > 0}
+      <!-- THE APRON (Marco, 15-12): what is read and not done, on the paper
+           under the filled piece, never a second fill (rules 1 and 2). The
+           note of the moment, the day's stops, the other trips, who goes and
+           the hotel (`$lib/card-prefs`, task 183), then tomorrow. -->
+      <div class="day__apron">
+        {#if dayNotes.length > 0}
+          <!-- Task 197: the note of the moment, one step ahead; at most two lines. -->
+          <ul class="piece__notes" data-testid="desk-notes">
+            {#each dayNotes as n (n.id)}
+              <li class="piece__note" data-source={n.source}>
+                <span class="piece__note-tag">{noteTag(n)}</span>
+                <span class="piece__note-text">{n.text}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if stopsShown && tripStopsComp.component}
+          <!-- ADR-293: the day's stops without a leg (the show's, your own). -->
+          <div class="day__stops" data-testid="desk-day-stops">
+            <tripStopsComp.component
+              stops={todayStops}
+              workspaceId={eatSpace}
+              names={teamNames}
+              {me}
+              edits={producesIn(eatSpace)}
+              tz={actionPoint?.tz ?? viewerTz}
+              {viewerTz}
+              city={gig ? (sheet?.venue?.city ?? actionPerf?.city ?? null) : (stay.tonight?.city ?? null)}
+              {locale}
+            />
+          </div>
+        {/if}
+        {#if alsoShown}<p class="piece__fresh" data-testid="desk-also">{alsoLine}</p>{/if}
+        {#if facts.length > 0}
+          <dl class="piece__facts" data-testid="desk-facts">
+            {#each facts as f (f.k)}<dt>{f.k}</dt><dd
+                >{#if f.map}<MapLink class="piece__factlink" parts={f.map} changeIn="settings">{f.v}</MapLink>{:else}{f.v}{/if}</dd
+              >{/each}
+          </dl>
+        {/if}
+        {@render tomorrow()}
+      </div>
+    {/if}
   {:else}
     <!-- TODAY IS ALWAYS THE BIG PIECE (ADR-202 § 3): hollow, in its place. -->
     <div class="piece piece--hollow" data-testid="desk-hollow">
@@ -2106,16 +2114,17 @@
     display: grid;
     gap: var(--space-2xs);
     padding-block-start: var(--space-s);
-    border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
   }
   .piece__tomorrow-eye {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--mono-letter-spacing-loose);
     text-transform: uppercase;
-    color: var(--surface-focus-muted);
+    color: var(--text-muted);
   }
-  .piece__day--tomorrow {
+  /* Tomorrow's rows hang from its eyebrow, no rule of their own. */
+  .piece__tomorrow .piece__day--tomorrow {
     padding-block-start: 0;
     border-block-start: 0;
   }
@@ -2166,9 +2175,11 @@
       text-decoration: none;
     }
   }
+  /* The parts that also sit on the paper (the apron, the hollow piece) read
+     the general tokens: `.on-focus` repoints them to the piece's ink. */
   .piece__fresh {
     font-size: var(--text-xs);
-    color: var(--surface-focus-faint);
+    color: var(--text-faint);
   }
   /* THE NOTE OF THE MOMENT (task 197): a quiet mono tag and the note, in the
      piece's ink, no box nor rule; two lines each at most. */
@@ -2189,7 +2200,7 @@
     font-size: var(--text-2xs);
     letter-spacing: var(--mono-letter-spacing-loose);
     text-transform: uppercase;
-    color: var(--surface-focus-muted);
+    color: var(--text-muted);
   }
   .piece__note-text {
     display: -webkit-box;
@@ -2199,7 +2210,7 @@
     line-clamp: 2;
     font-size: var(--text-s);
     line-height: var(--text-line-height);
-    color: var(--surface-focus-ink);
+    color: var(--text-color);
     overflow-wrap: anywhere;
   }
   .piece__notes--hollow .piece__note-tag {
@@ -2237,7 +2248,7 @@
     margin: 0;
     padding: var(--space-m) 0 0;
     list-style: none;
-    border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
     font-size: var(--piece-text);
   }
   /* SCROLLABLE VERTICAL TIMELINE (Marco, 30-11):
@@ -2248,7 +2259,16 @@
   .piece__day--timeline {
     position: relative;
     z-index: 1;
-    grid-template-columns: var(--dot-m) auto minmax(0, 1fr);
+    /* The rail's column fits its widest mark (the done stop's ring); the
+       rows breathe a step more than a list's (Marco, 15-12) and five of
+       them still fit `--piece-day-max` unscrolled. The marks sit on the
+       centre of a row's first line, so a leg with its tickets under it
+       keeps its stop on its words. */
+    --rail-mark: calc(var(--dot-l) + var(--dot-s));
+    --rail-air: calc(var(--space-xs) + var(--space-2xs));
+    --rail-y: calc(var(--piece-text) * var(--text-line-height) / 2);
+    grid-template-columns: var(--rail-mark) auto minmax(0, 1fr);
+    row-gap: var(--rail-air);
     align-content: start;
     padding: 0;
     border-block-start: 0;
@@ -2316,28 +2336,35 @@
   .piece__day--timeline .piece__row {
     margin-inline: 0;
   }
-  /* VERTICAL TIMELINE RAIL (Marco, 30-11): a hairline vertical thread down
-     the left edge, a bright solid dot on the active/next row, quiet dots on
-     other rows, bare thread through «Libre». First/last rows cap the thread
-     at their dot; off-screen rows fade smoothly into the edge mask. */
+  /* THE RAIL (Marco, 15-12): one hairline thread from the first stop's mark
+     to the last one's, never past them. Each row draws its piece of it, to
+     the middle of the gap on either side, so the pieces meet without
+     overlapping (the rule is translucent: an overlap would darken). On it,
+     one mark per stop, each cutting the thread with the piece's ground:
+     done, a small ring with its tick in the faint ink; the stop of now, a
+     sharp dot in the piece's ink inside a gap and a light ring (the one
+     «ahora», rule 23); to come, a clean hollow ring. «Libre» is bare
+     thread. */
   .piece__rail {
     position: relative;
+    grid-row: 1 / span 2;
     align-self: stretch;
+    --rail-reach: calc(var(--space-2xs) + var(--rail-air) / 2);
   }
   .piece__rail::before {
     content: '';
     position: absolute;
     inset-inline-start: 50%;
-    inset-block: calc(-1 * (var(--space-xs) + var(--space-2xs)));
+    inset-block: calc(-1 * var(--rail-reach));
     inline-size: var(--line-hairline);
     background: var(--surface-focus-rule);
     transform: translateX(-50%);
   }
   .piece__row:first-child .piece__rail::before {
-    inset-block-start: 50%;
+    inset-block-start: var(--rail-y);
   }
   .piece__row:last-child .piece__rail::before {
-    inset-block-end: 50%;
+    inset-block-end: calc(100% - var(--rail-y));
   }
   .piece__row:only-child .piece__rail::before {
     display: none;
@@ -2346,20 +2373,39 @@
     content: '';
     position: absolute;
     inset-inline-start: 50%;
-    inset-block-start: 50%;
-    inline-size: var(--dot-s);
-    block-size: var(--dot-s);
+    inset-block-start: var(--rail-y);
+    box-sizing: border-box;
+    inline-size: var(--dot-l);
+    block-size: var(--dot-l);
+    border: var(--line-hairline) solid var(--surface-focus-muted);
     border-radius: var(--radius-50);
-    background: var(--surface-focus-muted);
+    background: var(--surface-focus);
     transform: translate(-50%, -50%);
+  }
+  .piece__row--past .piece__rail::after {
+    content: '✓';
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--dot-l) + var(--dot-xs));
+    block-size: calc(var(--dot-l) + var(--dot-xs));
+    border-color: var(--surface-focus-faint);
+    color: var(--surface-focus-faint);
+    /* The tick's ink sits low in its em: a step smaller and lifted by the
+       micro-gap, it stays inside the ring in every font. */
+    padding-block-end: var(--space-2xs);
+    font-family: var(--font-sans);
+    font-size: calc(var(--text-2xs) * 0.8);
+    font-weight: var(--piece-act-weight);
+    line-height: 1;
   }
   .piece__row--on .piece__rail::after {
     inline-size: var(--dot-m);
     block-size: var(--dot-m);
+    border: 0;
     background: var(--surface-focus-ink);
-  }
-  .piece__row--past .piece__rail::after {
-    background: var(--surface-focus-faint);
+    box-shadow:
+      0 0 0 var(--line-thin) var(--surface-focus),
+      0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--surface-focus-muted);
   }
   .piece__row--free .piece__rail::after {
     display: none;
@@ -2383,25 +2429,28 @@
     transition: background var(--transition);
   }
   .piece__row {
-    --leg-faint: var(--surface-focus-muted);
+    --leg-faint: var(--text-muted);
   }
   /* THE LINE OF NOW (tarea 210, review of 02-12): a short mark of ink on
      the rail, never across the words. In the row you are in it goes down
-     from its dot (50 %) to the row's foot in proportion to the time gone;
-     free between two rows, on the top edge of the next one. No new colour;
-     it jumps with the minute (the token's transition, none with reduced
-     motion). */
+     from its mark to the row's foot in proportion to the time gone; free
+     between two rows, in the middle of the gap above the next one. No new
+     colour; it jumps with the minute (the token's transition, none with
+     reduced motion). */
   .piece__now {
     position: absolute;
     z-index: 1;
     inset-inline-start: 50%;
-    inset-block-start: calc(var(--now-at) * 100%);
+    inset-block-start: calc(var(--rail-y) + (100% - var(--rail-y)) * var(--now-at, 0));
     inline-size: var(--dot-l);
     block-size: var(--line-thin);
     background: var(--surface-focus-ink);
     transform: translate(-50%, -50%);
     pointer-events: none;
     transition: inset-block-start var(--transition);
+  }
+  .piece__now--ahead {
+    inset-block-start: calc(-1 * var(--rail-reach));
   }
   .piece__row--past {
     color: var(--surface-focus-faint);
@@ -2430,9 +2479,9 @@
     font-size: var(--text-s);
     letter-spacing: var(--mono-letter-spacing);
     font-variant-numeric: tabular-nums;
-    color: var(--surface-focus-muted);
+    color: var(--text-muted);
   }
-    .piece__facts dt {
+  .piece__facts dt {
     text-transform: uppercase;
   }
   .piece--hollow .piece__facts {
@@ -2539,7 +2588,23 @@
   .piece__until {
     margin-inline-start: var(--space-xs);
     font-size: var(--text-s);
+    font-variant-numeric: tabular-nums;
     color: var(--text-muted);
+  }
+  /* In the day's column the stop and its «hasta» share a line: the words
+     at the left, «hasta 19h» at the right edge, under the card's hour. */
+  .piece__day--timeline .piece__rowwhat {
+    display: flex;
+    align-items: baseline;
+  }
+  .piece__day--timeline .piece__rowwhat > :global(*) {
+    min-inline-size: 0;
+  }
+  .piece__day--timeline .piece__until {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-s);
+    white-space: nowrap;
   }
   .piece__rowwhat {
     min-inline-size: 0;
@@ -2562,7 +2627,7 @@
   }
   .piece__row-sub {
     font-weight: 400;
-    color: var(--surface-focus-muted);
+    color: var(--text-muted);
   }
   .piece__row--past .piece__row-sub {
     color: inherit;
@@ -2593,7 +2658,7 @@
   @media (hover: hover) and (pointer: fine) {
     .piece__row:has(a.piece__rowwhat:hover),
     .piece__row:has(button.piece__rowwhat:hover) {
-      background: var(--surface-focus-row-hover);
+      background: var(--bg-hover);
     }
   }
   .piece__left-head {
@@ -2634,6 +2699,35 @@
     position: relative;
     z-index: 2;
     display: grid;
+  }
+  /* THE APRON (Marco, 15-12): the reading parts of the day, on the paper
+     under the filled piece, its words on the piece's left edge; no box and
+     no fill (rules 1 and 2). Its blocks are parted by a hairline, each a
+     step quieter than the piece. */
+  .day__apron {
+    display: grid;
+    gap: var(--space-s);
+    padding-inline: var(--space-m);
+  }
+  .day__apron > :first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .day__apron > :not(:first-child) {
+    padding-block-start: var(--space-s);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
+  }
+  .day__apron .piece__facts,
+  .day__apron .piece__day {
+    font-size: var(--text-s);
+  }
+  .day__apron .piece__fresh {
+    margin: 0;
+  }
+  /* A row that opens its ficha keeps the ink, as on the piece: never the
+     page's link blue. */
+  .day__apron .piece__rowwhat {
+    color: var(--text-color);
   }
   /* The location's question: a quiet line under the card (revisión 30-11). */
   .day__loc {
