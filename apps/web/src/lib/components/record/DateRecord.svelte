@@ -470,7 +470,7 @@
         workspaceId={row.project?.workspace_id ?? null}
         going={peopleOf({ commitments: row.commitments }).personIds}
         extraAdd={gapped && tdepAsk ? addDeparture : undefined}
-        surface="focus"
+        surface="paper"
       />
       <DayStops
         workspaceId={row.project?.workspace_id ?? null}
@@ -491,7 +491,7 @@
         {viewerTz}
         {locale}
         placing="stops"
-        surface="focus"
+        surface="paper"
         onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
         title={t('pass.day_title', locale)}
       />
@@ -500,7 +500,6 @@
       <div class="date-record__stay-dark" data-testid="trip-stay">
         <span class="date-record__stay-eye">{t('stay.name', locale)}</span>
         <StayBlock
-          dark
           compact
           projectId={row.project.id}
           workspaceId={row.project.workspace_id}

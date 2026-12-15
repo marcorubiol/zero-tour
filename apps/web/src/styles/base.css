@@ -2290,9 +2290,8 @@
     gap: var(--space-s);
     margin: 0;
     color: var(--danger);
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-size: var(--text-s);
-    font-style: italic;
   }
   .load-fail button {
     font-family: var(--font-sans);
@@ -2456,15 +2455,15 @@
     gap: var(--space-xs);
     padding: var(--space-m);
     border: var(--border);
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
     background: var(--bg-ultra-light);
   }
   .welcome__title {
     margin: 0;
     font-family: var(--font-display);
-    font-style: italic;
-    font-weight: 400;
+    font-weight: 600;
     font-size: var(--text-l);
+    letter-spacing: var(--tracking-tight);
     color: var(--heading-color);
   }
   .welcome__body {

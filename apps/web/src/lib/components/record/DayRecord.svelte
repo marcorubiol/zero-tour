@@ -373,7 +373,7 @@
           origin={d.origin_city ?? null}
           workspaceId={d.project?.workspace_id ?? null}
           going={peopleOf({ commitments: d.commitments }).personIds}
-          surface="focus"
+          surface="paper"
         />
       </div>
     {/each}
@@ -392,7 +392,7 @@
           {viewerTz}
           {locale}
           placing="stops"
-          surface="focus"
+          surface="paper"
           editStartNonce={p.id === main?.id ? editStartNonce : 0}
           onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
           title={t('pass.day_title', locale)}
@@ -415,7 +415,7 @@
           {viewerTz}
           {locale}
           placing="stops"
-          surface="focus"
+          surface="paper"
           onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
           title={t('pass.day_title', locale)}
           next={focusPoint?.ref.row.id === d.id ? focusPoint.at : null}

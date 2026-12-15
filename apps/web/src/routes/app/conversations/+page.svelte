@@ -197,7 +197,7 @@
     new Map(
       ($projectsQuery.data?.items ?? []).map((p) => [
         p.id,
-        { accent: accentVarFor(p), initials: p.initials ?? null, name: p.name ?? p.slug },
+        { accent: accentVarFor(p), initials: p.initials ?? null, icon: p.icon ?? null, name: p.name ?? p.slug },
       ]),
     ),
   );
@@ -1510,6 +1510,10 @@
       grid-template-columns: var(--chat-list-inline) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
       gap: 0;
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-ultra-light);
+      overflow: hidden;
     }
     .conversations__list {
       display: flex;
@@ -1520,9 +1524,9 @@
     }
     .conversations__panes--two .conversations__list {
       overflow-y: auto;
-      padding-block-start: var(--space-m);
-      padding-inline-end: var(--space-m);
-      border-inline-end: var(--border);
+      padding: var(--space-m);
+      background: var(--bg-light);
+      border-inline-end: var(--line-hairline) solid var(--border-color-light);
     }
     .conversations__pane:focus {
       outline: none;
@@ -1537,7 +1541,8 @@
       min-block-size: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: var(--space-m) var(--space-l) var(--space-s);
+      padding: var(--space-l) var(--space-l) var(--space-m);
+      background: var(--bg-ultra-light);
     }
     /* A conversation in the pane, as a chat: its head on top, the field at
        the foot, always in view, and only the thread between them scrolls. */
@@ -1731,10 +1736,13 @@
       margin: 0;
     }
     .conversations__rest-big {
-      font-family: var(--font-display);
-      font-style: italic;
-      font-size: var(--text-xl);
-      line-height: var(--display-line-height);
+      font-family: var(--font-sans);
+      font-style: normal;
+      font-weight: 600;
+      font-size: var(--text-l);
+      letter-spacing: var(--tracking-tight);
+      color: var(--heading-color);
+      line-height: 1.25;
     }
     .conversations__rest-sub {
       margin-block-start: var(--space-xs);

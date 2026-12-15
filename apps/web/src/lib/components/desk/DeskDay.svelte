@@ -564,9 +564,17 @@
       opens that thing's ficha, which edits in its place (its state, its day,
       its place); a day of two or more opens the day's, and each row its own. */
   let sole = $derived(agenda ? soleThing(agenda.points) : null);
+  function perfFullHref(ref: { of: string; row: PerformanceEvent | DateEvent } | null | undefined): string | undefined {
+    if (!ref || ref.of !== 'performance') return undefined;
+    const perf = ref.row as PerformanceEvent;
+    const ws = workspaces.find((w) => w.id === perfWorkspaceId(perf));
+    if (!ws) return undefined;
+    return `/app/${ws.slug}/performance/${perf.slug ?? perf.id}`;
+  }
   let headHref = $derived(
     agenda && focus ? ((sole ? pulseSlip(sole.ref, agenda.day, slipCtx).href : null) ?? peekHref({ kind: 'day', day: agenda.day }, page.url)) : undefined,
   );
+  let headRoadsheetHref = $derived(perfFullHref(sole?.ref ?? focus?.ref) ?? headHref);
   /* TEAM CHAT (Marco + Opus, 30-11): always anchored at the right end of the
      card's action row on every gig day, whether unread count is 0 or > 0. */
   let boardHref = $derived(actionSlip?.href ? `${actionSlip.href}#board` : null);
@@ -1123,6 +1131,7 @@
     return w ? said(kind, w) : said(kind);
   }
   let nextHref = $derived(next ? (pulseSlip(next.ref, next.day, slipCtx).href ?? undefined) : undefined);
+  let nextRoadsheetHref = $derived(perfFullHref(next?.ref) ?? nextHref);
   /* THE HOLLOW PIECE COUNTS THE DAYS (tarea 208): «9 días hasta Girona»,
      tomorrow without a figure, and under it what is open of that day, in
      grey; amber only when that day carries the screen's urgency, and then
@@ -1506,14 +1515,14 @@
     </div>
   {:else if !settled}
     <!-- The wait holds the piece's place on the filled surface (rule 4: hollow is only for nothing today). -->
-    <div class="piece on-focus piece--wait" aria-hidden="true">
+    <div class="piece piece--poster piece--wait" aria-hidden="true">
       <span class="piece__eye"><span class="ghost-line" style:inline-size="30%">&nbsp;</span></span>
       <span class="piece__lead"><span class="ghost-line" style:inline-size="60%">&nbsp;</span></span>
       <span class="piece__sub"><span class="ghost-line" style:inline-size="40%">&nbsp;</span></span>
     </div>
   {:else if nightPiece}
     <!-- Tarea 209: at night, tomorrow in big; in the past and one line above. -->
-    <div class="piece on-focus" data-testid="desk-night">
+    <div class="piece piece--poster" data-testid="desk-night">
       <div class="piece__head">
         <span class="piece__eye">{@render mark(nightPiece.project, true)}<span class="piece__rel">{nightPiece.eye}</span></span>
         <div class="piece__lead" class:piece__lead--long={nightPiece.lead.length > 24} aria-live="polite">
@@ -1557,7 +1566,7 @@
                 >{/if}</span
             >
             <div class="piece__lead" class:piece__lead--long={longPhrase} aria-live="polite" data-testid="desk-next-now">
-              <svelte:element this={headHref ? 'a' : 'span'} href={headHref} class="piece__what" data-testid="desk-next-what"
+              <svelte:element this={headRoadsheetHref ? 'a' : 'span'} href={headRoadsheetHref} class="piece__what" data-testid="desk-next-what"
                 >{#if headPhrase.place && !shows}{headPhrase.place}{:else}<Phrase phrase={headPhrase} {leans} />{/if}</svelte:element
               >
             </div>
@@ -1576,9 +1585,9 @@
             {#if fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
               >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
           </div>
-          {#if headHref}
+          {#if headRoadsheetHref}
             <div class="piece__hollow-cta">
-              <a class="piece__cta-btn" href={headHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+              <a class="piece__cta-btn" href={headRoadsheetHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
             </div>
           {/if}
         </div>
@@ -1813,8 +1822,8 @@
           {#if next && count}
             <div class="piece__lead">
               <svelte:element
-                this={nextHref ? 'a' : 'span'}
-                href={nextHref}
+                this={nextRoadsheetHref ? 'a' : 'span'}
+                href={nextRoadsheetHref}
                 class="piece__what piece__count"
                 data-testid="desk-count"
                 aria-label={count.days > 1 ? t('pieza.count_aria', locale, { n: count.days, place: nextPlace.text, day: formatDay(next.day, { locale, today }) }) : undefined}
@@ -1839,9 +1848,9 @@
                   >{:else}{beforeLine}{/if}
               </p>
             {/if}
-            {#if nextHref}
+            {#if nextRoadsheetHref}
               <div class="piece__hollow-cta">
-                <a class="piece__cta-btn" href={nextHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+                <a class="piece__cta-btn" href={nextRoadsheetHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
               </div>
             {/if}
             {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}

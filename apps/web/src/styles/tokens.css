@@ -564,7 +564,7 @@
     /* ============================================================ */
 
     --font-brand: "Outfit", var(--font-sans);
-    --font-display: "Newsreader", Georgia, serif;
+    --font-display: var(--font-sans);
     --font-sans:
       "Inter", -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue",
       Arial, sans-serif;
@@ -954,7 +954,7 @@
     /* FOCUS                                                          */
     /* ============================================================ */
 
-    --focus-color: var(--primary);
+    --focus-color: color-mix(in oklch, var(--heading-color) 65%, transparent);
     --focus-width: var(--line);
     --focus-offset: 2px;
 
@@ -1599,6 +1599,7 @@
 
   /* ── Escena (teatro / terciopelo cálido) ────────────────────── */
   :root[data-theme="teatro"] {
+    --font-display: "Newsreader", Georgia, serif;
     --primary: oklch(42% 0.14 20);
     --base: oklch(96.5% 0.014 75);
     --neutral: oklch(26% 0.02 35);

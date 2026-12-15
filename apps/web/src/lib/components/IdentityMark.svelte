@@ -278,38 +278,41 @@
       block-size: 68%;
     }
 
-    /* ── the stage · the company and what stands on it (ADR-324) ──────
-       Its line overhangs, is never under 2px, and pads the top as much as
-       line + bottom so the letters sit on the box's centre. */
+    /* ── the company badge · unified with project icon squares ────────
+       Clean rounded neutral tile (same height as project squares, no heavy
+       underline or serif clash). */
     .mark__stage {
-      --_line: clamp(2px, calc(var(--_m) * 0.09), 3px);
-      --_pad: max(1.5px, calc(var(--_m) * 0.08));
       display: inline-flex;
-      align-items: baseline;
-      gap: calc(var(--_m) * 0.18);
+      align-items: center;
+      gap: var(--space-xs);
       flex: none;
-      padding-block: calc(var(--_pad) + var(--_line)) var(--_pad);
-      padding-inline: max(0.1875rem, calc(var(--_m) * 0.2));
-      /* A host on another paper (the island's chip, turned dark when open)
-         passes its own ink here; the line follows it. */
       color: var(--mark-space-ink, var(--heading-color));
-      border-block-end: var(--_line) solid color-mix(in oklch, currentColor 72%, transparent);
     }
     .mark__space {
-      inline-size: auto;
-      min-inline-size: calc(var(--_m) * 5 / 3);
-      font-family: var(--font-display);
-      font-size: calc(var(--_m) * 0.78);
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--_m);
+      block-size: var(--_m);
+      padding-inline: var(--space-2xs);
+      border-radius: var(--_r);
+      background: var(--bg-box);
+      border: var(--line-hairline) solid var(--border-color-light);
+      font-family: var(--font-sans);
+      font-size: calc(var(--_m) * 0.46);
       font-weight: 600;
-      line-height: var(--_m);
+      line-height: 1;
+      letter-spacing: 0;
       color: inherit;
     }
-    /* The symbol: a square the letters' height, in the stage's ink. Empty,
-       so it stands on the shared baseline by its foot. */
+    /* The symbol: a square the letters' height, in the stage's ink. */
     .mark__space--symbol {
       min-inline-size: 0;
       inline-size: var(--_m);
       block-size: var(--_m);
+      padding: 0;
+      border: 0;
       background: currentColor;
       mask: var(--mark-src) center / contain no-repeat;
     }
@@ -320,7 +323,8 @@
       gap: 0;
     }
     .mark__name--stage {
-      line-height: var(--_m);
+      line-height: 1.25;
+      font-weight: 500;
     }
 
     /* The name's contract: a host may cap it (`--mark-name-max`), give it

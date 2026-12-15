@@ -1246,7 +1246,7 @@
     const tone = performanceStatusTone(status);
     if (tone === 'success') return 'var(--signal-done)';
     if (tone === 'warning') return 'var(--signal-urgent)';
-    return inPeek ? passToneVar(tone) : 'var(--text-muted)';
+    return 'var(--text-muted)';
   }
   let fichaEye = $derived.by(() => {
     if (card) return card.eye;
@@ -2235,7 +2235,7 @@
             <Proposal
               what={t('trip.bolo_confirm', locale)}
               {locale}
-              tone="focus"
+              tone="paper"
               data-testid="perf-trip-bind"
               disabled={$bindTripMutation.isPending}
               onclick={() => $bindTripMutation.mutate(item.trip.id)}
@@ -2274,7 +2274,7 @@
             <Proposal
               what={t('trip.bolo_confirm', locale)}
               {locale}
-              tone="focus"
+              tone="paper"
               data-testid="perf-trip-bind"
               disabled={$bindTripMutation.isPending}
               onclick={() => $bindTripMutation.mutate(item.trip.id)}
@@ -2304,7 +2304,7 @@
           <Proposal
             what={t('ficha.stay_suggest', locale)}
             {locale}
-            tone="focus"
+            tone="paper"
             shape="block"
             class="perf__stay-suggest"
             data-testid="perf-stay-suggest"
@@ -2319,7 +2319,7 @@
           {viewerTz}
           {locale}
           placing="stops"
-          surface="focus"
+          surface="paper"
           focusSlot={peekFocusSlot}
           {editStartNonce}
           onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
@@ -2346,7 +2346,6 @@
         {#if perf!.project}
           <StayBlock
             compact
-            dark
             projectId={perf!.project.id}
             workspaceId={perf!.workspace_id}
             dayIso={perf!.performed_at.slice(0, 10)}
@@ -3624,7 +3623,7 @@
       gap: var(--space-2xs);
       min-inline-size: 0;
       max-inline-size: 100%;
-      color: var(--surface-focus-faint);
+      color: var(--text-muted);
       font-size: var(--text-xs);
     }
     .perf__bookend-btn {
@@ -3637,14 +3636,14 @@
       transition: color var(--transition);
     }
     .perf__bookend-btn:hover:not(:disabled) {
-      color: var(--surface-focus-ink);
+      color: var(--heading-color);
     }
     .perf__bookend-btn:disabled {
       opacity: 0.45;
       cursor: default;
     }
     .perf__bookend-item--done {
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     .perf__bookend-link {
       min-inline-size: 0;

@@ -1282,7 +1282,7 @@
       {#if head}
         <button
           type="button"
-          class="ag-now on-focus"
+          class="ag-now"
           class:ag-now--hold={head.leans}
           data-testid="agenda-today"
           data-day={todayIso}
@@ -1477,8 +1477,10 @@
       gap: var(--space-xs);
       inline-size: 100%;
       padding: var(--space-m);
-      border: 0;
+      border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-xl);
+      background: var(--bg-light);
+      color: var(--heading-color);
       font: inherit;
       text-align: start;
       cursor: pointer;
@@ -1486,7 +1488,7 @@
     /* The piece opens its day: a pointer lifts it a shade, a press gives. */
     @media (hover: hover) {
       .ag-now:not(.ag-now--hollow):hover {
-        background: color-mix(in oklch, var(--surface-focus), var(--surface-focus-ink) 7%);
+        background: var(--bg-box);
       }
       .ag-now--hollow:hover {
         background: var(--bg-box);
@@ -1498,7 +1500,7 @@
       }
     }
     .ag-now--hold {
-      border: var(--line-hairline) dashed var(--surface-focus-muted);
+      border: var(--line-hairline) dashed var(--border-color-dark);
     }
     /* The same piece with nothing in it: no fill, its edge (rule 4). */
     .ag-now--hollow {
@@ -1517,7 +1519,7 @@
       font-size: var(--text-xs);
       letter-spacing: var(--mono-letter-spacing-loose);
       text-transform: uppercase;
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     .ag-now--hollow .ag-now__eye {
       color: var(--text-faint);
@@ -1564,7 +1566,7 @@
     .ag-now__sub {
       font-size: var(--text-s);
       line-height: 1.4;
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     .ag-now--hollow .ag-now__sub {
       color: var(--text-muted);
@@ -1575,7 +1577,7 @@
       font-size: var(--text-xs);
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
-      color: var(--surface-focus-ink);
+      color: var(--heading-color);
     }
 
     /* ── THE TOUR · a sunk tray (rule 2: the ground), fichas on it ── */

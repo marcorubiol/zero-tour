@@ -641,7 +641,7 @@
           {#if orgHref && conv.organization?.name === title}<a class="chat__titlelink" href={orgHref}>{title}</a>{:else}{title}{/if}
         </h1>
         <p class="chat__sub">
-          {#if who}<span>{who}</span>{/if}
+          {#if who && who !== title}<span>{who}</span>{/if}
           {#if conv.project}<span class="chat__sub-project">{conv.project.name}</span>{/if}
           {#if askKind}{@render kindAsk('head')}{/if}
         </p>
@@ -1157,16 +1157,15 @@
       gap: var(--space-2xs);
       min-inline-size: 0;
     }
-    /* The screen's title (S6, ADR-285): the serif italic, as every record. */
     .chat__title {
       margin: 0;
       overflow: hidden;
       color: var(--heading-color);
-      font-family: var(--font-display);
-      font-size: var(--text-xl);
-      font-style: italic;
-      font-weight: 400;
-      letter-spacing: normal;
+      font-family: var(--font-sans);
+      font-size: var(--text-l);
+      font-style: normal;
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
       text-overflow: ellipsis;
       white-space: nowrap;
     }

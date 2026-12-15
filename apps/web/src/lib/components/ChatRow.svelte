@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type ChatProject = { accent: string; initials?: string | null; name: string };
+  export type ChatProject = { accent: string; initials?: string | null; icon?: string | null; name: string };
   export type ChatDetails = { project?: ChatProject | null; stage?: string };
   /** Only the commercial lens supplies extra context to the shared table's links. */
   export const commercialRow = Symbol('commercialRow');
@@ -129,7 +129,7 @@
 >
   {#if picking && pick}<span class="chat__pick">{@render pick()}</span>{/if}
   <span class="chat__mono"
-    >{#if mark}<IdentityMark accent={mark.accent} initials={mark.initials} name={mark.name} size="var(--chat-mono)" />{:else}<ChatMonogram
+    >{#if mark}<IdentityMark accent={mark.accent} initials={mark.initials} icon={mark.icon} name={mark.name} size="var(--chat-mono)" />{:else}<ChatMonogram
         name={title}
         shape={group ? 'person' : shape}
         {kind}
@@ -202,7 +202,8 @@
       }
     }
     .chat.is-active {
-      background: var(--bg-light);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1), inset 0 0 0 var(--line-hairline) var(--border-color-light);
     }
     /* Inside another list's row: that row draws the padding and the lines. */
     .chat--flush {
@@ -279,6 +280,7 @@
       content: '';
       position: absolute;
       inset: 0;
+      border-radius: var(--radius-m);
     }
     a.chat__title:focus-visible {
       outline: none;
@@ -286,7 +288,7 @@
     a.chat__title:focus-visible::after {
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: calc(-1 * var(--focus-width));
-      border-radius: inherit;
+      border-radius: var(--radius-m);
     }
     /* Qué es y dónde (ADR-177 § 2): cede antes que el nombre. */
     .chat__words {

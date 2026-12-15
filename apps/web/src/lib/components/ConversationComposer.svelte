@@ -682,7 +682,11 @@
     .composer {
       display: flex;
       flex-direction: column;
-      gap: var(--space-xs);
+      gap: var(--space-s);
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       container-type: inline-size;
     }
     .composer__targets {
@@ -725,9 +729,10 @@
     }
     .composer__target[aria-pressed='true'] {
       color: var(--heading-color);
-      font-weight: 500;
-      background: var(--thread-theirs-bg);
-      border-color: var(--border-color-dark);
+      font-weight: 600;
+      background: var(--bg-ultra-light);
+      border-color: var(--border-color-light);
+      box-shadow: var(--box-shadow-1);
     }
     /* Equipo, at the end when apuntar goes first (C6): a quieter tab. */
     .composer__target--apart {
@@ -806,6 +811,7 @@
       field-sizing: content;
       min-block-size: var(--control-size-m);
       max-block-size: 40vh;
+      background: var(--bg-ultra-light);
       resize: none;
     }
     /* Without field-sizing (Firefox, older Safari) the field does not grow

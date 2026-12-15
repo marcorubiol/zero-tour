@@ -190,7 +190,7 @@
 
 {#snippet headOf()}
   {#if eye || tag || saved?.current || project}
-    <div class="ficha__top on-focus" class:grain={leans} data-testid="ficha-head">
+    <div class="ficha__top" class:grain={leans} data-testid="ficha-head">
       <div class="ficha__eyeline">
         <span class="ficha__id">
           {@render markOf()}
@@ -206,7 +206,7 @@
     </div>
   {/if}
 
-  <header class="ficha__sticky on-focus" class:grain={leans} data-testid="peek-compact">
+  <header class="ficha__sticky" class:grain={leans} data-testid="peek-compact">
     <div class="ficha__lead">
       <h1 class="ficha__title" class:guess={leans && !phrase} data-testid="ficha-title" aria-label={phrase ? title : undefined}
         >{#if phrase}<Phrase {phrase} {leans} />{:else}{title}{/if}</h1
@@ -248,15 +248,14 @@
   data-testid={testid}
 >
   <div
-    class="ficha__card on-focus"
+    class="ficha__card"
     class:grain={leans}
     class:ficha__card--hold={leans}
-    class:ficha__card--glow={Boolean(project)}
     style:--ficha-accent={project ? accentVarFor(project) : undefined}
   >
     <div class="ficha__card-scroll">
       {#if pinned}
-        <div class="ficha__pin on-focus" class:grain={leans} data-testid="ficha-pin">
+        <div class="ficha__pin" class:grain={leans} data-testid="ficha-pin">
           {@render headOf()}
           {@render subOf()}
         </div>
@@ -264,7 +263,7 @@
         {@render headOf()}
       {/if}
 
-      <div class="ficha__card-body on-focus" class:grain={leans} class:ficha__card-body--hold={leans}>
+      <div class="ficha__card-body" class:grain={leans} class:ficha__card-body--hold={leans}>
         {#if !pinned}{@render subOf()}{/if}
         {#if pieces.has('now') && now}<div class="ficha__now" data-piece="now">{@render now()}</div>{/if}
         {#if timeline}
@@ -312,10 +311,12 @@
       min-inline-size: 0;
     }
 
-    /* Standalone (outside Peek): regular rounded dark card + paper below */
+    /* Unified light-paper Ficha card (matches Today, Projects, and Roadsheet) */
     .ficha__card {
       display: flex;
       flex-direction: column;
+      background: var(--bg-light);
+      color: var(--text-color);
       border-radius: var(--ficha-head-radius, var(--radius-xl));
       overflow: hidden;
     }
@@ -324,19 +325,22 @@
       flex-direction: column;
     }
     .ficha__top {
+      background: var(--bg-light);
       padding: var(--space-m) var(--ficha-head-pad-inline, var(--space-l)) var(--space-2xs);
     }
     .ficha__sticky {
       position: relative;
+      background: var(--bg-light);
       padding: var(--space-2xs) var(--ficha-head-pad-inline, var(--space-l)) var(--space-xs);
     }
     .ficha__card-body {
       display: grid;
       gap: var(--space-s);
+      background: var(--bg-light);
       padding: 0 var(--ficha-head-pad-inline, var(--space-l)) var(--space-m);
     }
     .ficha__card-body--hold {
-      border-block-end: var(--line-hairline) dashed var(--surface-focus-rule);
+      border-block-end: var(--line-hairline) dashed var(--border-color-dark);
     }
     .ficha--focus-only .ficha__card-body--hold {
       border-block-end: 0;
@@ -369,7 +373,7 @@
       inset-inline: 0;
       inset-block-end: 0;
       block-size: var(--line-hairline);
-      background: var(--surface-focus-rule);
+      background: var(--border-color-light);
       opacity: var(--ficha-scroll-p, 0);
       pointer-events: none;
     }
@@ -417,8 +421,9 @@
        title, hour, date and room, and the rule) while the day scrolls. */
     .ficha__pin {
       display: grid;
+      background: var(--bg-light);
       padding-block-end: var(--space-s);
-      border-block-end: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .ficha__pin .ficha__sub {
       padding-inline: var(--ficha-head-pad-inline, var(--space-l));
@@ -464,7 +469,7 @@
       align-items: center;
       gap: var(--space-s);
       margin-inline-start: auto;
-      --saved-line-ink: var(--surface-focus-muted);
+      --saved-line-ink: var(--text-muted);
     }
     .ficha__eye {
       display: flex;
@@ -475,7 +480,7 @@
       font-size: var(--text-xs);
       letter-spacing: var(--mono-letter-spacing-loose);
       text-transform: uppercase;
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     .ficha__mark {
       display: inline-flex;
@@ -490,16 +495,19 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: var(--surface-focus-muted);
+      padding: var(--space-2xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--btn-border-radius);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
+      font-weight: 500;
       cursor: pointer;
     }
     .ficha__tag :global(button.pass__tag:hover) {
-      color: var(--surface-focus-ink);
+      border-color: var(--border-color-dark);
+      color: var(--heading-color);
       text-decoration: none;
     }
     .ficha__tag :global(.pass__tag::before) {
@@ -507,16 +515,16 @@
       inline-size: var(--dot-s);
       block-size: var(--dot-s);
       border-radius: var(--radius-50);
-      background: currentColor;
+      background: var(--pass-tone, var(--text-muted));
     }
     .ficha__tag :global(.pass__tag .status-caret) {
       font-size: 0.72em;
       line-height: 1;
       margin-inline-start: calc(-1 * var(--space-2xs));
-      color: var(--surface-focus-faint);
+      color: var(--text-faint);
     }
     .ficha__rel--now {
-      color: var(--surface-focus-ink);
+      color: var(--heading-color);
       font-weight: var(--today-weight);
     }
     .ficha__rel--urgent {
@@ -524,16 +532,19 @@
       font-weight: var(--signal-urgent-weight);
     }
 
-    /* Lead row: Phrase + big editable hour */
+    /* Lead row: crisp Inter 700 headline + tabular hour */
     .ficha__lead {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
       gap: var(--space-xs) var(--space-s);
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: var(--display-piece);
-      line-height: 1.04;
+      font-weight: 700;
+      letter-spacing: var(--tracking-display);
+      color: var(--heading-color);
+      line-height: 1.08;
     }
     .ficha__title {
       flex: 1 1 10rem;
@@ -576,8 +587,8 @@
     }
     .ficha__sub {
       margin: 0;
-      font-size: var(--text-m);
-      color: var(--surface-focus-muted);
+      font-size: var(--text-s);
+      color: var(--text-muted);
     }
     .ficha__sub :global(.ficha__door) {
       appearance: none;
@@ -591,7 +602,7 @@
     }
     @media (hover: hover) {
       .ficha__sub :global(.ficha__door:hover) {
-        color: var(--surface-focus-ink);
+        color: var(--heading-color);
       }
     }
     .ficha__now {
@@ -609,20 +620,12 @@
       display: grid;
       gap: var(--space-xs);
       padding: var(--space-s) var(--ficha-head-pad-inline, var(--space-l)) var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
     }
     /* On mobile inside Peek, chrome.foot owns the fixed footer; show card-foot only on desktop split */
     .ficha__card-foot--desktop {
       display: none;
-    }
-    /* One door to the team thread per screen: on the desktop split the
-       «Equipo» preview already sits beside the card in the paper column, so
-       the round chat icon in the card's foot would be a second door. On
-       mobile the paper is scrolled below the card and the icon stays. */
-    .ficha__card--glow {
-      background:
-        radial-gradient(20rem 12rem at 8% 0%, color-mix(in oklch, var(--ficha-accent) 18%, transparent), transparent 72%),
-        var(--surface-focus);
     }
     .ficha__card-foot--desktop :global(.piece__chat) {
       display: none;
@@ -633,15 +636,20 @@
     .ficha__card-foot :global(.piece__act) {
       margin: 0;
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) solid color-mix(in oklch, var(--surface-focus-ink) 10%, transparent);
+      border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-m);
-      background: color-mix(in oklch, var(--surface-focus-ink) 6%, transparent);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
       transition: background var(--transition), border-color var(--transition);
+    }
+    .ficha__card-foot :global(.piece__act-sub),
+    .ficha__card-foot :global(.piece__icon) {
+      color: var(--text-muted);
     }
     @media (hover: hover) {
       .ficha__card-foot :global(.piece__act:hover) {
-        background: color-mix(in oklch, var(--surface-focus-ink) 11%, transparent);
-        border-color: color-mix(in oklch, var(--surface-focus-ink) 18%, transparent);
+        background: var(--bg-box);
+        border-color: var(--border-color-dark);
       }
     }
     .ficha__dossier {
@@ -697,6 +705,7 @@
         flex-direction: column;
         margin: 0;
         border-radius: 0;
+        border-inline-end: var(--line-hairline) solid var(--border-color-light);
         min-block-size: 0;
         overflow: hidden;
       }
@@ -738,12 +747,7 @@
       .ficha--split .ficha__pin {
         margin-inline: calc(-1 * var(--space-l));
         padding: var(--space-l) var(--space-l) var(--space-s);
-        background: var(--surface-focus);
-      }
-      .ficha--split .ficha__card--glow .ficha__pin {
-        background:
-          radial-gradient(20rem 12rem at 8% 0%, color-mix(in oklch, var(--ficha-accent) 18%, transparent), transparent 72%),
-          var(--surface-focus);
+        background: var(--bg-light);
       }
       .ficha--split .ficha__pin .ficha__sub {
         padding-inline: 0;
@@ -756,7 +760,7 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: calc(var(--sheet-close) + var(--space-s)) var(--space-xl) var(--space-xxl);
-        background: var(--bg);
+        background: var(--bg-ultra-light);
         gap: 0;
       }
       .ficha--split .ficha__piece {
@@ -1115,30 +1119,29 @@
       min-inline-size: 0;
       padding: 0 0 var(--line-hairline);
       border: 0;
-      border-block-end: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-end: var(--line-hairline) solid var(--border-color-dark);
       background: none;
-      color: inherit;
+      color: var(--heading-color);
       font: inherit;
       font-size: max(var(--text-field-min), 1em);
-      color-scheme: var(--surface-focus-scheme);
     }
     .ficha__card :global(.pass__in:focus:not(:focus-visible)) {
       outline: none;
     }
     .ficha__card :global(.pass__in:focus) {
-      border-block-end-color: var(--surface-focus-muted);
+      border-block-end-color: var(--heading-color);
     }
     .ficha__card :global(.pass__in:focus-visible) {
-      outline: var(--focus-width) solid var(--surface-focus-ink);
+      outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
-      border-block-end-color: var(--surface-focus-ink);
+      border-block-end-color: var(--heading-color);
     }
     .ficha__sub :global(.ficha__place-edit) {
       display: grid;
       gap: var(--space-s);
       margin-block-start: var(--space-s);
       padding-block-start: var(--space-s);
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .ficha__card :global(.pass__btn) {
       padding: var(--space-2xs) var(--space-s);

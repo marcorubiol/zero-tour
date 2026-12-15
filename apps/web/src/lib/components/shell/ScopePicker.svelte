@@ -293,29 +293,30 @@
   .pick__row {
     gap: var(--space-s);
     min-block-size: var(--pick-row);
-    padding-block: var(--space-2xs);
+    padding: var(--space-2xs) var(--space-s);
+    border-radius: var(--radius-s);
   }
   .pick__row--1 {
-    padding-inline-start: calc(var(--space-s) + var(--pick-step));
+    padding-inline-start: calc(var(--space-s) + var(--space-m));
   }
   .pick__row--2 {
-    padding-inline-start: calc(var(--space-s) + 2 * var(--pick-step));
+    padding-inline-start: calc(var(--space-s) + var(--space-xl));
     color: var(--text-muted);
+    font-size: var(--text-s);
   }
-  /* A company heads its group: its name in the title's ink, at 500. */
+  /* A company heads its group: crisp ink, 600 weight. */
   .pick__row--space {
     --mark-name-ink: var(--heading-color);
-    font-weight: 500;
+    font-weight: 600;
   }
-  /* WHAT YOU SEE, on raised paper with its edge and its ✓ in ink: it is
-     the strongest thing in the list, stronger than a pointer passing. */
+  /* Active selection: calm soft highlight with subtle hairline (no harsh dark box). */
   .pick__row--on,
   .pick__row--on:hover {
     --mark-name-ink: var(--heading-color);
-    background: var(--bg-ultra-light);
-    box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);
+    background: var(--bg-light);
+    box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-light);
     color: var(--heading-color);
-    font-weight: 500;
+    font-weight: 600;
   }
   /* A pointer passing is quieter (a mouse only: base.css). */
   @media (hover: hover) {

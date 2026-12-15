@@ -361,7 +361,6 @@
     </div>
     <div
       class="peek__head"
-      class:on-focus={Boolean(chrome.compact || chrome.stickyHead)}
       role="presentation"
       onpointerdown={onHeadDown}
       onpointermove={onHeadMove}
@@ -408,7 +407,7 @@
       <!-- THE PIECE'S ACTS, FIXED AT THE FOOT (ADR-319): the same three as the
            card, in the same order, under the thumb while the detail scrolls.
            A dock (ADR-344 § 8) rides above them in the same plinth, one rule. -->
-      <div class="peek__foot on-focus" data-testid="peek-foot">
+      <div class="peek__foot" data-testid="peek-foot">
         {#if chrome.dock}{@render chrome.dock()}{/if}
         {#if chrome.foot}{@render chrome.foot()}{/if}
       </div>
@@ -552,7 +551,13 @@
       display: grid;
       gap: var(--space-xs);
       padding: var(--space-s) var(--space-l) max(var(--space-s), env(safe-area-inset-bottom));
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      background: var(--bg-light);
+      color: var(--heading-color);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .peek__foot :global(.piece__act-sub),
+    .peek__foot :global(.piece__icon) {
+      color: var(--text-muted);
     }
     .peek__back {
       min-inline-size: var(--touch-target);
@@ -622,18 +627,18 @@
        ficha's OWN single real title sticks and scales smoothly inside the
        scrollport (no duplicate text, warm parchment canvas behind cards). */
     .peek__sheet--sticky {
-      background: var(--bg);
+      background: var(--bg-ultra-light);
     }
     .peek__sheet--sticky .peek__grab {
       position: relative;
       inset: auto;
       flex: none;
       block-size: 1.5rem;
-      background: var(--surface-focus);
+      background: var(--bg-light);
       z-index: 5;
     }
     .peek__sheet--sticky .peek__grip {
-      background: var(--surface-focus-faint);
+      background: var(--border-color-dark);
     }
     .peek__sheet--sticky .peek__head {
       position: absolute;
@@ -666,7 +671,7 @@
        open door or alerts), keep the whole sheet on the focus surface so no
        white gap opens between the schedule and the dock. */
     .peek__sheet--sticky.peek__sheet--focus-only {
-      background: var(--surface-focus);
+      background: var(--bg-light);
     }
     .peek__sheet--sticky.peek__sheet--focus-only .peek__body {
       padding-block-end: env(safe-area-inset-bottom);
@@ -681,21 +686,21 @@
 
     .peek__sheet--sticky :is(.peek__x, .peek__back),
     .peek__sheet--sticky .peek__tools :global(.peek__x) {
-      background: var(--surface-focus-act);
-      color: var(--surface-focus-ink);
+      background: var(--bg-box);
+      color: var(--heading-color);
     }
     @media (hover: hover) {
       .peek__sheet--sticky :is(.peek__x, .peek__back):hover,
       .peek__sheet--sticky .peek__tools :global(.peek__x:hover) {
-        background: var(--surface-focus-act-hover);
+        background: var(--bg-box-hover);
       }
     }
     .peek__sheet--sticky .peek__head :global(.block-head__act) {
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     @media (hover: hover) {
       .peek__sheet--sticky .peek__head :global(.block-head__act:hover) {
-        color: var(--surface-focus-ink);
+        color: var(--heading-color);
       }
     }
     .peek__body:focus {
