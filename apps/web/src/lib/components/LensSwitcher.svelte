@@ -177,17 +177,27 @@
     border: 0;
     background: transparent;
   }
-  .lensswitch__home:hover,
-  .lensswitch a:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .lensswitch__home:hover,
+    .lensswitch a:hover {
+      color: var(--text-color);
+    }
   }
-  .lensswitch__home.is-on {
-    border-color: var(--text-color);
+  /* THE LENS YOU ARE IN: ink and the rule that underlines a choice, as on
+     the phone's bar, never a fill: the only filled block of the frame is
+     the «+» (rule 15 b). */
+  .lensswitch__word {
+    border-block-end: var(--line) solid transparent;
   }
   .lensswitch__home.is-on,
   .lensswitch a.is-on {
-    background: var(--text-color);
-    color: var(--bg);
+    color: var(--text-color);
+  }
+  .is-on .lensswitch__word {
+    border-block-end-color: var(--text-color);
+  }
+  .is-on[data-refreshing] .lensswitch__word {
+    border-block-end-color: transparent;
   }
 
   /* THE REFRESH'S MARK (ADR-340 § 2): while the lens touched asks again, a

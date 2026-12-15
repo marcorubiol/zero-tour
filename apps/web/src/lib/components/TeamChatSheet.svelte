@@ -314,8 +314,16 @@
       }
     }
     @media (max-width: 47.999rem) {
+      /* The paper stays the window's height; what is in it ends over the
+         keyboard (--keyboard-inset, the frame's measure), so the field to
+         write in is never under it. */
       :global(.dialog__panel:has(> .dialog__body > .team-chat)) {
         block-size: calc(100dvh - var(--dialog-gutter));
+        padding-block-end: var(--keyboard-inset, 0px);
+      }
+      /* The grip sits on the chat's own bar: no gap to give back. */
+      :global(.dialog__panel:has(> .dialog__body > .team-chat) > .dialog__grab) {
+        margin-block-end: 0;
       }
     }
   }

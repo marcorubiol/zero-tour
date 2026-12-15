@@ -306,8 +306,9 @@ su carga ni su prueba.
 - **El estado es una palabra en tinta**: `StateBadge` y sus tonos (`performanceStatusTone`, `relationTone`,
   `boloStatusTone`) ya no dan verde, ámbar, azul ni rojo; solo tinta o gris.
 - **La guarda** (`styles/signals-guard.test.ts`): ningún componente nombra la paleta de estado (`--danger*`,
-  `--warning*`, `--tone-danger*`, `--tone-warning*`), solo `base.css` (las primitivas) y `tokens.css`; y
-  `--signal-clash` solo lo leen las piezas que dibujan un choque.
+  `--warning*`, `--tone-danger*`, `--tone-warning*`), solo `base.css` (las primitivas) y `tokens.css`;
+  `--signal-clash` solo lo leen las piezas que dibujan un choque; y el azul (`--info*`, `--tone-info*`) solo lo
+  nombran `Proposal.svelte` y las primitivas: lo demás dice `--suggest-*` o tinta.
 - **Por qué:** con TDAH, si el color no significa siempre lo mismo deja de servir para saltar a lo urgente.
 
 ### 21. En el móvil todo se toca: 44 px. DECIDIDO (S11, ADR-287)

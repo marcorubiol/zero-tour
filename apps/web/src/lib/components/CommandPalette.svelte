@@ -57,6 +57,7 @@
   import { spaceName } from '$lib/utils/identity';
   import { lineKindLabel } from '$lib/utils/line-kind';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
+  import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import { conversationAccessQueryOptions } from '$lib/conversation-access';
   import { planAccessQueryOptions } from '$lib/plan-create';
   import { moneyAccessAnyQueryOptions } from '$lib/bolo-queries';
@@ -90,8 +91,10 @@
     onPickAction: (action: CreateAction) => void;
     /** A «crear» row: the shell opens its dialog. */
     onCreate: (create: PaletteCreate) => void;
-    /** ⇧↵ in Añadir mode (163 fase 3): save typed text directly as an unplaced note. */
-    onJot?: (body: string) => void;
+    /** ⇧↵ in Añadir mode (163 fase 3): save typed text directly as an
+        unplaced note. Resolves once it is saved or queued; rejects when it
+        could not be, and the palette keeps the words (below). */
+    onJot?: (body: string) => Promise<void>;
     /** What the spaces on screen take from the person (`$lib/workspace-role`):
         a guest of a bolo makes no task, no project and no line there. */
     canTask?: boolean;
@@ -112,6 +115,7 @@
     canProject = true,
     canLine = true,
   }: Props = $props();
+  const uid = $props.id();
 
   /**
    * Who may make what. Asked when the palette opens, and only an explicit
@@ -237,6 +241,16 @@
   let finding = $derived(
     !!paletteSearchTerm(query) && (searchTerm !== paletteSearchTerm(query) || $findQuery.isFetching),
   );
+  /**
+   * Las filas remotas que hay en pantalla son de lo escrito antes: durante la
+   * pausa y hasta que llega la respuesta. Se quedan donde están, para que la
+   * lista no salte, pero atenuadas y fuera de juego: ↵ nunca abre un contacto
+   * de la búsqueda anterior. Las filas locales (equipo, espectáculos, crear)
+   * responden ya.
+   */
+  let findStale = $derived(
+    !!paletteSearchTerm(query) && (searchTerm !== paletteSearchTerm(query) || $findQuery.isPlaceholderData),
+  );
   /** null = top-level (spaces); `s:<slug>` = that space's projects;
       `p:<id>` = that project's lines. */
   let drill = $state<string | null>(null);
@@ -268,13 +282,20 @@
   /** Las filas que se abren y no se fijan: un día, un «crear» y lo que busca
       `palette-search`. Ninguna entra en el ámbito. */
   const GOES = new Set<Kind>(['scope', 'day', 'create', 'contact', 'organization', 'conversation', 'venue', 'performance', 'bolo']);
-  /** The glyph of a found row: what it is, not a scope (`ScopeGlyph` draws scopes). */
-  const FOUND_GLYPH: Record<'organization' | 'conversation' | 'venue' | 'performance' | 'bolo', string> = {
-    organization: '⌂',
-    conversation: '⇄',
-    venue: '▭',
-    performance: '◇',
-    bolo: '¤',
+  /**
+   * The drawing of a row whose thing has no mark of its own (ADR-324: a
+   * mark is a face, an organization's square or a show's tile): what it is,
+   * in a line of the marks' stroke (viewBox 14). An organization and a venue
+   * are their square (`ChatMonogram`), a bolo its show's tile.
+   */
+  const ROW_ICON: Record<'conversation' | 'performance' | 'day' | 'create', string> = {
+    // Two words crossing: a conversation.
+    conversation: 'M2.5 3.5h6.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H6l-2.5 2v-2h-1A1.5 1.5 0 0 1 1 8V5a1.5 1.5 0 0 1 1.5-1.5z',
+    // A ticket: a performance.
+    performance: 'M2 4h10v2a1 1 0 0 0 0 2v2H2V8a1 1 0 0 0 0-2zM6 4v6',
+    // A calendar leaf: a day.
+    day: 'M2.5 3.5h9v8h-9zM2.5 6h9M5 2v2.5M9 2v2.5',
+    create: 'M7 2.5v9M2.5 7h9',
   };
   interface Row {
     token: string;
@@ -296,6 +317,8 @@
     tokens?: string[];
     /** for a saved scope: it is the scope on screen */
     current?: boolean;
+    /** a found row from the search before this one: shown, not in play */
+    stale?: boolean;
   }
   interface Group {
     key: Kind;
@@ -503,7 +526,7 @@
       // look alike: still fetching · the feed could not be read · nobody
       // matches. Only the last one is silence.
       const found = (rows: typeof finds.contacts): Row[] =>
-        rows.map((f) => ({ token: f.token, kind: f.kind, name: f.name, path: f.path, drill: null, href: f.href, peek: f.peek }));
+        rows.map((f) => ({ token: f.token, kind: f.kind, name: f.name, path: f.path, drill: null, href: f.href, peek: f.peek, stale: findStale }));
       const contacts = found(finds.contacts);
       // The team is empty but a contact matched: «nobody yet» would read as
       // the search failing, which is the bug this group exists to fix.
@@ -577,7 +600,28 @@
       ] as Group[]
     ).filter((g) => g.rows.length > 0);
   });
-  let flatRows = $derived(groups.flatMap((g) => g.rows));
+  /** The rows the keys and ↵ move through: a stale one is not among them. */
+  let flatRows = $derived(groups.flatMap((g) => g.rows).filter((r) => !r.stale));
+  let rowIndex = $derived(new Map(flatRows.map((r, i) => [r, i])));
+  const optionId = (i: number) => `${uid}-opt-${i}`;
+  /** The highlighted row, always one that exists (none with no rows). */
+  let activeId = $derived(flatRows.length > 0 ? optionId(Math.min(cur, flatRows.length - 1)) : undefined);
+  // The list changed under the highlight (a search answered, a group went):
+  // it stays in range, never -1 and never past the last row.
+  $effect(() => {
+    const n = flatRows.length;
+    untrack(() => {
+      if (cur > n - 1) cur = Math.max(0, n - 1);
+      else if (cur < 0) cur = 0;
+    });
+  });
+  // The highlighted row never leaves the view: the list scrolls to it.
+  let listEl: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    const id = activeId;
+    if (!id || !listEl) return;
+    void tick().then(() => listEl?.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView?.({ block: 'nearest' }));
+  });
   /**
    * Typed, and nothing that exists answers: the search says so, even when
    * the typed words can still be made («Crear» below). Not while it is still
@@ -592,14 +636,6 @@
       !$teamQuery.isLoading &&
       groups.every((g) => g.key === 'create' || g.rows.length === 0),
   );
-  let groupOffsets = $derived.by(() => {
-    let acc = 0;
-    return groups.map((g) => {
-      const o = acc;
-      acc += g.rows.length;
-      return o;
-    });
-  });
 
   /** A «crear» row does one thing, whatever the key: the palette gives way
       to the dialog. */
@@ -732,26 +768,9 @@
 
   // ON A PHONE, THE ISLAND'S CAPSULE OPENS (ADR-305): the palette sits at
   // the foot, its field where the island was and over the keyboard when it
-  // is up, results above it and a × where the «+» was. Safari on iPhone does
-  // not move what is fixed when the keyboard opens: the visual viewport says
-  // how much of the screen it took.
+  // is up (`--keyboard-inset`, the frame's measure), results above it and a
+  // × where the «+» was.
   const phone = new MediaQuery(MOBILE_QUERY, false);
-  let keyboard = $state(0);
-  $effect(() => {
-    const vv = typeof window === 'undefined' ? null : window.visualViewport;
-    if (!open || !phone.current || !vv) return;
-    const measure = () => {
-      keyboard = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-    };
-    measure();
-    vv.addEventListener('resize', measure);
-    vv.addEventListener('scroll', measure);
-    return () => {
-      vv.removeEventListener('resize', measure);
-      vv.removeEventListener('scroll', measure);
-      keyboard = 0;
-    };
-  });
   let panelEl: HTMLDivElement | undefined = $state();
   let layerEl: HTMLDialogElement | undefined = $state();
   // Closed without going anywhere (Esc, the scrim), the focus goes back to
@@ -777,6 +796,7 @@
       drill = null;
       staged = [...initialTokens];
       cur = 0;
+      jot = { state: 'idle' };
       const typeFirst = !(untrack(() => phone.current) && untrack(() => mode) === 'add');
       tick().then(() => (typeFirst ? inputEl : panelEl)?.focus());
     }
@@ -807,10 +827,34 @@
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  /**
+   * «Apunte suelto» without loss: the words stay in the field, and the
+   * palette open, until the note is saved or queued. If it fails, the
+   * palette says so in one line with «Reintentar» and «Seguir escribiendo»,
+   * and the field still holds every word.
+   */
+  let jot = $state<{ state: 'idle' } | { state: 'saving' } | { state: 'failed' }>({ state: 'idle' });
+  async function saveJot() {
+    const text = query.trim();
+    if (!onJot || !text || jot.state === 'saving') return;
+    jot = { state: 'saving' };
+    try {
+      await onJot(text);
+      jot = { state: 'idle' };
+      open = false;
+    } catch {
+      jot = { state: 'failed' };
+    }
+  }
+  function keepWriting() {
+    jot = { state: 'idle' };
+    void tick().then(() => inputEl?.focus());
+  }
+
   function onInputKey(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      cur = Math.min(cur + 1, flatRows.length - 1);
+      cur = Math.max(0, Math.min(cur + 1, flatRows.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       cur = Math.max(cur - 1, 0);
@@ -834,9 +878,7 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (mode === 'add' && e.shiftKey && can.note && onJot && query.trim()) {
-        const text = query.trim();
-        open = false;
-        onJot(text);
+        void saveJot();
         return;
       }
       const r = flatRows[cur];
@@ -865,7 +907,7 @@
       open = false;
     }}
   >
-    <div class="cmdk__scrim" role="presentation" style:--keyboard="{keyboard}px" onmousedown={() => (open = false)}>
+    <div class="cmdk__scrim" role="presentation" onmousedown={() => (open = false)}>
       <!-- The press inside the panel is not the scrim's (which closes). -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
@@ -892,11 +934,18 @@
             bind:this={inputEl}
             bind:value={query}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
+            aria-controls="{uid}-list"
+            aria-activedescendant={activeId}
+            readonly={jot.state === 'saving'}
             {placeholder}
             aria-label={t(mode === 'filter' ? 'palette.filter_aria' : mode === 'add' ? 'palette.add_head' : 'palette.search_aria', locale)}
             oninput={() => {
               drill = null;
               cur = 0;
+              if (jot.state === 'failed') jot = { state: 'idle' };
             }}
             onkeydown={onInputKey}
           />
@@ -914,7 +963,7 @@
           >
         </div>
 
-        <div class="cmdk__list" role="listbox" aria-label={t('palette.results', locale)}>
+        <div class="cmdk__list" id="{uid}-list" role="listbox" aria-label={t('palette.results', locale)} bind:this={listEl}>
           {#if mode !== 'add'}
           <p class="cmdk__crumb">
             {#each crumb as c, i (i)}
@@ -936,15 +985,21 @@
             <p class="cmdk__empty" role="status">{t('picker.no_match', locale)}</p>
           {/if}
 
-          {#each groups as g, gIdx (`${g.key}:${g.header}`)}
+          {#each groups as g (`${g.key}:${g.header}`)}
             <p class="cmdk__group">{g.header}</p>
             {#if g.rows.length === 0 && g.note}
               <p class="cmdk__note">{g.note}</p>
             {/if}
-            {#each g.rows as r, i (r.token)}
-              {@const gi = groupOffsets[gIdx] + i}
+            {#each g.rows as r (r.token)}
+              {@const gi = rowIndex.get(r) ?? -1}
               {@const aside = rowAside(mode, !GOES.has(r.kind))}
-              <div class="cmdk__row" class:cmdk__row--on={gi === cur} class:cmdk__row--staged={mode === 'filter' && isStaged(r.token)}>
+              <div
+                class="cmdk__row"
+                class:cmdk__row--on={gi >= 0 && gi === cur}
+                class:cmdk__row--staged={mode === 'filter' && isStaged(r.token)}
+                class:cmdk__row--stale={r.stale}
+                inert={r.stale || undefined}
+              >
                 <!-- UN DÍA NO SE FIJA, SE ABRE. La fila principal apila un
                      contenedor en el scope, y eso solo tiene sentido para algo
                      que existe y filtra. Un día es un destino: su fila entera
@@ -954,25 +1009,33 @@
                   type="button"
                   class="cmdk__main"
                   role="option"
-                  aria-selected={gi === cur}
+                  id={gi >= 0 ? optionId(gi) : undefined}
+                  tabindex="-1"
+                  aria-selected={gi >= 0 && gi === cur}
                   aria-current={r.current ? 'true' : undefined}
-                  onmouseenter={() => (cur = gi)}
+                  onmouseenter={() => gi >= 0 && (cur = gi)}
                   onclick={() => actRow(r)}
                 >
-                  {#if r.kind === 'create'}
-                    <span class="cmdk__dayglyph" aria-hidden="true">+</span>
+                  {#if r.kind === 'create' || r.kind === 'day' || r.kind === 'conversation' || r.kind === 'performance'}
+                    <!-- No es `ScopeGlyph`: eso dibuja SCOPES, y un día, un
+                         «crear», una conversación o una función no tienen marca
+                         propia (regla 7): su dibujo, en el trazo de las marcas. -->
+                    <span class="cmdk__icon" aria-hidden="true"
+                      ><svg viewBox="0 0 14 14"><path d={ROW_ICON[r.kind]} /></svg></span
+                    >
+                  {:else if r.kind === 'organization' || r.kind === 'venue'}
+                    <!-- Una organización de fuera, y una sala: su cuadrado (ADR-324). -->
+                    <span class="cmdk__mono"><ChatMonogram name={r.name} kind={r.kind === 'venue' ? 'theatre' : null} /></span>
+                  {:else if r.kind === 'bolo'}
+                    <!-- El bolo no tiene marca: lleva la de su espectáculo (regla 7). -->
+                    {@const showId = r.peek?.kind === 'bolo' ? r.peek.projectId : null}
+                    {@const show = projectIndex.find((x) => x.id === showId)}
+                    <ScopeGlyph kind="project" accent={show?.mark?.accent ?? null} initials={show?.mark?.initials ?? null} name={show?.name ?? r.path} />
                   {:else if r.kind === 'scope'}
                     <!-- A scope: the glyph of the first thing it scopes. -->
                     {@const first = r.tokens?.[0] ?? ''}
                     {@const g = markFor(first)}
                     <ScopeGlyph kind={g.kind} accent={g.accent} initials={g.initials} name={g.name} lineKind={g.lineKind} home />
-                  {:else if r.kind === 'day'}
-                    <!-- No es `ScopeGlyph`: eso dibuja SCOPES, y un día no lo es
-                         (ver `Kind`). Añadirle un caso sería estirar su
-                         significado para un solo llamador. -->
-                    <span class="cmdk__dayglyph" aria-hidden="true">◷</span>
-                  {:else if r.kind === 'organization' || r.kind === 'conversation' || r.kind === 'venue' || r.kind === 'performance' || r.kind === 'bolo'}
-                    <span class="cmdk__dayglyph" aria-hidden="true">{FOUND_GLYPH[r.kind]}</span>
                   {:else}
                     {#if r.kind === 'contact'}
                       <!-- A contact from the book: a face from outside, no ring. -->
@@ -1026,7 +1089,7 @@
               <span class="cmdk__tok">
                 <ScopeGlyph kind={g.kind} accent={g.accent} initials={g.initials} name={g.name} lineKind={g.lineKind} home dense />
                 <span class="cmdk__tok-label">{labelFor(tok)}</span>
-                <button type="button" class="cmdk__tok-x" aria-label={t('palette.unstage', locale, { name: labelFor(tok) })} onclick={() => toggleStage(tok)}>×</button>
+                <button type="button" class="cmdk__tok-x hit" aria-label={t('palette.unstage', locale, { name: labelFor(tok) })} onclick={() => toggleStage(tok)}>×</button>
               </span>
             {/each}
           {/if}
@@ -1036,6 +1099,15 @@
               : t(staged.length > 1 ? 'palette.apply_n_other' : 'palette.apply_n_one', locale, { n: staged.length })}
           </button>
         </div>
+        {/if}
+
+        {#if jot.state === 'failed'}
+          <!-- The note did not save: the words are still in the field. -->
+          <p class="cmdk__jot-failed" role="alert" data-testid="palette-jot-failed">
+            <span>{t('palette.jot_failed', locale)}</span>
+            <button type="button" class="cmdk__aside hit" onclick={() => void saveJot()}>{t('ui.retry', locale)}</button>
+            <button type="button" class="cmdk__aside hit" onclick={keepWriting}>{t('palette.keep_writing', locale)}</button>
+          </p>
         {/if}
 
         <div class="cmdk__foot">
@@ -1053,15 +1125,12 @@
             {#if can.note && onJot && query.trim()}
               <button
                 type="button"
-                class="cmdk__jot"
-                onclick={() => {
-                  const text = query.trim();
-                  open = false;
-                  onJot(text);
-                }}
+                class="cmdk__jot hit"
+                disabled={jot.state === 'saving'}
+                onclick={() => void saveJot()}
                 data-testid="palette-jot"
               >
-                <b>⇧↵</b> {t('palette.jot_hint', locale)}
+                <b class="cmdk__key">⇧↵</b> {t(jot.state === 'saving' ? 'palette.jot_saving' : 'palette.jot_hint', locale)}
               </button>
             {:else if can.note && onJot}
               <span class="keys"><b>⇧↵</b> {t('palette.jot_hint', locale)}</span>
@@ -1083,16 +1152,47 @@
 {/if}
 
 <style>
-  /* El glifo del día (y el «+» de crear): mismo hueco y mismo peso que
-     `ScopeGlyph`, para que la fila no se descuadre; distinto símbolo, porque
-     no es un scope. */
-  .cmdk__dayglyph {
-    display: inline-grid;
-    place-items: center;
-    inline-size: 1rem;
-    block-size: 1rem;
+  /* The drawing of what has no mark (a day, «crear», a conversation, a
+     function) and an organization's square: the column `ScopeGlyph` keeps
+     (a tile and its cell), so every name starts on one vertical. */
+  .cmdk__icon,
+  .cmdk__mono {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: calc(var(--glyph, 0.9375rem) * 8 / 3);
+  }
+  .cmdk__icon svg {
+    inline-size: 0.875rem; /* 14 px: the marks' drawing size */
+    block-size: 0.875rem;
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: var(--mark-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* An organization is a face's equal: never under 20 px (ADR-324). */
+  .cmdk__mono {
+    --chat-mono: 1.25rem; /* 20 px: a face's floor (ADR-324), Avatar's 2xs */
+  }
+  /* A found row of the search before this one: in place, quieter, out of play. */
+  .cmdk__row--stale {
+    opacity: var(--disabled-opacity);
+  }
+  .cmdk__jot-failed {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin: 0;
+    padding-block: var(--space-xs);
+    padding-inline: var(--space-m);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
     font-size: var(--text-s);
-    color: var(--text-faint);
+    color: var(--signal-error);
+  }
+  .cmdk__jot-failed > span {
+    margin-inline-end: auto;
   }
   .cmdk__jot {
     display: inline-flex;
@@ -1107,8 +1207,14 @@
     font: inherit;
     cursor: pointer;
   }
-  .cmdk__jot:hover {
-    background: var(--bg-hover);
+  @media (hover: hover) {
+    .cmdk__jot:hover {
+      background: var(--bg-hover);
+    }
+  }
+  .cmdk__jot:disabled {
+    color: var(--text-faint);
+    cursor: progress;
   }
 
   /* The top layer's box, and nothing of its own: the scrim draws. */
@@ -1133,7 +1239,7 @@
     position: fixed;
     inset: 0;
     z-index: var(--z-modal);
-    background: color-mix(in oklch, var(--text-color) 28%, transparent);
+    background: var(--dialog-backdrop);
     backdrop-filter: blur(2px);
     display: flex;
     align-items: flex-start;
@@ -1468,13 +1574,13 @@
     .cmdk__scrim {
       align-items: flex-end;
       padding: 0;
-      padding-block-end: max(var(--keyboard), var(--lensbar-block));
+      padding-block-end: max(var(--keyboard-inset, 0px), var(--lensbar-block));
     }
     .cmdk {
       display: flex;
       flex-direction: column;
       inline-size: 100%;
-      max-block-size: calc(100dvh - var(--keyboard) - var(--sheet-top));
+      max-block-size: calc(100dvh - var(--keyboard-inset, 0px) - var(--sheet-top));
       border-inline: 0;
       border-block-end: 0;
       border-end-start-radius: 0;
@@ -1550,6 +1656,14 @@
     .cmdk__close:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
+    }
+  }
+  /* A touch screen has no keys to tell: the hints and the ⇧↵ go. */
+  @media (pointer: coarse) {
+    .cmdk__foot > .keys,
+    .cmdk__esc,
+    .cmdk__key {
+      display: none;
     }
   }
   @media (max-width: 47.999rem) and (prefers-reduced-motion: no-preference) {

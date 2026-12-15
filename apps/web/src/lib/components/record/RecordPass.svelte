@@ -71,8 +71,7 @@
         return 'var(--signal-urgent)';
       case 'danger':
         return 'var(--signal-clash)';
-      case 'info':
-        return 'var(--info)';
+      // An «info» status is ink like the rest (S1): blue is only a proposal.
       default:
         return 'var(--surface-focus-faint)';
     }

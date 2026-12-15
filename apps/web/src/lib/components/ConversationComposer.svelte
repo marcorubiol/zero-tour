@@ -769,6 +769,16 @@
       .composer__group {
         display: none;
       }
+      /* OVER THE KEYBOARD (--keyboard-inset, the frame's measure): on the
+         page the foot sits on the bar of sections, which the keyboard also
+         covers, so it rises by what is left; in a sheet (a dialog) it rises
+         by all of it. */
+      .composer {
+        margin-block-end: max(0px, calc(var(--keyboard-inset, 0px) - var(--shell-foot)));
+      }
+      :global(dialog) .composer {
+        margin-block-end: var(--keyboard-inset, 0px);
+      }
     }
 
     /* Who reads it, said before writing: the note's in the team's amber, the

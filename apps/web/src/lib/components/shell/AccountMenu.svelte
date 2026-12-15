@@ -82,10 +82,13 @@
     inline-size: var(--control-size-xs);
     block-size: var(--control-size-xs);
   }
+  /* The house ring's slot takes the field's paper, which the face sits on
+     (the page's would draw a halo of another tone round it). */
   :global(.kebab.account .avatar) {
     --avatar-size: var(--control-size-xs);
     --avatar-bg: var(--bg-light);
     --avatar-color: var(--text-muted);
+    --avatar-paper: var(--bg-ultra-light);
   }
   :global(.kebab.account .avatar-signal) {
     --avatar-signal-ring: var(--bg-ultra-light);
@@ -93,5 +96,12 @@
   :global(.kebab.account[aria-expanded='true'] .avatar) {
     --avatar-bg: var(--heading-color);
     --avatar-color: var(--bg);
+  }
+  /* Open, the ring turns to a fine ring of title ink: seen with a photo
+     too, which the turned-over face alone is not. */
+  :global(.kebab.account[aria-expanded='true'] .avatar--home) {
+    box-shadow:
+      0 0 0 var(--_gap) var(--avatar-paper),
+      0 0 0 calc(var(--_gap) + var(--line-thin)) var(--heading-color);
   }
 </style>

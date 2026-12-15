@@ -74,17 +74,17 @@
                   aria-label={t('perf.date', locale)}
                   required
                 />
-                <button type="submit" class="unplaced__act unplaced__act--primary" disabled={busy}>
+                <button type="submit" class="unplaced__act unplaced__act--primary hit" disabled={busy}>
                   {t('desk.unplaced_place', locale)}
                 </button>
-                <button type="button" class="unplaced__act" onclick={() => (pickingId = null)}>
+                <button type="button" class="unplaced__act hit" onclick={() => (pickingId = null)}>
                   {t('create.cancel', locale)}
                 </button>
               </form>
             {:else}
               <button
                 type="button"
-                class="unplaced__act"
+                class="unplaced__act hit"
                 disabled={busy}
                 onclick={() => onplace(item.id, today)}
                 data-testid="unplaced-today"
@@ -93,7 +93,7 @@
               </button>
               <button
                 type="button"
-                class="unplaced__act"
+                class="unplaced__act hit"
                 disabled={busy}
                 onclick={() => openPick(item.id)}
                 data-testid="unplaced-pick"
@@ -102,7 +102,7 @@
               </button>
               <button
                 type="button"
-                class="unplaced__act unplaced__act--quiet"
+                class="unplaced__act unplaced__act--quiet hit"
                 disabled={busy}
                 aria-label={t('edit.delete', locale)}
                 onclick={() => onremove(item.id)}
@@ -200,10 +200,25 @@
       transition: background var(--transition), color var(--transition), border-color var(--transition);
     }
 
-    .unplaced__act:hover {
-      background: var(--bg-hover);
-      color: var(--text-color);
-      border-color: var(--border-color-dark);
+    @media (hover: hover) {
+      .unplaced__act:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+        border-color: var(--border-color-dark);
+      }
+    }
+
+    /* A FINGER (rule 21): each act reaches 44 px (`.hit`), and «Borrar» goes
+       to the row's far end, so the reach of «Hoy» or «Elegir día» never
+       lands on it. */
+    @media (pointer: coarse) {
+      .unplaced__acts,
+      .unplaced__pick {
+        gap: var(--space-m);
+      }
+      .unplaced__act--quiet {
+        margin-inline-start: auto;
+      }
     }
 
     .unplaced__act--primary {
@@ -216,9 +231,11 @@
       color: var(--text-faint);
     }
 
-    .unplaced__act--quiet:hover {
-      color: var(--signal-error);
-      border-color: transparent;
+    @media (hover: hover) {
+      .unplaced__act--quiet:hover {
+        color: var(--signal-error);
+        border-color: transparent;
+      }
     }
   }
 </style>

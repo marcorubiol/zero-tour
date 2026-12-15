@@ -187,8 +187,10 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    inline-size: var(--control-size-s);
-    block-size: var(--control-size-s);
+    /* A finger's 44 px on a touch screen (rule 21): the box itself, it sits
+       alone at the header's end. */
+    inline-size: max(var(--control-size-s), var(--touch-target));
+    block-size: max(var(--control-size-s), var(--touch-target));
     background: transparent;
     border: 0;
     border-radius: var(--btn-border-radius);

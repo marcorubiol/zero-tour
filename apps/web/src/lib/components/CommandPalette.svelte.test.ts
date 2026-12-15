@@ -21,6 +21,7 @@ vi.mock('$lib/stores/scopes.svelte', async (orig) => ({
 }));
 
 import CommandPalette from './CommandPalette.svelte';
+import { goto } from '$app/navigation';
 
 const WS = { id: 'w1', slug: 'playwright', name: 'playwright', role: 'owner' };
 const EMPTY = { persons: [], organizations: [], conversations: [], venues: [], performances: [], bolos: [] };
@@ -37,10 +38,10 @@ function respond(url: string): unknown {
   return { items: [] };
 }
 
-function mount(open = true) {
+function mount(open = true, extra: Record<string, unknown> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(CommandPalette, {
-    props: { open, mode: 'search', onApplyScope: vi.fn(), onPickAction: vi.fn(), onCreate: vi.fn() },
+    props: { open, mode: 'search', onApplyScope: vi.fn(), onPickAction: vi.fn(), onCreate: vi.fn(), ...extra },
     context: new Map([['$$_queryClient', client]]),
   });
 }
@@ -117,5 +118,53 @@ describe('CommandPalette: la búsqueda', () => {
     await fireEvent.keyDown(window, { key: 'Escape' });
     flushSync();
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('el teclado señala una opción que existe y la lista la sigue', async () => {
+    const { container } = mount();
+    const input = container.querySelector<HTMLInputElement>('.cmdk input')!;
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/workspaces'), expect.anything()));
+    await type(input, 'Mirror');
+    await waitFor(() => expect(container.textContent).toContain('Mirror Sala · Girona'), { timeout: 3000 });
+    // Más flechas que filas: nunca fuera de rango.
+    for (let i = 0; i < 30; i++) await fireEvent.keyDown(input, { key: 'ArrowDown' });
+    const id = input.getAttribute('aria-activedescendant');
+    expect(id).toBeTruthy();
+    const option = container.querySelector(`#${CSS.escape(id!)}`);
+    expect(option?.getAttribute('role')).toBe('option');
+    expect(option?.getAttribute('aria-selected')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(container.querySelector('[role="listbox"]')?.id);
+  });
+
+  it('las filas de la búsqueda anterior se quedan atenuadas y ↵ no las abre', async () => {
+    const { container } = mount();
+    const input = container.querySelector<HTMLInputElement>('.cmdk input')!;
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/workspaces'), expect.anything()));
+    await type(input, 'Mirror');
+    await waitFor(() => expect(container.textContent).toContain('Mirror Sala · Girona'), { timeout: 3000 });
+    // Una letra más: durante la pausa, lo de antes sigue en su sitio pero fuera de juego.
+    await fireEvent.input(input, { target: { value: 'Mirrorz' } });
+    const stale = [...container.querySelectorAll('.cmdk__row--stale')];
+    expect(stale.length).toBeGreaterThan(0);
+    // `inert` (jsdom keeps it as a property, a browser as the attribute).
+    expect(stale.every((r) => r.hasAttribute('inert') || (r as HTMLElement & { inert?: boolean }).inert === true)).toBe(true);
+    await fireEvent.keyDown(input, { key: 'Enter' });
+    expect(goto).not.toHaveBeenCalledWith(expect.stringContaining('/conversation/c1'));
+  });
+
+  it('un apunte que no se guarda no se pierde: lo escrito sigue y se puede reintentar', async () => {
+    const onJot = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+    const r = mount(true, { mode: 'add', onJot });
+    const input = r.container.querySelector<HTMLInputElement>('.cmdk input')!;
+    await fireEvent.input(input, { target: { value: 'Llamar a la sala' } });
+    await fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    await waitFor(() => expect(r.container.querySelector('[data-testid="palette-jot-failed"]')).not.toBeNull());
+    expect(onJot).toHaveBeenCalledWith('Llamar a la sala');
+    expect(input.value).toBe('Llamar a la sala');
+    expect(r.container.querySelector('.cmdk')).not.toBeNull();
+    const retry = r.container.querySelector<HTMLButtonElement>('[data-testid="palette-jot-failed"] button')!;
+    await fireEvent.click(retry);
+    await waitFor(() => expect(r.container.querySelector('.cmdk')).toBeNull());
+    expect(onJot).toHaveBeenCalledTimes(2);
   });
 });

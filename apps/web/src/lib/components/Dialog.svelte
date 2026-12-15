@@ -24,6 +24,11 @@
    *   closes.
    * - ⌘↵ / Ctrl↵ presses the primary button from any field.
    * - The first focus lands on the first field, never on a type pill.
+   *
+   * ON A PHONE the sheet has the hoja's grip (`Peek`) and goes down with the
+   * finger from it or from its head ($lib/sheet). Let go far or fast enough,
+   * it asks to close as Esc does: with something written it springs back and
+   * the foot asks «¿Descartar cambios?».
    */
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
@@ -31,6 +36,8 @@
   import { firstField, isSubmitShortcut, snapshotControls, submitTarget } from '$lib/dialog-guard';
   import { claimInvalidFocus } from '$lib/field-validity';
   import { appLocale, t } from '$lib/i18n';
+  import { SHEET_SLOP, dragY, sheetCloses } from '$lib/sheet';
+  import { MOBILE_QUERY } from '$lib/breakpoints';
 
   type Size = 's' | 'm' | 'l';
 
@@ -196,6 +203,56 @@
     if (el instanceof HTMLElement && !el.closest('.field') && claimInvalidFocus()) el.focus();
   }
 
+  /* ── ARRASTRAR (móvil): the grip and the head take the finger, as in `Peek`. ── */
+  /** How far the sheet has gone down with the finger, in px; null at rest. */
+  let dragOffset = $state<number | null>(null);
+  let settling = $state(false);
+  let drag: { y0: number; lastY: number; lastT: number; v: number; moved: boolean; height: number } | null = null;
+  /** Only the phone's sheet goes down: on a desk the paper is centred.
+      Asked at the press, not kept: most dialogs are never dragged. */
+  const onPhone = () => window.matchMedia?.(MOBILE_QUERY).matches ?? false;
+
+  function onGrabDown(event: PointerEvent) {
+    if (event.button !== 0 || !panelEl || !onPhone()) return;
+    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select')) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    const now = performance.now();
+    drag = { y0: event.clientY, lastY: event.clientY, lastT: now, v: 0, moved: false, height: panelEl.offsetHeight };
+    settling = false;
+  }
+
+  function onGrabMove(event: PointerEvent) {
+    if (!drag) return;
+    const now = performance.now();
+    drag.v = (event.clientY - drag.lastY) / Math.max(1, now - drag.lastT);
+    drag.lastY = event.clientY;
+    drag.lastT = now;
+    const dy = event.clientY - drag.y0;
+    if (Math.abs(dy) > SHEET_SLOP / 2) drag.moved = true;
+    dragOffset = dragY(dy);
+  }
+
+  function onGrabEnd() {
+    if (!drag) return;
+    const { v, moved, height } = drag;
+    drag = null;
+    if (!moved || dragOffset === null) {
+      dragOffset = null;
+      return;
+    }
+    const closes = sheetCloses(dragOffset, v, height);
+    settling = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    // With nothing written it leaves with the finger; with something, it
+    // comes back up and the foot asks.
+    if (closes && !confirming && !hasUnsaved()) {
+      dragOffset = null;
+      finish();
+      return;
+    }
+    dragOffset = null;
+    if (closes) void requestClose();
+  }
+
   let dialogClasses = $derived(`dialog dialog--${size}`);
 </script>
 
@@ -210,13 +267,35 @@
 >
   <div
     class="dialog__panel"
+    class:dialog__panel--settling={settling}
+    style:--dialog-y={dragOffset === null ? null : `${dragOffset}px`}
+    ontransitionend={() => (settling = false)}
     bind:this={panelEl}
     oninput={() => (touched = true)}
     onchange={() => (touched = true)}
     oninvalidcapture={handleInvalid}
   >
+    <!-- The hoja's grip, on a phone only (base.css): a place for the finger,
+         not a control; Esc, «Cancelar» and the scrim are the keyboard's way. -->
+    <div
+      class="dialog__grab"
+      aria-hidden="true"
+      onpointerdown={onGrabDown}
+      onpointermove={onGrabMove}
+      onpointerup={onGrabEnd}
+      onpointercancel={onGrabEnd}
+    >
+      <span class="dialog__grip"></span>
+    </div>
     {#if title || description}
-      <header class="dialog__header">
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <header
+        class="dialog__header"
+        onpointerdown={onGrabDown}
+        onpointermove={onGrabMove}
+        onpointerup={onGrabEnd}
+        onpointercancel={onGrabEnd}
+      >
         {#if title}<h2 id={titleId} class="dialog__title"><LensTitle text={title} /></h2>{/if}
         {#if description}
           <p class="dialog__description">{description}</p>

@@ -1367,7 +1367,8 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .flow__new {
-      color: var(--info, var(--text-muted));
+      /* «Nuevo» is ink (S1): blue is only what Zerø Tour proposes. */
+      color: var(--text-color);
       scroll-margin-block-start: var(--space-xxl);
     }
     .flow__new::before,

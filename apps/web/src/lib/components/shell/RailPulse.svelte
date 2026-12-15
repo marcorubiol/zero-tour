@@ -57,6 +57,7 @@
   import { buildLineIndex, buildProjectIndex, resolveScope, type RawLine } from '$lib/nav';
   import { activeProjectsQueryOptions, allLinesQueryOptions } from '$lib/nav-queries';
   import { scopePulseInput } from '$lib/hoy';
+  import type { Attachment } from 'svelte/attachments';
 
   interface Props {
     /** The rail's clock, already ticking on the minute — one timer in the
@@ -165,6 +166,22 @@
       ? `${localeWeekdayShort(pulse.next.day, locale)} ${Number(pulse.next.day.slice(8, 10))}`
       : localeDayMonthNear(pulse.next.day, today, locale);
   });
+
+  /** The place fades at the rail's edge only when it is cut: a short word
+      that fits is never washed (`data-cut`). Watched for its width and for
+      its words, which change with the clock. */
+  const fadeWhenCut: Attachment<HTMLElement> = (node) => {
+    const check = () => node.toggleAttribute('data-cut', node.scrollWidth > node.clientWidth);
+    check();
+    const sized = new ResizeObserver(check);
+    const said = new MutationObserver(check);
+    sized.observe(node);
+    said.observe(node, { childList: true, characterData: true, subtree: true });
+    return () => {
+      sized.disconnect();
+      said.disconnect();
+    };
+  };
 </script>
 
 <!-- ONE GRID, not two rows that happen to line up: the label column sizes
@@ -205,7 +222,7 @@
       </span>
     {:else if nextSlip}
       <svelte:element this={nextSlip.href ? 'a' : 'span'} href={nextSlip.href} class="pulse__go" data-testid="pulse-next">
-        <span class="pulse__place" class:guess={nextGuess}>{nextPlace}</span>
+        <span class="pulse__place" class:guess={nextGuess} {@attach fadeWhenCut}>{nextPlace}</span>
         <span class="pulse__line"
           >{#if nextSlip.project}<IdentityMark
               mini
@@ -223,7 +240,9 @@
 <style>
   .pulse {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    /* The second column never outgrows the rail (tarea 229: «Siguiente»
+       ran ~29 px past it onto the tabs): its content shrinks, not the grid. */
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: baseline;
     column-gap: var(--space-s);
     padding-inline: var(--space-xs);
@@ -302,6 +321,8 @@
     color: var(--heading-color);
     white-space: nowrap;
     overflow: hidden;
+  }
+  .pulse__place:global([data-cut]) {
     mask-image: linear-gradient(to right, black calc(100% - var(--space-l)), transparent);
   }
   .pulse__line {

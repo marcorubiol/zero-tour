@@ -1026,6 +1026,11 @@
     /* What a phone's foot (two rows of controls, tarea 132) takes over the
        body: a focused field scrolls clear of it. */
     --dialog-foot-room: calc(2 * var(--field-size) + var(--space-xs) + var(--space-s) + var(--dialog-padding));
+    /* THE PHONE'S KEYBOARD: how much of the window's foot it covers. Safari
+       on iPhone does not move what is fixed when it opens; the frame
+       (/app/+layout) measures the visual viewport and writes it here, on the
+       root, so a sheet's foot and a composer rise over it. Zero without one. */
+    --keyboard-inset: 0px;
 
     /* La hoja (ADR-300): la ficha de una cosa sobre la lente, que se sigue
        leyendo debajo, así que su velo es más ligero que el de un diálogo.

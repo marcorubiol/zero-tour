@@ -36,6 +36,38 @@ describe('hasAppEntryBefore', () => {
   });
 });
 
+describe('hasAppEntryBefore, by SvelteKit\'s history number', () => {
+  // The number starts at a timestamp: only the distance from the first entry counts.
+  it('is false on the entry the app opened on', () => {
+    noteNavigation({ type: 'enter' }, 1765800000);
+    expect(hasAppEntryBefore(1765800000)).toBe(false);
+  });
+  it('counts a goto that pushes (the palette opening a record)', () => {
+    noteNavigation({ type: 'enter' }, 1765800000);
+    noteNavigation({ type: 'goto' }, 1765800001);
+    expect(hasAppEntryBefore(1765800001)).toBe(true);
+  });
+  it('does not count a goto that replaces the entry', () => {
+    noteNavigation({ type: 'enter' }, 1765800000);
+    noteNavigation({ type: 'goto' }, 1765800000);
+    expect(hasAppEntryBefore(1765800000)).toBe(false);
+  });
+  it('follows Back down to the first entry, and no further', () => {
+    noteNavigation({ type: 'enter' }, 1765800000);
+    noteNavigation({ type: 'link' }, 1765800001);
+    noteNavigation({ type: 'popstate', delta: -1 }, 1765800000);
+    expect(hasAppEntryBefore(1765800000)).toBe(false);
+  });
+  it('reads the live entry when asked', () => {
+    vi.stubGlobal('history', { back: vi.fn(), state: { 'sveltekit:history': 1765800000 } });
+    noteNavigation({ type: 'enter' });
+    expect(hasAppEntryBefore()).toBe(false);
+    vi.stubGlobal('history', { back: vi.fn(), state: { 'sveltekit:history': 1765800001 } });
+    noteNavigation({ type: 'goto' });
+    expect(hasAppEntryBefore()).toBe(true);
+  });
+});
+
 describe('backThroughHistory', () => {
   it('steps back when the app has an entry under this one', () => {
     noteNavigation({ type: 'link' });

@@ -205,12 +205,12 @@
     pins.restoreFromLocalStorage();
     scopes.restoreFromLocalStorage();
     calm.restoreFromLocalStorage();
-    // Keyboard `c` toggles calm globally (spec) — never while typing.
+    // Keyboard `c` toggles calm globally (spec): with the same care as `n`,
+    // never while typing, in a menu, over a dialog or held down.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'c' || e.metaKey || e.ctrlKey || e.altKey) return;
-      const el = document.activeElement;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable))
-        return;
+      if (e.key !== 'c' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
+      if (!shortcutFree()) return;
+      e.preventDefault();
       calm.toggle();
     };
     // Announce the switch only once restored: a reload is not a change.
@@ -751,15 +751,47 @@
     if (wasAdding && !adding) void shellQueryClient.invalidateQueries({ queryKey: [START_QUERY_KEY] });
     wasAdding = adding;
   });
+  /** A bare-letter shortcut (`n`, `c`) is free: nobody is typing (a field, a
+      <select>), no menu is open (the selector at the top, review m3) and no
+      dialog, sheet or palette is over the screen. */
+  function shortcutFree(): boolean {
+    const el = document.activeElement as HTMLElement | null;
+    const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+    const inMenu = !!el?.closest('[role="menu"], [role="listbox"]') || !!document.querySelector('[role="menu"]');
+    return !typing && !inMenu && !paletteOpen && !document.querySelector('dialog[open]');
+  }
+
+  // THE PHONE'S KEYBOARD (`--keyboard-inset`, tokens.css): Safari on iPhone
+  // does not move what is fixed when the keyboard opens; the visual viewport
+  // says how much of the window's foot it took. One measure for the frame,
+  // read by the palette, a dialog's foot and the composers. A pinch zoom
+  // shrinks the visual viewport too, and is not a keyboard.
+  $effect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    let last = -1;
+    const measure = () => {
+      const inset = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      if (inset === last) return;
+      last = inset;
+      root.style.setProperty('--keyboard-inset', `${inset}px`);
+    };
+    measure();
+    vv.addEventListener('resize', measure);
+    vv.addEventListener('scroll', measure);
+    return () => {
+      vv.removeEventListener('resize', measure);
+      vv.removeEventListener('scroll', measure);
+      root.style.removeProperty('--keyboard-inset');
+    };
+  });
+
   function onPaletteKey(e: KeyboardEvent) {
     // `n` anywhere opens «Añadir» (163, Marco 16-11): never while typing or
     // with a dialog open, and the Planner keeps its own `n` (a new date).
-    if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.defaultPrevented && authChecked && !blocked) {
-      const el = document.activeElement as HTMLElement | null;
-      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-      // Nor inside an open menu (the selector at the top, review m3).
-      const inMenu = !!el?.closest('[role="menu"], [role="listbox"]') || !!document.querySelector('[role="menu"]');
-      if (!typing && !inMenu && !paletteOpen && routedLens !== 'planner' && !document.querySelector('dialog[open]')) {
+    if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !e.defaultPrevented && authChecked && !blocked) {
+      if (shortcutFree() && routedLens !== 'planner') {
         e.preventDefault();
         openPaletteCreate();
       }
@@ -824,40 +856,40 @@
     else if (c.kind === 'note') creation.openNote({ body: c.title });
     else creation.openEvent({ type: createEventType(c.kind), title: c.title });
   }
-  /** 163 fase 3: ⇧↵ in Añadir mode saves a loose note directly into «Sin colocar». */
-  async function onJot(body: string) {
+  /** 163 fase 3: ⇧↵ in Añadir mode saves a loose note directly into «Sin colocar».
+      It rejects when the note could not be saved nor queued: the palette
+      keeps the words and offers «Reintentar» (it closes only on success). */
+  async function onJot(body: string): Promise<void> {
     const trimmed = body.trim();
     if (!trimmed) return;
     const first = wsItems.filter((w) => w.id === createPresets.workspaceId);
     const fb = noteFallback(createScope, [...first, ...wsItems.filter((w) => w.id !== createPresets.workspaceId)], locale);
-    try {
-      const { data: res, queued } = await queueableMutateJSON<{ note?: { id?: string } }>('POST', '/api/notes', {
-        body: trimmed,
-        on_day: null,
-        ...noteFallbackBody(fb),
-      });
-      if (queued) {
-        addToast({ tone: 'info', message: t('offline.queued_toast', locale) });
-        return;
-      }
-      await shellQueryClient.invalidateQueries({ queryKey: ['notes', 'unplaced'] });
-      const id = res?.note?.id;
-      const away = page.url.pathname !== '/app/today';
-      toastCreated({
-        open: away ? () => void goto('/app/today') : undefined,
-        locale,
-        message: t('note.saved_unplaced', locale),
-        undo: id
-          ? async () => {
-              await mutateJSON('DELETE', `/api/notes/${encodeURIComponent(id)}`);
-              await shellQueryClient.invalidateQueries({ queryKey: ['notes', 'unplaced'] });
-            }
-          : undefined,
-      });
-    } catch (err) {
-      addToast({ tone: 'danger', message: err instanceof Error ? err.message : t('planner.note_save_error', locale) });
+    const { data: res, queued } = await queueableMutateJSON<{ note?: { id?: string } }>('POST', '/api/notes', {
+      body: trimmed,
+      on_day: null,
+      ...noteFallbackBody(fb),
+    });
+    if (queued) {
+      addToast({ tone: 'info', message: t('offline.queued_toast', locale) });
+      return;
     }
+    // Saved: from here nothing rejects, or «Reintentar» would write it twice.
+    void shellQueryClient.invalidateQueries({ queryKey: ['notes', 'unplaced'] });
+    const id = res?.note?.id;
+    const away = page.url.pathname !== '/app/today';
+    toastCreated({
+      open: away ? () => void goto('/app/today') : undefined,
+      locale,
+      message: t('note.saved_unplaced', locale),
+      undo: id
+        ? async () => {
+            await mutateJSON('DELETE', `/api/notes/${encodeURIComponent(id)}`);
+            await shellQueryClient.invalidateQueries({ queryKey: ['notes', 'unplaced'] });
+          }
+        : undefined,
+    });
   }
+
   /** Adding stays where you are (ADR-139 p3); the notice's «Abrir» goes to
       the new performance's page, only when asked. */
   async function openCreatedPerformance(perf: CreatedPerformance) {

@@ -28,7 +28,9 @@
    * field, then you.
    */
   import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
   import { appLocale, t } from '$lib/i18n';
+  import { isApplePlatform, searchShortcut } from '$lib/platform';
 
   let {
     onopen,
@@ -46,6 +48,13 @@
   } = $props();
 
   const locale = appLocale();
+  // «⌘K» on a Mac, «Ctrl K» elsewhere: asked once mounted, so the first
+  // paint (and any server one) says the same as the client's first frame.
+  let apple = $state(true);
+  onMount(() => {
+    apple = isApplePlatform(navigator as Navigator & { userAgentData?: { platform?: string } });
+  });
+  let shortcut = $derived(searchShortcut(apple));
 </script>
 
 <search class="field" class:field--lead={Boolean(lead)} class:field--trail={Boolean(trail)}>
@@ -54,9 +63,9 @@
     <circle cx="6.2" cy="6.2" r="4.2" />
     <path d="M9.4 9.4 12 12" />
   </svg>
-  <button type="button" class="field__open" aria-keyshortcuts="Meta+K" onclick={onopen}>
+  <button type="button" class="field__open" aria-keyshortcuts={shortcut.aria} onclick={onopen}>
     <span class="field__label" class:visually-hidden--narrow={!lead}>{label ?? t('shell.search_everything', locale)}</span>
-    <kbd class="kbd keys field__kbd" aria-hidden="true">⌘K</kbd>
+    <kbd class="kbd keys field__kbd" aria-hidden="true">{shortcut.label}</kbd>
   </button>
   {#if trail}<span class="field__trail">{@render trail()}</span>{/if}
 </search>

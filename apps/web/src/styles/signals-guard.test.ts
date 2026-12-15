@@ -8,6 +8,9 @@
  *    base.css and the values in tokens.css; nothing else reads the palette.
  * 2. Red for the plan is a clash, only a clash: --signal-clash is read by the
  *    pieces that draw two things at once, and by no other.
+ * 3. Blue is a proposal, only a proposal: --info and its --tone-info are
+ *    read by the proposal piece and the primitives; the rest says
+ *    --suggest-* (what Zerø Tour proposes) or ink.
  *
  * Read as text (scripts included: a tone can be returned as a string).
  */
@@ -39,6 +42,16 @@ const PALETTE_OK = new Map<string, string>([
   ['lib/components/MailDesignEditor.svelte', 'an email template palette the user picks from, not a signal'],
 ]);
 
+/**
+ * Where the proposal's blue (--info*, --tone-info*) may be named, and why.
+ * Blue says one thing: what Zerø Tour puts in front of you and is not yours
+ * yet (rule 20, ADR-326). The --suggest-* tokens carry it everywhere else.
+ */
+const PROPOSAL_BLUE_OK = new Map<string, string>([
+  ['styles/base.css', 'the primitives (chip, badge) map their info tone here'],
+  ['lib/components/Proposal.svelte', 'the proposal piece itself, mixing its blue into the filled surface'],
+]);
+
 /** The pieces that draw a clash: two things at once. */
 const CLASH_PIECES = new Set([
   'lib/components/AgendaList.svelte',
@@ -59,6 +72,8 @@ const PALETTE = /var\(--(?:tone-)?(?:danger|warning|success)(?:-[a-z-]+)?\)/g;
 /** A status prop in colour on a component («success», «warning», «info»): a status is ink (S1). */
 const TONE_PROP = /\btone=["'](success|warning|info)["']/g;
 const CLASH = /var\(--signal-clash(?:-[a-z]+)?\)/;
+/** The proposal's blue, named directly (also inside a fallback or a string). */
+const PROPOSAL_BLUE = /var\(--(?:tone-)?info(?:-[a-z-]+)?[,)]/g;
 
 describe('one colour, one meaning (S1)', () => {
   test('no component names the status palette: it names a signal', () => {
@@ -77,6 +92,16 @@ describe('one colour, one meaning (S1)', () => {
       .flatMap((f) => {
         const text = readFileSync(f, 'utf8');
         return [...text.matchAll(TONE_PROP)].map((m) => `${rel(f)}:${text.slice(0, m.index).split('\n').length}  ${m[0]}`);
+      });
+    expect(offenders).toEqual([]);
+  });
+
+  test('blue is a proposal: only the proposal piece and the primitives name --info', () => {
+    const offenders = files
+      .filter((f) => !PROPOSAL_BLUE_OK.has(rel(f)))
+      .flatMap((f) => {
+        const text = readFileSync(f, 'utf8');
+        return [...text.matchAll(PROPOSAL_BLUE)].map((m) => `${rel(f)}:${text.slice(0, m.index).split('\n').length}  ${m[0]}`);
       });
     expect(offenders).toEqual([]);
   });

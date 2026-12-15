@@ -1569,6 +1569,11 @@
     gap: var(--space-xs);
   }
 
+  /* The hoja's grip (Peek): only the phone's sheet has one (below). */
+  .dialog__grab {
+    display: none;
+  }
+
   .dialog__description {
     color: var(--text-dark-muted);
     font-size: var(--text-s);
@@ -1672,9 +1677,41 @@
       border-block-end: 0;
       border-end-start-radius: 0;
       border-end-end-radius: 0;
+      /* It goes down with the finger from its grip or its head (Dialog). */
+      transform: translateY(var(--dialog-y, 0));
+    }
+    .dialog__panel--settling {
+      transition: transform var(--morph-duration) var(--ease-snappy);
+    }
+    /* The grip, as the hoja's: a band at the top the finger takes, over the
+       paper's own top padding, staying in sight while the body scrolls. */
+    .dialog__grab {
+      position: sticky;
+      inset-block-start: calc(-1 * var(--dialog-padding));
+      z-index: 1;
+      flex: none;
+      display: grid;
+      place-items: center;
+      block-size: var(--sheet-grab);
+      margin-block: calc(-1 * var(--dialog-padding)) calc(-1 * var(--space-m));
+      margin-inline: calc(-1 * var(--dialog-padding));
+      background: var(--dialog-paper);
+      touch-action: none;
+      cursor: grab;
+    }
+    .dialog__grip {
+      inline-size: var(--sheet-grip-inline);
+      block-size: var(--sheet-grip-block);
+      border-radius: var(--radius-circle);
+      background: var(--border-color-dark);
+    }
+    .dialog__header {
+      touch-action: none;
     }
     .dialog__actions {
-      padding-block-end: max(var(--dialog-padding), env(safe-area-inset-bottom));
+      /* Over the keyboard when it is up (--keyboard-inset, the frame's
+         measure): «Guardar» is never under it. */
+      padding-block-end: calc(max(var(--dialog-padding), env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px));
       /* THE FOOT ON A PHONE (tarea 132): three words in a row did not fit
          390, so each button broke its label in two («Borrar / función…»)
          and the foot grew over the body. The side action takes its own line,
@@ -1698,7 +1735,7 @@
     /* A field reached with the keyboard (or Tab on the phone's own) stops
        above the foot, never under it. */
     .dialog__panel {
-      scroll-padding-block-end: var(--dialog-foot-room);
+      scroll-padding-block-end: calc(var(--dialog-foot-room) + var(--keyboard-inset, 0px));
     }
   }
 

@@ -36,11 +36,10 @@
   // labels). /app is client-only (ssr = false), so navigator is safe at init.
   const locale = appLocale();
 
-  // "dilluns · 13 jul" — CSS mono-caps does the shouting; strip the
-  // abbreviation dot some locales append to the short month.
-  let clockDate = $derived(
-    `${localeWeekdayLong(localDayISO(clockNow), LOCALE_TAG[locale])} · ${clockNow.getDate()} ${localeMonthShort(localDayISO(clockNow), LOCALE_TAG[locale])}`,
-  );
+  // Rule 5 (ADR-303), as the phone's bar: the weekday in the clock's own
+  // face, upright, and the day and month under it in the margin's voice.
+  let clockWeekday = $derived(localeWeekdayLong(localDayISO(clockNow), LOCALE_TAG[locale]));
+  let clockDay = $derived(`${clockNow.getDate()} ${localeMonthShort(localDayISO(clockNow), LOCALE_TAG[locale])}`);
 </script>
 
 <aside id="shell-rail" class="shell__side" aria-label={t('shell.rail_aria', locale)}>
@@ -51,7 +50,7 @@
          that navigates. -->
     <a class="side-clock__now" href="/app/today" aria-label={t('lens.desk', locale)}>
       <time class="side-clock__time" datetime={clockTime}><ClockFigures time={clockTime} /></time>
-      <p class="side-clock__date">{clockDate}</p>
+      <p class="side-clock__date"><b>{clockWeekday}</b><span>{clockDay}</span></p>
     </a>
     <!-- «Oír el día» (tarea 215), only while Hoy has a day to say: under
          Calm, at the end of the date it says. The row has no room beside
@@ -104,18 +103,19 @@
       min-block-size: 100vh;
     }
   }
-  /* The clock takes the rail's whole width and calm sits over its top-right
-     corner, beside the time: the date runs on one line underneath, instead
-     of folding in the column the button left it. One cell, two layers. */
+  /* The clock in its column and calm in its own beside it: nothing laid
+     over the time or the date. The day reads under the time in two lines
+     (rule 5), so it needs no width calm would take. */
   .side-clock {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
+    column-gap: var(--space-xs);
     padding-inline: var(--space-xs);
     padding-block-start: var(--space-s);
   }
   .side-clock__now {
-    grid-area: 1 / 1 / 2 / 3;
+    grid-area: 1 / 1;
     min-inline-size: 0;
     display: flex;
     flex-direction: column;
@@ -123,13 +123,13 @@
     text-decoration: none;
     color: inherit;
   }
-  .side-clock__now:hover .side-clock__time {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .side-clock__now:hover .side-clock__time {
+      color: var(--text-color);
+    }
   }
   .side-calm-row {
     grid-area: 1 / 2;
-    /* Above the clock's link, which runs under it. */
-    position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
@@ -141,15 +141,10 @@
     grid-area: 1 / 2;
     align-self: end;
     justify-self: end;
-    position: relative;
     display: inline-flex;
   }
   .side-hear:empty {
     display: none;
-  }
-  /* The date gives way to it: cut before it, never under it. */
-  .side-clock:has(.side-hear :global(.hearmark)) .side-clock__date {
-    padding-inline-end: calc(var(--control-size-s) + var(--space-xs));
   }
   /* Rule 5 (design-system.md): the clock is the largest display figure
      outside the filled piece, matching the mobile top bar in Newsreader. */
@@ -162,17 +157,34 @@
     letter-spacing: var(--heading-letter-spacing);
     color: var(--heading-color);
   }
-  /* One line, always: a locale whose date outgrows the rail is cut, not
-     folded. */
+  /* The weekday over the date, one line each: a long weekday («miércoles»)
+     is cut at the column, never folded. */
   .side-clock__date {
+    display: grid;
+    gap: var(--space-2xs);
     margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--mono-letter-spacing-loose);
+    line-height: var(--display-line-height);
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .side-clock__date > * {
+    min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--text-faint);
+  }
+  /* THE DAY HAS A VOICE (ADR-303): the weekday in the clock's face, upright
+     (a slant is a doubt, rule 18). */
+  .side-clock__date b {
+    font-family: var(--font-display);
+    font-size: var(--text-l);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1;
+    text-transform: none;
+    color: var(--heading-color);
   }
 </style>
