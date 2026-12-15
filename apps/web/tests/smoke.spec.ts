@@ -63,9 +63,8 @@ test.describe('smoke', () => {
 
     await page.goto('/app/today');
     await waitForLoaded(page);
-    // Today's title is heard, not seen (ADR-203 § 1): no title row is drawn,
-    // the piece of the day is what the page shows.
-    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeAttached();
+    // Today leads with a visible editorial date heading above the day poster.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByTestId('desk-next').or(page.getByTestId('desk-hollow')).first()).toBeVisible();
 
     // Project detail proves the read path: session survived, RLS let the
