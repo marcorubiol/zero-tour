@@ -6,6 +6,11 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Diciembre 2026 (en curso)
 
+- **Hoy más aireado, Peek apilable hasta 4 niveles y cabecera editorial de espectáculos, 15-12** (en producción desde el 15-12, `86b1c7ae`; sin migración; `CACHE_SCHEMA` sin cambios):
+  - **Hoy con escaleta vertical limpia y faldón sobre el papel:** la escaleta dibuja un hilo continuo entre paradas con `✓` tenue en lo ya vivido, doble aro en lo actual y aro hueco en lo futuro; las notas del momento, paradas del día, hotel, quién va y mañana bajan a un faldón sereno debajo de la pieza llena; completar una tarea en «Te espera» ofrece aviso con «Deshacer» y las acciones de la pieza ganan micro-hover en escritorio.
+  - **Peek apilable hasta 4 niveles:** abrir sala, persona, organización o bolo desde dentro de una hoja apila hasta cuatro fichas con vuelta paso a paso (`‹ Volver`) y animación lateral real también en móvil (el chat conserva su pantalla completa), mientras `×`, velo, `Esc` y deslizar cierran la pila completa devolviendo el foco al origen.
+  - **Presencia editorial de espectáculos:** cabecera `ShowBanner` con motivo escénico/cartográfico determinista derivado del tono del espectáculo en su ficha y franja superior en las tarjetas de la compañía, respetando los cinco temas y modo oscuro.
+
 - **Pulido general UX/UI, detección de salida en viaje y cierre de gira discreto, 15-12** (tarea 229 cerrada; en producción desde el 15-12, `d36b56f5`; sin migración; `CACHE_SCHEMA` sin cambios):
   - **Detección de movimiento en viaje:** `sawNear` persiste por viaje y día en el dispositivo sin guardar coordenadas (sobrevive a recargas en iOS), seguimiento ligero en primer plano con `enableHighAccuracy`, detección por velocidad sostenida o desplazamiento neto con guardas anti-falsos-positivos, y ventanas ampliadas (`5h–22h` sin hora, `-2h..+4h` con hora).
   - **Cierre de gira discreto (213b):** al día siguiente de acabar, la tira completa deja de tapar Hoy; solo si hubo gira real (2+ días o ciudades de función, sin contar la vuelta a casa) o bolos abiertos en Cuentas sale una sola línea discreta debajo de la pieza, descartable en un toque, y el trazo en giras activas cortas se ajusta al ancho de las pastillas.
