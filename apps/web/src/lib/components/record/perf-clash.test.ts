@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { DateEvent, PerformanceEvent } from '$lib/month-events';
 import { clashKey, perfClashes, readAcknowledged, writeAcknowledged } from './perf-clash';
 
@@ -98,7 +98,19 @@ describe('perfClashes: the Planner\'s engine read from one performance', () => {
 });
 
 describe('«Mantener y reconocer»', () => {
-  afterEach(() => sessionStorage.clear());
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+      clear: () => store.clear(),
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   test('a clash\'s key is who and what holds them: a new event is a new clash', () => {
     const a = clashKey('here', { personId: 'pau', others: ['b', 'a'], away: false });
