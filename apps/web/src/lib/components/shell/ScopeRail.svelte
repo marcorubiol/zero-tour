@@ -285,9 +285,12 @@
   .rail__body {
     flex: 1 1 auto;
     min-block-size: 0;
+    min-inline-size: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-l);
     padding-block: var(--space-m);
@@ -297,6 +300,8 @@
   .rail__shows {
     --mark: 1.375rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: var(--space-2xs);
   }
   .rail__h {
@@ -313,6 +318,8 @@
   }
   .rail__list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: var(--space-2xs);
     margin: 0;
     padding: 0;
@@ -365,6 +372,8 @@
   .rail__branch {
     --_half-mark: calc(var(--mark) / 2);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: var(--line-hairline);
     margin: 0;
     margin-block: var(--space-2xs) var(--space-xs);
