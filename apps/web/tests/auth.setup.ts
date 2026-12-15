@@ -51,10 +51,8 @@ setup('authenticate', async ({ page }) => {
 
   // ADR-137: sign-in lands on the Desk, the one front door.
   await page.waitForURL(/\/app\/today\/?$/);
-  // THE WAY HOME IS THE CLOCK (2026-07-31), and home is the Desk. Located by
-  // the door itself (`a[href="/app/today"]` wrapping the clock) rather than by
-  // its label, which is translated.
-  await expect(page.locator('a[href="/app/today"] time:visible')).toBeVisible();
+  // Wait for the authenticated shell navigation (rail on desktop, bottom bar on phone).
+  await expect(page.getByTestId('lens-nav').first()).toBeVisible();
 
   // THE WELCOME CARDS AND FIRST-TIME NOTES STAY OUT OF EVERY OTHER SPEC:
   // they add a heading or a line inside the blocks the specs read.
