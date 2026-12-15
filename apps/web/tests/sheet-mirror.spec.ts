@@ -165,15 +165,16 @@ test.describe('sheet mirror', () => {
     });
     await step(today);
     try {
-      // 2. The project's record, its mirror.
-      await page.goto(`/app/playwright/project/${PROJECT_SLUG}`);
+      // 2. The project's record, its mirror: the whole list is the Bolos tab (ADR-349, block 3).
+      await page.goto(`/app/playwright/project/${PROJECT_SLUG}?tab=bolos`);
       await waitForLoaded(page);
       const salaRow = page.getByTestId('project-bolos').getByTestId('mirror-row').filter({ hasText: SALA });
       await expect(salaRow).toHaveCount(1, { timeout: 15_000 });
       await expect(salaRow.getByRole('link', { name: SALA, exact: true })).toHaveAttribute('href', href);
       await expect(salaRow.getByTestId('mirror-bolo')).toContainText('2,400');
       await expect(page.getByTestId('project-fact').filter({ hasText: /^sold / })).toHaveCount(1);
-      // The conversations block is the lens's chat row: the step it asks for, in words.
+      // The conversations block is the lens's chat row: the step it asks for, in words. It lives in Resumen.
+      await page.getByTestId('project-tab-resumen').click();
       const chatRow = page.getByTestId('project-conversations').getByTestId('project-conversation').filter({ hasText: SALA });
       await expect(chatRow).toHaveCount(1, { timeout: 15_000 });
       await expect(chatRow).toContainText(NOTE);
