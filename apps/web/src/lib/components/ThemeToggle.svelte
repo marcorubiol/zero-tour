@@ -54,7 +54,7 @@
       : t('ui.theme_label', locale, { mode: NAME[theme.mode], next: NAME[next(theme.mode)] }),
   );
 
-  let classes = $derived(`theme-toggle theme-toggle--${variant}`);
+  let classes = $derived(`theme-toggle theme-toggle--${variant} hit`);
 </script>
 
 <button

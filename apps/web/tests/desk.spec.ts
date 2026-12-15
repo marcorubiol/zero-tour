@@ -181,6 +181,9 @@ test.describe('Desk — the dashboard (ADR-117)', () => {
     await page.goto(DESK);
     await waitForLoaded(page);
     const waits = page.locator('section.waits');
+    const propToggle = waits.locator('button.fold--proposals');
+    await expect(propToggle).toBeVisible({ timeout: 10_000 });
+    await propToggle.click();
     const addRow = waits.locator('li.row--ai', { hasText: PROPOSAL_ADD });
     const dropRow = waits.locator('li.row--ai', { hasText: PROPOSAL_DROP });
     await expect(addRow).toBeVisible({ timeout: 10_000 });

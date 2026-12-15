@@ -214,7 +214,7 @@
       {:else if at && atDoor}
         <button
           type="button"
-          class="ficha__at ficha__at--door"
+          class="ficha__at ficha__at--door hit"
           aria-label={atDoor.label}
           data-testid={atDoor.testid ?? 'ficha-at'}
           popovertarget={atDoor.popovertarget}

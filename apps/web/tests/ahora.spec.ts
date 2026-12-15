@@ -189,7 +189,7 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     const piece = page.getByTestId('desk-next');
     await expect(page.getByTestId('desk-next-now')).toContainText('9h12', { timeout: 20_000 });
     await expect(page.getByTestId('desk-next-what').locator('.phrase__kind')).toHaveText(/^Trip to$/);
-    await expect(piece.locator('.piece__eye')).toContainText(/42\s*min/i);
+    await expect(piece).toContainText(/42\s*min/i);
     // A day of tour uses the unified vertical schedule: the show stays visible with its hour.
     const agenda = page.getByTestId('desk-agenda');
     await expect(agenda).toContainText(/Performance|Show/);

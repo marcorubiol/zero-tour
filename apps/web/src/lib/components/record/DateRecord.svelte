@@ -319,7 +319,7 @@
     <Menu
       label={t('perf.status_menu', locale, { status: t(`edit.status_${row.status}`, locale) })}
       align="start"
-      triggerClass="pass__tag"
+      triggerClass="pass__tag hit"
       triggerAttrs={{ 'data-testid': 'date-status', style: `--pass-tone: ${passToneVar(dateStatusTone(row.status))}` }}
     >
       {#snippet trigger()}{t(`edit.status_${row!.status}`, locale)}<span class="status-caret" aria-hidden="true">▾</span>{/snippet}
