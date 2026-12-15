@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * LA GIRA EN HOY (tarea 184; propuesta ficha-diseno § «La gira»): above the
-   * day's piece, only inside a tour, one line that says where you are in it
+   * LA GIRA EN HOY (tarea 184; propuesta ficha-diseno § «La gira»): beside or above
+   * the day’s piece, only inside a tour, one line that says where you are in it
    * («Gira de otoño · hoy, día 3 de 5») and one pill per day.
    *
    *   Gira de otoño · hoy, día 3 de 5                    [ Volver a hoy ]
@@ -152,7 +152,7 @@
   }
 
   /* 213c · THE PIECE FADES TO THE DAY. One name, `tour-piece`, on the piece
-     before and after (it is the strip's sibling, drawn by DeskDay; found by
+     before and after (drawn by DeskDay in either layout, found by
      its test id, never touched). The rest of the page swaps dry (the root's
      crossfade is off, tokens.css). No API or reduced motion: the change
      alone. One flight at a time: a tap during one starts a new one, and
@@ -162,7 +162,7 @@
   let nav: HTMLElement | undefined = $state();
   let flight = 0;
   const piece = () =>
-    nav?.parentElement?.querySelector<HTMLElement>(
+    nav?.closest('.desk__grid')?.querySelector<HTMLElement>(
       '[data-testid="desk-next"], [data-testid="desk-night"], [data-testid="desk-hollow"]',
     ) ?? null;
   async function travel(update: () => void) {

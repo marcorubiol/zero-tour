@@ -33,6 +33,7 @@
   import { relativeContactDate } from '$lib/conversation';
   import { tick } from 'svelte';
   import { t, type Locale } from '$lib/i18n';
+  import { laterSummary } from '$lib/desk-feed';
   import type { DeskBucket, DeskConcern, DeskItem, DeskRun, Waiting } from '$lib/desk-feed';
   import { waitingDrawsPills, waitingKind, waitingPills, type WaitingKind } from '$lib/hoy';
   import Menu from '$lib/components/Menu.svelte';
@@ -52,7 +53,6 @@
     /** What the «+» opens, under the head. */
     composer?: Snippet;
     feed: DeskBucket[];
-    later: { count: number; from: string; until: string } | null;
     loading: boolean;
     /** The replies we owe (`/api/conversations/overview`) are on the way: the
         rest is drawn, and their place is kept (30-11, ADR-315). */
@@ -99,8 +99,7 @@
     today,
     add,
     composer,
-    feed,
-    later,
+    feed: fullFeed,
     loading,
     repliesPending = false,
     errored,
@@ -127,6 +126,31 @@
   /* No fold outside calm (Marco, 20-11, ADR-238): hiding it is calm's job. */
   let rows = $derived(rowsIn);
 
+  // ADR-349: split before counting pills or cutting the visible rows. The
+  // full timeline can also contain suggestions outside the ranked week.
+  const proposal = (item: DeskItem) => isGhost(item) || item.verbKey === 'calendar_proposal';
+  let operational = $derived(waiting.rows.filter((item) => !proposal(item)));
+  let proposals = $derived.by(() => {
+    const byId = new Map<string, DeskItem>();
+    for (const item of waiting.rows) if (proposal(item)) byId.set(item.id, item);
+    for (const bucket of fullFeed) {
+      for (const run of bucket.runs) {
+        for (const item of run.items) if (proposal(item)) byId.set(item.id, item);
+      }
+    }
+    return [...byId.values()];
+  });
+  let feed = $derived(
+    proposals.length === 0 ? fullFeed : fullFeed.map((bucket) => ({
+      ...bucket,
+      runs: bucket.runs.map((run) => ({
+        ...run,
+        items: run.items.filter((item) => !proposal(item)),
+      })).filter((run) => run.items.length > 0),
+    })).filter((bucket) => bucket.runs.length > 0),
+  );
+  let later = $derived(laterSummary(feed));
+  let proposalsOpen = $state(false);
   let asideOpen = $state(false);
   let oldOpen = $state(false);
   const asideSpanWord = (n: number) => t(`desk.aside_span_${n}`, locale);
@@ -166,9 +190,9 @@
   }
   let laterOpen = $state(false);
   let feedCount = $derived(feed.reduce((n, b) => n + b.runs.reduce((m, r) => m + r.items.length, 0), 0));
-  let shown = $derived(waiting.rows.slice(0, rows));
+  let shown = $derived(operational.slice(0, rows));
   /* The replies' place while they come: the rows still free, never a jump down. */
-  let ghosts = $derived(repliesPending ? Math.max(0, (waiting.total === 0 ? Math.min(rows, 3) : rows) - shown.length) : 0);
+  let ghosts = $derived(repliesPending ? Math.max(0, (operational.length === 0 ? Math.min(rows, 3) : rows) - shown.length) : 0);
 
   // A lens the space does not use (ADR-132) is no destination.
   let LENS_HREF = $derived<Record<DeskConcern, string | null>>({
@@ -193,14 +217,14 @@
     money: t('lens.money', locale),
     decisions: t('lens.planner', locale),
   });
-  let pills = $derived(waitingPills(waiting.rows));
+  let pills = $derived(waitingPills(operational));
   let effectiveKind = $derived<WaitingKind | null>(
     activeKind && pills.some((p) => p.kind === activeKind) ? activeKind : null,
   );
   /* ONE AMBER PER SCREEN (S1, ADR-284): an overdue thing claims it; if it
      keeps it, only the first overdue word is amber, the rest say it in ink. */
   let filteredRows = $derived(
-    effectiveKind ? waiting.rows.filter((i) => waitingKind(i) === effectiveKind) : shown,
+    effectiveKind ? operational.filter((i) => waitingKind(i) === effectiveKind) : shown,
   );
   /* Only what is drawn claims it: a hidden overdue row cannot hold it. */
   let firstOverId = $derived(filteredRows.find((i) => isLate(i))?.id ?? null);
@@ -260,7 +284,7 @@
      you go are «You're on the list for 3 shows», answered all at once or one
      by one. */
   let oneByOne = $state(false);
-  let calls = $derived(waiting.rows.filter((i) => i.convocation));
+  let calls = $derived(operational.filter((i) => i.convocation));
   type Entry = { key: string; item: DeskItem | null };
   function grouped(list: readonly DeskItem[]): Entry[] {
     if (oneByOne || calls.length < 2 || !onanswer) return list.map((item) => ({ key: item.id, item }));
@@ -326,7 +350,7 @@
       class:row--door={Boolean(href)}
       class:row--over={late}
       class:row--split={split}
-      class:row--proposal={item.isProposal}
+      class:row--proposal={item.isProposal || proposal(item)}
       class:row--chat={line !== null}
       class:row--has-acts={hasInlineActs}
     >
@@ -446,7 +470,7 @@
 {/snippet}
 
 {#snippet headWords()}
-  {#if !loading && !errored && pills.length > 0 && waitingDrawsPills(waiting.total, rows)}
+  {#if !loading && !errored && pills.length > 0 && waitingDrawsPills(operational.length, rows)}
     <!-- One word per kind and its figure, calm included; a word filters «Te
          espera» in place without leaving Hoy. Only kinds that are there: no
          word at zero. With three things or fewer all drawn as rows, only the
@@ -469,7 +493,7 @@
         <button type="button" class="kind" onclick={() => (activeKind = null)}>{t('desk.kinds_all', locale)}</button>
       {/if}
     </span>
-  {:else if !loading && !errored && waiting.total === 0 && !all && !repliesPending}
+  {:else if !loading && !errored && operational.length === 0 && proposals.length === 0 && !all && !repliesPending}
     <span class="kinds__none" data-testid="desk-waiting-none">{t('desk.all_quiet', locale)}</span>
   {/if}
 {/snippet}
@@ -575,7 +599,7 @@
       {/each}
     </div>
     <button type="button" class="more" onclick={() => showAll(false)}>{t('desk.see_less', locale)}</button>
-  {:else if waiting.total === 0}
+  {:else if operational.length === 0}
     {#if ghosts > 0}<ul class="list">{@render ghostRows(ghosts)}</ul>{/if}
     <!-- Nothing this week: the head says so on its line, once; no prize. -->
     {#if rows > 0 && feedCount > 0}
@@ -602,6 +626,18 @@
     {/if}
   {/if}
 
+  {#if !loading && !errored && proposals.length > 0}
+    <div class="folds">
+      <button type="button" class="fold fold--proposals" aria-expanded={proposalsOpen} onclick={() => (proposalsOpen = !proposalsOpen)}>
+        {t('desk.proposals', locale)} · {proposals.length} <span aria-hidden="true">{proposalsOpen ? '↑' : '↓'}</span>
+      </button>
+      {#if proposalsOpen}
+        <ul class="list list--proposals">
+          {#each proposals as item (item.id)}{@render row(item)}{/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
   {#if !loading && !errored && rows > 0 && (aside.length > 0 || old.length > 0)}
     <!-- The two folds at the foot (ADR-232): what you set aside, and what has
          waited more than a month. Folded; neither counts in the head. -->
@@ -975,6 +1011,10 @@
       min-block-size: var(--touch-target);
     }
   }
+  .fold--proposals {
+    color: var(--suggest-ink);
+  }
+  .list--proposals,
   .list--aside,
   .list--old {
     align-self: stretch;

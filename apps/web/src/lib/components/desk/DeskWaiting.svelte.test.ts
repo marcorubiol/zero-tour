@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import DeskWaiting from './DeskWaiting.svelte';
 import type { DeskItem } from '$lib/desk-feed';
 
@@ -38,7 +38,6 @@ function setup(onaside = vi.fn()) {
     rows: 3,
     today: '2026-11-20',
     feed: [],
-    later: null,
     loading: false,
     errored: false,
     onretry: () => {},
@@ -99,7 +98,6 @@ describe('Te espera: «Voy / No puedo» (ADR-235)', () => {
       rows: 3,
       today: '2026-11-20',
       feed: [],
-      later: null,
       loading: false,
       errored: false,
       onretry: () => {},
@@ -134,7 +132,6 @@ describe('Te espera: in-place filter pills', () => {
       rows,
       today: '2026-11-20',
       feed: [],
-      later: null,
       loading: false,
       errored: false,
       onretry: () => {},
@@ -198,7 +195,6 @@ describe('Te espera: each row opens with what it asks (186)', () => {
       rows: 5,
       today: '2026-11-20',
       feed: [],
-      later: null,
       loading: false,
       errored: false,
       onretry: () => {},
@@ -227,5 +223,77 @@ describe('Te espera: each row opens with what it asks (186)', () => {
     expect(reply!.classList.contains('row--split')).toBe(true);
     expect(task!.querySelector('.row__cue')!.textContent).toBe('task');
     expect(task!.classList.contains('row--split')).toBe(false);
+  });
+});
+
+describe('Te espera: propuestas (ADR-349)', () => {
+  afterEach(cleanup);
+
+  const task = item({ id: 'ai', concern: 'task', subject: 'Confirm hotel', isProposal: true, taskId: 't1' });
+  const calendar = item({ id: 'cal', concern: 'decision', verbKey: 'calendar_proposal', calendarProposal: 'c1', subject: 'Move rehearsal' });
+  const actions = { onaccept: vi.fn(), onremove: vi.fn(), oncalendarproposal: vi.fn() };
+
+  function draw(rows: DeskItem[]) {
+    render(DeskWaiting, {
+      waiting: { rows, total: rows.length, asking: rows.length, overdue: 0 },
+      rows: 1,
+      today: '2026-11-20',
+      feed: [{
+        labelKey: 'today', sortKey: 0, weekday: '', dateLabel: '', overdue: false,
+        runs: rows.map((row) => ({ concern: row.concern, items: [row] })),
+      }],
+      loading: false,
+      errored: false,
+      onretry: vi.fn(),
+      locale: 'en',
+      contextPath: () => '',
+      conversationHref: () => null,
+      money: String,
+      isGhost: (i) => i.concern === 'task' && i.isProposal,
+      ontoggle: vi.fn(),
+      ...actions,
+    });
+  }
+
+  it('reserves the row for operational work, keeps proposals out of the pills and preserves all four actions', async () => {
+    draw([calendar, task, item({ id: 'r', subject: 'Teatro Arriaga' })]);
+    expect(screen.getByText('Teatro Arriaga')).toBeTruthy();
+    expect(screen.queryByTestId('desk-pills')).toBeNull();
+    expect(screen.queryByText(task.subject)).toBeNull();
+    expect(screen.queryByText(calendar.subject)).toBeNull();
+    const fold = screen.getByRole('button', { name: 'Proposals · 2' });
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    await fireEvent.click(fold);
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    await fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await fireEvent.click(within(screen.getByText(task.subject).closest('li')!).getByRole('button', { name: 'Dismiss' }));
+    await fireEvent.click(screen.getByTestId('desk-cal-apply'));
+    await fireEvent.click(screen.getByTestId('desk-cal-dismiss'));
+    expect(actions.onaccept).toHaveBeenCalledWith('t1');
+    expect(actions.onremove).toHaveBeenCalledWith('t1');
+    expect(actions.oncalendarproposal).toHaveBeenCalledWith('c1', 'apply');
+    expect(actions.oncalendarproposal).toHaveBeenCalledWith('c1', 'dismiss');
+    await fireEvent.click(fold);
+    expect(screen.queryByText(task.subject)).toBeNull();
+  });
+
+  it('omits empty folds and keeps suggestions out of the full timeline', async () => {
+    const reply = item({ id: 'r', subject: 'Teatro Arriaga' });
+    draw([reply]);
+    expect(screen.queryByRole('button', { name: /Proposals/ })).toBeNull();
+    cleanup();
+    draw([reply, task, item({ id: 'r2', subject: 'Sala Beckett' })]);
+    await fireEvent.click(screen.getByRole('button', { name: /See all/ }));
+    expect(screen.getByText('Sala Beckett')).toBeTruthy();
+    expect(screen.queryByText(task.subject)).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Proposals · 1' }));
+    expect(screen.getByText(task.subject)).toBeTruthy();
+  });
+
+  it('keeps proposals reachable when there are no other rows', () => {
+    draw([calendar]);
+    expect(screen.queryByTestId('desk-waiting-none')).toBeNull();
+    expect(screen.queryByTestId('desk-waiting-rows')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Proposals · 1' })).toBeTruthy();
   });
 });

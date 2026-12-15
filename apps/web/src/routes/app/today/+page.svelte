@@ -40,6 +40,7 @@
   import FirstVisitCard from '$lib/components/FirstVisitCard.svelte';
   import StartList from '$lib/components/desk/StartList.svelte';
   import { startTarget, type StartPhase } from '$lib/first-day';
+  import BlockHead from '$lib/components/BlockHead.svelte';
   import DeskDay from '$lib/components/desk/DeskDay.svelte';
   import { TOUR_REACH, isRealClosedTour, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
   import { seasonRecord, seasonRecordDue, seasonToRecord } from '$lib/season-record';
@@ -80,7 +81,6 @@
   import {
     buildDeskFeed,
     chaseHrefs,
-    laterSummary,
     overviewReplies,
     rankWaiting,
     type DeskCalendarAlertInput,
@@ -768,7 +768,6 @@
   );
   let split = $derived(splitWaiting(fullFeed, setAside.items, today));
   let feed = $derived(split.feed);
-  let later = $derived(laterSummary(feed));
 
   async function setRowAside(item: DeskItem, until: string | null) {
     try {
@@ -1590,6 +1589,19 @@
       {/if}
   {/snippet}
 
+  {#snippet activeTour()}
+    {#if tour && !tour.closed && tourStripComp.component}
+      <tourStripComp.component
+        strip={tour}
+        onselect={(iso) => (selectedTourDay = iso)}
+        steps={tourSteps}
+        dayHref={(iso) => peekHref({ kind: 'day', day: iso }, page.url)}
+        {today}
+        {locale}
+      />
+    {/if}
+  {/snippet}
+
   <!-- THREE BLOCKS, IN A FIXED ORDER (ADR-202 § 1): the day, what comes,
        what waits. On a wide desktop the sticky pass (with what changed folded
        under it) sits at the left, the 3×2 coming-up grid and «Te espera» in
@@ -1597,16 +1609,7 @@
   <div class="desk__grid">
     <div class="desk__col desk__col--pass">
       <div class="slot slot--next" data-slot="day" data-help-step="desk-next">
-        {#if tour && !tour.closed && tourStripComp.component}
-          <tourStripComp.component
-            strip={tour}
-            onselect={(iso) => (selectedTourDay = iso)}
-            steps={tourSteps}
-            dayHref={(iso) => peekHref({ kind: 'day', day: iso }, page.url)}
-            {today}
-            {locale}
-          />
-        {/if}
+        {#if !besidePass}{@render activeTour()}{/if}
         {#if shownDay && shownAgenda}
           <DeskDay
             agenda={shownAgenda}
@@ -1695,6 +1698,12 @@
       {#if besidePass}{@render sideBlocks()}{/if}
     </div>
     <div class="desk__col desk__col--read">
+      {#if besidePass && tour && !tour.closed && tourStripComp.component}
+        <section class="dband" aria-labelledby="desk-tour-h">
+          <BlockHead title={t('desk.on_tour', locale)} titleId="desk-tour-h" />
+          {@render activeTour()}
+        </section>
+      {/if}
       {#if !feeds.errored || tiles.length > 0}
         <div class="desk__slot" data-slot="coming">
         <DeskComing
@@ -1729,7 +1738,6 @@
           add={taskSpaces.length > 0 ? addTask : undefined}
           composer={composerSlot}
           {feed}
-          {later}
           loading={waitingLoading}
           {repliesPending}
           errored={waitingErrored}
@@ -1805,7 +1813,7 @@
     .desk__composer {
       margin-block-end: var(--space-s);
     }
-    /* The tour's strip (tarea 184) sits right above the piece; alone, the piece. */
+    /* In a single column the active tour still sits just above the day. */
     .slot--next {
       display: flex;
       flex-direction: column;

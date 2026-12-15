@@ -6,12 +6,8 @@
    * or ten tiles at most (`$lib/hoy` comingLimit). THE PHONE (ADR-298): a
    * strip that slides sideways, snapping, cards at 42 % so the third shows
    * enough to invite the thumb, a soft fade at the right edge while there is
-   * more; the translucent Planner door (ADR-254) is its last card, and a
-   * small «Planner →» sits in the block's head. THE WIDE DESKTOP (ADR-250,
-   * ADR-296, ADR-298): a grid whose last cell is the door, filling what a
-   * half-empty last row of days leaves free beside the last day, else a row
-   * of its own. Between the two (one column, ten tiles), «Planner →» stays a
-   * low quiet row at the foot.
+   * more. Only days occupy the strip and the desktop grid. The Planner
+   * link stays in the heading at every width (ADR-349).
    *
    * THE PLACE LEADS (ADR-227): each thing is titled by where it happens
    * («Donostia», «a Donostia» on a trip); the kind and the hour go under it,
@@ -26,7 +22,7 @@
    *
    * THE DOOR IS THE TILE (§ 8, design-system rule 10): on a phone a tile
    * with one thing opens that thing's pase, with several its day in the
-   * Planner (ADR-223); on a desktop the number opens the day, each row its pase; the block's head carries no written link. An option to
+   * Planner (ADR-223); on a desktop the number opens the day, each row its pase. An option to
    * decide keeps its tile with its «?» even when «Te espera» asks it too
    * (ADR-203 § 10). With nothing in two weeks, the sentence of always.
    */
@@ -214,9 +210,11 @@
 <section class="dband coming" aria-labelledby="desk-coming-h" data-help-step="desk-coming">
   <div class="coming__head">
     <BlockHead title={t('desk.band_coming', locale)} titleId="desk-coming-h">
-      {#if planner && settled && !errored}<a class="block-head__act coming__head-door" href="/app/planner" data-testid="desk-coming-head-planner"
-          >{t('lens.planner', locale)} <span aria-hidden="true">→</span></a
-        >{/if}
+      {#if planner && settled && !errored}
+        <a class="block-head__act coming__head-door" href="/app/planner" data-testid="desk-tile-planner">
+          <span data-testid="desk-coming-head-planner">{t('lens.planner', locale)} <span aria-hidden="true">→</span></span>
+        </a>
+      {/if}
     </BlockHead>
   </div>
   {#if errored && tiles.length === 0}
@@ -309,13 +307,6 @@
           </li>
           {/if}
         {/each}
-        {#if planner}
-          <li class="coming__cell coming__cell--door" data-r3={tiles.length % 3} data-r2={tiles.length % 2}>
-            <a class="tile tile--end" class:tile--door={wide} href="/app/planner" data-testid="desk-tile-planner"
-              >{t('lens.planner', locale)} <span aria-hidden="true">→</span></a
-            >
-          </li>
-        {/if}
       </ol>
       {#if showOpen}
         <div class="coming__open">
@@ -379,31 +370,6 @@
   .coming__cell {
     display: grid;
     min-inline-size: 0;
-  }
-  /* The Planner's door fills what the last row of days leaves free: next to
-     one day, the rest of the row; after a full row, a row of its own
-     (Marco, 29-11). Three columns, then two, then one (the container steps). */
-  .coming__cell--door {
-    grid-column: 1 / -1;
-  }
-  .coming__strip--grid .coming__cell--door[data-r3='1'] {
-    grid-column: span 2;
-  }
-  .coming__strip--grid .coming__cell--door[data-r3='2'] {
-    grid-column: span 1;
-  }
-  @container coming (max-width: 34rem) {
-    .coming__strip--grid .coming__cell--door[data-r3] {
-      grid-column: 1 / -1;
-    }
-    .coming__strip--grid .coming__cell--door[data-r2='1'] {
-      grid-column: span 1;
-    }
-  }
-  @container coming (max-width: 20rem) {
-    .coming__strip--grid .coming__cell--door[data-r2] {
-      grid-column: 1 / -1;
-    }
   }
   /* THE TILE (design-system rule 2, the middle height): raised paper, a
      fine line, a large radius. */
@@ -683,50 +649,6 @@
   .coming__line--urgent a:hover {
     color: var(--missing-ink);
   }
-  /* The end door on a desktop: a low quiet row at the column's foot, the
-     voice of a block's action (`.block-head__act`), not a tile. */
-  .tile--end {
-    display: flex;
-    align-items: center;
-    padding-block: var(--space-2xs);
-    border-color: transparent;
-    background: transparent;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
-  a.tile--end:hover {
-    border-color: transparent;
-    color: var(--text-color);
-    text-decoration: none;
-  }
-  @media (pointer: coarse) {
-    .tile--end {
-      min-block-size: var(--touch-target);
-    }
-  }
-  /* THE PLANNER CARD (ADR-250): the grid's last row, a tile of the same
-     shape (its fine line, its radius), the word in the middle. On a wide
-     desktop here; on a phone, in its block below. No amber, no count. It is a
-     door, not a day (ADR-254): translucent paper and quiet ink, so the eye
-     lands on the dates first; pointed at, it takes full paper. */
-  .tile.tile--door {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    padding: var(--space-s);
-    border: var(--line-hairline) solid var(--door-edge);
-    background: var(--door-paper);
-    font-size: var(--text-m);
-    color: var(--door-ink);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    a.tile.tile--door:hover {
-      border-color: var(--border-color-dark);
-      background: var(--door-paper-hover);
-      color: var(--heading-color);
-    }
-  }
   .coming__far {
     display: inline-block;
     padding: var(--space-2xs) var(--space-xs);
@@ -745,18 +667,17 @@
     text-decoration: none;
   }
 
-  /* The small «Planner →» of the head lives on the phone only (ADR-298):
-     the desktop grid's door is the one door there (ADR-250 § 3). */
   .coming__head-door {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
   }
 
   /* THE PHONE (ADR-298, supersedes ADR-248 § 6 on the strip): a strip that
      slides sideways and snaps. A card is 42 % of the width, so two and a
      third are in sight: the slice of the third is wide enough to read as
      «there is more, slide», not as a cut (what ADR-248 removed). While there
-     is more to the right, the strip fades there; at its end, nothing fades.
-     The Planner door is its last card. */
+     is more to the right, the strip fades there; at its end, nothing fades. */
   @property --coming-fade {
     syntax: '<length>';
     inherits: false;
@@ -768,15 +689,6 @@
     }
   }
   @media (max-width: 47.999rem) {
-    .coming__head-door {
-      display: inline-flex;
-      align-items: center;
-    }
-    @media (pointer: coarse) {
-      .coming__head-door {
-        min-block-size: var(--touch-target);
-      }
-    }
     .coming__strip {
       --coming-card: 42%;
       display: flex;
@@ -822,24 +734,6 @@
     }
     .tile__falta {
       grid-column: 1 / -1;
-    }
-    /* The Planner door (ADR-254): the strip's last card, translucent. */
-    .tile.tile--end {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--space-xs);
-      padding: var(--space-s);
-      border: var(--line-hairline) solid var(--door-edge);
-      background: var(--door-paper);
-      font-size: var(--text-m);
-      color: var(--door-ink);
-    }
-    a.tile.tile--end:hover,
-    a.tile.tile--end:active {
-      border-color: var(--border-color-dark);
-      background: var(--door-paper-hover);
-      color: var(--heading-color);
     }
   }
 </style>

@@ -37,6 +37,10 @@
    * the scoped rows, and the line under it counts what of yours stays out.
    */
   import { createQuery, keepPreviousData, useQueryClient } from '@tanstack/svelte-query';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { MOBILE_QUERY } from '$lib/breakpoints';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
+  import { roadCall, roadTrip } from './day-road';
   import { ownedStore } from '$lib/owned-store.svelte';
   import Button from '$lib/components/Button.svelte';
   import { lazy } from '$lib/lazy.svelte';
@@ -86,7 +90,7 @@
   import { lensOn } from '$lib/lenses.svelte';
   import { useCreation } from '$lib/stores/creation.svelte';
   import { plusDays } from '$lib/set-aside';
-  import { countdownParts, freshnessShown, isCallMoment, logisticsLines, mapsHref, minutesTo, preCallAlert, telHref, venueCall } from '$lib/ahora';
+  import { freshnessShown, isCallMoment, logisticsLines, mapsHref, preCallAlert, telHref, venueCall } from '$lib/ahora';
   import { RANK_NOW, urgentClaim } from '$lib/signal.svelte';
   import type { GoingPerson } from '$lib/bolo-access';
   import { operativeDay, stayClock, stayMapParts, stayOn, type Stay } from '$lib/stay';
@@ -228,14 +232,16 @@
       .filter((x) => x !== rowsName)
       .join(' · ');
   };
-  /* SCROLLABLE TIMELINE (Marco, 30-11): every item of the day lives in one
-     contiguous vertical timeline (no fold buttons). Normal days (<= 5 rows) fit
-     with no scroll; packed days scroll smoothly inside `--piece-day-max` with
-     edge fades where content continues, auto-anchored on the active row. */
+  // Keep the original indices for the clock, gaps and links. Unfolding must
+  // reveal the earlier rows even when the timeline has its own scroll.
   let agendaEl = $state<HTMLOListElement | null>(null);
   const FREE_GAP_MIN = 60;
+  let earlierDay = $state<string | null>(null);
+  let pastCount = $derived(agenda?.past.filter(Boolean).length ?? 0);
+  let canFold = $derived(viewingToday && pastCount >= 2);
+  let earlierOpen = $derived(canFold && earlierDay === agenda?.day);
   let shownIndices = $derived(
-    agenda ? agenda.points.map((_, i) => i).filter((i) => !many || !agenda.past[i]) : [],
+    agenda ? agenda.points.map((_, i) => i).filter((i) => !canFold || earlierOpen || !agenda.past[i]) : [],
   );
   $effect(() => {
     const el = agendaEl;
@@ -253,7 +259,7 @@
     // The row the line of now crosses first (tarea 210): it sits above the
     // next stop, and a fade over it would hide the line.
     const active = el.querySelector<HTMLElement>('.piece__now')?.closest<HTMLElement>('.piece__row') ?? el.querySelector<HTMLElement>('.piece__row--on');
-    if (!active || el.scrollHeight <= el.clientHeight + 1) {
+    if (earlierOpen || !active || el.scrollHeight <= el.clientHeight + 1) {
       el.scrollTop = 0;
     } else if (active === el.firstElementChild) {
       el.scrollTop = 0;
@@ -1231,8 +1237,17 @@
   const urgent = urgentClaim(() => (hurryNotice ? RANK_NOW + 1 : null));
   let eyeUrgent = $derived(Boolean(hurryNotice) && urgent.holds);
   let eyeLabel = $derived(hurryNotice ? '' : headEye);
-  let eyeTime = $derived(hurryNotice || headRest);
-  let eyeText = $derived([eyeLabel, eyeTime].filter(Boolean).join(' · '));
+  const phone = new MediaQuery(MOBILE_QUERY, false);
+  let roadDay = $derived(viewingToday && (gig || dayTrips.length > 0 || hasStagePoint));
+  let roadShortcuts = $derived(phone.current && roadDay && !nightPiece);
+  let trip = $derived(roadShortcuts && agenda ? roadTrip(agenda, me) : null);
+  let upcoming = $derived(viewingToday && agenda ? roadCall(agenda, now) : null);
+  // A countdown already in the band need not repeat above the city. Keep
+  // personalised calls, free-until times and any immediate departure alert.
+  let band = $derived(agenda && (agenda.points.length > 1 || roadShortcuts) ? upcoming : null);
+  let sameCountdown = $derived(band && band.minutes > 0 && headRest === words.inWords(band.minutes));
+  let eyeTime = $derived(hurryNotice || (sameCountdown && !yours ? '' : headRest));
+  let eyeText = $derived([eyeLabel, hurryNotice || headRest].filter(Boolean).join(' · '));
   let eyeNow = $derived(!hurryNotice && Boolean(head?.eyeNow));
   let hasActs = $derived(Boolean(tripLead || cardSmallKeys.length > 0 || sheetSmallKeys.length > 0 || canOpenBoard || boardHref));
 
@@ -1298,7 +1313,7 @@
 
 <!-- ONE ICON PER ACTION, BY CODE: an action keeps the same icon regardless of
      which slot it sits in (Marco, 30-11). -->
-{#snippet actIcon(key: ActKey | 'board')}
+{#snippet actIcon(key: ActKey | 'board' | 'ticket' | 'sheet')}
   {#if key === 'call'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
       ><path d="M3.5 2.5h3l1.2 3-1.8 1.2a8 8 0 0 0 3.4 3.4l1.2-1.8 3 1.2v3a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 4.1 1.5 1.5 0 0 1 3.5 2.5Z" /></svg
     >{:else if key === 'map'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
@@ -1309,9 +1324,48 @@
       ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
     >{:else if key === 'board'}<svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d="M13.5 7.75a5.5 5.5 0 0 1-8.25 4.76L2.25 13.5l.99-3A5.5 5.5 0 1 1 13.5 7.75Z" /></svg
+    >{:else if key === 'ticket'}<svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+      ><path d="M2 3h12v3a2 2 0 0 0 0 4v3H2v-3a2 2 0 0 0 0-4ZM9 4v2m0 1v2m0 1v2" /></svg
+    >{:else if key === 'sheet'}<svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+      ><path d="M3 2h10v12H3zM5 5h6M5 8h6M5 11h4" /></svg
     >{:else if key === 'expense'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       ><path d="M4 2.5h8v11l-2-1.2-2 1.2-2-1.2-2 1.2v-11ZM6.5 6h3M6.5 8.5h3" /></svg
     >{/if}
+{/snippet}
+
+{#snippet shortcuts(day: string)}
+  {@const tripHref = trip ? rowHref(trip.point) : null}
+  <nav class="road" aria-label={t('desk.on_road', locale)}>
+    {#if trip && tripHref}
+      <a class="road__act" href={tripHref}>
+        {@render actIcon('ticket')}{t(trip.ticket ? 'desk.my_ticket' : 'create.type_travel', locale)}
+      </a>
+    {:else}
+      <a class="road__act" href={actionSlip?.href ?? peekHref({ kind: 'day', day }, page.url)}>
+        {@render actIcon('sheet')}{t(actionSlip?.href ? 'roadsheet.title' : 'palette.day', locale)}
+      </a>
+    {/if}
+    {#if stayMap && mapsHref(stayMap)}
+      <MapLink class="road__act" parts={stayMap} route changeIn="settings" testid="desk-stay-map">
+        {@render actIcon('stay')}{t('ahora.hotel', locale)}
+      </MapLink>
+    {:else}
+      <button class="road__act" type="button" disabled>{@render actIcon('stay')}{t('ahora.hotel', locale)}</button>
+    {/if}
+    <button class="road__act" type="button" disabled={!eatOn} aria-haspopup="dialog" data-testid="desk-eat" onclick={(e) => void openEat(e.currentTarget)}>
+      {@render actIcon('eat')}{t('facet.comidas', locale)}
+    </button>
+    <button class="road__act" type="button" disabled={!canOpenBoard} aria-haspopup="dialog" data-testid="desk-next-board" onclick={() => void openBoard()}>
+      {@render actIcon('board')}
+      <span class="road__thread">
+        {t('mail.thread', locale)}
+        {#if canOpenBoard && boardNew > 0}
+          <strong aria-hidden="true">{boardNew}</strong>
+          <span class="visually-hidden">{t('pass.talk_new', locale, { n: boardNew })}</span>
+        {/if}
+      </span>
+    </button>
+  </nav>
 {/snippet}
 
 <!-- ONE ACT (Marco + Opus, 30-11): two-line constant-verb / variable-datum
@@ -1354,8 +1408,9 @@
      chat button on the right (opening `BoloBoard` directly over Hoy); bottom
      slide bar strictly for team state changes («Salimos ahora»). -->
 {#snippet pieceActs(at: 'card' | 'sheet')}
-  {@const shownSmall = cardSmallKeys}
-  {@const showChat = canOpenBoard || Boolean(boardHref)}
+  {@const quick = at === 'card' && roadShortcuts}
+  {@const shownSmall = quick ? cardSmallKeys.filter((k) => k !== 'stay' && (k !== 'eat' || nextMealPlace)) : cardSmallKeys}
+  {@const showChat = canOpenBoard ? !quick : Boolean(boardHref)}
   {@const tune = canTune && (at === 'card' ? shownSmall.length < 2 : shownSmall.length >= 2)}
   {#if shownSmall.length > 0 || showChat || tune}
     <nav class="piece__acts piece__acts--stacked piece__acts--card" aria-label={t('ahora.actions', locale)} data-testid={at === 'card' ? 'desk-acts' : 'sheet-acts'}>
@@ -1479,6 +1534,7 @@
     <div
       class="piece on-focus"
       class:piece--gig={gig}
+      class:piece--road={roadDay}
       class:piece--door={Boolean(headHref)}
       class:grain={leans}
       class:piece--hold={leans}
@@ -1486,8 +1542,12 @@
       data-peek-from
       data-peek-day={agenda.day}
     >
-      <!-- Block 1 · Header: left = who/what, right = ALWAYS when (countdown
-           stacked directly above the big hour). -->
+      {#if roadDay}
+        {@const project = head?.eyeProject ?? actionPerf?.project ?? focus.ref.row.project}
+        <div class="piece__motif" aria-hidden="true">
+          <ShowBanner variant="strip" seed={project?.slug || project?.id} />
+        </div>
+      {/if}
       <div class="piece__head">
         <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
           >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{@render mark(
@@ -1523,9 +1583,9 @@
         {#if fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
           >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
       </div>
+      {#if roadShortcuts}{@render shortcuts(agenda.day)}{/if}
       {#if many}
-        <!-- More than three (ADR-237): only what is left of today, in lines;
-             what is done goes. The whole day is the Day's. -->
+        <!-- ADR-237: count what is left even when earlier stops are open. -->
         <p class="piece__left-head" data-testid="desk-left-head">
           <span>{t('desk.left_today', locale, { n: many.left.length })}</span>
           {#if dayDoor}<a href={dayDoor} data-testid="desk-see-all">{t('desk.see_all_n', locale, { n: many.count })} →</a>{/if}
@@ -1534,8 +1594,22 @@
       <!-- UNIFIED VERTICAL SCHEDULE (30-11): one consistent left hour column
            for single-event and tour days alike, each fact said once. Real >= 1h
            gaps after a written end time show as a quiet «15h15 Libre» row. -->
-      {#if hasSchedule}
+      {#if hasSchedule || band}
         <div class="piece__day-wrap">
+          {#if band}
+            <p class="piece__call" data-testid="desk-road-call">
+              <strong>{band.minutes > 0 ? cap(t('ahora.in_min', locale, { m: band.minutes })) : t('ahora.title', locale)}</strong>
+              <span class:guess={band.point.ref.tentative}>{cap(word(band.point))}{band.point.ref.tentative ? '?' : ''}</span>
+              <time datetime={band.at}>{hour(band.at, band.point.tz)}</time>
+            </p>
+          {/if}
+          {#if canFold}
+            <button type="button" class="piece__earlier" aria-expanded={earlierOpen} onclick={() => (earlierDay = earlierOpen ? null : agenda.day)}>
+              {t(earlierOpen ? 'desk.hide_earlier' : 'desk.show_earlier', locale, { n: pastCount })}
+              <span aria-hidden="true">{earlierOpen ? '↑' : '↓'}</span>
+            </button>
+          {/if}
+          {#if hasSchedule}
           <ol bind:this={agendaEl} class="piece__day piece__day--timeline" class:piece__day--many={many} data-testid="desk-agenda">
             {#each shownIndices as i, pos (agenda.points[i]!.key)}
               {@const p = agenda.points[i]!}
@@ -1617,6 +1691,7 @@
               {/if}
             {/each}
           </ol>
+          {/if}
         </div>
       {/if}
 
@@ -1905,6 +1980,127 @@
     gap: var(--space-m);
     padding: var(--space-m);
     border-radius: var(--radius-xl);
+  }
+  /* The existing strip paints only the first grid track, under the type.
+     It takes no space and keeps the full-card link's containing block. */
+  .piece--road {
+    isolation: isolate;
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-s);
+  }
+  .piece__motif {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: calc(-1 * var(--space-m)) calc(-1 * var(--space-m)) 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    opacity: 0.45;
+    mask-image: linear-gradient(to right, transparent 20%, currentColor);
+  }
+  .piece__motif :global(.show-banner) {
+    block-size: 100%;
+    border: 0;
+    color: inherit;
+  }
+  .piece__motif :global(.show-banner__canvas) {
+    background: none;
+  }
+  .road {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(min-content, 1.3fr) repeat(3, minmax(min-content, 1fr));
+    gap: var(--space-2xs);
+  }
+  .road :global(.road__act),
+  .piece__earlier {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    border: 0;
+    border-radius: var(--radius-m);
+    font-family: var(--font-sans);
+    font-size: var(--text-s);
+    line-height: 1.2;
+    color: inherit;
+    cursor: pointer;
+  }
+  .road :global(.road__act) {
+    flex-direction: column;
+    justify-content: flex-start;
+    min-inline-size: max(2.75rem, var(--touch-target));
+    min-block-size: max(2.75rem, var(--touch-target));
+    padding: var(--space-xs) 0;
+    background: var(--surface-focus-act);
+    text-align: center;
+    overflow-wrap: normal;
+  }
+  .road__thread {
+    display: flex;
+    gap: var(--space-2xs);
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .road__thread strong {
+    padding-inline: var(--space-2xs);
+    border-radius: var(--radius-circle);
+    color: var(--surface-focus);
+    background: var(--surface-focus-ink);
+  }
+  .road .piece__icon {
+    inline-size: var(--text-l);
+    block-size: var(--text-l);
+  }
+  .road button:disabled {
+    color: var(--surface-focus-faint);
+    background: transparent;
+    cursor: default;
+  }
+  .road :global(.road__act:hover:not(:disabled)),
+  .piece__earlier:hover {
+    background: var(--surface-focus-act-hover);
+    text-decoration: none;
+  }
+  .piece__day-wrap:has(.piece__call) {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .piece__call {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: var(--space-xs) var(--space-s);
+    border-radius: var(--radius-m);
+    background: var(--surface-focus-act);
+    font-family: var(--font-sans);
+    font-size: var(--text-s);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .piece__call strong,
+  .piece__call time {
+    flex: none;
+    font-weight: var(--today-weight);
+  }
+  .piece__call time {
+    margin-inline-start: auto;
+  }
+  .piece__earlier {
+    position: relative;
+    z-index: 1;
+    min-block-size: max(var(--control-size-s), var(--touch-target));
+    padding-inline: var(--space-xs);
+    background: transparent;
+    color: var(--surface-focus-muted);
+  }
+  .piece__call + .piece__day {
+    margin-block-start: var(--space-s);
   }
   /* Eyebrow → title uses 2× the gap of title → subline (Opus + Marco, 30-11). */
   .piece__head {
