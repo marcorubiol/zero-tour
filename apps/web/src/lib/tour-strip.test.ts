@@ -4,7 +4,7 @@
  * is continuity, fourteen days at most, and the step to another day.
  */
 import { describe, expect, test } from 'vitest';
-import { focusTourDay, roundKm, stepTourDay, tourBolosToClose, tourDayShown, tourMarks, tourRecord, tourRecordFacts, tourStrip, tourTrace, TOUR_MAX_DAYS, type TourLine } from './tour-strip';
+import { focusTourDay, isRealClosedTour, roundKm, stepTourDay, tourBolosToClose, tourDayShown, tourMarks, tourRecord, tourRecordFacts, tourStrip, tourTrace, TOUR_MAX_DAYS, type TourLine } from './tour-strip';
 import type { DateEvent, PerformanceEvent } from './month-events';
 import type { Stay } from './stay';
 
@@ -521,6 +521,52 @@ describe('213b · closing the tour', () => {
       'hoy.tour_record_city_one',
       'hoy.tour_record_km',
     ]);
+  });
+
+  test('a return trip home does not inflate the city count in tourRecord', () => {
+    // 1 gig in Logroño + travel day back home to El Masnou -> 1 city, not 2.
+    const oneGig = strip(
+      [perf('2026-11-26', { city: 'Logroño' })],
+      [date('2026-11-27', { destination_city: 'El Masnou', city: 'Logroño' })],
+    )!;
+    expect(oneGig.closed).toBe(true);
+    expect(tourRecord(oneGig)).toEqual({ days: 2, cities: 1, km: null, whole: true });
+
+    // Multi-city run + ride home: only the activity cities count.
+    const runHome = strip(
+      [perf('2026-11-25', { city: 'Zaragoza' }), perf('2026-11-26', { city: 'Bilbao' })],
+      [date('2026-11-24', { destination_city: 'Zaragoza' }), date('2026-11-27', { destination_city: 'El Masnou' })],
+    )!;
+    expect(tourRecord(runHome)).toEqual({ days: 4, cities: 2, km: null, whole: true });
+  });
+
+  test('isRealClosedTour: quiet after a single gig + trip home unless bolos remain open', () => {
+    const oneGigAndHome = strip(
+      [perf('2026-11-26', { city: 'Logroño' })],
+      [date('2026-11-27', { destination_city: 'El Masnou', city: 'Logroño' })],
+    )!;
+    expect(isRealClosedTour(oneGigAndHome, 0)).toBe(false);
+    expect(isRealClosedTour(oneGigAndHome, 1)).toBe(true);
+
+    // Real tour: 2+ performance days (same or different cities) shows even with 0 open bolos.
+    const twoShowsSameCity = strip([perf('2026-11-26', { city: 'Girona' }), perf('2026-11-27', { city: 'Girona' })])!;
+    expect(isRealClosedTour(twoShowsSameCity, 0)).toBe(true);
+
+    const twoCities = strip(
+      [perf('2026-11-25', { city: 'Logroño' }), perf('2026-11-26', { city: 'Zaragoza' })],
+      [date('2026-11-27', { destination_city: 'El Masnou' })],
+    )!;
+    expect(isRealClosedTour(twoCities, 0)).toBe(true);
+
+    // Residency-only (no performances) without open bolos does not earn a closing line.
+    const residency = strip([], [date('2026-11-25', { kind: 'residency', ends_at: '2026-11-27T00:00:00Z', city: 'Toulouse' })])!;
+    expect(residency.closed).toBe(true);
+    expect(isRealClosedTour(residency, 0)).toBe(false);
+
+    // Active (not closed) tour is never a closed tour.
+    const active = strip([perf('2026-11-27'), perf(TODAY)])!;
+    expect(active.closed).toBe(false);
+    expect(isRealClosedTour(active, 2)).toBe(false);
   });
 });
 

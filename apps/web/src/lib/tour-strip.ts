@@ -560,8 +560,29 @@ export interface TourRecord {
 }
 
 export function tourRecord(strip: TourStrip, trace: TourTrace | null = tourTrace(strip)): TourRecord {
-  const cities = new Set(strip.days.filter((d) => d.kind !== 'rest' && d.label).map((d) => cityKey(d.label)));
+  // Count cities of real activity (performances and dates/rehearsals), never a
+  // transit or return-home travel day that would inflate 1 gig + ride home into 2 cities.
+  const cities = new Set(
+    strip.days
+      .filter((d) => (d.kind === 'performance' || d.kind === 'date') && d.label)
+      .map((d) => cityKey(d.label)),
+  );
   return { days: strip.total, cities: cities.size, km: trace?.km ?? null, whole: strip.whole };
+}
+
+/**
+ * 213b · whether a closed tour earns its quiet closing line on Hoy the day
+ * after: only when it still has bolos to close in Cuentas, or when it was a
+ * real run (at least two performance days or two distinct performance cities),
+ * never a single gig plus the trip back home.
+ */
+export function isRealClosedTour(strip: TourStrip, openBolos = 0): boolean {
+  if (!strip.closed) return false;
+  if (openBolos > 0) return true;
+  const perfDays = strip.days.filter((d) => d.kind === 'performance');
+  if (perfDays.length >= 2) return true;
+  const perfCities = new Set(perfDays.filter((d) => d.label).map((d) => cityKey(d.label)));
+  return perfCities.size >= 2;
 }
 
 /** One fact of the record, for the page to say: an i18n key and its number. */

@@ -41,7 +41,7 @@
   import StartList from '$lib/components/desk/StartList.svelte';
   import { startTarget, type StartPhase } from '$lib/first-day';
   import DeskDay from '$lib/components/desk/DeskDay.svelte';
-  import { TOUR_REACH, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
+  import { TOUR_REACH, isRealClosedTour, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
   import { seasonRecord, seasonRecordDue, seasonToRecord } from '$lib/season-record';
   import { peekHref } from '$lib/peek';
   import DeskComing from '$lib/components/desk/DeskComing.svelte';
@@ -550,7 +550,7 @@
     }
   });
   $effect(() => {
-    if (tour) void tourStripComp.load();
+    if (tour && (!tour.closed || showClosedTour)) void tourStripComp.load();
   });
   $effect(() => {
     if (closeBolo?.bolo.project && closeBolo.money.fee !== null) void closeBoloComp.load();
@@ -1188,6 +1188,7 @@
     const bolos = tourBolosToClose(tour, scopedBolos, (b) => boloMoney(b, closeCtx).toInvoice);
     return bolos.length > 0 ? { href: booksHref(tour.projectId), n: bolos.length, ids: new Set(bolos.map((b) => b.id)) } : null;
   });
+  let showClosedTour = $derived(Boolean(tour?.closed && isRealClosedTour(tour, tourDoor?.n ?? 0)));
   /* One door for one thing: a bolo the closed tour's door already counts
      is not asked about again below it. */
   let closeBolo = $derived.by(() => {
@@ -1579,13 +1580,12 @@
   <div class="desk__grid">
     <div class="desk__col desk__col--pass">
       <div class="slot slot--next" data-slot="day" data-help-step="desk-next">
-        {#if tour && tourStripComp.component}
+        {#if tour && !tour.closed && tourStripComp.component}
           <tourStripComp.component
             strip={tour}
             onselect={(iso) => (selectedTourDay = iso)}
             steps={tourSteps}
             dayHref={(iso) => peekHref({ kind: 'day', day: iso }, page.url)}
-            door={tourDoor}
             {today}
             {locale}
           />
@@ -1640,6 +1640,17 @@
           {listOf}
           {locale}
         />
+        {/if}
+        {#if tour && showClosedTour && tourStripComp.component}
+          <tourStripComp.component
+            strip={tour}
+            onselect={(iso) => (selectedTourDay = iso)}
+            steps={tourSteps}
+            dayHref={(iso) => peekHref({ kind: 'day', day: iso }, page.url)}
+            door={tourDoor}
+            {today}
+            {locale}
+          />
         {/if}
       </div>
       {#if closeBolo?.bolo.project && closeBolo.money.fee !== null && closeBoloComp.component}

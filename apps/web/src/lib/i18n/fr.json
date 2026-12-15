@@ -4531,6 +4531,8 @@
   "hoy.tour_record_city_one": "1 ville",
   "hoy.tour_record_cities": "{n} villes",
   "hoy.tour_record_km": "environ {km} km",
+  "hoy.tour_ended_yesterday": "terminée hier",
+  "hoy.tour_dismiss": "Masquer le bilan de tournée",
   "hoy.tour_close_one": "1 date à clôturer dans Comptes",
   "hoy.tour_close_many": "{n} dates à clôturer dans Comptes",
   "desk.season_record": "Saison {season} : {facts}",

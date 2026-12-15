@@ -4531,6 +4531,8 @@
   "hoy.tour_record_city_one": "1 city",
   "hoy.tour_record_cities": "{n} cities",
   "hoy.tour_record_km": "about {km} km",
+  "hoy.tour_ended_yesterday": "ended yesterday",
+  "hoy.tour_dismiss": "Dismiss tour summary",
   "hoy.tour_close_one": "1 gig to close in Books",
   "hoy.tour_close_many": "{n} gigs to close in Books",
   "desk.season_record": "Season {season}: {facts}",

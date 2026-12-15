@@ -17,12 +17,13 @@
    *
    * 213 · above the pills, the tour as a metro line (lived in full ink, what
    * is left dotted, today a ring) and under it the day's jump («Zaragoza a
-   * Bilbao · unos 300 km»). 213b · the day after its last day the strip
-   * stays, every day lived, and says its record with its door to Cuentas;
-   * neutral, no amber. 213c · stepping onto a day, the piece fades from one
-   * day to the other (a View Transition; the piece shows no day number of
-   * its own for the pill's to fly to, so no morph); without the API, or
-   * with reduced motion, the change is dry.
+   * Bilbao · unos 300 km»). 213b · the day after its last day, below Hoy's
+   * piece, one quiet dismissible line on the page background (no trace, no
+   * past pills) with its record and optional door to Cuentas; neutral, no
+   * amber. 213c · stepping onto a day, the piece fades from one day to the
+   * other (a View Transition; the piece shows no day number of its own for
+   * the pill's to fly to, so no morph); without the API, or with reduced
+   * motion, the change is dry.
    */
   import { tick } from 'svelte';
   import { formatDay, localeWeekdayShort } from '$lib/datetime';
@@ -48,6 +49,24 @@
   let active = $derived(strip.days[strip.activeIndex - 1]);
   let away = $derived(!strip.closed && strip.activeIndex !== strip.todayIndex);
   let trace = $derived(tourTrace(strip));
+  let dismissedKey = $state<string | null>(null);
+  let dismissStorageKey = $derived(`zerotour.tour.closed.dismissed.${strip.key}.${today}`);
+  function wasDismissed(key: string): boolean {
+    try {
+      return localStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  }
+  let dismissed = $derived(strip.closed && (dismissedKey === dismissStorageKey || wasDismissed(dismissStorageKey)));
+  function dismissClosed() {
+    dismissedKey = dismissStorageKey;
+    try {
+      localStorage.setItem(dismissStorageKey, '1');
+    } catch {
+      /* private window: this visit only */
+    }
+  }
   const km = (n: number) => new Intl.NumberFormat(LOCALE_TAG[locale], { useGrouping: 'always' }).format(n);
   let counter = $derived.by(() => {
     if (!strip.closed) {
@@ -196,97 +215,170 @@
   }
 </script>
 
-<nav class="tour" class:tour--closed={strip.closed} aria-label={t('hoy.tour_label', locale)} data-testid="tour-strip" bind:this={nav}>
-  <div class="tour__head">
-    <p class="tour__count" aria-live="polite" data-testid={strip.closed ? 'tour-record' : undefined}>
-      {#if strip.name}<span class="tour__name">{strip.name}</span><span class="tour__sep" aria-hidden="true">{' · '}</span>{/if}<span
-        >{counter}</span
-      >
-    </p>
-    {#if away}
+{#if !dismissed}
+  {#if strip.closed}
+    <aside class="tour-closed" aria-label={t('hoy.tour_label', locale)} data-testid="tour-strip">
+      <p class="tour-closed__line" data-testid="tour-record">
+        {#if strip.name}<span class="tour__name">{strip.name}</span><span class="tour__sep" aria-hidden="true">{' · '}</span>{/if}<span
+          >{t('hoy.tour_ended_yesterday', locale)}</span
+        ><span class="tour__sep" aria-hidden="true">{' · '}</span><span>{counter}</span>{#if door && door.n > 0}<span
+            class="tour__sep"
+            aria-hidden="true">{' · '}</span
+          ><a class="tour-closed__door hit" href={door.href} data-testid="tour-close-door"
+            >{door.n === 1 ? t('hoy.tour_close_one', locale) : t('hoy.tour_close_many', locale, { n: door.n })} <span aria-hidden="true">→</span></a
+          >{/if}
+      </p>
       <button
         type="button"
-        class="tour__back"
-        data-testid="tour-back"
-        onclick={() => void travel(() => onselect(null))}>{t('hoy.tour_back', locale)}</button
-      >
-    {/if}
-  </div>
-  {#if trace}
-    <!-- 213 · the line: positions are data (0..1 of the box), the drawing is CSS. -->
-    <div class="trace" class:trace--geo={trace.geo} role="img" aria-label={route} data-testid="tour-trace" style:--trace-n={trace.stops.filter((x) => x.named).length}>
-      <div class="trace__box">
-        <svg class="trace__legs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {#each trace.legs as leg, i (i)}
-            <path class="trace__leg" class:trace__leg--ahead={!leg.done} d={legPath(trace.stops[i]!, trace.stops[i + 1]!, leg.bend)} vector-effect="non-scaling-stroke" />
-          {/each}
-        </svg>
-        {#each trace.stops as stop, i (i)}
-          <span class="trace__stop" data-state={stop.state} style:left="{stop.x * 100}%" style:top="{stop.y * 100}%" aria-hidden="true">
-            <span class="trace__dot"></span>
-            {#if stop.named}<span class="trace__name" class:trace__name--up={stop.up} data-anchor={stop.anchor}>{stop.label}</span>{/if}
-          </span>
-        {/each}
-      </div>
-    </div>
-  {/if}
-  {#if strip.closed}
-    {#if door && door.n > 0}
-      <a class="tour__jump tour__door hit" href={door.href} data-testid="tour-close-door"
-        >{door.n === 1 ? t('hoy.tour_close_one', locale) : t('hoy.tour_close_many', locale, { n: door.n })} →</a
-      >
-    {/if}
-  {:else if jump}
-    <p class="tour__jump" data-testid="tour-jump">{jump}</p>
-  {/if}
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <ol
-    class="tour__days"
-    class:tour__days--more-start={moreStart}
-    class:tour__days--more-end={moreEnd}
-    bind:this={list}
-    onkeydown={onkey}
-    onscroll={measureEdges}
-  >
-    {#each strip.days as d (d.iso)}
-      {@const shown = d.index === strip.activeIndex}
-      <li class="tour__cell">
-        {#snippet face()}
-          <span class="tour__wd">{d.isToday ? t('hoy.tour_today_short', locale) : localeWeekdayShort(d.iso, locale)}</span>
-          <span class="tour__num">{Number(d.iso.slice(8, 10))}</span>
-          <span class="tour__place">{#if d.label}{d.label}{:else}<span class="tour__mark" data-kind={d.kind} aria-hidden="true"></span>{/if}</span>
-        {/snippet}
-        {#if steps(d)}
+        class="tour-closed__dismiss hit"
+        data-testid="tour-dismiss"
+        aria-label={t('hoy.tour_dismiss', locale)}
+        onclick={dismissClosed}
+      >×</button>
+    </aside>
+  {:else}
+    <nav class="tour" aria-label={t('hoy.tour_label', locale)} data-testid="tour-strip" bind:this={nav}>
+      <div class="tour__head">
+        <p class="tour__count" aria-live="polite">
+          {#if strip.name}<span class="tour__name">{strip.name}</span><span class="tour__sep" aria-hidden="true">{' · '}</span>{/if}<span
+            >{counter}</span
+          >
+        </p>
+        {#if away}
           <button
             type="button"
-            class="tour__day"
-            class:tour__day--shown={shown}
-            class:tour__day--today={d.isToday}
-            class:tour__day--past={d.past}
-            data-index={d.index}
-            data-kind={d.kind}
-            aria-current={shown ? 'date' : undefined}
-            aria-label={aria(d)}
-            onclick={() => pick(d)}>{@render face()}</button
-          >
-        {:else}
-          <a
-            class="tour__day"
-            class:tour__day--today={d.isToday}
-            class:tour__day--past={d.past}
-            data-index={d.index}
-            data-kind={d.kind}
-            href={dayHref(d.iso)}
-            aria-label={aria(d)}>{@render face()}</a
+            class="tour__back"
+            data-testid="tour-back"
+            onclick={() => void travel(() => onselect(null))}>{t('hoy.tour_back', locale)}</button
           >
         {/if}
-      </li>
-    {/each}
-  </ol>
-</nav>
+      </div>
+      {#if trace}
+        <!-- 213 · the line: positions are data (0..1 of the box), the drawing is CSS. -->
+        <div
+          class="trace"
+          class:trace--geo={trace.geo}
+          role="img"
+          aria-label={route}
+          data-testid="tour-trace"
+          style:--trace-n={trace.stops.filter((x) => x.named).length}
+          style:--tour-days={strip.days.length}
+        >
+          <div class="trace__box">
+            <svg class="trace__legs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {#each trace.legs as leg, i (i)}
+                <path class="trace__leg" class:trace__leg--ahead={!leg.done} d={legPath(trace.stops[i]!, trace.stops[i + 1]!, leg.bend)} vector-effect="non-scaling-stroke" />
+              {/each}
+            </svg>
+            {#each trace.stops as stop, i (i)}
+              <span class="trace__stop" data-state={stop.state} style:left="{stop.x * 100}%" style:top="{stop.y * 100}%" aria-hidden="true">
+                <span class="trace__dot"></span>
+                {#if stop.named}<span class="trace__name" class:trace__name--up={stop.up} data-anchor={stop.anchor}>{stop.label}</span>{/if}
+              </span>
+            {/each}
+          </div>
+        </div>
+      {/if}
+      {#if jump}
+        <p class="tour__jump" data-testid="tour-jump">{jump}</p>
+      {/if}
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <ol
+        class="tour__days"
+        class:tour__days--more-start={moreStart}
+        class:tour__days--more-end={moreEnd}
+        bind:this={list}
+        onkeydown={onkey}
+        onscroll={measureEdges}
+      >
+        {#each strip.days as d (d.iso)}
+          {@const shown = d.index === strip.activeIndex}
+          <li class="tour__cell">
+            {#snippet face()}
+              <span class="tour__wd">{d.isToday ? t('hoy.tour_today_short', locale) : localeWeekdayShort(d.iso, locale)}</span>
+              <span class="tour__num">{Number(d.iso.slice(8, 10))}</span>
+              <span class="tour__place">{#if d.label}{d.label}{:else}<span class="tour__mark" data-kind={d.kind} aria-hidden="true"></span>{/if}</span>
+            {/snippet}
+            {#if steps(d)}
+              <button
+                type="button"
+                class="tour__day"
+                class:tour__day--shown={shown}
+                class:tour__day--today={d.isToday}
+                class:tour__day--past={d.past}
+                data-index={d.index}
+                data-kind={d.kind}
+                aria-current={shown ? 'date' : undefined}
+                aria-label={aria(d)}
+                onclick={() => pick(d)}>{@render face()}</button
+              >
+            {:else}
+              <a
+                class="tour__day"
+                class:tour__day--today={d.isToday}
+                class:tour__day--past={d.past}
+                data-index={d.index}
+                data-kind={d.kind}
+                href={dayHref(d.iso)}
+                aria-label={aria(d)}>{@render face()}</a
+              >
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    </nav>
+  {/if}
+{/if}
 
 <style>
+  /* 213b · closed tour: one quiet dismissible line on the page background. */
+  .tour-closed {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-s);
+    min-inline-size: 0;
+  }
+  .tour-closed__line {
+    margin: 0;
+    min-inline-size: 0;
+    color: var(--text-muted);
+    font-size: var(--text-s);
+    line-height: 1.4;
+  }
+  .tour-closed__door {
+    color: var(--text-color);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tour-closed__dismiss {
+    flex: none;
+    padding: 0 var(--space-2xs);
+    border: 0;
+    background: none;
+    color: var(--text-faint);
+    font: inherit;
+    font-size: var(--text-m);
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--transition);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tour-closed__door:hover {
+      color: var(--heading-color);
+    }
+    .tour-closed__dismiss:hover {
+      color: var(--text-color);
+    }
+  }
+  .tour-closed__door:focus-visible,
+  .tour-closed__dismiss:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
   .tour {
+    /* Shared cell max width (measured geometry) so .trace matches short strips' pills. */
+    --tour-cell-max: 6rem;
     display: grid;
     /* One column that may shrink: a long count never widens the page (390 px). */
     grid-template-columns: minmax(0, 1fr);
@@ -308,10 +400,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  /* A closed tour's record wraps (its kilometres may drop a line) rather than cut. */
-  .tour--closed .tour__count {
-    white-space: normal;
   }
   .tour__name {
     color: var(--heading-color);
@@ -340,7 +428,11 @@
      ($lib/tour-strip), a straight one is just the line. Room above and below
      for the names. */
   .trace {
+    /* Bound the trace to the pills' own maximum width so a 2- or 3-day tour never stretches across the whole column. */
+    inline-size: 100%;
+    max-inline-size: calc(var(--tour-days) * var(--tour-cell-max) + (var(--tour-days) - 1) * var(--space-2xs));
     padding: calc(var(--text-2xs) * 1.6) var(--space-l);
+    box-sizing: border-box;
   }
   /* A straight line (a city without a pin) still has room for its stroke. */
   .trace__box {
@@ -428,20 +520,6 @@
     color: var(--text-muted);
     font-size: var(--text-s);
   }
-  .tour__door {
-    justify-self: start;
-    color: var(--text-color);
-    text-decoration: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tour__door:hover {
-      color: var(--heading-color);
-    }
-  }
-  .tour__door:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
   /* 213c · the piece's fade: short, by token, no bounce; the two days kept
      at their own size, top-aligned, while the box settles on the new
      height. Reduced motion never starts it (TourStrip checks first), and
@@ -498,7 +576,7 @@
   .tour__cell {
     flex: 1 0 3.25rem;
     min-inline-size: 3.25rem;
-    max-inline-size: 6rem;
+    max-inline-size: var(--tour-cell-max);
     scroll-snap-align: center;
   }
   /* THE PILL: a column of weekday, number and place; 44 px of touch at least. */
@@ -604,7 +682,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .tour__day,
-    .tour__back {
+    .tour__back,
+    .tour-closed__dismiss {
       transition: none;
     }
   }

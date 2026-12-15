@@ -4531,6 +4531,8 @@
   "hoy.tour_record_city_one": "1 ciutat",
   "hoy.tour_record_cities": "{n} ciutats",
   "hoy.tour_record_km": "uns {km} km",
+  "hoy.tour_ended_yesterday": "acabada ahir",
+  "hoy.tour_dismiss": "Amagar el tancament de gira",
   "hoy.tour_close_one": "1 bolo per tancar a Comptes",
   "hoy.tour_close_many": "{n} bolos per tancar a Comptes",
   "desk.season_record": "Temporada {season}: {facts}",
