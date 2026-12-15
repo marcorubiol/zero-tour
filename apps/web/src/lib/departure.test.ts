@@ -8,7 +8,9 @@ import {
   legsWithEta,
   tripTo,
   detectDeparture,
+  detectMovement,
   mayAsk,
+  nearKey,
   nearStart,
   needsHour,
   nowButtonShown,
@@ -193,6 +195,189 @@ describe('detectDeparture', () => {
   });
 });
 
+describe('detectMovement (foreground vehicle motion & anti-false-positive)', () => {
+  // ~111 m per 0.001° of latitude at Zaragoza (~41.65° N).
+  const baseLat = 41.6488;
+  const baseLng = -0.8891;
+  const stepLat = (metresNorth: number) => baseLat + metresNorth / 111_195;
+  const city = { point: { lat: baseLat, lng: baseLng }, radius: 10_000, kind: 'city' as const };
+  const warehouse = { point: { lat: baseLat, lng: baseLng }, radius: 2000, kind: 'leg' as const };
+  const destination = { point: { lat: 41.3874, lng: 2.1686 }, radius: 10_000, kind: 'city' as const }; // Barcelona
+  const opts = { day: DAY, tz: TZ };
+
+  test('detects sustained vehicle speed (>= 7 m/s over >= 8 s) leaving a city still inside its 10 km radius', () => {
+    const t0 = at('09:10');
+    const track = [
+      { lat: stepLat(2500), lng: baseLng, accuracy: 15, speed: 14, at: t0 },
+      { lat: stepLat(2570), lng: baseLng, accuracy: 15, speed: 14.5, at: t0 + 5_000 },
+      { lat: stepLat(2645), lng: baseLng, accuracy: 15, speed: 15, at: t0 + 10_000 },
+    ];
+    // Classic detectDeparture still returns null inside the 10 km city radius.
+    expect(detectDeparture(track[2]!, [city], t0 + 10_000, { ...opts, sawNear: true })).toBeNull();
+    const r = detectMovement(track, t0 + 10_000, { ...opts, origins: [city], destination });
+    expect(r).not.toBeNull();
+    expect(r!.reason).toBe('speed');
+    expect(r!.metres).toBeGreaterThanOrEqual(100);
+    expect(new Date(r!.atMs).toISOString()).toBe(iso('09:10'));
+  });
+
+  test('detects when Hoy is first opened already on the highway (no sawNear, no origins)', () => {
+    const t0 = at('09:12');
+    const track = [
+      { lat: stepLat(30_000), lng: baseLng, accuracy: 12, speed: 28, at: t0 },
+      { lat: stepLat(30_280), lng: baseLng, accuracy: 12, speed: 28, at: t0 + 10_000 },
+    ];
+    const r = detectMovement(track, t0 + 10_000, { ...opts, plannedMs: at('09:00') });
+    expect(r).not.toBeNull();
+    expect(r!.reason).toBe('speed');
+    // Snaps to plannedMs when within 20 min.
+    expect(r!.atMs).toBe(at('09:00'));
+  });
+
+  test('ignores walking, jogging and casual cycling speeds', () => {
+    const t0 = at('09:10');
+    const walking = [
+      { lat: stepLat(1000), lng: baseLng, accuracy: 10, speed: 1.5, at: t0 },
+      { lat: stepLat(1015), lng: baseLng, accuracy: 10, speed: 1.5, at: t0 + 10_000 },
+      { lat: stepLat(1030), lng: baseLng, accuracy: 10, speed: 1.5, at: t0 + 20_000 },
+    ];
+    const cycling = [
+      { lat: stepLat(1000), lng: baseLng, accuracy: 10, speed: 5.5, at: t0 },
+      { lat: stepLat(1055), lng: baseLng, accuracy: 10, speed: 5.5, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(walking, t0 + 20_000, opts)).toBeNull();
+    expect(detectMovement(cycling, t0 + 10_000, opts)).toBeNull();
+  });
+
+  test('ignores stationary GPS jitter, low accuracy, single speed spike, short span, or frozen coordinates', () => {
+    const t0 = at('09:10');
+    // Stationary indoor jitter with poor accuracy.
+    const jitter = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 180, speed: 12, at: t0 },
+      { lat: stepLat(560), lng: baseLng, accuracy: 160, speed: 12, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(jitter, t0 + 10_000, opts)).toBeNull();
+
+    // Single bogus speed spike followed by stationary reading.
+    const spike = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: 0.2, at: t0 },
+      { lat: stepLat(540), lng: baseLng, accuracy: 15, speed: 18, at: t0 + 5_000 },
+      { lat: stepLat(542), lng: baseLng, accuracy: 15, speed: 0.1, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(spike, t0 + 10_000, opts)).toBeNull();
+
+    // Two fast readings too close in time (< 8 s).
+    const tooShort = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: 15, at: t0 },
+      { lat: stepLat(560), lng: baseLng, accuracy: 15, speed: 15, at: t0 + 4_000 },
+    ];
+    expect(detectMovement(tooShort, t0 + 4_000, opts)).toBeNull();
+
+    // Frozen coordinates claiming speed (buggy chip/mock).
+    const frozen = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: 15, at: t0 },
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: 15, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(frozen, t0 + 10_000, opts)).toBeNull();
+
+    // Negative / invalid speed values treated as unknown.
+    const negative = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: -1, at: t0 },
+      { lat: stepLat(600), lng: baseLng, accuracy: 15, speed: -1, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(negative, t0 + 10_000, opts)).toBeNull();
+  });
+
+  test('detects verified net displacement (>= 1.5 km at vehicle speed) when coords.speed is unavailable', () => {
+    const t0 = at('16:00');
+    const track = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 30, speed: null, at: t0 },
+      { lat: stepLat(2500), lng: baseLng, accuracy: 30, speed: null, at: t0 + 150_000 }, // 2 km in 2.5 min ≈ 48 km/h
+    ];
+    const r = detectMovement(track, t0 + 150_000, { ...opts, origins: [city], destination });
+    expect(r).not.toBeNull();
+    expect(r!.reason).toBe('displacement');
+    expect(r!.metres).toBeGreaterThanOrEqual(1900);
+  });
+
+  test('rejects slow walk displacement, noisy displacement, and GPS teleports', () => {
+    const t0 = at('16:00');
+    // Walking 1.7 km in 14 min (~2 m/s < 7 m/s).
+    const slowWalk = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 15, speed: null, at: t0 },
+      { lat: stepLat(2200), lng: baseLng, accuracy: 15, speed: null, at: t0 + 14 * 60_000 },
+    ];
+    expect(detectMovement(slowWalk, t0 + 14 * 60_000, opts)).toBeNull();
+
+    // Error bars swallow the net distance (1700 - 200 - 200 = 1300 < 1500).
+    const noisy = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 200, speed: null, at: t0 },
+      { lat: stepLat(2200), lng: baseLng, accuracy: 200, speed: null, at: t0 + 120_000 },
+    ];
+    expect(detectMovement(noisy, t0 + 120_000, opts)).toBeNull();
+
+    // Cell-tower teleport: 3 km in 3 seconds (~1000 m/s > 95 m/s).
+    const teleport = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 50, speed: null, at: t0 },
+      { lat: stepLat(3500), lng: baseLng, accuracy: 50, speed: null, at: t0 + 3_000 },
+    ];
+    expect(detectMovement(teleport, t0 + 3_000, opts)).toBeNull();
+
+    // Teleport over 15 s (200 m/s > 95 m/s).
+    const fastTeleport = [
+      { lat: stepLat(500), lng: baseLng, accuracy: 50, speed: null, at: t0 },
+      { lat: stepLat(3500), lng: baseLng, accuracy: 50, speed: null, at: t0 + 15_000 },
+    ];
+    expect(detectMovement(fastTeleport, t0 + 15_000, opts)).toBeNull();
+  });
+
+  test('accepts high-speed train (AVE/TGV at ~280 km/h) displacement', () => {
+    const t0 = at('10:00');
+    const ave = [
+      { lat: stepLat(5_000), lng: baseLng, accuracy: 25, speed: null, at: t0 },
+      { lat: stepLat(9_600), lng: baseLng, accuracy: 25, speed: null, at: t0 + 60_000 }, // 4.6 km/min ≈ 276 km/h
+    ];
+    const r = detectMovement(ave, t0 + 60_000, opts);
+    expect(r).not.toBeNull();
+    expect(r!.reason).toBe('displacement');
+  });
+
+  test('rejects motion right around a precise origin, approaching an origin, or already at destination', () => {
+    const t0 = at('09:10');
+    // Still within 300 m of the warehouse (moving around the block/parking).
+    const nearWarehouse = [
+      { lat: stepLat(50), lng: baseLng, accuracy: 15, speed: 10, at: t0 },
+      { lat: stepLat(150), lng: baseLng, accuracy: 15, speed: 10, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(nearWarehouse, t0 + 10_000, { ...opts, origins: [warehouse] })).toBeNull();
+
+    // Driving TOWARD the warehouse from 3 km away (going to load up, not leaving).
+    const approachingWarehouse = [
+      { lat: stepLat(3000), lng: baseLng, accuracy: 15, speed: 15, at: t0 },
+      { lat: stepLat(2850), lng: baseLng, accuracy: 15, speed: 15, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(approachingWarehouse, t0 + 10_000, { ...opts, origins: [warehouse] })).toBeNull();
+
+    // Returning toward the origin city from 20 km outside it.
+    const returningToCity = [
+      { lat: stepLat(20_000), lng: baseLng, accuracy: 15, speed: 25, at: t0 },
+      { lat: stepLat(19_750), lng: baseLng, accuracy: 15, speed: 25, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(returningToCity, t0 + 10_000, { ...opts, origins: [city] })).toBeNull();
+
+    // Already driving around inside the destination (within 2 km of destination point).
+    const atDest = [
+      { lat: destination.point.lat, lng: destination.point.lng, accuracy: 15, speed: 12, at: t0 },
+      { lat: destination.point.lat + 120 / 111_195, lng: destination.point.lng, accuracy: 15, speed: 12, at: t0 + 10_000 },
+    ];
+    expect(detectMovement(atDest, t0 + 10_000, { ...opts, origins: [city], destination })).toBeNull();
+  });
+
+  test('nearKey builds the per-trip/day storage key without coordinates', () => {
+    expect(nearKey('trip-1', '2026-11-29')).toBe('zerotour.depart.near.trip-1.2026-11-29');
+  });
+});
+
 describe('the one question about the location', () => {
   test('an answer is kept; anything else is unknown', () => {
     expect(consentFrom('yes')).toBe('yes');
@@ -207,14 +392,18 @@ describe('the one question about the location', () => {
     expect(mayAsk('unknown', { api: false, denied: false })).toBe(false);
     expect(mayAsk('unknown', { api: true, denied: true })).toBe(false);
   });
-  test('near its hour only: an hour before to three after; without one, in the morning', () => {
+  test('near its hour: two hours before to four after; without one, 5h to 22h (covers afternoon/evening)', () => {
     const t = { ...allDay, all_day: false, starts_at: iso('11:00'), stages: [leg(iso('11:00'))] };
     expect(watchesDeparture(t, TZ, at('06:25'), 'yes')).toBe(false);
-    expect(watchesDeparture(t, TZ, at('10:05'), 'yes')).toBe(true);
-    expect(watchesDeparture(t, TZ, at('13:55'), 'yes')).toBe(true);
-    expect(watchesDeparture(t, TZ, at('14:05'), 'yes')).toBe(false);
-    expect(watchesDeparture(allDay, TZ, at('05:30'), 'yes')).toBe(false);
-    expect(watchesDeparture(allDay, TZ, at('15:00'), 'yes')).toBe(false);
+    expect(watchesDeparture(t, TZ, at('08:55'), 'yes')).toBe(false);
+    expect(watchesDeparture(t, TZ, at('09:05'), 'yes')).toBe(true);
+    expect(watchesDeparture(t, TZ, at('14:55'), 'yes')).toBe(true);
+    expect(watchesDeparture(t, TZ, at('15:05'), 'yes')).toBe(false);
+    expect(watchesDeparture(allDay, TZ, at('04:55'), 'yes')).toBe(false);
+    expect(watchesDeparture(allDay, TZ, at('05:30'), 'yes')).toBe(true);
+    expect(watchesDeparture(allDay, TZ, at('15:00'), 'yes')).toBe(true);
+    expect(watchesDeparture(allDay, TZ, at('21:30'), 'yes')).toBe(true);
+    expect(watchesDeparture(allDay, TZ, at('22:05'), 'yes')).toBe(false);
   });
   test('Hoy watches only the trip of today, not gone, with a yes', () => {
     expect(watchesDeparture(allDay, TZ, at('08:00'), 'yes')).toBe(true);

@@ -54,11 +54,13 @@ type TripRow = {
   departed_at: string | null;
   origin_city: string | null;
   origin_country: string | null;
+  destination_city: string | null;
+  destination_country: string | null;
 };
 
 async function readTrip(env: SupabaseEnv, jwt: string, id: string): Promise<TripRow | null> {
   const search = new URLSearchParams({
-    select: 'id,kind,project_id,workspace_id,performance_id,all_day,starts_at,ends_at,departed_at,origin_city,origin_country',
+    select: 'id,kind,project_id,workspace_id,performance_id,all_day,starts_at,ends_at,departed_at,origin_city,origin_country,destination_city,destination_country',
     id: `eq.${id}`,
     deleted_at: 'is.null',
     limit: '1',
@@ -107,15 +109,26 @@ export const GET: RequestHandler = async ({ request, params, platform, locals, u
     }
     const hours = proposedHours({ day: rights.day, tz: rights.tz, nowMs: now, arriveByMs: arriveBy ? Date.parse(arriveBy) : null, tripSec });
 
-    // Where it may start from, for the comparison on the device: only the
-    // day of the trip, not yet gone, to who may say it left.
+    // Where it may start from (and where it goes), for the comparison on the
+    // device: only the day of the trip, not yet gone, to who may say it left.
     const origins: Origin[] = [];
+    let destination: Origin | null = null;
     if (url.searchParams.get('origins') === '1' && rights.go && rights.day === rights.today && !trip.departed_at) {
       const want: Array<{ address: string; radius: number; kind: Origin['kind'] }> = [];
+      let hasLegOrigin = false;
       if (leg) {
-        const precise = Boolean(leg.from_place?.trim() || leg.from_venue?.address);
-        const address = legEnd(leg.from_place, leg.from_city, leg.from_country, leg.from_venue);
-        if (address) want.push({ address, radius: precise ? AWAY_METRES : CITY_AWAY_METRES, kind: 'leg' });
+        const dir = leg.from_venue?.directory;
+        if (dir?.latitude != null && dir?.longitude != null) {
+          origins.push({ point: { lat: dir.latitude, lng: dir.longitude }, radius: AWAY_METRES, kind: 'leg' });
+          hasLegOrigin = true;
+        } else {
+          const precise = Boolean(leg.from_place?.trim() || leg.from_venue?.address);
+          const address = legEnd(leg.from_place, leg.from_city, leg.from_country, leg.from_venue);
+          if (address) {
+            want.push({ address, radius: precise ? AWAY_METRES : CITY_AWAY_METRES, kind: 'leg' });
+            hasLegOrigin = true;
+          }
+        }
       }
       const stays = await pgGet<{ address: string | null; city: string | null; country: string | null; lat: number | null; lng: number | null }>(env, 'stay', jwt, {
         search: new URLSearchParams({ select: 'address,city,country,lat,lng', project_id: `eq.${trip.project_id}`, check_out: `eq.${rights.day}`, limit: '2' }),
@@ -125,14 +138,30 @@ export const GET: RequestHandler = async ({ request, params, platform, locals, u
         if (s.lat != null && s.lng != null) origins.push({ point: { lat: s.lat, lng: s.lng }, radius: AWAY_METRES, kind: 'stay' });
         else if (s.address) want.push({ address: [s.address, s.city, s.country].filter(Boolean).join(', '), radius: AWAY_METRES, kind: 'stay' });
       }
-      if (!leg && trip.origin_city) want.push({ address: [trip.origin_city, trip.origin_country].filter(Boolean).join(', '), radius: CITY_AWAY_METRES, kind: 'city' });
+      if (!hasLegOrigin && trip.origin_city) {
+        want.push({ address: [trip.origin_city, trip.origin_country].filter(Boolean).join(', '), radius: CITY_AWAY_METRES, kind: 'city' });
+      }
       for (const w of setup ? want.slice(0, 3) : []) {
         const point = await whereIs(setup, w.address, lang);
         if (point) origins.push({ point, radius: w.radius, kind: w.kind });
       }
+
+      // Optional destination point so movement detection never fires once already there.
+      const toDir = leg?.to_venue?.directory;
+      if (toDir?.latitude != null && toDir?.longitude != null) {
+        destination = { point: { lat: toDir.latitude, lng: toDir.longitude }, radius: AWAY_METRES, kind: 'leg' };
+      } else if (setup) {
+        const legDest = leg ? legEnd(leg.to_place, leg.to_city, leg.to_country, leg.to_venue) : null;
+        const toPrecise = Boolean(legDest && leg && (leg.to_place?.trim() || leg.to_venue?.address));
+        const toAddr = legDest ?? (trip.destination_city ? [trip.destination_city, trip.destination_country].filter(Boolean).join(', ') : null);
+        if (toAddr) {
+          const point = await whereIs(setup, toAddr, lang);
+          if (point) destination = { point, radius: toPrecise ? AWAY_METRES : CITY_AWAY_METRES, kind: legDest ? 'leg' : 'city' };
+        }
+      }
     }
 
-    return jsonNoStore({ rights, hours, arrive_by: arriveBy, trip_sec: tripSec, origins });
+    return jsonNoStore({ rights, hours, arrive_by: arriveBy, trip_sec: tripSec, origins, destination });
   } catch (err) {
     return pgErrorResponse(err, { route: 'GET /api/dates/[id]/departure', requestId: locals.requestId }, { codes: CODES, passUpstream: [401] });
   }

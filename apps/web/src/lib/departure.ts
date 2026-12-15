@@ -231,19 +231,56 @@ export const MAX_ACCURACY = 1000;
 /** On the way out of town: the speed the estimate assumes, km/h. */
 const OUT_KMH = 50;
 
+/** Persistence prefix for the per-trip/day `sawNear` boolean (never coordinates; ADR-297). */
+export const NEAR_KEY_PREFIX = 'zerotour.depart.near.';
+export const nearKey = (tripId: string, day: string) => `${NEAR_KEY_PREFIX}${tripId}.${day}`;
+
+/** Movement detection thresholds (foreground only, pure in-memory track). */
+export const MOVE_SPEED_MAX_ACCURACY = 100;
+export const MOVE_DISP_MAX_ACCURACY = 300;
+/** 7 m/s ≈ 25.2 km/h: above walking, running and casual city cycling. */
+export const MIN_VEHICLE_SPEED = 7;
+/** 95 m/s ≈ 342 km/h: covers AVE/TGV high-speed trains while rejecting GPS teleports. */
+export const MAX_VEHICLE_SPEED = 95;
+/** Consecutive fast readings must span at least 8 s and move >= 30 m. */
+export const MIN_SPEED_SPAN_MS = 8_000;
+export const MIN_SPEED_METRES = 30;
+/** Maximum gap between consecutive fixes in a speed streak (ms), and max age of the latest fix. */
+const MAX_SPEED_GAP_MS = 60_000;
+/** Net displacement (distance − accA − accB) when `coords.speed` is absent. */
+export const MIN_DISPLACEMENT_METRES = 1_500;
+export const MIN_DISPLACEMENT_MS = 10_000;
+export const MAX_DISPLACEMENT_MS = 15 * 60_000;
+/** Minimum clearance from a precise origin (`leg` / `stay`) before movement counts as leaving. */
+export const ORIGIN_CLEAR_METRES = 300;
+
 export interface Fix extends Point {
   /** Metres (the browser's `coords.accuracy`). */
   accuracy?: number | null;
+  /** Metres per second (the browser's `coords.speed`; null/negative when unknown). */
+  speed?: number | null;
+  /** When the reading was taken (ms epoch). */
+  at?: number | null;
+}
+
+/** Clamp a raw departure estimate to 5-min steps, snap near `plannedMs`, and keep within `[dawn, nowMs]`. */
+function finalizeDepartureAt(rawMs: number, nowMs: number, opts: { plannedMs?: number | null; day: string; tz: string }): number {
+  let at = floorFive(rawMs);
+  const planned = opts.plannedMs;
+  if (planned && Number.isFinite(planned) && Math.abs(at - planned) <= 20 * 60_000 && planned <= nowMs) at = planned;
+  const dawn = hourAt(opts.day, FIRST_HOUR, opts.tz);
+  if (Number.isFinite(dawn)) at = Math.max(at, dawn);
+  return Math.min(at, nowMs);
 }
 
 /**
  * HAVE YOU LEFT? Only a change seen on this phone: it was seen at the start
- * earlier that day (`sawNear`, in memory: `nearStart`), and now it is
- * clearly away from EVERY place the trip may start from (its own error
- * added: a vague fix never triggers). Who lives three kilometres from the
- * warehouse, or is already at the destination, is never told «habéis salido».
- * The hour proposed is now less the time to cover that distance out of
- * town (×1.3 for streets), down to the five minutes; the planned hour when
+ * earlier that day (`sawNear`, persisted as a boolean for today: `nearStart`),
+ * and now it is clearly away from EVERY place the trip may start from (its own
+ * error added: a vague fix never triggers). Who lives three kilometres from
+ * the warehouse, or is already at the destination, is never told «habéis
+ * salido». The hour proposed is now less the time to cover that distance out
+ * of town (×1.3 for streets), down to the five minutes; the planned hour when
  * it falls within twenty minutes of it («habéis salido a las 9h»). Never
  * before five in the morning of the day.
  */
@@ -262,31 +299,149 @@ export function detectDeparture(
     if (d - acc <= o.radius) return null;
     nearest = Math.min(nearest, d);
   }
-  const travelMs = ((nearest * 1.3) / ((OUT_KMH * 1000) / 3_600_000));
-  let at = floorFive(nowMs - travelMs);
-  const planned = opts.plannedMs;
-  if (planned && Number.isFinite(planned) && Math.abs(at - planned) <= 20 * 60_000 && planned <= nowMs) at = planned;
-  const dawn = hourAt(opts.day, FIRST_HOUR, opts.tz);
-  if (Number.isFinite(dawn)) at = Math.max(at, dawn);
-  return { atMs: Math.min(at, nowMs), metres: Math.round(nearest) };
+  const travelMs = (nearest * 1.3) / ((OUT_KMH * 1000) / 3_600_000);
+  return { atMs: finalizeDepartureAt(nowMs - travelMs, nowMs, opts), metres: Math.round(nearest) };
 }
 
-/** Without an hour, a departure is looked for in the morning: from 6h to 14h. */
-const WATCH_FROM_HOUR = 6;
-const WATCH_TO_HOUR = 14;
+/**
+ * Reject motion that is still right on top of a precise start, clearly heading
+ * back toward the start (e.g. driving to the warehouse to load up), or already
+ * at the destination.
+ */
+function motionAllowed(
+  start: Fix,
+  end: Fix,
+  origins: readonly Origin[],
+  destination: Origin | null | undefined,
+): boolean {
+  const accEnd = end.accuracy ?? 0;
+  if (destination) {
+    const destRadius = Math.min(destination.radius, AWAY_METRES);
+    if (metres(end, destination.point) - accEnd <= destRadius) return false;
+  }
+  const segDist = metres(start, end);
+  for (const o of origins) {
+    const dStart = metres(start, o.point);
+    const dEnd = metres(end, o.point);
+    const precise = o.radius <= AWAY_METRES;
+    if (precise && dEnd + accEnd <= ORIGIN_CLEAR_METRES) return false;
+    const approaching = dStart - dEnd >= Math.max(20, segDist * 0.3);
+    if (approaching && (precise || dStart > o.radius)) return false;
+  }
+  return true;
+}
+
+type TimedFix = Fix & { at: number };
+
+/**
+ * ARE YOU ALREADY MOVING IN A VEHICLE? Complements `detectDeparture` for
+ * trips with only a city-level origin (10 km radius), no exact origin, or
+ * when Hoy is first opened already on the road (no `sawNear`).
+ *
+ * Strict anti-false-positive criteria (all in-memory, pure):
+ * 1. Sustained GPS speed: >= 2 consecutive accurate fixes (`accuracy <= 100 m`)
+ *    at `7..95 m/s` (~25..342 km/h) spanning >= 8 s and >= 30 m of real
+ *    displacement, with no slow reading breaking the streak.
+ * 2. Verified net displacement (when `coords.speed` is absent): two accurate
+ *    fixes (`accuracy <= 300 m`) within `10 s .. 15 min` whose error-adjusted
+ *    distance `dist − accA − accB >= 1500 m` at plausible vehicle speed
+ *    (`net / dt >= 7 m/s` and `dist / dt <= 95 m/s`).
+ * 3. Geometric guard (`motionAllowed`): not inside 300 m of a precise origin,
+ *    not heading toward an origin, and not already at the destination.
+ */
+export function detectMovement(
+  track: readonly Fix[],
+  nowMs: number,
+  opts: {
+    origins?: readonly Origin[];
+    destination?: Origin | null;
+    plannedMs?: number | null;
+    day: string;
+    tz: string;
+  },
+): { atMs: number; metres: number; reason: 'speed' | 'displacement' } | null {
+  const origins = opts.origins ?? [];
+  const windowStart = nowMs - MAX_DISPLACEMENT_MS;
+  const fixes: TimedFix[] = track
+    .filter(
+      (f): f is TimedFix =>
+        Number.isFinite(f.lat) &&
+        Number.isFinite(f.lng) &&
+        typeof f.at === 'number' &&
+        Number.isFinite(f.at) &&
+        f.at >= windowStart &&
+        f.at <= nowMs + 60_000,
+    )
+    .sort((a, b) => a.at - b.at);
+  if (fixes.length < 2) return null;
+
+  // 1. Sustained vehicle speed from consecutive accurate GPS readings.
+  const speedFixes = fixes.filter(
+    (f) => (f.accuracy ?? 0) <= MOVE_SPEED_MAX_ACCURACY && typeof f.speed === 'number' && Number.isFinite(f.speed) && f.speed >= 0,
+  );
+  if (speedFixes.length >= 2) {
+    const end = speedFixes[speedFixes.length - 1]!;
+    if (nowMs - end.at <= MAX_SPEED_GAP_MS && end.speed! >= MIN_VEHICLE_SPEED && end.speed! <= MAX_VEHICLE_SPEED) {
+      let startIdx = speedFixes.length - 1;
+      while (startIdx > 0) {
+        const prev = speedFixes[startIdx - 1]!;
+        const curr = speedFixes[startIdx]!;
+        if (curr.at - prev.at > MAX_SPEED_GAP_MS) break;
+        if (prev.speed! < MIN_VEHICLE_SPEED || prev.speed! > MAX_VEHICLE_SPEED) break;
+        startIdx--;
+      }
+      const start = speedFixes[startIdx]!;
+      const spanMs = end.at - start.at;
+      if (startIdx < speedFixes.length - 1 && spanMs >= MIN_SPEED_SPAN_MS) {
+        const moved = metres(start, end);
+        const avgSpeed = moved / (spanMs / 1000);
+        if (moved >= MIN_SPEED_METRES && avgSpeed <= MAX_VEHICLE_SPEED && motionAllowed(start, end, origins, opts.destination)) {
+          return { atMs: finalizeDepartureAt(start.at, nowMs, opts), metres: Math.round(moved), reason: 'speed' };
+        }
+      }
+    }
+  }
+
+  // 2. Verified net displacement over the recent foreground window.
+  const dispFixes = fixes.filter((f) => (f.accuracy ?? 0) <= MOVE_DISP_MAX_ACCURACY);
+  if (dispFixes.length >= 2) {
+    const latest = dispFixes[dispFixes.length - 1]!;
+    if (nowMs - latest.at <= 2 * 60_000) {
+      for (let i = 0; i < dispFixes.length - 1; i++) {
+        const earlier = dispFixes[i]!;
+        const dtMs = latest.at - earlier.at;
+        if (dtMs < MIN_DISPLACEMENT_MS || dtMs > MAX_DISPLACEMENT_MS) continue;
+        const dist = metres(earlier, latest);
+        const net = dist - (earlier.accuracy ?? 0) - (latest.accuracy ?? 0);
+        if (net < MIN_DISPLACEMENT_METRES) continue;
+        const dtSec = dtMs / 1000;
+        if (net / dtSec < MIN_VEHICLE_SPEED || dist / dtSec > MAX_VEHICLE_SPEED) continue;
+        if (!motionAllowed(earlier, latest, origins, opts.destination)) continue;
+        return { atMs: finalizeDepartureAt(earlier.at, nowMs, opts), metres: Math.round(dist), reason: 'displacement' };
+      }
+    }
+  }
+
+  return null;
+}
+
+/** Without an hour, a departure is looked for across the day: from 5h to 22h. */
+const WATCH_FROM_HOUR = FIRST_HOUR;
+const WATCH_TO_HOUR = LAST_HOUR;
 
 /**
  * IS THE TRIP ONE HOY WATCHES FOR? Its day, not gone, the person said yes
- * to the location, and near its departure: from an hour before its hour to
- * three after; without an hour, in the morning (6h to 14h). Never hours
- * before (a phone at home at 6h25 with the van at 11h has not «left»).
+ * to the location, and near its departure: from two hours before its hour to
+ * four after; without an hour, from 5h to 22h (covers afternoon/evening trips).
+ * Never hours before a planned departure (a phone at 6h25 with a 11h van has
+ * not «left»).
  */
 export function watchesDeparture(t: TripLike, tz: string, nowMs: number, consent: Consent): boolean {
   if (consent !== 'yes' || t.kind !== 'travel_day' || t.departed_at) return false;
   const day = tripDay(t, tz);
   if (day !== dayKeyInTz(new Date(nowMs).toISOString(), tz)) return false;
   const planned = plannedMs(t);
-  if (Number.isFinite(planned)) return nowMs >= planned - 3_600_000 && nowMs <= planned + 3 * 3_600_000;
+  if (Number.isFinite(planned)) return nowMs >= planned - 2 * 3_600_000 && nowMs <= planned + 4 * 3_600_000;
   return nowMs >= hourAt(day, WATCH_FROM_HOUR, tz) && nowMs <= hourAt(day, WATCH_TO_HOUR, tz);
 }
 

@@ -47,6 +47,7 @@
   import { dayKeyInTz } from '$lib/planner';
   import {
     detectDeparture,
+    detectMovement,
     firstLeg,
     nearStart,
     needsHour,
@@ -54,12 +55,11 @@
     plannedMs,
     recommendedDeparture,
     tripDay,
-    watchable,
     watchesDeparture,
     type Origin,
     type TripLike,
   } from '$lib/departure';
-  import { here } from '$lib/here.svelte';
+  import { here, type TimedFix } from '$lib/here.svelte';
 
   interface Props {
     trip: TripLike & { id: string };
@@ -92,7 +92,7 @@
   let { trip, tz, viewerTz, now, locale, variant = 'compact', act = false, said = false, onasklocation, chooser = null, onask, onlead }: Props = $props();
 
   type Rights = { edit: boolean; go: boolean; tz: string; day: string; today: string; undo: boolean; unset?: boolean };
-  type Answer = { rights: Rights; hours: string[]; arrive_by: string | null; trip_sec: number | null; origins: Origin[] };
+  type Answer = { rights: Rights; hours: string[]; arrive_by: string | null; trip_sec: number | null; origins: Origin[]; destination?: Origin | null };
 
   /** How long the server keeps «Deshacer» (`trip_departure_undo`). */
   const UNDO_MS = 10 * 60_000;
@@ -286,8 +286,9 @@
     await undo();
   }
 
-  // ── Noticing it (only with the person's yes; ADR-297) ─────────────────
-  let seems = $state<{ atMs: number } | null>(null);
+  // ── Noticing it (only with the person's yes, foreground only; ADR-297) ──
+  let seems = $state<{ atMs: number; key: string } | null>(null);
+  let dismissedKey = $state<string | null>(null);
   const noKey = $derived(`zerotour.depart.no.${trip.id}.${day}`);
   function saidNo(): boolean {
     try {
@@ -296,8 +297,10 @@
       return false;
     }
   }
+  let rejected = $derived(dismissedKey === noKey || saidNo());
   function dismiss() {
     seems = null;
+    dismissedKey = noKey;
     try {
       localStorage.setItem(noKey, '1');
     } catch {
@@ -305,36 +308,39 @@
     }
   }
 
-  let watching = $derived(
-    piece && !local?.real && rights?.go === true && watchable(ans?.origins ?? []) && watchesDeparture(trip, zone, now.getTime(), here.on ? 'yes' : 'no'),
+  let canWatch = $derived(
+    piece &&
+      !local?.real &&
+      !rejected &&
+      Boolean(ans) &&
+      rights?.go === true &&
+      watchesDeparture(trip, zone, now.getTime(), here.on ? 'yes' : 'no'),
   );
-  async function look(fresh = false) {
-    if (!watching || !ans || saidNo() || document.visibilityState !== 'visible') return;
-    const fix = await here.locate(fresh);
-    if (!fix || !watching) return;
-    // A change seen on this phone: first at the start, later away from it (in memory only).
-    const seen = `${trip.id}.${day}`;
-    if (nearStart(fix, ans.origins)) here.sawNear.add(seen);
+  let detected = $derived(canWatch && seems?.key === noKey ? seems : null);
+  let activeWatch = $derived(canWatch && !detected);
+
+  function evaluate(fix: TimedFix) {
+    if (!canWatch || !ans || rejected || detected) return;
+    // Persist only a boolean for today (never coordinates) so iOS PWA reloads keep `sawNear`.
+    if (nearStart(fix, ans.origins)) here.markNear(trip.id, day);
     const plan = plannedMs(trip);
-    seems = detectDeparture(fix, ans.origins, Date.now(), { plannedMs: Number.isFinite(plan) ? plan : null, day, tz: zone, sawNear: here.sawNear.has(seen) });
-  }
-  $effect(() => {
-    if (!watching) {
-      seems = null;
+    const opts = { plannedMs: Number.isFinite(plan) ? plan : null, day, tz: zone };
+    const nowMs = Date.now();
+    const classic = detectDeparture(fix, ans.origins, nowMs, { ...opts, sawNear: here.hasSawNear(trip.id, day) });
+    if (classic) {
+      seems = { atMs: classic.atMs, key: noKey };
       return;
     }
-    void look();
-    // While Hoy is open and in view, every five minutes; never in the background.
-    const id = setInterval(() => void look(true), 5 * 60_000);
-    // Coming back to Hoy is a new look: the phone may have moved meanwhile.
-    const onVisible = () => void look(true);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    const moved = detectMovement(here.track, nowMs, { ...opts, origins: ans.origins, destination: ans.destination ?? null });
+    if (moved) seems = { atMs: moved.atMs, key: noKey };
+  }
+
+  $effect(() => {
+    if (!activeWatch) return;
+    // Untracked so GPS ticks (`here.fix`) don't tear down and recreate `watchPosition`.
+    return untrack(() => here.watchWhileVisible(evaluate));
   });
-  let proposing = $derived(Boolean(seems) && !gone && !local?.real);
+  let proposing = $derived(Boolean(detected) && !gone && !local?.real);
 
   /* The one question, with the button on screen (near the departure), and not
      while the hour is still asked: one question at a time on a phone. */
@@ -452,11 +458,11 @@
       </div>
     {/if}
 
-    {#if proposing && seems}
+    {#if proposing && detected}
       <div class="tdep__seems" role="status" data-testid="trip-departure-seems">
-        <span class="tdep__q">{t('departure.seems', locale, { time: hour(new Date(seems.atMs).toISOString()) })}</span>
+        <span class="tdep__q">{t('departure.seems', locale, { time: hour(new Date(detected.atMs).toISOString()) })}</span>
         <div class="tdep__pair">
-          <button type="button" class="tdep__opt tdep__opt--on" disabled={busy} onclick={() => void save(new Date(seems!.atMs).toISOString(), true)}
+          <button type="button" class="tdep__opt tdep__opt--on" disabled={busy} onclick={() => void save(new Date(detected!.atMs).toISOString(), true)}
             >{t('departure.seems_yes', locale)}</button
           >
           <button type="button" class="tdep__opt" onclick={dismiss}>{t('departure.seems_no', locale)}</button>
