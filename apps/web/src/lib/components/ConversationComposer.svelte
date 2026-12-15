@@ -6,6 +6,7 @@
   type Drafts = Record<ComposerTarget, string>;
   interface Unsent {
     drafts: Drafts;
+    mailKey: string;
     /** El asunto tocado a mano, y para qué correo. */
     subject: { for: string; text: string } | null;
     /** Abierto como correo. */
@@ -34,9 +35,9 @@
    * aunque el campo ya no esté (se cambió de conversación con el envío en
    * curso): lo enviado no puede volver como borrador y salir dos veces.
    */
-  function forgetUnsent(convId: string, target: ComposerTarget) {
+  function forgetUnsent(convId: string, target: ComposerTarget, sent: string, mailKey?: string) {
     const u = unsent.get(convId);
-    if (!u) return;
+    if (!u || u.drafts[target] !== sent || (target === 'mail' && u.mailKey !== mailKey)) return;
     u.drafts[target] = '';
     if (target === 'mail') {
       u.subject = null;
@@ -141,7 +142,7 @@
   let drafts = $state<Drafts>({ mail: '', team: '', log: '', ...saved?.drafts });
   $effect(() => {
     if (drafts.mail.trim() || drafts.team.trim() || drafts.log.trim())
-      unsent.set(convId, { drafts: { ...drafts }, subject: subjectEdit, full });
+      unsent.set(convId, { drafts: { ...drafts }, subject: subjectEdit, full, mailKey });
     else unsent.delete(convId);
   });
   /** El de esta conversación: sin permiso, el equipo; si quedó algo a medias, eso; si no, el correo. */
@@ -271,21 +272,26 @@
     field?.setSelectionRange(r.caret, r.caret);
   }
 
+  // A reply may arrive while the next draft is already being written.
+  let mailKey = $derived(JSON.stringify([subject, recipient?.email, fromAccount, replyTo?.id]));
+  let mailDraft = $derived({ body: drafts.mail, subject, account: fromAccount, reply: replyTo?.id ?? null, mailKey });
   const sendMail = createMutation({
-    mutationFn: () =>
+    mutationFn: (sent: typeof mailDraft) =>
       mutateJSON('POST', '/api/mail/send', {
-        conversation_id: conv.id,
-        account_id: fromAccount,
-        subject: subject.trim(),
-        body: drafts.mail,
-        reply_to_event_id: replyTo?.id ?? null,
+        conversation_id: convId,
+        account_id: sent.account,
+        subject: sent.subject.trim(),
+        body: sent.body,
+        reply_to_event_id: sent.reply,
       }),
-    onSuccess: () => {
-      addToast({ tone: 'success', title: t('mail.sent', locale), message: subject });
-      forgetUnsent(convId, 'mail');
-      drafts.mail = '';
-      full = false;
-      subjectEdit = null;
+    onSuccess: (_, sent) => {
+      addToast({ tone: 'success', title: t('mail.sent', locale), message: sent.subject });
+      forgetUnsent(convId, 'mail', sent.body, sent.mailKey);
+      if (drafts.mail === sent.body && mailKey === sent.mailKey) {
+        drafts.mail = '';
+        full = false;
+        subjectEdit = null;
+      }
       onsent('mail');
     },
     onError: (err) =>
@@ -310,10 +316,16 @@
   );
 
   const postTeam = createMutation({
-    mutationFn: (input: MessageCreate) => mutateJSON('POST', '/api/messages', input),
-    onSuccess: () => {
-      forgetUnsent(convId, 'team');
-      drafts.team = '';
+    mutationFn: (body: string) => mutateJSON('POST', '/api/messages', {
+      anchor_kind: 'conversation',
+      anchor_id: convId,
+      facet_id: null,
+      performance_id: null,
+      body: body.trim(),
+    } satisfies MessageCreate),
+    onSuccess: (_, sent) => {
+      forgetUnsent(convId, 'team', sent);
+      if (drafts.team === sent) drafts.team = '';
       onsent('team');
     },
     onError: (err) => messageFailed(err, 'threads.not_sent', locale),
@@ -356,14 +368,16 @@
   }
 
   const logEvent = createMutation({
-    mutationFn: (event: ConversationEventCreate) =>
+    mutationFn: ({ event }: { event: ConversationEventCreate; body: string }) =>
       mutateJSON<{ item: ConversationEventItem }>('POST', `/api/conversations/${conv.id}/events`, event),
-    onSuccess: (data) => {
-      forgetUnsent(convId, 'log');
-      drafts.log = '';
-      log = { ...log, edited: false };
-      logDetailsOpen = false;
-      target = beforeLog;
+    onSuccess: (data, sent) => {
+      forgetUnsent(convId, 'log', sent.body);
+      if (drafts.log === sent.body) {
+        drafts.log = '';
+        log = { ...log, edited: false };
+        logDetailsOpen = false;
+        if (target === 'log') target = beforeLog;
+      }
       // Sale ya en el hilo, sin esperar a la recarga (que llega después y manda).
       const item = data?.item;
       if (item) {
@@ -417,17 +431,11 @@
         document.getElementById(ids.subject)?.focus();
         return;
       }
-      $sendMail.mutate();
+      $sendMail.mutate(mailDraft);
     } else if (target === 'team') {
-      $postTeam.mutate({
-        anchor_kind: 'conversation',
-        anchor_id: conv.id,
-        facet_id: null,
-        performance_id: null,
-        body: drafts.team.trim(),
-      });
+      $postTeam.mutate(drafts.team);
     } else {
-      $logEvent.mutate(contactEvent(log, drafts.log));
+      $logEvent.mutate({ event: contactEvent(log, drafts.log), body: drafts.log });
     }
   }
 
@@ -444,10 +452,10 @@
     return () => formEl?.removeEventListener('keydown', guard);
   });
 
-  /** Intro envía en el equipo; en un correo y en lo apuntado es un salto de línea y ⌘/Ctrl+Intro envía. */
+  let enterSends = $derived(target === 'team' && !touch);
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Enter' || e.isComposing) return;
-    if ((target === 'team' && !e.shiftKey) || e.metaKey || e.ctrlKey) {
+    if ((enterSends && !e.shiftKey) || e.metaKey || e.ctrlKey) {
       e.preventDefault();
       void submit();
     }
@@ -614,6 +622,7 @@
       disabled={target === 'mail' && Boolean(mailBlocked)}
       bind:value={drafts[target]}
       bind:this={field}
+      enterkeyhint={enterSends ? 'send' : 'enter'}
       onkeydown={onKey}
     ></textarea>
     <span class="composer__btns">
@@ -657,10 +666,8 @@
       {/if}
     {:else if target === 'team'}
       <!-- «Solo lo ves tú» contradecía «para el equipo» en la misma caja (revisión 28-11): sólo con más de un lector. -->
-      {#if $audienceQuery.data && $audienceQuery.data.count > 1}{audienceLine($audienceQuery.data, locale, voice())}{' · '}{/if}{t(
-        'thread.team_hint',
-        locale,
-      )}
+      {#if $audienceQuery.data && $audienceQuery.data.count > 1}{audienceLine($audienceQuery.data, locale, voice())}{#if enterSends}{' · '}{/if}{/if}
+      {#if enterSends}{t('thread.team_hint', locale)}{/if}
     {:else}
       {futureDay ? t('conversations.not_future', locale) : touch ? t('thread.log_hint_touch', locale) : t('thread.log_hint', locale, { mod })}
       {#if logFirst && mailBlocked === 'no_mailbox'}{' · '}<a href={`/app/${workspaceSlug}/settings?section=mail`}

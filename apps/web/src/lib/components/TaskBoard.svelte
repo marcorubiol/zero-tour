@@ -17,6 +17,7 @@
   import Checkbox from '$lib/components/Checkbox.svelte';
   import { dayMonth } from '$lib/datetime';
   import { taskContextLabel, taskSurfaceState, type TaskItem, type TasksCache } from '$lib/task';
+  import { undoableRemovals } from '$lib/undo-remove.svelte';
   import { appLocale, t } from '$lib/i18n';
 
   const locale = appLocale();
@@ -44,8 +45,10 @@
 
   const queryClient = useQueryClient();
 
-  let rows = $derived(cap == null ? tasks : tasks.slice(0, cap));
-  let moreCount = $derived(Math.max(0, tasks.length - rows.length));
+  const removals = undoableRemovals({ locale, onsettled: invalidate });
+  let visible = $derived(tasks.filter((task) => !removals.hidden.has(task.id)));
+  let rows = $derived(cap == null ? visible : visible.slice(0, cap));
+  let moreCount = $derived(visible.length - rows.length);
 
   // One clock per mount — taskSurfaceState (ADR-070) owns the day math
   // (calendar days, never instants; `now` always injected).
@@ -96,18 +99,6 @@
     },
     onSettled: invalidate,
   });
-
-  const removeTask = createMutation({
-    mutationFn: (id: string) => mutateJSON('DELETE', `/api/tasks/${id}`),
-    onSuccess: invalidate,
-    onError: (err) => {
-      addToast({
-        tone: 'danger',
-        title: t('desk.toast_remove_failed', locale),
-        message: err instanceof ApiError ? err.message : t('perf.unexpected', locale),
-      });
-    },
-  });
 </script>
 
 <div class="taskboard">
@@ -135,7 +126,6 @@
             }}
           />
           <span class="taskrow__meta">
-            {#if task.note}<span class="taskrow__note" title={task.note}>{task.note}</span>{/if}
             {#if surface.state === 'dormant' && surface.surfacesAt}
               <span class="taskrow__due taskrow__due--dormant">
                 {t('composer.hint_defer', locale, { date: dayMonth(surface.surfacesAt) })}
@@ -152,12 +142,16 @@
             {#if ctx}<span class="taskrow__ctx">{ctx}</span>{/if}
             <button
               type="button"
-              class="taskrow__remove"
+              class="taskrow__remove hit"
               aria-label={t('desk.remove_task_aria', locale, { title: task.title })}
               title={t('desk.remove_task', locale)}
-              onclick={() => $removeTask.mutate(task.id)}
+              onclick={() => removals.remove(task.id, {
+                message: t('desk.toast_removed', locale, { title: task.title }),
+                url: `/api/tasks/${task.id}`,
+              })}
             >×</button>
           </span>
+          {#if task.note}<span class="taskrow__note">{task.note}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -176,6 +170,7 @@
     }
     .taskrow {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: var(--space-s);
       padding-block: var(--space-xs);
@@ -197,11 +192,11 @@
     }
     .taskrow__note {
       font-size: var(--text-xs);
-      color: var(--text-faint);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-inline-size: 16rem;
+      color: var(--text-muted);
+      flex-basis: 100%;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
     .taskrow__due {
       font-family: var(--font-mono);
@@ -236,15 +231,13 @@
       font-size: var(--text-m);
       line-height: 1;
       cursor: pointer;
-      opacity: 0;
       transition: color var(--transition), opacity var(--transition);
     }
-    .taskrow:hover .taskrow__remove,
-    .taskrow__remove:focus-visible {
-      opacity: 1;
-    }
-    .taskrow__remove:hover {
-      color: var(--signal-error);
+    @media (hover: hover) {
+      .taskrow__remove { opacity: 0; }
+      .taskrow:hover .taskrow__remove,
+      .taskrow__remove:focus-visible { opacity: 1; }
+      .taskrow__remove:hover { color: var(--signal-error); }
     }
 
     .taskboard__more {
@@ -254,7 +247,7 @@
       margin-block-start: var(--space-s);
       padding-block: var(--space-xs);
       padding-inline: var(--space-m);
-      border: var(--line-hairline) dashed var(--border-color-dark);
+      border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-circle);
       background: transparent;
       font-size: var(--text-xs);
@@ -268,7 +261,6 @@
     }
 
     @media (max-width: 47.999rem) {
-      .taskrow__note,
       .taskrow__ctx {
         display: none;
       }

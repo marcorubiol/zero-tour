@@ -31,6 +31,8 @@
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import Button from '$lib/components/Button.svelte';
+  import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+  import EmptyLine from '$lib/components/EmptyLine.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import SystemMark from '$lib/components/SystemMark.svelte';
   import Proposal from '$lib/components/Proposal.svelte';
@@ -118,6 +120,7 @@
   /** null closed, 'new' the add form, else the stay being edited. */
   let editing = $state<'new' | string | null>(null);
   let dialogOpen = $state(false);
+  let confirmAnother = $state(false);
   let initialSnapshot = $state('');
   let f = $state({ name: '', address: '', city: '', phone: '', paid_by: '', notes: '', check_in: '', nights: 1, in_time: '', out_time: '' });
   let rooms = $state<StayRoomsBreakdown>({ single: 0, double: 0, triple: 0, other: '' });
@@ -494,7 +497,14 @@
   {#if !savedInlineOnStay}
     <SavedLine {saved} {locale} testid="stay-saved" />
   {/if}
-  {#if canEdit && (stays.length === 0 || !stays.some((s) => s.check_in <= dayIso && dayIso < s.check_out))}
+  {#if $query.isError}
+    <p class="load-fail" role="alert">
+      {t('stay.load_error', locale)}
+      <Button size="xs" variant="secondary" onclick={() => void $query.refetch()}>{t('ui.retry', locale)}</Button>
+    </p>
+  {:else if $query.isPending}
+    <EmptyLine text={t('desk.loading', locale)} busy />
+  {:else if canEdit && (stays.length === 0 || !stays.some((s) => s.check_in <= dayIso && dayIso < s.check_out))}
     <button type="button" class="stay__add" onclick={() => open(null)} data-testid="stay-add">{t(stays.length === 0 ? 'stay.add' : 'stay.add_another', locale)}</button>
   {:else if stays.length === 0 && !canEdit && $query.isSuccess}
     <span class="stay__line stay__line--muted">{t('stay.none', locale)}</span>
@@ -515,7 +525,7 @@
   {#snippet lead()}
     {#if editing && editing !== 'new'}
       {@const id = editing}
-      <button type="button" class="stay__cancel hit" onclick={() => open(null)} data-testid="stay-add">{t('stay.add_another', locale)}</button>
+      <button type="button" class="stay__cancel hit" disabled={$save.isPending || $remove.isPending} onclick={() => isDirty ? (confirmAnother = true) : open(null)} data-testid="stay-add">{t('stay.add_another', locale)}</button>
       <button type="button" class="stay__cancel stay__cancel--rm hit" disabled={$remove.isPending} onclick={() => $remove.mutate(id)}
         >{t('stay.remove', locale)}</button
       >
@@ -526,6 +536,14 @@
     <Button onclick={submitStay} disabled={!f.name.trim()} loading={$save.isPending}>{t('ui.save', locale)}</Button>
   {/snippet}
 </Dialog>
+
+<ConfirmDialog
+  bind:open={confirmAnother}
+  title={t('dialog.unsaved', locale)}
+  confirm={t('dialog.discard', locale)}
+  {locale}
+  onconfirm={() => { confirmAnother = false; open(null); }}
+/>
 
 {#snippet form()}
   <form
@@ -646,7 +664,7 @@
       <div class="stay__stepper" role="group" aria-label={t('stay.nights', locale)}>
         <button
           type="button"
-          class="stay__step-btn"
+          class="stay__step-btn hit"
           disabled={safeNights <= 1}
           aria-label={t('stay.fewer_nights', locale)}
           onclick={() => bumpNights(-1)}>−</button
@@ -654,7 +672,7 @@
         <span class="stay__step-val" data-testid="stay-nights">{t(safeNights === 1 ? 'stay.nights_one' : 'stay.nights_n', locale, { n: safeNights })}</span>
         <button
           type="button"
-          class="stay__step-btn"
+          class="stay__step-btn hit"
           bind:this={incNightsBtn}
           disabled={safeNights >= 60}
           aria-label={t('stay.more_nights', locale)}
@@ -667,7 +685,7 @@
     <div class="stay__chips">
       <button
         type="button"
-        class="stay__chip"
+        class="stay__chip hit"
         class:stay__chip--on={activeDetail === 'rooms'}
         class:stay__chip--filled={Boolean(roomsText)}
         aria-expanded={activeDetail === 'rooms'}
@@ -676,7 +694,7 @@
 
       <button
         type="button"
-        class="stay__chip"
+        class="stay__chip hit"
         class:stay__chip--on={activeDetail === 'paid'}
         class:stay__chip--filled={Boolean(f.paid_by.trim())}
         aria-expanded={activeDetail === 'paid'}
@@ -685,7 +703,7 @@
 
       <button
         type="button"
-        class="stay__chip"
+        class="stay__chip hit"
         class:stay__chip--on={activeDetail === 'times'}
         class:stay__chip--filled={Boolean(timesSummary)}
         aria-expanded={activeDetail === 'times'}
@@ -694,7 +712,7 @@
 
       <button
         type="button"
-        class="stay__chip"
+        class="stay__chip hit"
         class:stay__chip--on={activeDetail === 'notes'}
         class:stay__chip--filled={Boolean(f.notes.trim())}
         aria-expanded={activeDetail === 'notes'}
@@ -704,7 +722,7 @@
       {#if !picked}
         <button
           type="button"
-          class="stay__chip"
+          class="stay__chip hit"
           class:stay__chip--on={activeDetail === 'address'}
           class:stay__chip--filled={hasManualAddress}
           aria-expanded={activeDetail === 'address'}
@@ -726,9 +744,9 @@
             <span class="stay__room-hint">{t('stay.room_single_hint', locale)}</span>
           </div>
           <div class="stay__stepper">
-            <button type="button" class="stay__step-btn" disabled={rooms.single <= 0} aria-label={`${t('stay.room_single', locale)} −`} onclick={() => bumpRoom('single', -1)}>−</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.single <= 0} aria-label={`${t('stay.room_single', locale)} −`} onclick={() => bumpRoom('single', -1)}>−</button>
             <span class="stay__room-count">{rooms.single}</span>
-            <button type="button" class="stay__step-btn" disabled={rooms.single >= 40} aria-label={`${t('stay.room_single', locale)} +`} onclick={() => bumpRoom('single', 1)}>+</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.single >= 40} aria-label={`${t('stay.room_single', locale)} +`} onclick={() => bumpRoom('single', 1)}>+</button>
           </div>
         </div>
         <div class="stay__room-row">
@@ -737,9 +755,9 @@
             <span class="stay__room-hint">{t('stay.room_double_hint', locale)}</span>
           </div>
           <div class="stay__stepper">
-            <button type="button" class="stay__step-btn" disabled={rooms.double <= 0} aria-label={`${t('stay.room_double', locale)} −`} onclick={() => bumpRoom('double', -1)}>−</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.double <= 0} aria-label={`${t('stay.room_double', locale)} −`} onclick={() => bumpRoom('double', -1)}>−</button>
             <span class="stay__room-count">{rooms.double}</span>
-            <button type="button" class="stay__step-btn" disabled={rooms.double >= 40} aria-label={`${t('stay.room_double', locale)} +`} onclick={() => bumpRoom('double', 1)}>+</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.double >= 40} aria-label={`${t('stay.room_double', locale)} +`} onclick={() => bumpRoom('double', 1)}>+</button>
           </div>
         </div>
         <div class="stay__room-row">
@@ -748,9 +766,9 @@
             <span class="stay__room-hint">{t('stay.room_triple_hint', locale)}</span>
           </div>
           <div class="stay__stepper">
-            <button type="button" class="stay__step-btn" disabled={rooms.triple <= 0} aria-label={`${t('stay.room_triple', locale)} −`} onclick={() => bumpRoom('triple', -1)}>−</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.triple <= 0} aria-label={`${t('stay.room_triple', locale)} −`} onclick={() => bumpRoom('triple', -1)}>−</button>
             <span class="stay__room-count">{rooms.triple}</span>
-            <button type="button" class="stay__step-btn" disabled={rooms.triple >= 40} aria-label={`${t('stay.room_triple', locale)} +`} onclick={() => bumpRoom('triple', 1)}>+</button>
+            <button type="button" class="stay__step-btn hit" disabled={rooms.triple >= 40} aria-label={`${t('stay.room_triple', locale)} +`} onclick={() => bumpRoom('triple', 1)}>+</button>
           </div>
         </div>
         <input
@@ -770,14 +788,14 @@
           {#each payerPresets as preset (preset)}
             <button
               type="button"
-              class="stay__preset"
+              class="stay__preset hit"
               class:stay__preset--on={!paidOtherOpen && f.paid_by.trim() === preset}
               onclick={() => pickPayer(preset)}
             >{preset}</button>
           {/each}
           <button
             type="button"
-            class="stay__preset"
+            class="stay__preset hit"
             class:stay__preset--on={paidOtherOpen}
             onclick={openOtherPayer}
           >{t('stay.payer_other', locale)}</button>
@@ -803,7 +821,7 @@
               {#each IN_PRESETS as hh (hh)}
                 <button
                   type="button"
-                  class="stay__preset stay__preset--sm"
+                  class="stay__preset stay__preset--sm hit"
                   class:stay__preset--on={f.in_time === hh}
                   onclick={() => (f.in_time = f.in_time === hh ? '' : hh)}
                 >{hourMark(hh)}</button>
@@ -817,7 +835,7 @@
               {#each OUT_PRESETS as hh (hh)}
                 <button
                   type="button"
-                  class="stay__preset stay__preset--sm"
+                  class="stay__preset stay__preset--sm hit"
                   class:stay__preset--on={f.out_time === hh}
                   onclick={() => (f.out_time = f.out_time === hh ? '' : hh)}
                 >{hourMark(hh)}</button>
@@ -878,9 +896,6 @@
       border-radius: var(--btn-border-radius);
       transition: background var(--transition);
     }
-    .stay__one--edit:hover {
-      background: var(--bg-hover);
-    }
     .stay__head {
       display: flex;
       align-items: baseline;
@@ -940,9 +955,6 @@
       overflow-wrap: anywhere;
       transition: color var(--transition);
     }
-    .stay__meta :global(.stay__map-link:hover) {
-      color: var(--heading-color);
-    }
     .stay__arrow {
       font-size: 0.9em;
       opacity: 0.72;
@@ -970,9 +982,6 @@
       font: inherit;
       font-size: var(--text-s);
       cursor: pointer;
-    }
-    .stay__add:hover {
-      color: var(--text-color);
     }
 
     /* ── Unified White Dialog Sheet (hairline dividers, zero nested boxes) ── */
@@ -1003,7 +1012,7 @@
       transition: border-color var(--transition), background var(--transition);
     }
     .stay__search:focus-within {
-      border-color: var(--info);
+      border-color: var(--field-line-focus);
     }
     .stay__search-ico {
       inline-size: 0.95rem;
@@ -1026,7 +1035,7 @@
       box-shadow: none;
       color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-s);
+      font-size: max(var(--text-field-min), var(--text-s));
       outline: none;
     }
     .stay__search-in:focus,
@@ -1080,9 +1089,6 @@
       text-align: start;
       cursor: pointer;
       transition: background var(--transition);
-    }
-    .stay__proposal-row:hover {
-      background: var(--bg-box);
     }
     .stay__proposal-row--manual {
       font-size: var(--text-xs);
@@ -1149,9 +1155,6 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .stay__link:hover {
-      color: var(--heading-color);
-    }
 
     /* Unified Date + Nights row (flat on paper, hairline top rule) */
     .stay__strip {
@@ -1189,9 +1192,6 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    .stay__date-btn:hover .stay__date-val {
-      opacity: 0.8;
-    }
     .stay__date-native {
       position: absolute;
       inset: 0;
@@ -1227,9 +1227,6 @@
       cursor: pointer;
       transition: background var(--transition), border-color var(--transition);
     }
-    .stay__step-btn:hover:not(:disabled) {
-      background: var(--bg-box-hover);
-    }
     .stay__step-btn:disabled {
       opacity: 0.32;
       cursor: default;
@@ -1263,10 +1260,6 @@
       font-size: var(--text-xs);
       cursor: pointer;
       transition: background var(--transition), color var(--transition), border-color var(--transition);
-    }
-    .stay__chip:hover {
-      color: var(--heading-color);
-      border-color: var(--border-color-dark);
     }
     .stay__chip--on {
       background: var(--bg-box);
@@ -1393,7 +1386,7 @@
       background: var(--bg-ultra-light);
       color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-s);
+      font-size: max(var(--text-field-min), var(--text-s));
     }
 
     /* Optional revealed inputs */
@@ -1423,7 +1416,7 @@
       background: var(--bg-ultra-light);
       color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-s);
+      font-size: max(var(--text-field-min), var(--text-s));
     }
 
     /* Dialog lead word actions (+ Otro alojamiento, Quitar el hotel) */
@@ -1437,16 +1430,10 @@
       font-size: var(--text-xs);
       cursor: pointer;
     }
-    .stay__cancel:hover {
-      color: var(--heading-color);
-    }
 
     /* ── Dark surface overrides (`dark={true}` read row inside Ficha spine) ── */
     .stay--dark {
       --saved-line-ink: var(--surface-focus-faint);
-    }
-    .stay--dark .stay__one--edit:hover {
-      background: var(--surface-focus-row-hover);
     }
     .stay--dark .stay__open,
     .stay--dark .stay__name {
@@ -1454,9 +1441,6 @@
     }
     .stay--dark .stay__meta {
       color: var(--surface-focus-muted);
-    }
-    .stay--dark .stay__meta :global(.stay__map-link:hover) {
-      color: var(--surface-focus-ink);
     }
     .stay--dark .stay__line {
       color: var(--surface-focus-muted);
@@ -1467,8 +1451,44 @@
     .stay--dark .stay__add {
       color: var(--surface-focus-muted);
     }
-    .stay--dark .stay__add:hover {
-      color: var(--surface-focus-ink);
+    @media (hover: hover) {
+      .stay__one--edit:hover {
+        background: var(--bg-hover);
+      }
+      .stay__meta :global(.stay__map-link:hover) {
+        color: var(--heading-color);
+      }
+      .stay__add:hover {
+        color: var(--text-color);
+      }
+      .stay__proposal-row:hover {
+        background: var(--bg-box);
+      }
+      .stay__link:hover {
+        color: var(--heading-color);
+      }
+      .stay__date-btn:hover .stay__date-val {
+        opacity: 0.8;
+      }
+      .stay__step-btn:hover:not(:disabled) {
+        background: var(--bg-box-hover);
+      }
+      .stay__chip:hover {
+        color: var(--heading-color);
+        border-color: var(--border-color-dark);
+      }
+      .stay__cancel:hover {
+        color: var(--heading-color);
+      }
+      .stay--dark .stay__one--edit:hover {
+        background: var(--surface-focus-row-hover);
+      }
+      .stay--dark .stay__meta :global(.stay__map-link:hover) {
+        color: var(--surface-focus-ink);
+      }
+      .stay--dark .stay__add:hover {
+        color: var(--surface-focus-ink);
+      }
     }
   }
 </style>

@@ -515,15 +515,17 @@
     const n = notes[key];
     const stop = picked[key];
     if (!n || !stop || n.busy || !n.text.trim()) return;
-    notes = { ...notes, [key]: { ...n, busy: true } };
+    const text = n.text;
+    n.busy = true;
     errorShown = false;
     try {
-      await mutateJSON('PATCH', `/api/travel-stops/${stop.id}`, { note: n.text.trim() });
-      notes = { ...notes, [key]: { ...n, saved: true, busy: false } };
+      await mutateJSON('PATCH', `/api/travel-stops/${stop.id}`, { note: text.trim() });
+      n.saved = n.text === text;
       refreshStops(queryClient);
     } catch {
-      notes = { ...notes, [key]: { ...n, busy: false } };
-      failed();
+      if (notes[key] === n) failed();
+    } finally {
+      n.busy = false;
     }
   }
 
@@ -778,7 +780,7 @@
 
     {#if ours.length > 0}
       <section class="eat__group" aria-label={t('eat.ours', locale)}>
-        <h3 class="eat__eye">{t('eat.ours', locale)}</h3>
+        <h3 class="block-title block-title--s">{t('eat.ours', locale)}</h3>
         <ul class="eat__list" role="list">
           {#each ours as p (p.id)}
             {@const name = ourName(p)}
@@ -803,7 +805,7 @@
 
     {#if !offline}
       <section class="eat__group" aria-label={t('eat.found', locale)} aria-busy={searching}>
-        <h3 class="eat__eye">{t('eat.found', locale)}</h3>
+        <h3 class="block-title block-title--s">{t('eat.found', locale)}</h3>
         {#if searching}
           <ul class="eat__list" role="list" aria-hidden="true">
             {#each [0, 1, 2] as i (i)}<li class="eat__row eat__row--wait"><span class="ghost-line" style:inline-size="60%">&nbsp;</span></li>{/each}
@@ -955,15 +957,6 @@
       display: grid;
       gap: var(--space-xs);
     }
-    .eat__eye {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      font-weight: 400;
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
     .eat__list {
       display: grid;
       gap: 0;
@@ -1047,8 +1040,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-block-size: var(--field-size);
-      min-inline-size: var(--field-size);
+      min-block-size: max(var(--field-size), var(--touch-target));
+      min-inline-size: max(var(--field-size), var(--touch-target));
       padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--btn-border-radius);
@@ -1211,6 +1204,7 @@
     }
     .eat__form-acts {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: var(--space-s);
     }

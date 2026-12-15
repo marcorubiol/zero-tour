@@ -224,7 +224,10 @@
   {#if $feedQuery.isLoading}
     <EmptyLine busy text={t('conversations.loading', locale)} />
   {:else if $feedQuery.isError}
-    <EmptyLine text={t('conversations.feed_error', locale)} />
+    <p class="load-fail" role="alert">
+      {t('conversations.feed_error', locale)}
+      <Button size="xs" variant="secondary" onclick={() => void $feedQuery.refetch()}>{t('ui.retry', locale)}</Button>
+    </p>
   {:else if feed && rows.length === 0}
     {#if importEmptyState && !q && !tag}
       <!-- The scope has nothing at all: the first-time empty, as the table says it. -->
@@ -236,7 +239,7 @@
     {#if sectioned && split.ours.length > 0}
       <!-- «Our turn» in the pass's voice (Marco, 23-11-2026): the title in the
            serif, no figure, and each row in its soft box, as in Hoy. -->
-      <h3 class="block-head__title cfeed__head cfeed__head--ours" data-testid="feed-section" data-section="ours">
+      <h3 class="block-head__title cfeed__head" data-testid="feed-section" data-section="ours">
         {t('chat.section_ours', locale)}
       </h3>
       <ul class="crow-list crow-list--chat cfeed__ours">
@@ -283,9 +286,6 @@
     }
     .cfeed__head:first-child {
       margin-block-start: 0;
-    }
-    .cfeed__head--ours {
-      padding-inline: 0;
     }
     .cfeed__ours {
       display: grid;

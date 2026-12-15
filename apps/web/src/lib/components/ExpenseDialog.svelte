@@ -27,7 +27,6 @@
   import PersonPicker from '$lib/components/PersonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Select from '$lib/components/Select.svelte';
-  import { addToast } from '$lib/components/Toast.svelte';
   import { toastCreated } from '$lib/created';
   import { localDayISO } from '$lib/datetime';
   import { categoryLabel, EXPENSE_CATEGORIES, parseAmountInput, QUICK_CATEGORIES, type ExpenseAnchor } from '$lib/expense';
@@ -96,6 +95,7 @@
       paidBy = 'company';
       moreOpen = false;
       clearReceipt();
+      if ($createExpense.isError) $createExpense.reset();
       formErrors.clear();
     });
   });
@@ -147,7 +147,7 @@
     receiptError = false;
   }
 
-  async function pickReceipt(event: Event) {
+  function pickReceipt(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -162,6 +162,12 @@
       };
       reader.readAsDataURL(file);
     }
+    if (!eAmount) document.getElementById(amountId)?.focus();
+    void uploadReceipt(file);
+  }
+
+  async function uploadReceipt(file: File) {
+    receiptError = false;
     receiptBusy = true;
     try {
       const url = await uploadPrivateFile(workspaceId, 'receipt', file);
@@ -171,7 +177,6 @@
     } finally {
       if (receiptFile === file) receiptBusy = false;
     }
-    document.getElementById(amountId)?.focus();
   }
 
   const teamQuery = createQuery(
@@ -218,8 +223,7 @@
   }
 
   const createExpense = createMutation({
-    mutationFn: async () => {
-      const amount = parseAmountInput(eAmount) ?? NaN;
+    mutationFn: async (amount: number) => {
       const [kind, id] = eAnchor.split(':');
       const anchorField =
         kind === 'bolo'
@@ -233,7 +237,7 @@
         ...anchorField,
         category: eCategory,
         description: eDescription.trim() || categoryLabel(eCategory, locale),
-        amount: Number(amount.toFixed(2)),
+        amount,
         currency: eCurrency.trim().toUpperCase(),
         incurred_on: eIncurredOn || null,
         counterparty: eCounterparty.trim() || null,
@@ -259,20 +263,14 @@
           : undefined,
       });
     },
-    onError: (err) =>
-      addToast({
-        tone: 'danger',
-        title: t('books.expense_not_added', locale),
-        message: err instanceof Error ? err.message : t('perf.unexpected', locale),
-      }),
   });
 
   const amountId = `exp-amount-${uid}`;
   const currencyId = `exp-currency-${uid}`;
   const anchorId = `exp-anchor-${uid}`;
 
-  function submit() {
-    if ($createExpense.isPending) return;
+  function submit(withoutPhoto = false) {
+    if ($createExpense.isPending || receiptBusy || (receiptError && !withoutPhoto)) return;
     formErrors.clear();
     const amount = parseAmountInput(eAmount);
     if (amount === null || amount <= 0) {
@@ -280,12 +278,12 @@
     }
     if (!/^[A-Z]{3}$/.test(eCurrency.trim().toUpperCase())) formErrors.set(currencyId, t('books.currency_code', locale));
     if (!eAnchor) formErrors.set(anchorId, t('books.pick_anchor', locale));
-    if (formErrors.any) {
+    if (amount === null || formErrors.any) {
       // A field that lives in the fold opens it first, so the focus lands.
       if (formErrors.of(currencyId) || formErrors.of(anchorId)) moreOpen = true;
       return void formErrors.focusFirst();
     }
-    $createExpense.mutate();
+    $createExpense.mutate(amount);
   }
 </script>
 
@@ -303,21 +301,27 @@
     <!-- The camera first (K6): one big tile; on a phone it opens the camera. -->
     <label class="expense-photo" class:expense-photo--done={receiptFile}>
       <!-- No `capture`: the phone offers the camera, the library or a file (a PDF ticket) (M6). -->
-      <input type="file" accept={PRIVATE_FILE_ACCEPT} onchange={pickReceipt} disabled={!workspaceId} />
+      <input type="file" accept={PRIVATE_FILE_ACCEPT} onchange={pickReceipt} disabled={!workspaceId || $createExpense.isPending} />
       {#if receiptPreview}
         <img src={receiptPreview} alt={t('expense.photo_alt', locale)} />
       {/if}
       <span class="expense-photo__word">
         {#if receiptBusy}{t('expense.photo_uploading', locale)}
-        {:else if receiptError}{t('expense.photo_failed', locale)}
         {:else if receiptFile}{receiptPreview ? t('expense.photo_change', locale) : receiptFile.name}
         {:else}{t('expense.photo', locale)}{/if}
       </span>
     </label>
+    {#if receiptError && receiptFile}
+      <p class="load-fail" role="alert">
+        {t('expense.photo_failed', locale)}
+        <Button size="xs" variant="secondary" disabled={$createExpense.isPending} onclick={() => receiptFile && void uploadReceipt(receiptFile)}>{t('ui.retry', locale)}</Button>
+      </p>
+    {/if}
 
     <Input
       id={amountId}
       label={t('books.amount_cur', locale, { currency: eCurrency || 'EUR' })}
+      type="text"
       inputmode="decimal"
       autocomplete="off"
       bind:value={eAmount}
@@ -377,11 +381,20 @@
       <Input label={t('books.counterparty_paid', locale)} bind:value={eCounterparty} placeholder={t('books.ph_counterparty', locale)} />
       <Input label={t('books.notes', locale)} bind:value={eNotes} />
     </Fold>
-    <button type="submit" hidden aria-hidden="true"></button>
+    {#if $createExpense.isError}
+      <p class="load-fail" role="alert">
+        {t('books.expense_not_added', locale)}. {$createExpense.error instanceof Error ? $createExpense.error.message : t('perf.unexpected', locale)}
+      </p>
+    {/if}
+    <button type="submit" hidden disabled={receiptBusy || receiptError || $createExpense.isPending} aria-hidden="true"></button>
   </form>
   {#snippet actions()}
     <Button variant="quiet" onclick={() => (open = false)}>{t('create.cancel', locale)}</Button>
-    <Button onclick={submit} loading={$createExpense.isPending} disabled={receiptBusy}>{t('composer.add', locale)}</Button>
+    {#if receiptError}
+      <Button variant="secondary" onclick={() => submit(true)} loading={$createExpense.isPending}>{t('expense.save_without_photo', locale)}</Button>
+    {:else}
+      <Button onclick={() => submit()} loading={$createExpense.isPending} disabled={receiptBusy}>{t('composer.add', locale)}</Button>
+    {/if}
   {/snippet}
 </Dialog>
 
@@ -409,7 +422,7 @@
       gap: var(--space-s);
       min-block-size: var(--expense-photo-height);
       padding: var(--space-s);
-      border: var(--line-thin) dashed var(--border-color-dark);
+      border: var(--line-thin) solid var(--border-color-dark);
       border-radius: var(--radius-l);
       background: var(--bg-ultra-light);
       color: var(--text-color);
@@ -428,7 +441,6 @@
     }
     .expense-photo--done {
       justify-content: flex-start;
-      border-style: solid;
     }
     .expense-photo img {
       inline-size: var(--expense-photo-thumb);

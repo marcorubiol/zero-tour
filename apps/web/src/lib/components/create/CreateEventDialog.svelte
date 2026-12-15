@@ -33,7 +33,7 @@
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { tick, untrack } from 'svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
-  import { ApiError, fetchJSON } from '$lib/api';
+  import { fetchJSON } from '$lib/api';
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Field from '../Field.svelte';
@@ -324,6 +324,7 @@
   let wasOpen = false;
   $effect(() => {
     if (open && !wasOpen) {
+      if ($save.isError) $save.reset();
       if (!(typed && draftWritten(d))) {
         d = freshDraft(presetDate ?? todayIso(), presetType ?? 'performance');
         touched = handFresh();
@@ -804,20 +805,10 @@
       seeded = { bolo: '', trip: '', person: seeded.person };
       open = false;
     },
-    onError: (err) => {
-      // Graceful absence: a body the server refuses is said; a feature that
-      // is not there yet (a 502 before its migration) stays quiet.
-      const shown = !(err instanceof ApiError) || err.status === 400 || err.status === 403;
-      if (!shown) console.warn('[planner] create failed (feature absent?):', err);
-      addToast({
-        tone: 'danger',
-        title: tr('create.not_created'),
-        message: err instanceof Error ? err.message : tr('perf.unexpected'),
-      });
-    },
   });
 
   async function submit() {
+    if ($save.isPending) return;
     checked = true;
     errors = {};
     if (d.type === 'other' && !d.title.trim()) {
@@ -852,6 +843,7 @@
   }
 
   function discard() {
+    if ($save.isError) $save.reset();
     d = freshDraft(presetDate ?? d.when.day, presetType ?? 'performance');
     if (presetProjectId) {
       d.project = presetProjectId;
@@ -1262,6 +1254,11 @@
       </div>
     {/if}
 
+    {#if $save.isError}
+      <p class="load-fail" role="alert">
+        {tr('create.not_created')}. {$save.error instanceof Error ? $save.error.message : tr('perf.unexpected')}
+      </p>
+    {/if}
     <!-- Enter in the title adds, like ⌘↵ anywhere. -->
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
@@ -1403,7 +1400,6 @@
     /* Nothing said yet: the property's name, faint, on a dashed edge. */
     .qa__chip--empty {
       color: var(--text-faint);
-      border-style: dashed;
       border-color: var(--border-color-dark);
     }
     .qa__chip--error {

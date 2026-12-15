@@ -123,6 +123,56 @@ describe('ConversationComposer', () => {
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
   });
 
+  it('no borra el mensaje siguiente al terminar el envío del anterior', async () => {
+    let finish!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(async (_url, init) => init?.method === 'POST'
+      ? new Promise<Response>((resolve) => (finish = resolve)) : new Response('{}', { status: 404 })));
+    const view = render(Harness, { convId: 'c-next', mail: MAIL });
+    await fireEvent.click(screen.getByTestId('composer-to-team'));
+    const field = screen.getByRole('textbox');
+    expect(field.getAttribute('enterkeyhint')).toBe('send');
+    await fireEvent.input(field, { target: { value: 'Primero' } });
+    await fireEvent.keyDown(field, { key: 'Enter' });
+    await settle();
+    await fireEvent.input(field, { target: { value: 'Segundo' } });
+    finish(Response.json({ message: { id: 'm1' } }));
+    await settle();
+    expect((field as HTMLTextAreaElement).value).toBe('Segundo');
+    await view.rerender({ convId: 'c-away', mail: MAIL });
+    await view.rerender({ convId: 'c-next', mail: MAIL });
+    await settle();
+    expect(screen.getByDisplayValue('Segundo')).toBeTruthy();
+  });
+
+  it('con el mismo cuerpo conserva un asunto nuevo al volver el correo', async () => {
+    let finish!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(async (_url, init) => init?.method === 'POST'
+      ? new Promise<Response>((resolve) => (finish = resolve)) : new Response('{}', { status: 404 })));
+    render(Harness, { convId: 'c-mail', mail: MAIL });
+    await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'El mismo cuerpo' } });
+    await fireEvent.click(screen.getByText('Abrir como correo'));
+    const subject = screen.getByLabelText(/Asunto/);
+    await fireEvent.input(subject, { target: { value: 'Primero' } });
+    await fireEvent.keyDown(screen.getByDisplayValue('El mismo cuerpo'), { key: 'Enter', ctrlKey: true });
+    await settle();
+    await fireEvent.input(subject, { target: { value: 'Segundo' } });
+    finish(Response.json({}));
+    await settle();
+    expect(screen.getByDisplayValue('Segundo')).toBeTruthy();
+    expect(screen.getByDisplayValue('El mismo cuerpo')).toBeTruthy();
+  });
+
+  it('en táctil Intro deja escribir otra línea en el equipo', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }));
+    render(Harness, { convId: 'c-touch', mail: MAIL });
+    await fireEvent.click(screen.getByTestId('composer-to-team'));
+    const field = screen.getByRole('textbox');
+    await fireEvent.input(field, { target: { value: 'Una línea' } });
+    expect(field.getAttribute('enterkeyhint')).toBe('enter');
+    expect(await fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
+    expect(screen.queryByText('Intro envía')).toBeNull();
+  });
+
   it('con varios contactos, la nota nombra a todos', async () => {
     render(Harness, { convId: 'c-many', mail: MAIL, outsiders: ['Laia Puig', 'Jordi Sastre'] });
     await settle();

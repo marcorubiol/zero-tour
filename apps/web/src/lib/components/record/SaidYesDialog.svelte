@@ -15,6 +15,7 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
+  import { parseAmountInput } from '$lib/expense';
   import { addToast } from '$lib/components/Toast.svelte';
   import { refreshAfterWrite } from '$lib/query-refresh';
   import { t, type Locale } from '$lib/i18n';
@@ -40,7 +41,7 @@
   let city = $state('');
   let status = $state<SaidYesStatus>('confirmed');
   let days = $state<string[]>(['']);
-  let fee = $state<string | number>('');
+  let fee = $state('');
   let busy = $state(false);
 
   // Fresh every time it opens: the venue and city of the conversation's organization.
@@ -57,9 +58,9 @@
   });
 
   let statusOptions = $derived(SAID_YES_STATUSES.map((s) => ({ value: s, label: t(`perf.status_${s}`, locale) })));
-  // A number field may hand back a number: read it as text either way.
-  let feeNumber = $derived(String(fee ?? '').trim() === '' ? null : Number(String(fee).replace(',', '.')));
-  let ready = $derived(!busy && Boolean(conv.project) && venue.trim() !== '' && (feeNumber === null || (Number.isFinite(feeNumber) && feeNumber >= 0)));
+  let feeNumber = $derived(parseAmountInput(fee));
+  let invalidFee = $derived(Boolean(fee.trim()) && (feeNumber === null || feeNumber < 0));
+  let ready = $derived(!busy && Boolean(conv.project) && venue.trim() !== '' && !invalidFee);
 
   async function save(event?: SubmitEvent) {
     event?.preventDefault();
@@ -123,7 +124,7 @@
       <Input label={t('create.venue', locale)} bind:value={venue} required />
       <Input label={t('create.city', locale)} bind:value={city} />
     </div>
-    <Input label={t('said_yes.fee', locale)} type="number" placeholder="0" bind:value={fee} />
+    <Input label={t('said_yes.fee', locale)} type="text" inputmode="decimal" error={invalidFee ? t('books.fee_invalid_short', locale) : undefined} placeholder="0" bind:value={fee} />
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
   {#snippet actions()}

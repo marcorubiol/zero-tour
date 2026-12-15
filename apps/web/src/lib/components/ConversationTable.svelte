@@ -164,10 +164,10 @@
   const query = createQuery(queryOptions);
   let total = $derived($query.data?.total ?? 0);
   let items = $derived(($query.data?.items ?? []) as ConversationItem[]);
-  let loading = $derived($query.isLoading);
+  let loading = $derived($query.isPending);
   // Busy also while a placeholder (the previous page of rows) stands in for
   // the slice being fetched: what is on screen is not yet the answer.
-  let busy = $derived(loading || ($query.isPlaceholderData && $query.isFetching));
+  let busy = $derived(loading || $query.isPlaceholderData);
   let errorMsg = $derived($query.error instanceof Error ? $query.error.message : '');
 
   /** ADR-102: who the conversation is with; before the organization, the dossier's. */
@@ -261,11 +261,13 @@
   let pagePicked = $derived(items.filter((i) => selectedIds.has(i.id)).length);
 
   function togglePick(item: ConversationItem) {
+    if (busy) return;
     selected = selectedIds.has(item.id) ? selected.filter((s) => s.id !== item.id) : [...selected, item];
   }
 
   /** Pick (or unpick) the visible page; the selection bar offers it. */
   export function togglePage() {
+    if (busy) return;
     const page = new Set(items.map((i) => i.id));
     selected =
       pagePicked === items.length
@@ -274,7 +276,7 @@
   }
 
   $effect(() => {
-    onpage?.({ total, size: items.length, full: items.length > 0 && pagePicked === items.length });
+    onpage?.(busy ? { total: 0, size: 0, full: false } : { total, size: items.length, full: items.length > 0 && pagePicked === items.length });
   });
 
   /**
@@ -349,6 +351,7 @@
   </div>
   {#if selectable && items.length > 0}
     <Checkbox
+      disabled={busy}
       checked={pagePicked === items.length}
       indeterminate={pagePicked > 0 && pagePicked < items.length}
       label={t('mailout.pick_page', locale)}
@@ -397,6 +400,7 @@
       >
         {#snippet pick()}
           <Checkbox
+            disabled={busy}
             checked={selectedIds.has(item.id)}
             ariaLabel={t('mailout.pick_one', locale, { name: r.title })}
             onchange={() => togglePick(item)}
@@ -416,8 +420,10 @@
     <span>{t('conversations.load_error', locale)}</span>
     <Button size="xs" variant="secondary" onclick={() => void $query.refetch()}>{t('ui.retry', locale)}</Button>
   </p>
-{:else if !loading && items.length === 0}
-  {@const unfiltered = !filters.q && !filters.turno && !filters.temp && !filters.temporada && !filters.envio && !filters.relacion && !filters.linea}
+{:else if !busy && items.length === 0}
+  {@const unfiltered = !filters.q && !filters.turno && !filters.temp && !filters.temporada && !filters.envio && !filters.relacion && !filters.linea
+    && !filters.etiqueta && !filters.zona && !filters.clase && !filters.etapa && !filters.lineId && !filters.organizationId
+    && !filters.projectIds?.length && !filters.workspaceIds?.length && !filters.lineIds?.length}
   {#if importEmptyState && unfiltered}
     <ConversationsImportEmpty {locale} />
   {:else}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { fmtMoney } from './money';
 import * as v from 'valibot';
-import { ExpenseCreateSchema, ExpensePatchSchema, lineExpensesQuery, owedToTeam, type ExpenseItem } from './expense';
+import { ExpenseCreateSchema, ExpensePatchSchema, lineExpensesQuery, owedToTeam, parseAmountInput, type ExpenseItem } from './expense';
 
 describe('ExpenseCreateSchema', () => {
   const base = {
@@ -140,8 +141,19 @@ describe('lineExpensesQuery (A3: a line spent what its bolos spent too)', () => 
 });
 
 describe('parseAmountInput (M11)', () => {
-  it('reads an amount as it is typed on a Spanish phone', async () => {
-    const { parseAmountInput } = await import('./expense');
+  it('round-trips the editable amount with and without cents in every language', () => {
+    for (const locale of ['es', 'ca', 'en', 'fr'] as const) {
+      for (const n of [0, 0.1, 1234, 1234.56, 1234567.8]) expect(parseAmountInput(fmtMoney(n, locale))).toBe(n);
+    }
+    expect(parseAmountInput('1234,56')).toBe(1234.56);
+    expect(parseAmountInput('1234.56')).toBe(1234.56);
+  });
+
+  it.each(['12,3,4', '12..34', '1.2345', '0,004', '1,234,50'])('rejects malformed groups in %s', (raw) => {
+    expect(parseAmountInput(raw)).toBeNull();
+  });
+
+  it('reads an amount as it is typed on a Spanish phone', () => {
     expect(parseAmountInput('42,50')).toBe(42.5);
     expect(parseAmountInput('42.5')).toBe(42.5);
     expect(parseAmountInput('1.234,56')).toBe(1234.56);

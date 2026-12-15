@@ -10,6 +10,7 @@
    * lets the caller follow up (Books re-sets the payer of a draft so it picks
    * the new data before issuing).
    */
+  import { tick } from 'svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
@@ -183,7 +184,7 @@
       void queryClient.invalidateQueries({ queryKey: ['invoices'] });
       onsaved?.(!incomplete);
     },
-    onError: (err) => {
+    onError: async (err) => {
       // A refused field is said under its field, in words (B8, ADR-271).
       const issues = err instanceof ApiError ? (err.body?.issues as { path?: string }[] | undefined) : undefined;
       for (const issue of issues ?? []) {
@@ -191,6 +192,7 @@
         if (hit) {
           fieldErrors = { ...fieldErrors, [hit.field]: hit.message };
           if (EINVOICE_FISCAL_FIELD_SET.has(hit.field)) einvoiceOpen = true;
+          await tick();
           document.getElementById(`${idPrefix}-${hit.field}`)?.focus();
           return;
         }
@@ -304,11 +306,8 @@
     .org-fiscal__actions {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--space-s);
-    }
-    .org-fiscal__actions {
       justify-content: flex-end;
+      gap: var(--space-s);
     }
     /* Field rows, one under the other (ADR-139 p4). */
     .org-fiscal__form {
@@ -326,6 +325,7 @@
       margin-block-start: var(--space-xs);
     }
     .org-fiscal__einvoice-head {
+      min-block-size: var(--touch-target);
       cursor: pointer;
       padding-block: var(--space-xs);
       font-family: var(--font-mono);

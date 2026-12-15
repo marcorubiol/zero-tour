@@ -243,8 +243,14 @@ export function parseAmountInput(raw: string | number | null | undefined): numbe
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
   const s = (raw ?? '').replace(/[\s€$£]/g, '');
   if (!/^-?[0-9.,]+$/.test(s)) return null;
-  const m = /^(.*)[.,](\d{1,2})$/.exec(s);
-  const whole = (m ? m[1]! : s).replace(/[.,]/g, '');
-  const n = Number(m ? `${whole}.${m[2]}` : whole);
-  return whole === '' || whole === '-' || !Number.isFinite(n) ? null : n;
+  // Never turn a typo like «12,3,4» or «1.2345» into a larger amount.
+  const m = /^(.*)([.,])(\d{1,2})$/.exec(s);
+  const integer = m ? m[1]! : s;
+  if (!/^-?\d+$/.test(integer)) {
+    const grouped = /^-?[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*$/.exec(integer);
+    if (!grouped || grouped[1] === m?.[2]) return null;
+  }
+  const whole = integer.replace(/[.,]/g, '');
+  const n = Number(m ? `${whole}.${m[3]}` : whole);
+  return Number.isFinite(n) ? n : null;
 }

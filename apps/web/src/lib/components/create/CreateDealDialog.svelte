@@ -16,12 +16,13 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
   import Select from '$lib/components/Select.svelte';
+  import { parseAmountInput } from '$lib/expense';
   import { addToast } from '$lib/components/Toast.svelte';
   import { projectBolosQueryOptions } from '$lib/bolo-queries';
   import { CONVERSATIONS_WHOLE, conversationTitle, type ConversationItem } from '$lib/conversation';
   import { FormErrors } from '$lib/form-errors.svelte';
   import { appLocale, t } from '$lib/i18n';
-  import { lastBoloFee } from '$lib/money';
+  import { fmtMoney, lastBoloFee } from '$lib/money';
   import { buildProjectIndex, type NavWorkspace } from '$lib/nav';
   import { activeProjectsQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
   import { spaceName } from '$lib/utils/identity';
@@ -120,25 +121,21 @@
     const proposal = dealFeeProposal;
     if (!open) return;
     untrack(() => {
-      const untouched = String(dealFee).trim() === '' || String(dealFee) === dealFeeFilled;
+      const untouched = dealFee.trim() === '' || dealFee === dealFeeFilled;
       if (!untouched) return;
-      dealFee = proposal ? String(proposal.amount) : '';
+      dealFee = proposal ? fmtMoney(proposal.amount, locale) : '';
       if (proposal) dealCurrency = proposal.currency;
       dealFeeFilled = proposal ? dealFee : null;
     });
   });
-  let dealFeeIsProposal = $derived(dealFeeFilled !== null && String(dealFee) === dealFeeFilled);
+  let dealFeeIsProposal = $derived(dealFeeFilled !== null && dealFee === dealFeeFilled);
 
-  function feeOf(): number | null {
-    const trimmed = String(dealFee).trim();
-    return trimmed === '' ? null : Number(trimmed);
-  }
+  let fee = $derived(parseAmountInput(dealFee));
   function submitDeal() {
     if ($createBolo.isPending) return;
     formErrors.clear();
     if (!dealProjectId) formErrors.set('deal-project', t('books.pick_project', locale));
-    const fee = feeOf();
-    if (fee !== null && (Number.isNaN(fee) || fee < 0)) formErrors.set('deal-fee', t('books.fee_invalid_short', locale));
+    if (dealFee.trim() && (fee === null || fee < 0)) formErrors.set('deal-fee', t('books.fee_invalid_short', locale));
     if (formErrors.any) return void formErrors.focusFirst();
     $createBolo.mutate();
   }
@@ -148,7 +145,7 @@
         project_id: dealProjectId,
         venue_name: dealVenue.trim() || null,
         city: dealCity.trim() || null,
-        fee_amount: feeOf(),
+        fee_amount: fee,
         fee_currency: dealCurrency.trim() || 'EUR',
         conversation_id: dealConversationId || null,
       });
@@ -173,7 +170,7 @@
     {/if}
     <Input label={t('perf.venue', locale)} bind:value={dealVenue} placeholder={t('books.ph_venue', locale)} />
     <Input label={t('create.city', locale)} bind:value={dealCity} placeholder={t('books.ph_city', locale)} />
-    <Input id="deal-fee" label={t('books.fee', locale)} type="number" step="0.01" bind:value={dealFee} placeholder={t('books.ph_fee_later', locale)} helper={dealFeeIsProposal ? t('books.fee_proposed', locale) : undefined} error={formErrors.of('deal-fee')} />
+    <Input id="deal-fee" label={t('books.fee', locale)} type="text" inputmode="decimal" bind:value={dealFee} placeholder={t('books.ph_fee_later', locale)} helper={dealFeeIsProposal ? t('books.fee_proposed', locale) : undefined} error={formErrors.of('deal-fee')} />
     <Input label={t('books.currency', locale)} bind:value={dealCurrency} placeholder="EUR" />
     <button type="submit" hidden aria-hidden="true"></button>
   </form>

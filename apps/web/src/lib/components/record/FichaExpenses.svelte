@@ -11,8 +11,8 @@
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON, mutateJSON } from '$lib/api';
-  import { categoryLabel, EXPENSE_CATEGORIES, type ExpenseAnchor, type ExpenseItem } from '$lib/expense';
-  import { fmtCurrency } from '$lib/money';
+  import { categoryLabel, EXPENSE_CATEGORIES, parseAmountInput, type ExpenseAnchor, type ExpenseItem } from '$lib/expense';
+  import { fmtAmount } from '$lib/money';
   import { t, type Locale } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
   import ExpenseDialog from '$lib/components/ExpenseDialog.svelte';
@@ -88,7 +88,7 @@
     for (const e of items) {
       sums.set(e.currency, (sums.get(e.currency) ?? 0) + Number(e.amount));
     }
-    return [...sums.entries()].map(([cur, n]) => fmtCurrency(n, cur, locale));
+    return [...sums.entries()].map(([cur, n]) => fmtAmount(n, cur, locale));
   });
 
   const removeExpense = createMutation({
@@ -112,8 +112,8 @@
 
   function submitQuick(e: Event) {
     e.preventDefault();
-    const num = Number(qAmount.replace(',', '.'));
-    if (!qDesc.trim() || !Number.isFinite(num) || num <= 0 || !onAddFixture) return;
+    const num = parseAmountInput(qAmount);
+    if (!qDesc.trim() || num === null || num <= 0 || !onAddFixture) return;
     onAddFixture({ description: qDesc.trim(), amount: num, category: qCat, paidBy: qPaidBy.trim() || null });
     qDesc = '';
     qAmount = '';
@@ -182,7 +182,7 @@
                 >{/if}
             </span>
           </div>
-          <span class="ficha-kv__val fexp__amount">{fmtCurrency(Number(e.amount), e.currency, locale)}</span>
+          <span class="ficha-kv__val fexp__amount">{fmtAmount(Number(e.amount), e.currency, locale)}</span>
           <span class="ficha-kv__act"
             >{#if canRemove(e)}<button
                 type="button"

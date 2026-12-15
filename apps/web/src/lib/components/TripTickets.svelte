@@ -23,11 +23,10 @@
    * piece passes its own).
    */
   import { useQueryClient } from '@tanstack/svelte-query';
-  import { SvelteSet } from 'svelte/reactivity';
+  import { SvelteMap } from 'svelte/reactivity';
   import { ApiError, fetchJSON, mutateJSON } from '$lib/api';
   import { invalidateDateFeeds } from '$lib/date';
   import { t, type Locale } from '$lib/i18n';
-  import Button from './Button.svelte';
   import { PRIVATE_FILE_ACCEPT, uploadPrivateFile } from '$lib/upload';
   import { dropPocket, loadPocket, pocketDataUrl, pocketSaved, savePocket, workerServes } from '$lib/pocket.svelte';
   import { firstName, ticketKind, ticketsShown, type ShownTicket } from '$lib/tickets';
@@ -75,7 +74,7 @@
 
   const queryClient = useQueryClient();
   /** Taken off, waiting for «Deshacer» to pass. */
-  const leaving = new SvelteSet<string>();
+  const leaving = new SvelteMap<string, ReturnType<typeof setTimeout> | null>();
   let all = $derived(ticketsShown(tickets, me, names, locale));
   let shown = $derived(all.filter((s) => !leaving.has(s.id)));
   let hasMine = $derived(shown.some((s) => s.mine));
@@ -237,19 +236,20 @@
 
   /** «Deshacer» lives where the ticket was, not in a toast: inside the trip's
       peek (a modal) the app's toasts cannot be touched. */
-  const undone = new SvelteSet<string>();
   const leftAs = new Map<string, string>();
+  function undo(id: string) {
+    const timer = leaving.get(id);
+    if (timer == null) return;
+    clearTimeout(timer);
+    leaving.delete(id);
+    leftAs.delete(id);
+  }
 
   function remove(s: ShownTicket) {
     if (!online) return quiet('tickets.offline_action');
     leftAs.set(s.id, label(s));
-    undone.delete(s.id);
-    leaving.add(s.id);
-    setTimeout(async () => {
-      if (undone.has(s.id)) {
-        undone.delete(s.id);
-        return;
-      }
+    const timer = setTimeout(async () => {
+      leaving.set(s.id, null);
       try {
         await mutateJSON('DELETE', `/api/travel-tickets/${s.id}`);
         // Out of this phone's pocket at once; the others' at their next open (`pocketDrops`).
@@ -260,6 +260,7 @@
         say('tickets.remove_failed', 'danger');
       }
     }, UNDO_MS);
+    leaving.set(s.id, timer);
   }
 
   function closeOnBackdrop(e: MouseEvent) {
@@ -271,19 +272,16 @@
   <span class="tk" data-testid="trip-tickets">
     {#each all as s (s.id)}
       {@const saved = pocketSaved.has(s.file_url)}
-      {#if leaving.has(s.id)}
+      {#if leaving.get(s.id) != null}
         <span class="tk__item tk__gone" role="status" data-testid="ticket-gone"
           >{t('tickets.removed', locale, { what: leftAs.get(s.id) ?? label(s) })}<button
             type="button"
             class="tk__undo hit"
             data-testid="ticket-undo"
-            onclick={() => {
-              undone.add(s.id);
-              leaving.delete(s.id);
-            }}>{t('tickets.undo', locale)}</button
+            onclick={() => undo(s.id)}>{t('tickets.undo', locale)}</button
           ></span
         >
-      {:else}
+      {:else if !leaving.has(s.id)}
       <span class="tk__item">
         <a
           class="tk__chip hit"
@@ -337,9 +335,11 @@
 {#if viewer}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <dialog class="tk__viewer" bind:this={dialog} onclose={() => (viewer = null)} onclick={closeOnBackdrop} data-testid="ticket-viewer">
-    <p class="tk__viewer-name">{viewer.label}</p>
+    <header class="tk__viewer-name">
+      {viewer.label}
+      <button type="button" class="tk__x hit" aria-label={t('tickets.close', locale)} onclick={() => dialog?.close()}>×</button>
+    </header>
     <img src={viewer.src} alt={viewer.label} />
-    <div class="tk__viewer-foot"><Button variant="secondary" onclick={() => dialog?.close()}>{t('tickets.close', locale)}</Button></div>
   </dialog>
 {/if}
 
@@ -473,25 +473,24 @@
       padding: var(--space-s);
       border: 0;
       border-radius: var(--radius-m);
-      background: var(--bg);
+      background: var(--dialog-paper);
       color: var(--text-color);
     }
     .tk__viewer::backdrop {
-      background: color-mix(in oklch, var(--text-color) 60%, transparent);
+      background: var(--dialog-backdrop);
     }
     .tk__viewer-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--touch-target);
       margin: 0 0 var(--space-xs);
       font-weight: 600;
     }
     .tk__viewer img {
       display: block;
       max-inline-size: 100%;
-      max-block-size: 75vh;
-    }
-    .tk__viewer-foot {
-      display: flex;
-      justify-content: flex-end;
-      margin-block-start: var(--space-s);
+      max-block-size: 75dvh;
     }
   }
 </style>

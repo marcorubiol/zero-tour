@@ -2,7 +2,7 @@
   /**
    * Money module (ADR-056 + ADR-087) — the deals (bolos) + invoices of a
    * line, plus the expense rows UI. Content-only: the line shell owns the
-   * page-level eyebrow; this module uses small mono sub-eyebrows per subsection.
+   * page-level heading; the module uses smaller block titles.
    *
    * Fees read the bolo fee via /api/money/bolos — fee_amount is NULL both when
    * masked (no read:money) and when unset, indistinguishable by design → render
@@ -30,7 +30,6 @@
     boloStatusTone,
     fmtAmount,
     fmtFee,
-    fmtMoney,
     invoicesByBolo,
     invoiceStatusLabel,
     invoiceTone,
@@ -149,7 +148,7 @@
     const q = lineExpensesQuery(line.id, feeIds);
     return {
       queryKey: ['line-expenses', ...q.key] as const,
-      enabled: !$feesQuery.isLoading,
+      enabled: $feesQuery.isSuccess,
       queryFn: ({ signal }: { signal: AbortSignal }) => fetchJSON<{ items: ExpenseRow[] }>(q.url, signal),
     };
   });
@@ -188,13 +187,16 @@
     }).total;
   });
 
-  let feesError = $derived($feesQuery.error instanceof Error ? $feesQuery.error.message : '');
-  let invoicesError = $derived(
-    $invoicesQuery.error instanceof Error ? $invoicesQuery.error.message : '',
-  );
-  let expensesError = $derived(
-    $expensesQuery.error instanceof Error ? $expensesQuery.error.message : '',
-  );
+  // The expenses and invoice list both need the line's bolo ids.
+  // Read every status together: TanStack tracks only the properties read.
+  // A short-circuit on the first pending query can miss another's success.
+  let sources = $derived([
+    { query: $feesQuery, key: 'books.err_bolos' },
+    { query: $invoicesQuery, key: 'books.err_invoices' },
+    { query: $expensesQuery, key: 'books.err_expenses' },
+    { query: $incomesQuery, key: 'books.err_income' },
+  ].map(({ key, query }) => ({ key, status: query.status, retry: query.refetch })));
+  let failures = $derived(sources.filter((s) => s.status === 'error'));
 
   // ── Add expense: the shared dialog (ADR-170), on this line ───────────
   let expOpen = $state(false);
@@ -203,12 +205,10 @@
   // ADR-145 § 1 inside the module: bolos and invoices are only a reading, so
   // an empty group is not drawn; with nothing in any of the three, the module
   // is one line with «+ Gasto» (LineModule). One busy line while any reads.
-  let reading = $derived($feesQuery.isLoading || $invoicesQuery.isLoading || $expensesQuery.isLoading);
+  let reading = $derived(failures.length === 0 && sources.some((s) => s.status === 'pending'));
   let nothing = $derived(
     !reading &&
-      !feesError &&
-      !invoicesError &&
-      !expensesError &&
+      failures.length === 0 &&
       fees.length === 0 &&
       result.length === 0 &&
       lineInvoices.length === 0 &&
@@ -233,28 +233,30 @@
 {/snippet}
 
 <LineModule {title} empty={nothing} {action}>
-{#if reading}
-  <EmptyLine text={t('desk.loading', locale)} busy />
-{:else}
 <div class="lmm">
+  {#each failures as { retry, key } (key)}
+    <p class="load-fail" role="alert">
+      {t(key, locale)}
+      <button type="button" class="hit" onclick={() => void retry()}>{t('ui.retry', locale)}</button>
+    </p>
+  {/each}
   <!-- Resultado (K3): a subtraction anyone can check. Above the fees, and
        also for a tour with no fee yet (a creation with its grant and its
        expenses, review B8): what is masked never reaches it, its feeds are
        money-gated. -->
-  {#if result.length > 0}
+  {#if reading}
+    <EmptyLine text={t('desk.loading', locale)} busy />
+  {:else if failures.length === 0 && result.length > 0}
     <div class="lmm__result" data-testid="line-result">
       {#each result as f (f.currency)}
-        <p class="lmm__left"><span class="eyebrow eyebrow--sub">{t('books.res_title', locale)}</span> <span class="stat">{fmtAmount(f.left, f.currency)}</span> <span class="lmm__cell-muted">{t('books.res_line_note', locale)}</span></p>
+        <p class="lmm__left"><span class="block-title block-title--s">{t('books.res_title', locale)}</span> <span class="stat">{fmtAmount(f.left, f.currency)}</span> <span class="lmm__cell-muted">{t('books.res_line_note', locale)}</span></p>
         <ResultSum figures={f} />
       {/each}
     </div>
   {/if}
-  {#if feesError || fees.length > 0}
+  {#if $feesQuery.isSuccess && fees.length > 0}
   <section class="lmm__section" aria-label={t('books.fees', locale)}>
-    <p class="eyebrow eyebrow--sub lmm__sub">{t('books.fees', locale)}</p>
-    {#if feesError}
-      <p class="load-fail" role="alert">{feesError}</p>
-    {:else}
+    <h3 class="block-title block-title--s">{t('books.fees', locale)}</h3>
       {#if allFeesNull}
         <EmptyLine text={t('books.fees_hidden', locale)} />
       {/if}
@@ -291,17 +293,13 @@
           </tbody>
         </table>
       </div>
-    {/if}
   </section>
 
   {/if}
 
-  {#if invoicesError || lineInvoices.length > 0}
+  {#if $feesQuery.isSuccess && $invoicesQuery.isSuccess && lineInvoices.length > 0}
   <section class="lmm__section" aria-label={t('books.invoices', locale)}>
-    <p class="eyebrow eyebrow--sub lmm__sub">{t('books.invoices', locale)}</p>
-    {#if invoicesError}
-      <p class="load-fail" role="alert">{invoicesError}</p>
-    {:else}
+    <h3 class="block-title block-title--s">{t('books.invoices', locale)}</h3>
       <ul class="lmm__invoices" role="list">
         {#each lineInvoices as inv (inv.id)}
           <li>
@@ -312,17 +310,13 @@
           </li>
         {/each}
       </ul>
-    {/if}
   </section>
 
   {/if}
 
-  {#if expensesError || expenses.length > 0}
+  {#if $feesQuery.isSuccess && $expensesQuery.isSuccess && expenses.length > 0}
   <section class="lmm__section" aria-label={t('books.expenses', locale)}>
-    <p class="eyebrow eyebrow--sub lmm__sub">{t('books.expenses', locale)}</p>
-    {#if expensesError}
-      <p class="load-fail" role="alert">{expensesError}</p>
-    {:else}
+    <h3 class="block-title block-title--s">{t('books.expenses', locale)}</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -367,11 +361,9 @@
       <p class="lmm__exp-total">
         {t('books.total_label', locale)} {expenseTotals.map(([c, sum]) => fmtAmount(sum, c)).join(' · ')}
       </p>
-    {/if}
   </section>
   {/if}
 </div>
-{/if}
 </LineModule>
 
 <ExpenseDialog
@@ -393,9 +385,6 @@
       flex-direction: column;
       gap: var(--space-s);
     }
-
-
-    /* Sub-eyebrow typography via base.css .eyebrow--sub. */
 
     .lmm__result {
       display: flex;

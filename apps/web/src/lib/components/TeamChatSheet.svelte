@@ -18,6 +18,7 @@
    * borrador y su sitio. Sin conversación, no hay pestañas.
    */
   import { untrack, type Snippet } from 'svelte';
+  import EmptyLine from '$lib/components/EmptyLine.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import BoloGroup from '$lib/components/BoloGroup.svelte';
   import type { GoingPerson } from '$lib/bolo-access';
@@ -76,11 +77,25 @@
   });
   /** The conversation's piece, fetched the first time its tab is chosen: the ficha's bundle does not carry it. */
   let Venue = $state<typeof import('$lib/components/record/ConversationRecord.svelte').default | null>(null);
+  let venueFailed = $state(false);
+  let venueLoading = false;
+  async function loadVenue() {
+    if (Venue || venueLoading) return;
+    venueLoading = true;
+    venueFailed = false;
+    try {
+      Venue = (await import('$lib/components/record/ConversationRecord.svelte')).default;
+    } catch {
+      venueFailed = true;
+    } finally {
+      venueLoading = false;
+    }
+  }
   function pick(next: ChatTab) {
     tab = next;
     if (next !== 'venue') return;
     venueSeen = true;
-    if (!Venue) void import('$lib/components/record/ConversationRecord.svelte').then((m) => (Venue = m.default));
+    void loadVenue();
   }
   function onTabKey(e: KeyboardEvent) {
     const next = tabForKey(e.key, tabs, tab);
@@ -99,7 +114,7 @@
         <div class="team-chat__bar">
           <button type="button" class="team-chat__close" aria-label={t('peek.close', locale)} onclick={close}>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-              ><path d="m15 18-6-6 6-6" /></svg
+              ><path d="M6 6l12 12M18 6 6 18" /></svg
             >
           </button>
           <div class="team-chat__tabs" role="tablist" aria-label={t('ficha.chats', locale)} data-testid="team-chat-tabs">
@@ -154,7 +169,21 @@
           data-testid="team-chat-venue"
           hidden={tab !== 'venue'}
         >
-          {#if Venue}<Venue {workspaceSlug} slug={venue.slug} inSheet />{/if}
+          {#if Venue}
+            <Venue {workspaceSlug} slug={venue.slug} inSheet />
+          {:else}
+            <div class="team-chat__status">
+              <h3 class="block-title block-title--s">{t('ficha.talk_with_venue', locale, { venue: venue.name })}</h3>
+              {#if venueFailed}
+                <p class="load-fail" role="alert">
+                  {t('conversations.one_load_error', locale)}
+                  <button type="button" class="hit" onclick={loadVenue}>{t('ui.retry', locale)}</button>
+                </p>
+              {:else}
+                <EmptyLine text={t('conversations.loading', locale)} busy />
+              {/if}
+            </div>
+          {/if}
         </div>
       {/if}
     </div>
@@ -192,6 +221,7 @@
       block-size: 100%;
       min-block-size: 0;
     }
+    .team-chat__status { padding: var(--space-m); }
     .team-chat__panel {
       display: flex;
       flex: 1;
