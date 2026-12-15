@@ -6,6 +6,18 @@
 > Estado general y evidencia: `_context.md`. Historia: `_decisions.md` y `_notes/sessions-log.md`. Los documentos de
 > `build/archive/` no crean tareas.
 
+## Bajada de la fusión v9 (Marco, 2026-12-15 · ADR-349)
+
+Plan cerrado en 7 bloques desplegables de forma independiente (bloques 1 a 3, 5 y 6 sin migración de BD).
+
+- [ ] 230 **Bloque 1 · Marco, navegación y estilo base (sin BD):** raíl izquierdo híbrido en escritorio (pulso compacto de 2 líneas `Ahora / Siguiente` + navegación `Hoy · Planificador · Proyectos · Equipo · Conversaciones · Cuentas` + proyectos activos + `Apuntes` y perfil); en móvil una sola barra inferior de 4 pestañas con icono y texto legible (`Hoy · Planificador · Proyectos · Oficina`, 3 en invitado `Hoy · Planificador · Equipo`) + cabecera superior limpia (`Alcance · Buscar · + · Avatar`) + vista `Oficina` con tarjetas directas; tipografía/contraste base más estructurada (sans en UI, serif en títulos de proyecto/ciudad, mínimo 12 px en etiquetas operativas, botones claros, respetando temas y guardas).
+- [ ] 231 **Bloque 2 · Hoy (sin BD):** tarjeta editorial compacta con `ShowBanner` geométrico adaptado a oscuro/temas, tira móvil de carretera (`Mi billete · Hotel · Comidas · Hilo`) + franja `En N min`, bloque `En gira` en escritorio, plegado `Ver N anteriores` en escaleta, quitar cajón vacío `Planificador →` y `Propuestas IA` plegables/discretas.
+- [ ] 232 **Bloque 3 · Proyectos como centro de mando (sin BD):** ficha `/app/[workspace]/project/[slug]` con pestañas (`Resumen · Bolos/Fechas · Líneas · Materiales · Equipo · Ficha/Rider`), columna derecha con Líneas y accesos contextuales, `Ficha pública · Dossier`, y rama contextual desplegable en el raíl izquierdo (`Proyecto > Línea > Bolo`).
+- [ ] 233 **Bloque 4 · Hoja de ruta, choques y cruce teatro/música ligero:** conservar «Qué falta» + generador de escaleta, reorganizar función en pestañas (`Hoja de ruta · Viaje · Comidas · Equipo · Materiales · Gestión`), quitar enlaces grises sueltos, mover `Borrar función` al menú `···`, panel de resolución directa de choques (retirar / sustituir / mover / reconocer), horarios `+1` de madrugada y vocabulario adaptable teatro/música.
+- [ ] 234 **Bloque 5 · Planificador, Conversaciones y Calma transversal (sin BD):** mes continuo + panel contextual derecho en escritorio + Temporada 4×3 en una pantalla con leyenda y colores por proyecto + etiquetas cortas legibles en calendario móvil; lista de Conversaciones enriquecida (`ciudad · tipo · proyecto · estado · última actividad` + filtros de acción) manteniendo compositor multicanal; `Calma` transversal en todas las pantallas.
+- [ ] 235 **Bloque 6 · Cuentas (sin BD):** conservar lenguaje ganador (`Me deben · Tengo que facturar · Debo · Ha quedado · Pide atención · Exportar trimestre`) y sumar selector explícito por compañía/NIF, etiquetas `IVA incluido` vs `Sin IVA · No es caja` y margen `Por proyecto`.
+- [ ] 236 **Bloque 7 · Brecha musical profunda (migración BD + RLS):** promotor/contratante distinto de la sala en bolo/factura, acuerdos de taquilla (garantizado vs % + merch) y ficha técnica musical (`Backline · Input list · Stage plot`).
+
 ## Corte de identidad aprobado el 2026-12-05
 
 - [ ] Renombrado completo a Zerø Tour (ADR-346): código, migración, rutas `/app/`, origen público configurable,
