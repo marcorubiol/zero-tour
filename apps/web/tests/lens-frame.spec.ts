@@ -211,7 +211,7 @@ test.describe('the sections in the frame (ADR-140)', () => {
     await isle.locator('.field__open').click();
     const palette = page.getByRole('dialog', { name: 'Search' });
     await expect(palette).toBeVisible();
-    const input = palette.getByRole('textbox');
+    const input = palette.getByRole('combobox');
     await expect(input).toBeFocused();
     const close = palette.getByRole('button', { name: 'Close Search' });
     const [inputBox, closeBox, paletteBox] = await Promise.all([input.boundingBox(), close.boundingBox(), palette.boundingBox()]);
@@ -224,7 +224,7 @@ test.describe('the sections in the frame (ADR-140)', () => {
     await isle.getByRole('button', { name: 'Add', exact: true }).click();
     const add = page.getByRole('dialog', { name: 'Add' });
     await expect(add).toBeVisible();
-    await expect(add.getByRole('textbox')).not.toBeFocused();
+    await expect(add.getByRole('combobox')).not.toBeFocused();
     await expect(add.getByRole('button', { name: 'Close Add' })).toBeVisible();
   });
 

@@ -61,7 +61,7 @@ test('a recent scope applied from the palette, then the selector’s All, cleans
   await page.addInitScript(
     ([space, project]) => {
       localStorage.setItem(
-        'zt_scopes',
+        'zerotour_scopes',
         JSON.stringify({
           saved: [],
           recent: [{ name: 'E2E scope', tokens: [space, project] }],
@@ -158,7 +158,7 @@ test('a scope change on a person opened from Conversations lands back on Convers
   // from its search, «show only» on the space's row.
   await page.locator('.field__open').click();
   const search = searchDialog(page);
-  await search.getByRole('textbox').fill('playwright');
+  await search.getByRole('combobox').fill('playwright');
   await search.getByRole('button', { name: /^Show only .*playwright/i }).first().click();
   await page.waitForURL(/\/app\/conversations/, { timeout: 10000 });
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Conversations', exact: true })).toHaveAttribute(

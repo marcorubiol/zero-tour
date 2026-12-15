@@ -27,7 +27,7 @@ test.describe('⌘K creates (ADR-139)', () => {
     await page.keyboard.press('ControlOrMeta+k');
     const palette = page.getByRole('dialog', { name: 'Search' });
     await expect(palette).toBeVisible();
-    await palette.getByRole('textbox').fill(`rehearsal ${title}`);
+    await palette.getByRole('combobox').fill(`rehearsal ${title}`);
 
     const create = palette.getByRole('option', { name: /New rehearsal/ });
     await expect(create).toBeVisible();
@@ -94,7 +94,7 @@ test.describe('⌘K creates (ADR-139)', () => {
     await page.keyboard.press('Enter');
     const palette = page.getByRole('dialog', { name: 'Search' });
     await expect(palette).toBeVisible();
-    await palette.getByRole('textbox').fill('qqqxxyy');
+    await palette.getByRole('combobox').fill('qqqxxyy');
     await expect(palette.locator('.cmdk__empty')).toBeVisible({ timeout: 15_000 });
     await expect(palette.getByRole('option', { name: /qqqxxyy/ }).first()).toBeVisible();
     await page.keyboard.press('Escape');
