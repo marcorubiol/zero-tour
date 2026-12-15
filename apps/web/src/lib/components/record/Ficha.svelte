@@ -34,7 +34,7 @@
   interface Props {
     locale: Locale;
     /** De quién es: su monograma (`--mark-head`), a la izquierda de la cabecera. */
-    project?: { slug: string | null; name: string; accent: string | null; initials?: string | null } | null;
+    project?: { slug: string | null; name: string; accent: string | null; initials?: string | null; icon?: string | null } | null;
     /** Cuándo desde ahora («Hoy · en 55 min», «Mañana»): siempre a la derecha, sobre la hora. */
     eye?: string;
     /** «Ahora»: un paso de peso, nunca solo color. */
@@ -182,6 +182,8 @@
         accent={accentVarFor(project)}
         name={project.name}
         initials={project.initials ?? null}
+        icon={project.icon ?? null}
+        slug={project.slug}
       /></span
     >{/if}
 {/snippet}

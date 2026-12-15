@@ -872,7 +872,7 @@
 </script>
 
 {#snippet mark(project: Slip['project'] | null | undefined)}
-  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} />{/if}
+  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}
 {/snippet}
 
 {#snippet opened(day: string)}

@@ -21,6 +21,8 @@ export type ProjectLite = {
   /** Stored identity monogram (ADR-081); absent until the migration is
       applied — IdentityMark falls back to initials derived from name. */
   initials?: string | null;
+  /** Stored geometric icon key (3A + 3B); null = deterministic default. */
+  icon?: string | null;
   workspace_id: string;
   /** «Al aire libre» (217); absent on a database without it. */
   outdoor?: boolean;

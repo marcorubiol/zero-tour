@@ -233,6 +233,8 @@
                   variant="full"
                   accent={showAccent}
                   initials={unit.mark?.initials}
+                  icon={unit.mark?.icon}
+                  slug={unit.slug}
                   name={unit.name}
                   size="var(--scope-mark)"
                   decorative

@@ -65,6 +65,8 @@
    */
   import { markText, spaceName } from '$lib/utils/identity';
   import { lineKindGlyph } from '$lib/utils/line-kind';
+  import { projectIconFor } from '$lib/project-icon';
+  import ProjectIconSvg from '$lib/components/ProjectIconSvg.svelte';
   import { appLocale, t } from '$lib/i18n';
 
   interface Props {
@@ -72,9 +74,13 @@
         it there is no project cell: the company alone (with `space`), or in
         `full` just the name beside it. */
     accent?: string | null;
-    /** Stored monogram; when absent it derives from `name`. */
+    /** Stored monogram; kept for a11y/fallback derivation. */
     initials?: string | null;
-    /** Entity name — used for the `full` label, aria, and derived initials. */
+    /** Stored geometric icon key (3A + 3B); null = deterministic from slug/name. */
+    icon?: string | null;
+    /** Stable project slug for deterministic icon fallback. */
+    slug?: string | null;
+    /** Entity name — used for the `full` label, aria, and derived fallback. */
     name?: string | null;
     variant?: 'compact' | 'full' | 'bare';
     /** Base tile size; overridable per context via the `--mark` var. */
@@ -95,7 +101,7 @@
         spine (the board's rail). A show only. */
     run?: 'across' | 'down';
     /** More project cells after the first (ADR-306). */
-    also?: { accent: string; initials?: string | null; name?: string | null }[];
+    also?: { accent: string; initials?: string | null; icon?: string | null; slug?: string | null; name?: string | null }[];
     /** A line's kind: its glyph in a cell hung off the show (ADR-324). */
     kind?: string | null;
     /** Inside a control that already names it: hidden from assistive tech,
@@ -106,6 +112,8 @@
   let {
     accent,
     initials,
+    icon = null,
+    slug = null,
     name,
     variant = 'compact',
     size,
@@ -118,6 +126,7 @@
   }: Props = $props();
 
   let text = $derived(variant === 'bare' ? '' : markText({ initials, name }));
+  let iconId = $derived(projectIconFor(icon, slug ?? name ?? initials));
   let label = $derived(name ?? text ?? t('picker.kind_project', appLocale()));
   /** The company's letters — the SAME derivation as any monogram, set low by
       the one writer of the norm. */
@@ -131,15 +140,19 @@
 
 {#snippet cells()}
   {#if accent}
-    <span class="mark__chip" class:mark__chip--line={Boolean(kindGlyph)} role="img" aria-label={label}>{text}</span>
+    <span class="mark__chip" class:mark__chip--line={Boolean(kindGlyph)} role="img" aria-label={label} data-icon={variant === 'bare' ? undefined : iconId}>
+      {#if variant !== 'bare'}<ProjectIconSvg icon={iconId} class="mark__svg" />{/if}
+    </span>
     {#if kindGlyph}<span class="mark__kind" aria-hidden="true">{kindGlyph}</span>{/if}
     {#each also as cell, i (i)}
+      {@const cellIcon = projectIconFor(cell.icon, cell.slug ?? cell.name ?? cell.initials)}
       <span
         class="mark__chip"
         role="img"
         aria-label={cell.name ?? markText(cell)}
+        data-icon={variant === 'bare' ? undefined : cellIcon}
         style={`--c: ${cell.accent}`}
-      >{variant === 'bare' ? '' : markText(cell)}</span>
+      >{#if variant !== 'bare'}<ProjectIconSvg icon={cellIcon} class="mark__svg" />{/if}</span>
     {/each}
   {/if}
 {/snippet}
@@ -195,10 +208,9 @@
       --_bd: color-mix(in oklch, var(--_c) 26%, transparent);
     }
 
-    /* ── the tile · 5:3, three characters wide (ADR-210) ──────────────
-       A box the letters never size (`bare` included). Mono at 500; no
-       tracking; its own case, so a host that sets capitals cannot turn
-       `MdA` into `MDA`. */
+    /* ── the tile · 1:1 geometric icon square (3A + 3B) ───────────────
+       Rich accent square with crisp light stroke icon, keeping `--_fg` on
+       `.mark` / `.mark__chip` so `Slip` reads its exact tinted ink contract. */
     .mark__chip,
     .mark__space {
       flex: none;
@@ -206,7 +218,7 @@
       align-items: center;
       justify-content: center;
       block-size: var(--_m);
-      inline-size: calc(var(--_m) * 5 / 3);
+      inline-size: var(--_m);
       font-family: var(--font-mono);
       font-size: calc(var(--_m) * 0.54);
       font-weight: 500;
@@ -218,9 +230,17 @@
     }
     .mark__chip {
       border-radius: var(--_r);
-      background: var(--_bg);
-      color: var(--_fg);
-      box-shadow: 0 0 0 var(--line-hairline) var(--_bd) inset;
+      background: oklch(from var(--_c) 0.46 c h);
+      color: var(--surface-focus-ink);
+      box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--_c) 18%, transparent);
+    }
+    :global(html[data-mode='dark']) .mark__chip {
+      background: oklch(from var(--_c) 0.44 c h);
+    }
+    .mark__chip :global(.mark__svg) {
+      inline-size: 62%;
+      block-size: 62%;
+      flex: none;
     }
 
     /* ── a line · the kind's cell, hung off the show (ADR-324) ──────── */
@@ -247,17 +267,15 @@
 
     /* ── mini · the dense treatment (see the `mini` prop) ─────────────── */
     .mark--mini {
-      /* 12 tall, so 20 wide. THE FLOOR IS HERE: the moment its letters go
-         it is a coloured dot again. */
-      --_m: var(--mark-mini);
-      /* A flatter corner: at this size a rounder tile loses the letters. */
+      --_m: calc(var(--mark-mini) * 1.25);
       --_r: var(--radius-xs);
     }
     .mark--mini .mark__chip {
-      /* The smallest text step, capped where three mono letters still fit
-         the 20 wide tile when that step grows on touch and in «stress». */
-      font-size: min(var(--text-2xs), calc(var(--_m) * 0.75));
       box-shadow: none;
+    }
+    .mark--mini .mark__chip :global(.mark__svg) {
+      inline-size: 68%;
+      block-size: 68%;
     }
 
     /* ── the stage · the company and what stands on it (ADR-324) ──────

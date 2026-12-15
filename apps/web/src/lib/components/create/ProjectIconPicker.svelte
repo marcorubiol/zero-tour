@@ -1,0 +1,156 @@
+<script lang="ts">
+  /**
+   * ProjectIconPicker — 12 curated geometric live-arts icons + "Auto" reset.
+   * Used inside `IdentityQuickPanel` and `EditProjectDialog`.
+   */
+  import ProjectIconSvg from '$lib/components/ProjectIconSvg.svelte';
+  import { PROJECT_ICONS, autoProjectIcon, type ProjectIconId } from '$lib/project-icon';
+  import { appLocale, t } from '$lib/i18n';
+
+  interface Props {
+    /** Stored icon key, or null for deterministic auto-assignment. */
+    icon?: string | null;
+    /** Seed (slug or name) used to show which icon "Auto" resolves to. */
+    autoSeed: string;
+    /** Current preview accent CSS value (`var(--accent-N)` or `oklch(...)`). */
+    accent: string;
+    disabled?: boolean;
+  }
+
+  let { icon = $bindable(null), autoSeed, accent, disabled = false }: Props = $props();
+
+  const locale = appLocale();
+  let resolved = $derived(icon ?? autoProjectIcon(autoSeed));
+
+  const ICON_LABEL: Record<ProjectIconId, string> = {
+    peaks: 'project.icon_peaks',
+    grid: 'project.icon_grid',
+    pulse: 'project.icon_pulse',
+    stage: 'project.icon_stage',
+    compass: 'project.icon_compass',
+    sun: 'project.icon_sun',
+    wave: 'project.icon_wave',
+    spark: 'project.icon_spark',
+    route: 'project.icon_route',
+    rings: 'project.icon_rings',
+    prism: 'project.icon_prism',
+    note: 'project.icon_note',
+  };
+
+  function pick(id: ProjectIconId) {
+    if (disabled) return;
+    icon = id;
+  }
+</script>
+
+<fieldset class="icon-picker" style={`--c: ${accent}`}>
+  <div class="icon-picker__head">
+    <legend class="eyebrow eyebrow--sub">{t('project.icon', locale)}</legend>
+    {#if icon !== null}
+      <button
+        type="button"
+        class="icon-picker__auto"
+        {disabled}
+        onclick={() => (icon = null)}
+      >{t('project.icon_auto', locale)}</button>
+    {/if}
+  </div>
+
+  <div class="icon-picker__grid" role="radiogroup" aria-label={t('project.icon', locale)}>
+    {#each PROJECT_ICONS as id (id)}
+      {@const active = resolved === id}
+      <button
+        type="button"
+        role="radio"
+        aria-checked={active}
+        aria-label={t(ICON_LABEL[id], locale)}
+        class="icon-picker__btn"
+        class:icon-picker__btn--active={active}
+        data-icon={id}
+        {disabled}
+        onclick={() => pick(id)}
+      >
+        <ProjectIconSvg icon={id} class="icon-picker__svg" />
+      </button>
+    {/each}
+  </div>
+</fieldset>
+
+<style>
+  @layer components {
+    .icon-picker {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .icon-picker__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .icon-picker__auto {
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-picker__auto:hover:not(:disabled) {
+      color: var(--heading-color);
+    }
+
+    .icon-picker__grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-2xs);
+    }
+
+    .icon-picker__btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1;
+      padding: 0;
+      border-radius: var(--radius-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+    }
+    .icon-picker__btn:hover:not(:disabled) {
+      border-color: var(--border-color-dark);
+      color: var(--heading-color);
+    }
+    .icon-picker__btn--active {
+      background: oklch(from var(--c, var(--accent-1)) 0.48 c h);
+      border-color: transparent;
+      color: var(--surface-focus-ink);
+    }
+    :global(html[data-mode='dark']) .icon-picker__btn--active {
+      background: oklch(from var(--c, var(--accent-1)) 0.56 c h);
+      color: var(--surface-focus-ink);
+    }
+    .icon-picker__btn:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+
+    .icon-picker__btn :global(.icon-picker__svg) {
+      inline-size: 1.05rem;
+      block-size: 1.05rem;
+    }
+  }
+</style>

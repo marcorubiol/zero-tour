@@ -192,6 +192,8 @@
         accent={accentVarFor(item.ref.row.project)}
         name={item.ref.row.project.name}
         initials={item.ref.row.project.initials}
+        icon={item.ref.row.project.icon}
+        slug={item.ref.row.project.slug}
       />{/if}<span class:guess={held}>{kindLabel(sl.kind, tradeFor(perfWorkspaceId(item.ref.row)))}{held ? '?' : ''}</span>{#if stop} · {t('desk.you_at', locale, { time: hour(stop.at, item.ref.tz) })}{:else if item.at} · {hour(item.at, item.ref.tz)}{/if}</small
   >
 {/snippet}

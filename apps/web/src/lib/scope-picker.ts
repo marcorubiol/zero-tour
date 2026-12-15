@@ -30,8 +30,8 @@ export interface PickerRow {
   pins: string[];
   /** 0 the company or «Todo», 1 a show, 2 a tour under it. */
   level: 0 | 1 | 2;
-  /** A show's own mark: its accent and monogram (a tour goes without). */
-  mark?: { accent: string; initials: string | null };
+  /** A show's own mark: its accent, monogram and icon (a tour goes without). */
+  mark?: { accent: string; initials: string | null; icon?: string | null };
   /** The space it lives in, for the trigger's first word. */
   spaceId?: string;
 }
@@ -40,6 +40,8 @@ export interface PickerRow {
 export interface PickerMark {
   accent: string;
   initials: string;
+  icon?: string | null;
+  slug?: string | null;
   name: string;
 }
 
@@ -65,7 +67,12 @@ export interface PickerTrigger {
 
 /** A show's cell: its own mark, or the faint one the list draws without it. */
 function showMark(p: NavProject): PickerMark {
-  return { accent: p.mark?.accent ?? 'var(--text-faint)', initials: markText({ initials: p.mark?.initials, name: p.name }), name: p.name };
+  return {
+    accent: p.mark?.accent ?? 'var(--text-faint)',
+    initials: markText({ initials: p.mark?.initials, name: p.name }),
+    ...(p.mark?.icon ? { icon: p.mark.icon } : {}),
+    name: p.name,
+  };
 }
 
 const SHOWN = 2;

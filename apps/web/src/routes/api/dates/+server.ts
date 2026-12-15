@@ -77,6 +77,7 @@ type ProjectLite = {
   name: string;
   accent: string | null;
   initials: string | null;
+  icon?: string | null;
   workspace_id: string;
 };
 

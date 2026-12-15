@@ -35,6 +35,7 @@
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
   import AccentSwatchPicker from '$lib/components/create/AccentSwatchPicker.svelte';
+  import ProjectIconPicker from '$lib/components/create/ProjectIconPicker.svelte';
   import { accentVarFor } from '$lib/utils/accent';
   import { appLocale, t } from '$lib/i18n';
   import { MONOGRAM_MAX, type EditableProject, type IdentitySibling } from '$lib/utils/identity';
@@ -53,6 +54,7 @@
 
   let name = $state('');
   let accent = $state<string | null>(null); // null = auto (hash of slug)
+  let icon = $state<string | null>(null); // null = auto (hash of slug/name)
   let initials = $state('');
   let description = $state('');
   // «Qué preparamos para una función» (ADR-221): the project's list, from the
@@ -86,6 +88,7 @@
     if (open && !wasOpen && project) {
       name = project.name ?? '';
       accent = project.accent ?? null;
+      icon = project.icon ?? null;
       initials = project.initials ?? '';
       description = project.description ?? '';
       prepReady = false;
@@ -121,6 +124,7 @@
         name: name.trim(),
         description: description.trim(),
         accent,
+        icon,
         initials: initials.trim(),
         ...(prepReady && prepChanged ? { preparation: preparationPatch(prep) } : {}),
       };
@@ -186,10 +190,26 @@
           variant="full"
           accent={previewAccent}
           initials={initials}
+          {icon}
+          slug={project?.slug ?? null}
           name={name || project?.name}
           size="28px"
         />
       </div>
+
+      <ProjectIconPicker
+        bind:icon
+        autoSeed={project?.slug || name.trim() || 'project'}
+        accent={previewAccent}
+        disabled={$save.isPending}
+      />
+
+      <AccentSwatchPicker
+        bind:accent
+        autoSlug={project?.slug || name.trim() || 'project'}
+        label={t('project.color', locale)}
+        disabled={$save.isPending}
+      />
 
       <Input
         label={t('project.monogram', locale)}
@@ -208,13 +228,6 @@
           {t('project.monogram_collision', locale, { initials: initials.trim() })}
         </p>
       {/if}
-
-      <AccentSwatchPicker
-        bind:accent
-        autoSlug={project?.slug || name.trim() || 'project'}
-        label={t('project.color', locale)}
-        disabled={$save.isPending}
-      />
     </section>
 
     <Input

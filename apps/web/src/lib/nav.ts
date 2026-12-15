@@ -81,6 +81,8 @@ export type RawProject = {
   accent?: string | null;
   /** Stored identity monogram (ADR-081); absent until the migration lands. */
   initials?: string | null;
+  /** Stored geometric icon key (3A + 3B); null = deterministic default. */
+  icon?: string | null;
   description?: string | null;
   /** «Qué preparamos para una función» (ADR-221): the stored list, as
       `readPreparation` reads it; absent is the default list. */
@@ -101,9 +103,9 @@ export type NavProject = {
   workspaceName: string;
   /** Space identity color — same convention as NavLine.accent. */
   accent: string;
-  /** The show's own mark (its accent and monogram), for a list of shows:
+  /** The show's own mark (its accent, monogram and icon), for a list of shows:
       the selector at the top (S10). */
-  mark?: { accent: string; initials: string | null };
+  mark?: { accent: string; initials: string | null; icon?: string | null };
   /** 229 (ADR-334): the caller edits it (and so adds lines to it). */
   canEdit?: boolean;
 };
@@ -151,7 +153,7 @@ export function buildProjectIndex(
       workspaceSlug: ws.slug,
       workspaceName: ws.name,
       accent: accentVarFor(ws),
-      mark: { accent: accentVarFor(p), initials: p.initials ?? null },
+      mark: { accent: accentVarFor(p), initials: p.initials ?? null, icon: p.icon ?? null },
       ...(p.can_edit ? { canEdit: true } : {}),
     });
   }

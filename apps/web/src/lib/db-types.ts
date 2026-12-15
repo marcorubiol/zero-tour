@@ -5192,6 +5192,7 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           ends_on: string | null
+          icon: string | null
           id: string
           initials: string | null
           name: string
@@ -5212,6 +5213,7 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           ends_on?: string | null
+          icon?: string | null
           id?: string
           initials?: string | null
           name: string
@@ -5232,6 +5234,7 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           ends_on?: string | null
+          icon?: string | null
           id?: string
           initials?: string | null
           name?: string
@@ -9013,6 +9016,7 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           ends_on: string | null
+          icon: string | null
           id: string
           initials: string | null
           name: string
@@ -12067,6 +12071,7 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           ends_on: string | null
+          icon: string | null
           id: string
           initials: string | null
           name: string

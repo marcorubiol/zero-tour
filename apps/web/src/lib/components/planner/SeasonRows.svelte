@@ -137,7 +137,7 @@
     </div>
     <footer class="season__legend">
       {#each activity.projects as project (project.id)}
-        <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} /></span>
+        <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} /></span>
       {/each}
       <span><i class="season__mark"></i>{confirmed}</span>
       {#if !calm}<span><i class="season__mark season__mark--option"></i>{option}</span>{/if}

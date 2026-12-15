@@ -752,7 +752,7 @@
 </div>
 
 {#snippet mark(project: PerformanceEvent['project'] | null | undefined)}
-  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} />{/if}
+  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}
 {/snippet}
 
 <!-- A name that fades when long, its «?» kept outside the fade (rule 18:

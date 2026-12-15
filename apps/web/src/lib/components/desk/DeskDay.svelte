@@ -1279,7 +1279,7 @@
      contract (`--identity-tint-base`, set on `.piece`). -->
 {#snippet mark(project: ProjectLite | null | undefined, head = false)}
   {#if project}<span class="piece__mark"
-      >{#if head}<IdentityMark size="var(--mark-head)" accent={accentVarFor(project)} name={project.name} initials={project.initials} />{:else}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} />{/if}</span
+      >{#if head}<IdentityMark size="var(--mark-head)" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{:else}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}</span
     >{/if}
 {/snippet}
 
@@ -2178,10 +2178,11 @@
   }
   .piece--poster .piece__lead {
     color: var(--_fg, var(--heading-color));
-    font-family: var(--font-display);
-    font-size: var(--display-piece) /* headline: poster hero city */;
-    font-weight: 500;
-    line-height: 1.05;
+    font-family: var(--font-sans);
+    font-size: var(--display-piece-hero) /* headline: poster hero city */;
+    font-weight: 700;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.06;
   }
   .piece__poster-meta {
     display: grid;
@@ -2358,9 +2359,11 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-xs) var(--space-s);
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-size: var(--display-piece);
-    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.12;
   }
   .piece__lead--long {
     font-size: var(--display-piece-long) /* headline: long phrase scales calmly on narrow mobile */;

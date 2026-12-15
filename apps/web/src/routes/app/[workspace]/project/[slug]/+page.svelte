@@ -604,9 +604,11 @@
     }
     .project__cover-title {
       margin: 0;
-      font-family: var(--font-display);
-      font-size: var(--display-piece);
-      line-height: 1.1;
+      font-family: var(--font-sans);
+      font-size: var(--display-piece-hero);
+      font-weight: 700;
+      letter-spacing: var(--tracking-display);
+      line-height: 1.08;
       color: var(--heading-color);
     }
     .project__about {

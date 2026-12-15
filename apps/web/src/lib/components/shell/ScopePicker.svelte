@@ -152,6 +152,8 @@
                 variant="full"
                 accent={r.mark?.accent ?? 'var(--text-faint)'}
                 initials={r.mark?.initials}
+                icon={r.mark?.icon}
+                slug={r.key}
                 name={r.label}
                 size="var(--scope-mark)"
                 decorative

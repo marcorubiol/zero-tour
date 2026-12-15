@@ -62,10 +62,10 @@
       aria-expanded={open}
       onclick={() => (open = !open)}
     >
-      <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} name={project.name} {size} />
+      <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
     </button>
   {:else}
-    <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} name={project.name} {size} />
+    <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
   {/if}
 
   {#if open}

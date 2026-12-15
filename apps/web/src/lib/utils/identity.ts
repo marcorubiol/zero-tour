@@ -20,6 +20,7 @@ export type EditableProject = {
 	name: string;
 	accent?: string | null;
 	initials?: string | null;
+	icon?: string | null;
 	description?: string | null;
 };
 

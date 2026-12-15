@@ -61,17 +61,26 @@ async function loadWorkspaces(env: SupabaseEnv, jwt: string, sub: string | null)
 }
 
 async function loadProjects(env: SupabaseEnv, jwt: string) {
+  const BASE = 'id,slug,name,status,workspace_id,starts_on,ends_on,updated_at,accent,initials,description,custom_fields';
   const search = new URLSearchParams({
-    select: 'id,slug,name,status,workspace_id,starts_on,ends_on,updated_at,accent,initials,description,custom_fields',
+    select: `${BASE},icon`,
     deleted_at: 'is.null',
     status: 'eq.active',
     order: 'updated_at.desc',
     limit: '50',
   });
-  const [{ data }, editable] = await Promise.all([
-    pgGet<Record<string, unknown> & { id: string; custom_fields: { preparation?: unknown } | null }>(env, 'project', jwt, {
-      search,
-    }),
+  type Row = Record<string, unknown> & { id: string; custom_fields: { preparation?: unknown } | null };
+  const readProjects = async (): Promise<Row[]> => {
+    try {
+      return (await pgGet<Row>(env, 'project', jwt, { search })).data;
+    } catch (err) {
+      if (!(err instanceof PostgrestError && err.code === '42703')) throw err;
+      search.set('select', BASE);
+      return (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({ ...p, icon: null }));
+    }
+  };
+  const [data, editable] = await Promise.all([
+    readProjects(),
     // 229 (ADR-334): the same `can_edit` as GET /api/projects, which this slice seeds.
     editableProjectIds(env, jwt),
   ]);
@@ -152,25 +161,32 @@ async function loadSetAside(env: SupabaseEnv, jwt: string) {
 }
 
 async function loadPerformances(env: SupabaseEnv, jwt: string, today: string) {
-  const search = new URLSearchParams({
-    select: [
-      'id,slug,performed_at,status,venue_id,venue_name,city,country',
-      'workspace_id,project_id,line_id,conversation_id',
-      'series_id',
-      SCHEDULE_SLOT_EMBED,
-      COMMITMENTS_EMBED,
-      'hold_notice_days',
-      'prep:custom_fields->preparation',
-      'venue:venue_id(id,name,city,country,timezone)',
-      'project:project_id(id,slug,name,accent,initials,workspace_id)',
-    ].join(','),
-    deleted_at: 'is.null',
-    performed_at: `gte.${today}`,
-    order: 'performed_at.asc.nullslast',
-    limit: '200',
-  });
+  const mkSearch = (withIcon: boolean) =>
+    new URLSearchParams({
+      select: [
+        'id,slug,performed_at,status,venue_id,venue_name,city,country',
+        'workspace_id,project_id,line_id,conversation_id',
+        'series_id',
+        SCHEDULE_SLOT_EMBED,
+        COMMITMENTS_EMBED,
+        'hold_notice_days',
+        'prep:custom_fields->preparation',
+        'venue:venue_id(id,name,city,country,timezone)',
+        `project:project_id(id,slug,name,accent,initials,${withIcon ? 'icon,' : ''}workspace_id)`,
+      ].join(','),
+      deleted_at: 'is.null',
+      performed_at: `gte.${today}`,
+      order: 'performed_at.asc.nullslast',
+      limit: '200',
+    });
   type PerfDb = { id: string; performed_at: string; status: string; project_id: string; schedule_slot: ScheduleSlotRow[] };
-  const { data: rows } = await pgGet<PerfDb>(env, 'performance', jwt, { search });
+  let rows: PerfDb[];
+  try {
+    ({ data: rows } = await pgGet<PerfDb>(env, 'performance', jwt, { search: mkSearch(true) }));
+  } catch (err) {
+    if (!(err instanceof PostgrestError && err.code === '42703')) throw err;
+    ({ data: rows } = await pgGet<PerfDb>(env, 'performance', jwt, { search: mkSearch(false) }));
+  }
   const base = rows.map(withSchedule);
   const [facts, rosters] = await Promise.all([
     fetchMissingFacts(env, jwt, base),

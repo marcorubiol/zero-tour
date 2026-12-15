@@ -7,7 +7,10 @@ import { render } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import IdentityMark from './IdentityMark.svelte';
 
-const cells = (c: HTMLElement) => [...c.querySelectorAll('.mark__space, .mark__chip')].map((el) => el.textContent);
+const cells = (c: HTMLElement) =>
+  [...c.querySelectorAll('.mark__space, .mark__chip')].map((el) =>
+    el.classList.contains('mark__chip') ? el.getAttribute('data-icon') : el.textContent,
+  );
 
 describe('IdentityMark, the address', () => {
   it('the space alone: its cell in lowercase and no project cell', () => {
@@ -20,21 +23,30 @@ describe('IdentityMark, the address', () => {
     expect(container.querySelector('.mark__stage .mark__name')?.textContent).toBe('Todo');
   });
   it('a show on the stage: both inside it, the name beside the pack', () => {
-    const { container } = render(IdentityMark, { space: { name: 'MüK Cia' }, accent: 'var(--accent-3)', initials: 'VR', name: 'Vol Ras', variant: 'full' });
-    const stage = container.querySelector('.mark__stage')!;
-    expect([...stage.querySelectorAll('.mark__space, .mark__chip')].map((el) => el.textContent)).toEqual(['mc', 'VR']);
-    expect(stage.querySelector('.mark__name')).toBeNull();
-    expect(container.querySelector('.mark__name')?.textContent).toBe('Vol Ras');
-  });
-  it('two shows: the company, then both cells, each with its own hue', () => {
     const { container } = render(IdentityMark, {
       space: { name: 'MüK Cia' },
       accent: 'var(--accent-3)',
+      icon: 'stage',
+      initials: 'VR',
+      name: 'Vol Ras',
+      variant: 'full',
+    });
+    const stage = container.querySelector('.mark__stage')!;
+    expect(cells(stage as HTMLElement)).toEqual(['mc', 'stage']);
+    expect(stage.querySelector('.mark__chip svg')).not.toBeNull();
+    expect(stage.querySelector('.mark__name')).toBeNull();
+    expect(container.querySelector('.mark__name')?.textContent).toBe('Vol Ras');
+  });
+  it('two shows: the company, then both cells, each with its own hue and icon', () => {
+    const { container } = render(IdentityMark, {
+      space: { name: 'MüK Cia' },
+      accent: 'var(--accent-3)',
+      icon: 'peaks',
       initials: 'MdF',
       name: 'Mar de fons',
-      also: [{ accent: 'var(--accent-7)', initials: 'VR', name: 'Vol Ras' }],
+      also: [{ accent: 'var(--accent-7)', icon: 'pulse', initials: 'VR', name: 'Vol Ras' }],
     });
-    expect(cells(container)).toEqual(['mc', 'MdF', 'VR']);
+    expect(cells(container)).toEqual(['mc', 'peaks', 'pulse']);
     const chips = container.querySelectorAll<HTMLElement>('.mark__chip');
     expect(chips[1].style.getPropertyValue('--c')).toBe('var(--accent-7)');
   });

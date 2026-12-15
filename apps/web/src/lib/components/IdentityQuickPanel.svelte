@@ -14,9 +14,10 @@
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import EditProjectDialog from '$lib/components/EditProjectDialog.svelte';
   import AccentSwatchPicker from '$lib/components/create/AccentSwatchPicker.svelte';
+  import ProjectIconPicker from '$lib/components/create/ProjectIconPicker.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
   import { accentVarFor, accentHue, hueDistance } from '$lib/utils/accent';
-  import { MONOGRAM_MAX, type EditableProject, type IdentitySibling } from '$lib/utils/identity';
+  import type { EditableProject, IdentitySibling } from '$lib/utils/identity';
   import { appLocale, t } from '$lib/i18n';
 
   const locale = appLocale();
@@ -33,15 +34,11 @@
 
   // Panel mounts fresh per open → seed once from props (untrack silences the
   // state_referenced_locally lint; the capture is intentional).
-  let initials = $state(untrack(() => project.initials ?? ''));
   let accent = $state<string | null>(untrack(() => project.accent ?? null));
+  let icon = $state<string | null>(untrack(() => project.icon ?? null));
   let fullOpen = $state(false);
 
   let previewAccent = $derived(accentVarFor({ slug: project.slug, accent }));
-  let collision = $derived(
-    initials.trim().length > 0 &&
-      siblings.some((s) => s.id !== project.id && (s.initials ?? '') === initials.trim()),
-  );
 
   // Colour warning (soft): the chosen/auto hue is within this many degrees of a
   // sibling's. The accent is a grouping cue, so this informs, never blocks.
@@ -61,7 +58,7 @@
       const res = await mutateJSON<{ project: { id: string; slug: string } }>(
         'PATCH',
         `/api/projects/${project.id}`,
-        { accent, initials: initials.trim() },
+        { accent, icon },
       );
       if (!res?.project) throw new Error('Empty response');
       return res.project;
@@ -90,13 +87,6 @@
   function openFull() {
     fullOpen = true;
   }
-
-  // Panel mounts fresh per open → focus the monogram with the caret at the
-  // start (no select-all), ready to edit from the first character.
-  function focusAtStart(node: HTMLInputElement) {
-    node.focus();
-    node.setSelectionRange(0, 0);
-  }
 </script>
 
 <div class="iqp" role="dialog" aria-label={t('project.identity_aria', locale)}>
@@ -105,28 +95,15 @@
     <IdentityMark
       variant="compact"
       accent={previewAccent}
-      initials={initials}
+      initials={project.initials}
+      {icon}
+      slug={project.slug}
       name={project.name}
       size="34px"
     />
   </header>
   <div class="iqp__identity">
-    <span class="eyebrow">{t('project.identity', locale)}</span>
-    <input
-      class="iqp__input"
-      bind:value={initials}
-      use:focusAtStart
-      oninput={() => {
-        if (initials.length > MONOGRAM_MAX) initials = initials.slice(0, MONOGRAM_MAX);
-      }}
-      placeholder={t('project.monogram_ph', locale)}
-      autocomplete="off"
-      aria-label={t('project.monogram', locale)}
-    />
-    <p class="iqp__hint">{t('ui.monogram_hint', locale, { max: MONOGRAM_MAX })}</p>
-    {#if collision}
-      <p class="iqp__collision">{t('ui.monogram_taken', locale, { initials: initials.trim() })}</p>
-    {/if}
+    <ProjectIconPicker bind:icon autoSeed={project.slug || project.name} accent={previewAccent} disabled={$save.isPending} />
   </div>
 
   <div class="iqp__color">
@@ -172,9 +149,11 @@
 
     .iqp__name {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: var(--text-l);
-      color: var(--text-color);
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
+      color: var(--heading-color);
     }
 
     .iqp__head {
@@ -196,32 +175,6 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-2xs);
-    }
-
-    .iqp__hint {
-      margin: 0;
-      font-size: var(--text-xs);
-      color: var(--text-faint);
-    }
-
-    .iqp__input {
-      inline-size: 100%;
-      font: inherit;
-      padding: var(--space-2xs) var(--space-xs);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-s);
-      background: var(--bg);
-      color: var(--text-color);
-    }
-    .iqp__input:focus-visible {
-      outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: 1px;
-    }
-
-    .iqp__collision {
-      margin: 0;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
     }
 
     /* Colour warning — space reserved (one line) so it never shifts layout. */
@@ -247,7 +200,7 @@
       padding: var(--space-xs) var(--space-m);
       border: 0;
       border-radius: var(--btn-border-radius);
-      background: var(--brand);
+      background: var(--heading-color);
       color: var(--bg-ultra-light);
       cursor: pointer;
     }

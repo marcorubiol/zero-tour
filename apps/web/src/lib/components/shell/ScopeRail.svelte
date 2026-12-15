@@ -133,7 +133,7 @@
                 href="/app/{p.workspaceSlug}/project/{p.slug}"
                 aria-current={open ? (open.here ? 'page' : 'true') : undefined}
               >
-                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} name={p.name} />
+                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} icon={p.mark?.icon} slug={p.slug} name={p.name} size="1.5rem" />
                 <span class="rail__show-name">{p.name}</span>
               </a>
               {#if open && (open.lines.length > 0 || open.performance)}
@@ -298,17 +298,6 @@
   }
   .rail__show :global(.mark) {
     flex: none;
-  }
-  .rail__show :global(.mark__chip) {
-    inline-size: var(--mark);
-    block-size: var(--mark);
-    border-radius: var(--radius-m);
-    background: var(--_fg);
-    color: var(--bg-ultra-light);
-    box-shadow: none;
-    font-family: var(--font-sans);
-    font-size: calc(var(--mark) * 0.4);
-    font-weight: 700;
   }
   .rail__show-name {
     min-inline-size: 0;
