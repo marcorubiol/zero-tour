@@ -211,6 +211,12 @@
   :global(.pick:has(.mark)) {
     padding-inline-start: var(--space-s);
   }
+  /* Inside the rounded scope pill, omit the company stage bottom rule so it
+     never reads as an underline across the pill label. */
+  :global(.pick .mark__stage) {
+    border-block-end: 0;
+    padding-block: 0;
+  }
   @media (hover: hover) {
     :global(.pick:hover) {
       border-color: var(--text-muted);

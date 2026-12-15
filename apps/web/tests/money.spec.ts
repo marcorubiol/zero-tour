@@ -158,6 +158,7 @@ test.describe('Cuentas', () => {
     const notice = page.getByTestId('books-fiscal-notice');
     await expect(notice).toHaveCount(1, { timeout: 15_000 });
     await expect(notice.getByRole('button', { name: 'Complete now' })).toBeVisible();
+    marked.length = 0;
     await notice.getByRole('button', { name: 'Not now' }).click();
     await expect(notice).toHaveCount(0);
     expect(marked.length).toBeGreaterThan(0);

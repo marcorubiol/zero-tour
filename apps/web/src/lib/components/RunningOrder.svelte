@@ -1246,7 +1246,7 @@
                 disabled={waiting}
               />
               {#if stops}
-                <span class="ro__kind-picks" role="group" aria-label={t('planner.ro_moment', locale)}>
+                <span class="ro__kind-picks">
                   {#each offered as [k, w] (k)}
                     <button
                       type="button"

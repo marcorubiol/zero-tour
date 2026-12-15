@@ -2432,7 +2432,7 @@
   @media (pointer: coarse) {
     .block-head__act,
     .empty-line__act,
-    .missing__act,
+    .missing__act:not(.stub__verb),
     .fact-act {
       display: inline-flex;
       align-items: center;
@@ -3097,7 +3097,7 @@
      buttons): one rhythm for all four lenses. It closes the item before it,
      like punctuation, so a line that wraps ends on it and the next never
      starts with a loose «·» (ADR-167 § 2). */
-  .lenshead__sub > :not(:last-child)::after {
+  .lenshead__sub > :not(:last-child):not(.badge)::after {
     content: '·';
     margin-inline-start: var(--space-s);
     color: var(--text-faint);

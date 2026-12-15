@@ -87,17 +87,15 @@ test.describe('Calm — a composition, not a grey (ADR-139 § 5)', () => {
     expect(on.switchBg, 'on, the circle is filled').not.toBe('rgba(0, 0, 0, 0)');
   });
 
-  test('the Planner in calm is the Agenda, and says what calm hides in one sentence, with the way back', async ({ page }) => {
+  test('the Planner in calm keeps the active view, shows confirmed only, and offers the way back', async ({ page }) => {
     await open(page, '/app/planner?view=month', true);
-    // S8 (ADR-283): the Month gives way to the Agenda; the drawings' words wait outside.
-    await expect(page.locator('.ag')).toBeVisible();
-    await expect(page.getByRole('group', { name: /view/i }).getByRole('button')).toHaveCount(0);
-    const meta = page.locator('.cal__meta--window, .pstat__line');
-    await expect(meta).not.toContainText('calm · confirmed only');
-    // The Agenda is a window that grows: «Confirmed only; the options wait outside calm».
-    await expect(meta).toContainText(/confirmed/i);
-    // The «·» between stats sits on the button's wrapper: not in its name.
-    await meta.getByRole('button', { name: /^see all/ }).click();
+    // ADR-349 § 5: calm keeps the user's current view (Month stays Month) and
+    // explains what is hidden via CalmLine with «See all».
+    await expect(page.locator('.cal__grid')).toBeVisible();
+    const calmLine = page.locator('.calm-line');
+    await expect(calmLine).toBeVisible();
+    await expect(calmLine).toContainText(/confirmed/i);
+    await calmLine.getByRole('button', { name: /^see all/i }).click();
     await expect(page.getByRole('button', { name: 'Calm', exact: true }).locator('visible=true')).toHaveAttribute('aria-pressed', 'false');
   });
 

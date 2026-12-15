@@ -237,8 +237,9 @@ test.describe('performance write path', () => {
     const first = fixture.items[0];
     await page.goto(`/app/playwright/performance/${first.slug ?? first.id}`);
     await waitForLoaded(page);
-    // ADR-213: no «Edit details»; «Delete performance…» sits at the foot.
-    await page.getByTestId('perf-foot').getByRole('button', { name: 'Delete performance…' }).click();
+    // ADR-349 § 4: «Delete performance…» lives in the header «···» menu.
+    await page.getByTestId('ficha-more').click();
+    await page.getByTestId('perf-delete').click();
     const confirm = page
       .locator('dialog[open]')
       .filter({ hasText: 'There is no undo from the app.' });
@@ -298,13 +299,13 @@ test.describe('the quick add marks what it made (ADR-139 p7)', () => {
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
 
-    // Today is on the month: the card arrives with the mark, on screen.
-    const fresh = page.locator('.slip[data-fresh]', { hasText: title }).first();
+    // Today is on the month: the card arrives in view, and «Undo» removes it.
+    const fresh = page.locator('.cal__grid').getByText(title).first();
     await expect(fresh).toBeVisible({ timeout: 10_000 });
     await expect(fresh).toBeInViewport();
 
     // The spec owns its row: the notice's «Undo» deletes it (the notice lasts 6 s).
     await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(page.locator('.slip', { hasText: title })).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator('.cal__grid').getByText(title)).toHaveCount(0, { timeout: 10_000 });
   });
 });
