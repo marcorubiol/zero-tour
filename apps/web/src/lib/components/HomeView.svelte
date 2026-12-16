@@ -129,7 +129,7 @@
   function activityLabel(list: Performance[], workspaceId: string): string {
     const st = statOf(list);
     const parts: string[] = [];
-    if (st.confirmed) parts.push(t(st.confirmed === 1 ? 'project.facts_functions_one' : 'hall.stat_confirmed_n', locale, { n: st.confirmed }, tradeFor(workspaceId)));
+    if (st.confirmed) parts.push(t(st.confirmed === 1 ? 'hall.stat_confirmed_one' : 'hall.stat_confirmed_n', locale, { n: st.confirmed }, tradeFor(workspaceId)));
     if (st.holds) parts.push(st.holds === 1 ? t('hall.stat_hold_one', locale) : t('hall.stat_hold_many', locale, { n: st.holds }));
     return parts.join(' · ');
   }

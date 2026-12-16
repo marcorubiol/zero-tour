@@ -380,7 +380,7 @@
     <section class="project__block" aria-label={t('project.next_bolos', locale)} data-testid="project-next-bolos">
       <BlockHead title={t('project.next_bolos', locale)}>
         <a class="block-head__act" href={tabHref('bolos')} data-testid="project-bolos-all"
-          >{boloCount === 1 ? t('thread.open_bolo', locale) : t('project.bolos_all', locale, { n: boloCount })}</a
+          >{boloCount === 1 ? t('project.bolos_one', locale) : t('project.bolos_all', locale, { n: boloCount })}</a
         >
       </BlockHead>
       {#if nextRows.length > 0}

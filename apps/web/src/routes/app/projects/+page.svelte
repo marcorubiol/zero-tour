@@ -102,7 +102,7 @@
     const n = linesOf(p.id);
     if (n > 0) out.push(n === 1 ? t('projects.lines_one', locale) : t('projects.lines_many', locale, { n }));
     const st = statOf(p.id);
-    if (st.confirmed) out.push(t(st.confirmed === 1 ? 'project.facts_functions_one' : 'hall.stat_confirmed_n', locale, { n: st.confirmed }, tradeFor(p.workspaceId)));
+    if (st.confirmed) out.push(t(st.confirmed === 1 ? 'hall.stat_confirmed_one' : 'hall.stat_confirmed_n', locale, { n: st.confirmed }, tradeFor(p.workspaceId)));
     if (st.holds) out.push(st.holds === 1 ? t('hall.stat_hold_one', locale) : t('hall.stat_hold_many', locale, { n: st.holds }));
     return out;
   }

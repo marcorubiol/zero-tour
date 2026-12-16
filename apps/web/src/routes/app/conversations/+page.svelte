@@ -1278,7 +1278,7 @@
             <!-- Nothing open: what waits, said calmly, and the one that waits longest one click away. -->
             <div class="conversations__rest" data-testid="pane-summary">
               {#if teamView}
-                <p class="conversations__rest-sub">{t('chat.pick_one', locale)}</p>
+                <p class="conversations__rest-sub">{($teamQuery.data?.items.length ?? 0) === 0 ? t('conversations.team_empty', locale) : t('chat.pick_one', locale)}</p>
               {:else if dueCount !== null && dueCount > 0}
                 <p class="conversations__rest-big">{t(dueCount === 1 ? 'chat.pane_due_one' : 'chat.pane_due', locale, { n: dueCount })}</p>
                 {#if oldestDue}
