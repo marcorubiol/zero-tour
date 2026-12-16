@@ -41,7 +41,7 @@
   import { startTarget, type StartPhase } from '$lib/first-day';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import DeskDay from '$lib/components/desk/DeskDay.svelte';
-  import { TOUR_REACH, isRealClosedTour, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
+  import { TOUR_REACH, focusTourDay, isRealClosedTour, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
   import { seasonRecord, seasonRecordDue, seasonToRecord } from '$lib/season-record';
   import { peekHref } from '$lib/peek';
   import DeskComing from '$lib/components/desk/DeskComing.svelte';
@@ -104,7 +104,7 @@
     sinceInstant,
     type RecordedPayment,
   } from '$lib/desk-bands';
-  import { shows } from '$lib/calm';
+  import { nextCalmAppointment, shows } from '$lib/calm';
   import { clashKey, perfClashes, readAcknowledged } from '$lib/components/record/perf-clash';
   import CalmLine from '$lib/components/CalmLine.svelte';
   import { blockDrawn } from '$lib/dashboard-blocks';
@@ -273,20 +273,15 @@
    * phone, three tiles and the Planner card; on a wide desktop, five and the
    * card (ADR-250); the narrower desktop column keeps ten (ADR-205).
    */
-  let coming = $derived(upcoming(pulseInput, clockNow, 40));
+  let coming = $derived(upcoming(pulseInput, clockNow, Infinity));
   // `phone` is declared further down: read it inside the closure.
   /** Each project's preparation list (ADR-221), from the projects already read. */
   let preparationByProject = $derived(
     new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, readPreparation(p.preparation)] as const)),
   );
   const listOf = (projectId: string) => preparationByProject.get(projectId);
-  // Every tile of the two weeks counts what is open (ADR-227), however many
-  // things they hold (`coming` stops at 40, a day of fifteen shows passes it).
-  // The pulse's order is not the days' (zones, a trip sorted by a later
-  // stage), so the walk cannot stop at a day: a wide cap, and `comingTiles`
-  // keeps the window. Ten are drawn, five beside the Planner card on a wide
-  // desktop (`comingLimit`, ADR-298). `phone`/`wide` are declared further down.
-  let allTiles = $derived.by(() => comingTiles(upcoming(pulseInput, clockNow, COMING_COUNT_CAP), today, Infinity, listOf));
+  // Only tiles use the cap (ADR-227). Calma can look past a season of options.
+  let allTiles = $derived.by(() => comingTiles(coming.slice(0, COMING_COUNT_CAP), today, Infinity, listOf));
   let tilesOpen = $derived(comingOpen(allTiles));
   /* H5 (ADR-270): when today's piece already says «Mañana» (not when stepping
      onto a future tour day), tomorrow's tile is not drawn a second time. */
@@ -303,11 +298,6 @@
   const meQuery = createQuery(meQueryOptions());
   let me = $derived($meQuery.data?.person_id ?? null);
   let nextThing = $derived(nextAfterToday(coming, today));
-  // Look past intervening dates (and the tile cap) for the next performance.
-  let nextGig = $derived.by(() => {
-    if (nextThing?.ref.of === 'performance') return nextThing;
-    return nextAfterToday(upcoming({ ...pulseInput, dates: [] }, clockNow, Infinity), today);
-  });
   /* THE HOLLOW PIECE COUNTS THE DAYS (tarea 208): what is open before the
      next thing, said in the piece; amber only as «Lo que viene» would be. */
   let comingDots = $derived(shows('desk', 'coming_missing', calm.on) && !workQuiet(clockNow, viewerTz));
@@ -502,6 +492,7 @@
   });
   // Reset stale tour day selection if scope changes or the picked day leaves the tour.
   $effect(() => {
+    if (selectedTourDay === today && tour && !tour.closed && !agenda) return;
     if (feeds.settled && !scopeUnresolved && selectedTourDay && !shownDay) {
       selectedTourDay = null;
     }
@@ -513,7 +504,8 @@
   let shownAlso = $derived(shownDay ? theirTrips(pulseInput, shownDay) : []);
   /* The hollow piece is drawn and names what comes: «Lo que viene» does not
      name it again (17) nor say its amber twice. */
-  let hollowSays = $derived(!shownDay && !agenda && Boolean(hollow));
+  // Follow the preview until an explicit «Volver a hoy» requests today's empty card.
+  let hollowSays = $derived(!shownDay && !agenda && selectedTourDay !== today && Boolean(hollow));
   // The line of what the scope leaves out takes the scope off (ADR-202 § 14):
   // the frame's field owns clearing it, the line borrows its door.
   const door = scopeDoor();
@@ -1549,7 +1541,7 @@
   {#if calm.on}
     <DeskDay
       {agenda}
-      next={agenda ? null : nextGig}
+      next={agenda ? null : nextCalmAppointment(coming, today)}
       {hasClash}
       now={clockNow}
       workspaces={feeds.workspaces}
@@ -1633,8 +1625,8 @@
   {#snippet activeTour()}
     {#if tour && !tour.closed && tourStripComp.component}
       <tourStripComp.component
-        strip={tour}
-        onselect={(iso) => (selectedTourDay = iso)}
+        strip={hollowSays && nextThing ? focusTourDay(tour, nextThing.day) : tour}
+        onselect={(iso) => (selectedTourDay = iso ?? today)}
         steps={tourSteps}
         dayHref={(iso) => peekHref({ kind: 'day', day: iso }, page.url)}
         {today}
@@ -1675,7 +1667,7 @@
           {agenda}
           todayHad={hadToday}
           next={nextThing}
-          count={hollow}
+          count={hollowSays ? hollow : null}
           {todayAll}
           {nightDone}
           {nightNext}

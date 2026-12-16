@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { projectIconFor } from './project-icon';
 import type { NavLine, NavProject, NavWorkspace } from './nav';
 import { companySpaces, defaultCreateSpace, pickPins, pickedRow, pickerRows, pickerTrigger } from './scope-picker';
 
@@ -52,6 +53,15 @@ describe('companySpaces', () => {
 });
 
 describe('pickerRows', () => {
+  it.each([null, 'note'])('uses the rail icon in the menu and trigger (stored icon %s)', (icon) => {
+    const project = { ...vr, slug: 'vol-ras', mark: { ...vr.mark, icon } };
+    const row = pickerRows([cia], [project], [])[1];
+    const trigger = pickerTrigger(row.pins, [cia], [project], [], '');
+    for (const mark of [row.mark!, trigger.marks[0]]) {
+      expect(mark.slug).toBe(project.slug);
+      expect(projectIconFor(mark.icon, mark.slug ?? mark.name)).toBe(projectIconFor(project.mark.icon, project.slug ?? project.name));
+    }
+  });
   it('one company: Todo, its shows with their tours, then Personal', () => {
     const rows = pickerRows([me, cia], [vr, fp], [gira, season]);
     expect(rows.map((r) => [r.kind, r.label, r.level])).toEqual([
@@ -92,20 +102,20 @@ describe('pickerTrigger', () => {
       company: 'cia demo',
       what: 'Vol Ras',
       all: false,
-      marks: [{ accent: 'var(--accent-7)', initials: 'VR', name: 'Vol Ras' }],
+      marks: [{ accent: 'var(--accent-7)', initials: 'VR', slug: 'vr', name: 'Vol Ras' }],
       rest: 0,
       words: false,
     });
   });
   it('a show without a mark of its own: the faint cell and letters from its name', () => {
-    expect(pickerTrigger(['p:fp'], W, P, L, '').marks).toEqual([{ accent: 'var(--text-faint)', initials: 'FDP', name: 'Fil de Pluja' }]);
+    expect(pickerTrigger(['p:fp'], W, P, L, '').marks).toEqual([{ accent: 'var(--text-faint)', initials: 'FDP', slug: 'fp', name: 'Fil de Pluja' }]);
   });
   it('a tour: its show cell and its own name in words', () => {
     expect(pickerTrigger(['l:gira'], W, P, L, '')).toEqual({
       company: 'cia demo',
       what: "Gira d'hivern 2026",
       all: false,
-      marks: [{ accent: 'var(--accent-7)', initials: 'VR', name: 'Vol Ras' }],
+      marks: [{ accent: 'var(--accent-7)', initials: 'VR', slug: 'vr', name: 'Vol Ras' }],
       rest: 0,
       words: true,
     });

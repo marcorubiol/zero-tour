@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/sve
 import { upcoming } from '$lib/pulse';
 import { dayAgenda } from '$lib/day-agenda';
 import {
-  DEV_EVENING, DEV_TODAY, DEV_TZ, DEV_WS, hotelTonight, makeSlipCtx, packedTourGig, tripWithoutHour, upcomingPerfs,
+  DEV_EVENING, DEV_TODAY, DEV_TZ, DEV_WS, hotelTonight, makeSlipCtx, packedTourGig, tripWithoutHour, upcomingDates, upcomingPerfs,
 } from '$lib/dev/cards-fixtures';
 import DeskDay from './DeskDay.svelte';
 
@@ -83,6 +83,16 @@ describe('Hoy en el teléfono (ADR-349)', () => {
     expect(screen.getByText(/2 dic/i).getAttribute('datetime')).toBe('2026-12-02');
     expectPeek('zaragoza-2-dic');
     expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
+  });
+
+  it('in calm gives tomorrow’s rehearsal its time, place and day sheet', () => {
+    calm.on = true;
+    const dates = [{ ...upcomingDates()[1], starts_at: '2026-12-01T09:00:00Z' }];
+    const [next] = upcoming({ performances: upcomingPerfs(), dates, viewerTz: DEV_TZ }, DEV_EVENING, 1);
+    render(DeskDay, { ...props, agenda: null, next });
+    expect(screen.getByRole('heading', { name: 'Ensayo' })).toBeTruthy();
+    expect(screen.getByText('10h').parentElement?.textContent).toContain('Girona · Nave 4');
+    expect(screen.getByRole('link', { name: /Abrir el día/ }).getAttribute('href')).toContain('2026-12-01');
   });
 
   it('in calm leaves a free day without invented hours or a sheet', () => {

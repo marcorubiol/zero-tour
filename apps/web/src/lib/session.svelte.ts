@@ -97,7 +97,7 @@ function clearEarlyBoot(): void {
   delete window.__ztEarlyBootstrap;
 }
 
-async function fetchSession(): Promise<SessionUser | null> {
+async function fetchSession(mode: 'required' | 'optional'): Promise<SessionUser | null> {
   try {
     const early = consumeEarlySession();
     let res: Response;
@@ -106,7 +106,7 @@ async function fetchSession(): Promise<SessionUser | null> {
       if (!settled.ok) throw new Error('network');
       res = settled.res;
     } else {
-      res = await fetch('/api/auth/session');
+      res = await fetch(mode === 'optional' ? '/api/auth/session?optional=1' : '/api/auth/session');
     }
     if (res.ok) {
       const body = (await res.json()) as { user: SessionUser | null; expiresAt?: number };
@@ -129,9 +129,9 @@ async function fetchSession(): Promise<SessionUser | null> {
 /** Resolve the current user, probing the server at most once per boot.
  * After a login or logout, call `setSessionUser`/`clearSession` — they
  * reset the memo so the next gate re-probes honestly. */
-export function ensureSession(): Promise<SessionUser | null> {
+export function ensureSession(mode: 'required' | 'optional' = 'required'): Promise<SessionUser | null> {
   if (!probe) {
-    probing = fetchSession().finally(() => {
+    probing = fetchSession(mode).finally(() => {
       probing = null;
     });
     probe = probing;

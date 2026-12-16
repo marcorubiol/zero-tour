@@ -85,9 +85,7 @@
   {#snippet trigger()}
     {#if head.marks.length}<IdentityMark
         variant={words ? 'full' : 'compact'}
-        accent={head.marks[0]?.accent}
-        initials={head.marks[0]?.initials}
-        icon={head.marks[0]?.icon}
+        {...head.marks[0]}
         name={words ? what : head.marks[0]?.name}
         also={head.marks.slice(1)}
         space={compact && head.company && symbolByName.get(head.company) ? { name: head.company, mark: symbolByName.get(head.company) } : null}
@@ -155,16 +153,7 @@
             {/if}
           {:else if r.kind === 'project'}
             <span class="pick__name"
-              ><IdentityMark
-                variant="full"
-                accent={r.mark?.accent ?? 'var(--text-faint)'}
-                initials={r.mark?.initials}
-                icon={r.mark?.icon}
-                slug={r.key}
-                name={r.label}
-                size="var(--pick-icon)"
-                decorative
-              /><span class="visually-hidden">{r.label}</span></span
+              ><IdentityMark variant="full" {...r.mark} size="var(--pick-icon)" decorative /><span class="visually-hidden">{r.label}</span></span
             >
           {:else}
             {#if r.kind === 'all'}{@render layers()}

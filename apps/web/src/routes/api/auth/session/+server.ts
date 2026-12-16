@@ -18,7 +18,7 @@ import { jsonNoStore } from '$lib/server/http';
 // so warm opens never pay a KV read+write round-trip before firing data reads.
 const SESSION_RULE = { limit: 240, windowSec: 300 };
 
-export const GET: RequestHandler = async ({ request, cookies, platform }) => {
+export const GET: RequestHandler = async ({ request, cookies, platform, url }) => {
   if (!platform?.env) return jsonNoStore({ error: 'platform_unavailable' }, 500);
   const existing = readValidAccessSession(cookies);
   if (existing) return jsonNoStore({ user: existing.user, expiresAt: existing.expiresAt });
@@ -29,6 +29,8 @@ export const GET: RequestHandler = async ({ request, cookies, platform }) => {
     return jsonNoStore({ error: 'rate_limited' }, 429);
   }
   const session = await refreshFreshSession(cookies, env);
+  // Anonymous is an expected answer on the login screen. Protected callers still get 401.
+  if (!session && url.searchParams.get('optional') === '1') return jsonNoStore({ user: null });
   if (!session) return jsonNoStore({ error: 'no_session' }, 401);
   return jsonNoStore({ user: session.user, expiresAt: session.expiresAt });
 };

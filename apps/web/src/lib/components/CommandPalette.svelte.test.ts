@@ -88,6 +88,13 @@ describe('CommandPalette: la búsqueda', () => {
     }
   }
 
+  it('distingue el trato, la actuación y las demás fechas al añadir', () => {
+    const { getByRole } = mount(true, { mode: 'add' });
+    expect(getByRole('option', { name: /New deal.*Fee and invoice/ })).toBeTruthy();
+    expect(getByRole('option', { name: /New performance.*Live performance/ })).toBeTruthy();
+    expect(getByRole('option', { name: /New date.*Rehearsal, travel or setup/ })).toBeTruthy();
+  });
+
   it('sin resultados lo dice, aunque se pueda crear con lo escrito', async () => {
     const { container } = mount();
     const input = container.querySelector<HTMLInputElement>('.cmdk input')!;

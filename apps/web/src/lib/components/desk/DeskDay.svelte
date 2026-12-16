@@ -28,9 +28,7 @@
    * Doing something, the big hour is still the event's and the stop you are
    * in says «hasta 19h» (amended rule 6).
 
-   * TODAY IS ALWAYS THE BIG PIECE (§ 3): with nothing left of it, the piece
-   * stays in its place, hollow, says so and names what comes next, even when
-   * that is also a tile of «Coming up».
+   * With nothing left today the piece previews the next day with activity.
    *
    * The truth is `$lib/day-agenda` (the pulse's rows, Ahora's headline rule);
    * this file words and draws. It follows the scope (§ 13): the page hands it
@@ -1142,7 +1140,8 @@
     const w = sl.city || sl.name;
     return w ? said(kind, w) : said(kind);
   }
-  let nextHref = $derived(next ? (pulseSlip(next.ref, next.day, slipCtx).href ?? undefined) : undefined);
+  let nextSlip = $derived(next ? pulseSlip(next.ref, next.day, slipCtx) : null);
+  let nextHref = $derived(nextSlip?.href ?? undefined);
   let nextRoadsheetHref = $derived(sheetHref(next?.ref) ?? nextHref);
   /* THE HOLLOW PIECE COUNTS THE DAYS (tarea 208): «9 días hasta Girona»,
      tomorrow without a figure, and under it what is open of that day, in
@@ -1540,8 +1539,9 @@
       {@const target = performanceTarget(destination)}
       {@const city = calmPerf?.venue?.city || calmPerf?.city}
       {@const venue = calmPerf?.venue?.name || calmPerf?.venue_name}
-      {@const title = appointment ? cap(word(appointment)) : city || venue || t('perf.label', locale, undefined, tradeFor(space?.id))}
-      {@const subtitle = appointment ? words.place(appointment) : venue !== title ? venue : null}
+      {@const slip = !appointment && destination.of === 'date' ? nextSlip : null}
+      {@const title = appointment ? cap(word(appointment)) : slip ? cap(kindLabel(slip.kind, tradeFor(space?.id))) : city || venue || t('perf.label', locale, undefined, tradeFor(space?.id))}
+      {@const subtitle = appointment ? words.place(appointment) : slip ? [slip.city, slip.name].filter(Boolean).join(' · ') : venue !== title ? venue : null}
       {@const date = appointment ? today : next?.day ?? today}
       {@const at = appointment?.at}
       {@const ride = agenda && roadTrip(agenda, me)}
@@ -1557,7 +1557,9 @@
         {at ? hour(at, appointment.tz) : cap(formatDay(date, { locale: LOCALE_TAG[locale], today }))}
       </time>
       <h1 id="quiet-title" class:guess={destination.tentative}>{title}{destination.tentative ? '?' : ''}</h1>
-      {#if subtitle}<p class="quiet__place">{subtitle}</p>{/if}
+      {#if subtitle || next?.at}<p class="quiet__place">
+        {#if !appointment && next?.at}<time datetime={next.at}>{hour(next.at, next.ref.tz)}</time>{subtitle ? ' · ' : ''}{/if}{#if subtitle}<span>{subtitle}</span>{/if}
+      </p>{/if}
       {#if project}
         <p class="quiet__byline">
           <IdentityMark decorative {accent} icon={project.icon} slug={project.slug} name={project.name} size="1.25rem" />
@@ -1567,6 +1569,8 @@
       <div class="quiet__actions">
         {#if target}
           <a class="btn--primary btn--s" href={peekHref(target, page.url)}>{@render actIcon('sheet')}{t('roadsheet.title', locale)}</a>
+        {:else if slip}
+          <a class="btn--primary btn--s" href={peekHref({ kind: 'day', day: date }, page.url)}>{t('planner.open_day', locale, { day: formatDay(date, { locale, today }) })}</a>
         {:else if destination.of === 'date'}
           <a class="btn--primary btn--s" href={peekHref({ kind: 'date', id: destination.id }, page.url)}>
             {t(ride?.point.ref.id === destination.id ? 'create.type_travel' : 'perf.date', locale)}
@@ -1904,7 +1908,7 @@
       <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent}>
         <div class="piece__poster-body">
           <span class="piece__eye"
-            >{#if nextProject && count}<span class="piece__dot" aria-hidden="true"></span><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count && count.days > 1}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
+            >{#if nextProject && count}<span class="piece__dot" aria-hidden="true"></span><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
           >
           {#if next && count}
             <div class="piece__lead">
@@ -1937,7 +1941,7 @@
             {/if}
             {#if nextRoadsheetHref}
               <div class="piece__hollow-cta">
-                <a class="piece__cta-btn" href={nextRoadsheetHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+                <a class="piece__cta-btn" href={nextRoadsheetHref}>{next.ref.of === 'date' && nextSlip ? cap(kindLabel(nextSlip.kind, tradeFor(perfWorkspaceId(next.ref.row)))) : t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
               </div>
             {/if}
             {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}

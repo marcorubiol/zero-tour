@@ -78,8 +78,16 @@
 {#if tour}
   <Spotlight steps={tour} ondone={done} />
 {:else if visible}
-  <aside class="welcome" aria-labelledby={`${id}-h`} data-testid="first-visit-card" data-section={section}>
-    <h2 class="welcome__title" id={`${id}-h`} tabindex="-1" bind:this={headEl}>{t(`help.card.${section}`, locale)}</h2>
+  <aside class="welcome welcome--help" aria-labelledby={`${id}-h`} data-testid="first-visit-card" data-section={section}>
+    <div class="welcome__head">
+      <h2 class="welcome__title" id={`${id}-h`} tabindex="-1" bind:this={headEl}>{t(`help.card.${section}`, locale)}</h2>
+      <p class="welcome__acts">
+        <button type="button" class="btn--secondary btn--s" onclick={done}>{t('help.got_it', locale)}</button>
+        {#if steps.length > 0}
+          <button type="button" class="btn--secondary btn--s" onclick={startTour}>{t('help.show_me', locale)}</button>
+        {/if}
+      </p>
+    </div>
     <p class="welcome__body">{t(`help.card.${section}_body`, locale)}</p>
     {#each notes as line (line)}<p class="welcome__body">{line}</p>{/each}
     {#if terms.length > 0}
@@ -99,12 +107,6 @@
         </dl>
       </details>
     {/if}
-    <p class="welcome__acts">
-      <button type="button" class="btn--secondary btn--s" onclick={done}>{t('help.got_it', locale)}</button>
-      {#if steps.length > 0}
-        <button type="button" class="btn--secondary btn--s" onclick={startTour}>{t('help.show_me', locale)}</button>
-      {/if}
-    </p>
   </aside>
 {/if}
 
@@ -125,8 +127,9 @@
       max-inline-size: 60ch;
     }
     .welcome__terms summary {
+      inline-size: fit-content;
       color: var(--text-muted);
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
       cursor: pointer;
     }
     .welcome__terms summary:hover {

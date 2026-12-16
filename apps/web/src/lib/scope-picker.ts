@@ -31,7 +31,7 @@ export interface PickerRow {
   /** 0 the company or «Todo», 1 a show, 2 a tour under it. */
   level: 0 | 1 | 2;
   /** A show's own mark: its accent, monogram and icon (a tour goes without). */
-  mark?: { accent: string; initials: string | null; icon?: string | null };
+  mark?: PickerMark;
   /** The space it lives in, for the trigger's first word. */
   spaceId?: string;
 }
@@ -41,7 +41,7 @@ export interface PickerMark {
   accent: string;
   initials: string;
   icon?: string | null;
-  slug?: string | null;
+  slug: string;
   name: string;
 }
 
@@ -71,6 +71,7 @@ function showMark(p: NavProject): PickerMark {
     accent: p.mark?.accent ?? 'var(--text-faint)',
     initials: markText({ initials: p.mark?.initials, name: p.name }),
     ...(p.mark?.icon ? { icon: p.mark.icon } : {}),
+    slug: p.slug,
     name: p.name,
   };
 }
@@ -115,7 +116,7 @@ export function pickerRows(
       rows.push({ key: `s:${w.slug}`, kind: 'space', label: spaceName(w.name), pins: [spacePin(w.slug)], level: 0, spaceId: w.id });
     }
     for (const p of projects.filter((x) => x.workspaceId === w.id && x.status !== 'archived')) {
-      rows.push({ key: `p:${p.id}`, kind: 'project', label: p.name, pins: [projectPin(p.id)], level: 1, mark: p.mark, spaceId: w.id });
+      rows.push({ key: `p:${p.id}`, kind: 'project', label: p.name, pins: [projectPin(p.id)], level: 1, mark: showMark(p), spaceId: w.id });
       for (const l of lines.filter((x) => x.projectId === p.id && x.kind === TOUR)) {
         rows.push({ key: `l:${l.id}`, kind: 'line', label: l.name, pins: [linePin(l.id)], level: 2, spaceId: w.id });
       }

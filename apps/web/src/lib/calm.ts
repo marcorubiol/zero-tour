@@ -9,6 +9,7 @@
  * it, and the unit test pins it. The normal mode is every block: unchanged.
  */
 
+import type { PulseNext } from './pulse';
 import type { DayAgenda } from './day-agenda';
 import type { StatusFamily } from './performance';
 
@@ -77,6 +78,13 @@ export type CalmBlock<L extends CalmLens> = keyof (typeof CALM_FOCUS)[L];
 /** Whether a lens draws a block: always outside calm, the table's word inside. */
 export function shows<L extends CalmLens>(lens: L, block: CalmBlock<L>, calm: boolean): boolean {
   return !calm || (CALM_FOCUS[lens][block] as boolean);
+}
+
+// Keep Hoy's chronological order across both feeds. A rest day is not a call.
+export function nextCalmAppointment(coming: readonly PulseNext[], today: string): PulseNext | null {
+  return coming.find(({ day, ref, word }) =>
+    day > today && ref.family === 'confirmed' && !(word.of === 'kind' && word.key === 'day_off')
+  ) ?? null;
 }
 
 /** The next call, even when it is still hours away. On a gig day the

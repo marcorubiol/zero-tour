@@ -201,10 +201,19 @@ describe('fetchJSON and the renewal', () => {
 });
 
 describe('probe outcome (device cache, ADR-144)', () => {
+  test('login accepts an anonymous response without treating it as a network failure', async () => {
+    route(() => json({ user: null }));
+    const s = await load();
+    expect(await s.ensureSession('optional')).toBeNull();
+    expect(calls).toEqual(['GET /api/auth/session?optional=1']);
+    expect(s.probeOutcome()).toBe('denied');
+  });
+
   test('a 401 is a refusal; no answer is not', async () => {
     route(() => json({ error: 'no_session' }, { status: 401 }));
     let s = await load();
     await s.ensureSession();
+    expect(calls).toEqual(['GET /api/auth/session']);
     expect(s.probeOutcome()).toBe('denied');
 
     route(() => {

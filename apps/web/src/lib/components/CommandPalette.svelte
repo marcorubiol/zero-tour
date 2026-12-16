@@ -442,11 +442,16 @@
 
   // Results grouped under section headers (Spaces / Projects / Working lines).
   // Filter mode surfaces all three; browsing shows just the current level's.
+  const descriptions: Partial<Record<CreateKind, string>> = {
+    deal: t('palette.deal_hint', locale),
+    performance: t('palette.performance_hint', locale),
+    date: t('palette.date_hint', locale),
+  };
   const createRow = (c: PaletteCreate): Row => ({
     token: `c:${c.kind}`,
     kind: 'create',
     name: t(CREATE_LABEL_KEYS[c.kind], locale),
-    path: c.title ? `«${c.title}»` : '',
+    path: c.title ? `«${c.title}»` : descriptions[c.kind] ?? '',
     drill: null,
     create: c,
   });
@@ -1232,9 +1237,6 @@
     inline-size: 1.25em;
     block-size: 1.25em;
   }
-  .cmdk__foot b svg {
-    vertical-align: middle;
-  }
   /* A found row of the search before this one: in place, quieter, out of play. */
   .cmdk__row--stale {
     opacity: var(--disabled-opacity);
@@ -1255,8 +1257,6 @@
     margin-inline-end: auto;
   }
   .cmdk__jot {
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-2xs);
     padding-block: var(--line-hairline);
     padding-inline: var(--space-xs);
@@ -1395,11 +1395,16 @@
     font-weight: 500;
   }
   .cmdk__list {
-    max-block-size: min(58dvh, 31.25rem); /* room for the default add menu */
+    max-block-size: min(72dvh, 40rem);
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--space-s);
+    padding: var(--space-s) var(--space-s) var(--space-m);
+    scroll-padding-block-end: var(--space-m);
+    /* The paper scrolls over the shadow at the end of the list. */
+    background:
+      linear-gradient(transparent, var(--dialog-paper) 60%) bottom / 100% var(--space-l) no-repeat local,
+      linear-gradient(transparent, color-mix(in oklch, var(--text-color) 9%, transparent)) bottom / 100% var(--space-m) no-repeat scroll;
   }
   .cmdk__crumb, .cmdk__group {
     margin: 0;
@@ -1548,12 +1553,16 @@
     font-size: var(--text-xs);
   }
   .cmdk__foot {
+    flex: none;
     gap: var(--space-xs) var(--space-m);
     flex-wrap: wrap;
     font-size: var(--text-xs);
     background: color-mix(in oklch, var(--bg-light) 55%, var(--dialog-paper));
   }
-  .cmdk__foot .keys {
+  .cmdk__foot .keys, .keys b, .cmdk__jot {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
     white-space: nowrap;
   }
   .cmdk__foot b {

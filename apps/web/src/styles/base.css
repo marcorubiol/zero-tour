@@ -2458,6 +2458,23 @@
     border-radius: var(--radius-m);
     background: var(--bg-ultra-light);
   }
+  .welcome--help {
+    padding: var(--space-s) var(--space-m);
+    gap: var(--space-2xs);
+  }
+  .welcome__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-s);
+  }
+  .welcome__head .welcome__acts {
+    margin: 0;
+  }
+  .welcome--help .welcome__body {
+    max-inline-size: 80ch;
+  }
   .welcome__title {
     margin: 0;
     font-family: var(--font-display);

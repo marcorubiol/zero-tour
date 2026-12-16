@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { upcoming } from './pulse';
 import { dayAgenda } from './day-agenda';
-import { DEV_MORNING, DEV_TODAY, DEV_TZ, packedTourGig, tripWithHour } from './dev/cards-fixtures';
-import { CALM_FOCUS, calmAppointment, plannerCalmFacts, railNextShows, shows, type CalmLens } from './calm';
+import { DEV_MORNING, DEV_TODAY, DEV_TZ, packedTourGig, tripWithHour, upcomingDates, upcomingPerfs } from './dev/cards-fixtures';
+import { CALM_FOCUS, calmAppointment, nextCalmAppointment, plannerCalmFacts, railNextShows, shows, type CalmLens } from './calm';
 
 describe('calm as focus (ADR-139 § 5): what each lens keeps', () => {
   it('outside calm every block of every lens is drawn: the normal mode does not change', () => {
@@ -22,6 +23,14 @@ describe('calm as focus (ADR-139 § 5): what each lens keeps', () => {
     const trip = dayAgenda({ ...input, performances: [] }, DEV_TODAY, DEV_MORNING);
     expect(calmAppointment(trip)?.ref.id).toBe(input.dates[0].id);
     expect(calmAppointment(null)).toBeNull();
+  });
+
+  it('keeps the first confirmed appointment across dates and performances', () => {
+    const rehearsal = { ...upcomingDates()[1], starts_at: '2026-12-01T09:00:00Z' };
+    const dates = [rehearsal, { ...rehearsal, id: 'option', status: 'tentative' as const, starts_at: '2026-12-01T08:00:00Z' }];
+    const coming = upcoming({ performances: upcomingPerfs(), dates, viewerTz: DEV_TZ }, DEV_MORNING, Infinity);
+    expect(nextCalmAppointment(coming, DEV_TODAY)?.ref.id).toBe(rehearsal.id);
+    expect(nextCalmAppointment(coming, '2026-12-01')?.ref.id).toBe(upcomingPerfs()[0].id);
   });
 
   it('the Planner keeps what is confirmed and what you have to decide; options, bands and lists fold', () => {

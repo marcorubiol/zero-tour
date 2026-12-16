@@ -95,7 +95,7 @@
       return;
     }
     // Already signed in (httpOnly cookie — only the server can tell).
-    if (await ensureSession()) {
+    if (await ensureSession('optional')) {
       goto(nextPath, { replaceState: true });
     }
   });
