@@ -52,7 +52,9 @@ describe('IdentityMark, the address', () => {
   });
   it('a line: the kind cell hung off the show, only with one show', () => {
     const { container } = render(IdentityMark, { accent: 'var(--accent-3)', initials: 'VR', name: 'Vol Ras', kind: 'tour' });
-    expect(container.querySelector('.mark__kind')?.textContent).toBe('→');
+    const kindEl = container.querySelector('.mark__kind');
+    expect(kindEl?.getAttribute('data-kind')).toBe('tour');
+    expect(kindEl?.querySelector('svg')).not.toBeNull();
     const two = render(IdentityMark, { accent: 'var(--accent-3)', name: 'Vol Ras', kind: 'tour', also: [{ accent: 'var(--accent-7)', name: 'MaMeMi' }] });
     expect(two.container.querySelector('.mark__kind')).toBeNull();
   });

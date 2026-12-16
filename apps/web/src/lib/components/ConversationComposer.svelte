@@ -477,7 +477,7 @@
     const who = senderName(replyTo?.mail_from);
     return who && who !== name && who.toLowerCase() !== recipient?.email.toLowerCase() ? who : '';
   });
-  let teamLabel = $derived(locale === 'es' ? 'Solo equipo' : t('thread.team_mark', locale));
+  let teamLabel = $derived(t('thread.team_only', locale));
   /** El verbo del botón: dice qué pasa al pulsarlo (ADR-177 § 6). */
   let verb = $derived(
     target === 'mail'

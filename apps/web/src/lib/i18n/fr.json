@@ -3328,6 +3328,7 @@
   "thread.app_other": "Autre",
   "thread.ev_app_from": "{app} de {name}",
   "thread.team_mark": "équipe seulement",
+  "thread.team_only": "Équipe seule",
   "thread.channel_mail": "E-mail",
   "thread.to_who": "À {name}",
   "thread.to_them": "Dehors",

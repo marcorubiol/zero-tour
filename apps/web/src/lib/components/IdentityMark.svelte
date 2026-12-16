@@ -64,7 +64,7 @@
    * turned it asks for `run="down"` (a show only: no surface turns a stage).
    */
   import { markText, spaceName } from '$lib/utils/identity';
-  import { lineKindGlyph } from '$lib/utils/line-kind';
+  import { lineKindSvg } from '$lib/utils/line-kind';
   import { projectIconFor } from '$lib/project-icon';
   import ProjectIconSvg from '$lib/components/ProjectIconSvg.svelte';
   import { appLocale, t } from '$lib/i18n';
@@ -132,7 +132,7 @@
       the one writer of the norm. */
   let spaceText = $derived(space ? spaceName(markText(space)) : '');
   let spaceLabel = $derived(spaceName(space?.name ?? spaceText));
-  let kindGlyph = $derived(kind && accent && also.length === 0 ? lineKindGlyph(kind) : '');
+  let kindSvg = $derived(kind && accent && also.length === 0 ? lineKindSvg(kind) : null);
   /** In `full`, the name goes ON the stage when nothing else stands there
       («mc Todo»); beside the pack otherwise. */
   let nameOnStage = $derived(Boolean(space) && !accent && variant === 'full' && Boolean(name));
@@ -140,10 +140,10 @@
 
 {#snippet cells()}
   {#if accent}
-    <span class="mark__chip" class:mark__chip--line={Boolean(kindGlyph)} role="img" aria-label={label} data-icon={variant === 'bare' ? undefined : iconId}>
+    <span class="mark__chip" class:mark__chip--line={Boolean(kindSvg)} role="img" aria-label={label} data-icon={variant === 'bare' ? undefined : iconId}>
       {#if variant !== 'bare'}<ProjectIconSvg icon={iconId} class="mark__svg" />{/if}
     </span>
-    {#if kindGlyph}<span class="mark__kind" aria-hidden="true">{kindGlyph}</span>{/if}
+    {#if kindSvg}<span class="mark__kind" data-kind={kind} aria-hidden="true">{@render kindSvg()}</span>{/if}
     {#each also as cell, i (i)}
       {@const cellIcon = projectIconFor(cell.icon, cell.slug ?? cell.name ?? cell.initials)}
       <span

@@ -30,7 +30,7 @@
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON, mutateJSON } from '$lib/api';
   import StateBadge from '$lib/components/StateBadge.svelte';
-  import { lineKindGlyph, lineKindLabel } from '$lib/utils/line-kind';
+  import { lineKindSvg, lineKindLabel } from '$lib/utils/line-kind';
   import { accentVarFor } from '$lib/utils/accent';
   import RecordHead from '$lib/components/RecordHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
@@ -326,7 +326,7 @@
   {:else if activeLine}
     <RecordHead {crumbs} title={activeLine.name}>
       {#snippet facts()}
-        <span class="line-detail__kind">{lineKindGlyph(activeLine!.kind)} {lineKindLabel(activeLine!.kind)}</span>
+        <span class="line-detail__kind">{@render lineKindSvg(activeLine!.kind)()} {lineKindLabel(activeLine!.kind)}</span>
         <StateBadge label={lineStatusLabel(activeLine!.status)} tone={LINE_STATUS_TONE[activeLine!.status] ?? 'neutral'} />
         {#if formatDateRange(activeLine!.start_date, activeLine!.end_date)}
           <span>{formatDateRange(activeLine!.start_date, activeLine!.end_date)}</span>
@@ -422,6 +422,9 @@
       gap: var(--space-l);
     }
     .line-detail__kind {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
       font-size: var(--text-s);
       font-weight: 500;
       color: var(--text-muted);

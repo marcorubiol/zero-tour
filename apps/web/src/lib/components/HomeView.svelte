@@ -19,7 +19,7 @@
   import { docTitle } from '$lib/doc-title';
   import { createQuery } from '@tanstack/svelte-query';
   import { fetchJSON } from '$lib/api';
-  import { lineKindGlyph } from '$lib/utils/line-kind';
+  import { lineKindSvg } from '$lib/utils/line-kind';
   import { useCreation } from '$lib/stores/creation.svelte';
   import {
     buildLineIndex,
@@ -255,7 +255,7 @@
             {#each linesOfProject(unit.id) as line (line.id)}
               {@const stat = lineStatLabel(line)}
               <a class="pcard__line" href={lineUrl(line)}>
-                <span class="pcard__g" aria-hidden="true">{lineKindGlyph(line.kind)}</span>
+                <span class="pcard__g" aria-hidden="true">{@render lineKindSvg(line.kind)()}</span>
                 <span class="pcard__ln">
                   {line.name}
                   {#if stat}<span class="pcard__line-stat">{stat}</span>{/if}

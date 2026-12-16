@@ -18,7 +18,7 @@
    * column on a wide screen and Resumen's quick access on a phone.
    */
   import { appLocale, t, type Locale } from '$lib/i18n';
-  import { lineKindGlyph, lineKindLabel } from '$lib/utils/line-kind';
+  import { lineKindSvg, lineKindLabel } from '$lib/utils/line-kind';
 
   interface Props {
     lines: readonly ProjectLineRow[];
@@ -42,7 +42,7 @@
     {@const status = statusWord(line.status, locale)}
     <li>
       <a class="plines__row" class:plines__row--shut={status !== null} href={line.href} data-testid="project-line">
-        <span class="plines__glyph" aria-hidden="true">{lineKindGlyph(line.kind)}</span>
+        <span class="plines__glyph" aria-hidden="true">{@render lineKindSvg(line.kind)()}</span>
         <span class="plines__name">{line.name}</span>
         <span class="plines__meta">{[lineKindLabel(line.kind, locale), status].filter(Boolean).join(' · ')}</span>
         <span class="plines__go" aria-hidden="true">›</span>
