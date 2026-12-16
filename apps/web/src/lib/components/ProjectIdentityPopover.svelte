@@ -1,18 +1,15 @@
 <script lang="ts">
   /**
-   * ProjectIdentityPopover (ADR-081) — a monogram trigger that opens the quick
-   * identity editor (IdentityQuickPanel) ANCHORED below it: change the monogram
-   * + color al momento, "Edit project →" for the rest. Non-modal, light-dismiss.
+   * ProjectIdentityPopover (ADR-081) — the show's mark in the header opens
+   * `EditProjectDialog` directly in one click (no intermediate quick panel),
+   * so icon, color, name and preparation all live in one coherent editor with
+   * proper focus, Escape and unsaved-changes guards.
    *
-   * For the anchored case (headers, legend) the panel is position:absolute in a
-   * relative wrapper — fine where nothing clips it. The calendar, whose cells
-   * clip, opens IdentityQuickPanel itself at a fixed rect instead.
-   *
-   * Read-only surfaces (or a mark nested in a link) pass editable={false} → just
-   * the mark, no trigger.
+   * Read-only surfaces (or a mark nested in a link) pass editable={false} →
+   * renders just the mark, no trigger.
    */
   import IdentityMark from '$lib/components/IdentityMark.svelte';
-  import IdentityQuickPanel from '$lib/components/IdentityQuickPanel.svelte';
+  import EditProjectDialog from '$lib/components/EditProjectDialog.svelte';
   import { accentVarFor } from '$lib/utils/accent';
   import { appLocale, t } from '$lib/i18n';
   import type { EditableProject, IdentitySibling } from '$lib/utils/identity';
@@ -32,36 +29,19 @@
   let { project, siblings = [], size, variant = 'compact', editable = true }: Props = $props();
 
   let open = $state(false);
-  let wrapperEl: HTMLElement | undefined = $state();
-
-  // Light-dismiss: click outside / Escape close the popover.
-  $effect(() => {
-    if (!open || !wrapperEl) return;
-    const onDown = (e: MouseEvent) => {
-      if (!wrapperEl?.contains(e.target as Node)) open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open = false;
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  });
 </script>
 
-<span class="idpop-wrap" bind:this={wrapperEl}>
+<span class="idpop-wrap">
   {#if editable}
     <button
       type="button"
       class="idpop-trigger"
       class:idpop-trigger--compact={variant === 'compact'}
-      title={t('project.identity_aria', appLocale())}
+      title={t('project.edit_title', appLocale())}
+      aria-label={t('project.identity_aria', appLocale())}
       aria-haspopup="dialog"
       aria-expanded={open}
-      onclick={() => (open = !open)}
+      onclick={() => (open = true)}
     >
       <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
       <span class="idpop-pen" aria-hidden="true">
@@ -70,14 +50,9 @@
         </svg>
       </span>
     </button>
+    <EditProjectDialog bind:open {project} {siblings} />
   {:else}
     <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
-  {/if}
-
-  {#if open}
-    <div class="idpop-anchor">
-      <IdentityQuickPanel {project} {siblings} onclose={() => (open = false)} />
-    </div>
   {/if}
 </span>
 
@@ -90,7 +65,6 @@
 
     .idpop-trigger {
       all: unset;
-      /* After the unset: the finger's reach hangs from it (Neon B3). */
       position: relative;
       cursor: pointer;
       display: inline-flex;
@@ -151,13 +125,6 @@
         inline-size: 0.58rem;
         block-size: 0.58rem;
       }
-    }
-
-    .idpop-anchor {
-      position: absolute;
-      inset-block-start: calc(100% + var(--space-2xs));
-      inset-inline-start: 0;
-      z-index: var(--z-dropdown);
     }
   }
 </style>

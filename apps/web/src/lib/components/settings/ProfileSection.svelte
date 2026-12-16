@@ -339,19 +339,21 @@
      solo Marco; pronouns opens a debate we don't need to host). -->
 
 <style>
-  .set-person__lead {
-    max-inline-size: 60ch;
-    margin-block-end: var(--space-s);
-    line-height: 1.5;
-  }
-  .set-person__lead em {
-    font-style: normal;
-    font-weight: 600;
-  }
-  .set-person__error {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-xs) var(--space-s);
+  @layer components {
+    .set-person__lead {
+      max-inline-size: 60ch;
+      margin-block-end: var(--space-s);
+      line-height: 1.5;
+    }
+    .set-person__lead em {
+      font-style: normal;
+      font-weight: 600;
+    }
+    .set-person__error {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs) var(--space-s);
+    }
   }
 </style>

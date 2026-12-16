@@ -43,27 +43,29 @@
 {/if}
 
 <style>
-  /* Presence is ambient info, not a control. No box, no pill shape — pill
-     radius is reserved for filter/lens selectors (philosophy: clear category
-     taxonomy). Just the dot + the label, inline with the topbar rhythm. */
-  .presence-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-  }
+  @layer components {
+    /* Presence is ambient info, not a control. No box, no pill shape — pill
+       radius is reserved for filter/lens selectors (philosophy: clear category
+       taxonomy). Just the dot + the label, inline with the topbar rhythm. */
+    .presence-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
 
-  .presence-badge__dot {
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-radius: 50%;
-    background: var(--signal-done);
-    box-shadow: 0 0 0 var(--line-thick) color-mix(in oklch, var(--signal-done) 25%, transparent);
-    flex-shrink: 0;
-  }
+    .presence-badge__dot {
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-radius: 50%;
+      background: var(--signal-done);
+      box-shadow: 0 0 0 var(--line-thick) color-mix(in oklch, var(--signal-done) 25%, transparent);
+      flex-shrink: 0;
+    }
 
-  .presence-badge__label {
-    white-space: nowrap;
+    .presence-badge__label {
+      white-space: nowrap;
+    }
   }
 </style>

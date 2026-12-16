@@ -809,12 +809,14 @@
     z-index: 0;
     border-radius: inherit;
   }
-  a.row__title:hover,
   a.row__title:focus-visible {
     text-decoration: none;
-  }
-  a.row__title:focus-visible {
     outline: none;
+  }
+  @media (hover: hover) {
+    a.row__title:hover {
+      text-decoration: none;
+    }
   }
   a.row__title:focus-visible::after {
     outline: var(--focus-width) solid var(--focus-color);
@@ -953,9 +955,13 @@
       color var(--transition),
       opacity var(--transition);
   }
-  .row:hover .row__remove,
   .row__remove:focus-visible {
     opacity: 1;
+  }
+  @media (hover: hover) {
+    .row:hover .row__remove {
+      opacity: 1;
+    }
   }
   /* A finger's room without moving a pixel: the hit area grows, the line
      does not (subject links, the box, the band's own buttons). On contiguous
@@ -998,8 +1004,10 @@
       padding-inline: var(--space-2xs);
     }
   }
-  .row__remove:hover {
-    color: var(--signal-error);
+  @media (hover: hover) {
+    .row__remove:hover {
+      color: var(--signal-error);
+    }
   }
   /* «Ahora no» (ADR-232): a quiet secondary verb; on a mouse it
      shows with the row, like the ×. Its button is the Menu's. */
@@ -1012,9 +1020,13 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .row__acts :global(.row__aside:hover),
   .row__acts :global(.row__aside[aria-expanded='true']) {
     color: var(--text-color);
+  }
+  @media (hover: hover) {
+    .row__acts :global(.row__aside:hover) {
+      color: var(--text-color);
+    }
   }
   @media (hover: hover) {
     .row__acts :global(.row__aside) {
@@ -1044,8 +1056,10 @@
     color: var(--text-muted);
     cursor: pointer;
   }
-  .fold:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .fold:hover {
+      color: var(--text-color);
+    }
   }
   @media (pointer: coarse) {
     .fold {
@@ -1069,8 +1083,10 @@
     color: var(--text-faint);
     cursor: pointer;
   }
-  .more:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .more:hover {
+      color: var(--text-color);
+    }
   }
   .waits__foot {
     display: flex;
@@ -1192,9 +1208,11 @@
     text-align: start;
     cursor: pointer;
   }
-  .later:hover .bucket__date,
-  .later:hover .bucket__count {
-    color: var(--text-muted);
+  @media (hover: hover) {
+    .later:hover .bucket__date,
+    .later:hover .bucket__count {
+      color: var(--text-muted);
+    }
   }
   .run {
     display: grid;
@@ -1212,9 +1230,11 @@
     text-decoration: none;
     padding-block: var(--space-s) 0;
   }
-  a.run__label:hover {
-    color: var(--text-color);
-    text-decoration: none;
+  @media (hover: hover) {
+    a.run__label:hover {
+      color: var(--text-color);
+      text-decoration: none;
+    }
   }
   .run__rows {
     border-block-start: 0;

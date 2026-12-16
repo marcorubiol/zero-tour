@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * ProjectIconPicker — 12 curated geometric live-arts icons + "Auto" reset.
-   * Used inside `IdentityQuickPanel` and `EditProjectDialog`.
+   * Used inside `EditProjectDialog`.
    */
   import ProjectIconSvg from '$lib/components/ProjectIconSvg.svelte';
   import { PROJECT_ICONS, autoProjectIcon, type ProjectIconId } from '$lib/project-icon';
@@ -44,8 +44,9 @@
 </script>
 
 <fieldset class="icon-picker" style={`--c: ${accent}`}>
+  <legend class="visually-hidden">{t('project.icon', locale)}</legend>
   <div class="icon-picker__head">
-    <legend class="eyebrow eyebrow--sub">{t('project.icon', locale)}</legend>
+    <span class="eyebrow eyebrow--sub" aria-hidden="true">{t('project.icon', locale)}</span>
     {#if icon !== null}
       <button
         type="button"
@@ -79,6 +80,7 @@
 <style>
   @layer components {
     .icon-picker {
+      container-type: inline-size;
       border: 0;
       margin: 0;
       padding: 0;
@@ -92,6 +94,7 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-xs);
+      min-block-size: var(--control-size-xs);
     }
 
     .icon-picker__auto {
@@ -101,47 +104,75 @@
       color: var(--text-muted);
       background: transparent;
       border: 0;
-      padding: 0;
+      padding: var(--space-2xs) var(--space-xs);
+      margin-inline-end: calc(-1 * var(--space-xs));
+      border-radius: var(--radius-s);
       cursor: pointer;
+      transition: color var(--transition), background var(--transition);
     }
-    .icon-picker__auto:hover:not(:disabled) {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .icon-picker__auto:hover:not(:disabled) {
+        color: var(--heading-color);
+        background: var(--bg-box-hover);
+      }
+    }
+    .icon-picker__auto:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
     }
 
     .icon-picker__grid {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: var(--space-2xs);
+      gap: var(--space-xs);
+    }
+    @container (max-width: 24rem) {
+      .icon-picker__grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
 
     .icon-picker__btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      min-block-size: max(var(--control-size-m), var(--touch-target));
       aspect-ratio: 1;
       padding: 0;
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-m);
       border: var(--line-hairline) solid var(--border-color-light);
-      background: var(--bg);
+      background: var(--bg-light);
       color: var(--text-muted);
       cursor: pointer;
       transition:
         background var(--transition),
         border-color var(--transition),
-        color var(--transition);
+        color var(--transition),
+        box-shadow var(--transition);
     }
-    .icon-picker__btn:hover:not(:disabled) {
-      border-color: var(--border-color-dark);
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .icon-picker__btn:not(.icon-picker__btn--active):not(:disabled):hover {
+        border-color: var(--border-color-dark);
+        background: var(--bg-box-hover);
+        color: var(--heading-color);
+      }
     }
     .icon-picker__btn--active {
-      background: oklch(from var(--c, var(--accent-1)) 0.48 c h);
+      background: color-mix(in oklch, var(--c, var(--accent-1)) 82%, var(--heading-color));
+      background: oklch(from var(--c, var(--accent-1)) 0.46 c h);
       border-color: transparent;
-      color: var(--surface-focus-ink);
+      color: var(--accent-fg);
+      box-shadow:
+        0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
+        0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.46 c h);
     }
     :global(html[data-mode='dark']) .icon-picker__btn--active {
-      background: oklch(from var(--c, var(--accent-1)) 0.56 c h);
-      color: var(--surface-focus-ink);
+      background: color-mix(in oklch, var(--c, var(--accent-1)) 78%, var(--bg));
+      background: oklch(from var(--c, var(--accent-1)) 0.44 c h);
+      color: var(--accent-fg);
+      box-shadow:
+        0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
+        0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.44 c h);
     }
     .icon-picker__btn:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
@@ -149,8 +180,9 @@
     }
 
     .icon-picker__btn :global(.icon-picker__svg) {
-      inline-size: 1.05rem;
-      block-size: 1.05rem;
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+      flex: none;
     }
   }
 </style>

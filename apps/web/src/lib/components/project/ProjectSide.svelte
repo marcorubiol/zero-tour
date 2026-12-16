@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** A way out of the show's page to a lens (or a tab) already cut to this show. */
   export interface ProjectShortcut {
-    id: 'planner' | 'conversations' | 'books' | 'rider';
+    id: 'planner' | 'conversations' | 'books';
     label: string;
     href: string;
   }
@@ -62,7 +62,7 @@
         {#each shortcuts as s (s.id)}
           <li>
             <a class="pside__go" href={s.href} data-testid={`project-shortcut-${s.id}`}>
-              <SectionIcon id={s.id === 'rider' ? 'notes' : s.id} />
+              <SectionIcon id={s.id} />
               <span>{s.label}</span><span aria-hidden="true">›</span>
             </a>
           </li>
@@ -126,9 +126,15 @@
       font-size: var(--text-m);
     }
 
-    .pside__go:is(:hover, :focus-visible) span[aria-hidden] {
+    .pside__go:focus-visible span[aria-hidden] {
       color: var(--heading-color);
       transform: translateX(2px);
+    }
+    @media (hover: hover) {
+      .pside__go:hover span[aria-hidden] {
+        color: var(--heading-color);
+        transform: translateX(2px);
+      }
     }
   }
 </style>

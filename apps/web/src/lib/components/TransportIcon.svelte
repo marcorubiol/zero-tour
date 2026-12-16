@@ -50,5 +50,7 @@
 </svg>
 
 <style>
-  svg { flex: none; }
+  @layer components {
+    svg { flex: none; }
+  }
 </style>

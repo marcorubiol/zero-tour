@@ -141,126 +141,128 @@
 </div>
 
 <style>
-  /* Rows, not a sunk panel (ADR-139 p4): the two ends are field rows like
-     the rest of the dialog, the rule and the calendar sit under them. */
-  .bd {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-  /* The rule reads like the Segmented it is a cousin of: a day that is IN is
-     raised on paper with its word in ink; a day that is out has no paper and
-     a faint, struck word. Seven «on» days must never read as seven empty
-     fields (review 2026-10-19, hallazgo 4). */
-  .bd__wd {
-    display: flex;
-    gap: var(--seg-inset);
-    padding: var(--seg-inset);
-    background: var(--seg-track);
-    border: var(--border-size) solid var(--seg-edge);
-    border-radius: var(--radius);
-  }
-  .bd__wdchip {
-    flex: 1;
-    text-align: center;
-    appearance: none;
-    min-block-size: var(--touch-target);
-    padding: var(--space-2xs) 0;
-    border: 0;
-    border-radius: var(--radius-s);
-    background: transparent;
-    color: var(--text-faint);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    text-decoration: line-through;
-    cursor: pointer;
-  }
-  .bd__wdchip--on {
-    background: var(--seg-on);
-    color: var(--text-color);
-    text-decoration: none;
-    box-shadow: var(--box-shadow-1);
-  }
-  .bd__wdchip:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
+  @layer components {
+    /* Rows, not a sunk panel (ADR-139 p4): the two ends are field rows like
+       the rest of the dialog, the rule and the calendar sit under them. */
+    .bd {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    /* The rule reads like the Segmented it is a cousin of: a day that is IN is
+       raised on paper with its word in ink; a day that is out has no paper and
+       a faint, struck word. Seven «on» days must never read as seven empty
+       fields (review 2026-10-19, hallazgo 4). */
+    .bd__wd {
+      display: flex;
+      gap: var(--seg-inset);
+      padding: var(--seg-inset);
+      background: var(--seg-track);
+      border: var(--border-size) solid var(--seg-edge);
+      border-radius: var(--radius);
+    }
+    .bd__wdchip {
+      flex: 1;
+      text-align: center;
+      appearance: none;
+      min-block-size: var(--touch-target);
+      padding: var(--space-2xs) 0;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: transparent;
+      color: var(--text-faint);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      text-decoration: line-through;
+      cursor: pointer;
+    }
+    .bd__wdchip--on {
+      background: var(--seg-on);
+      color: var(--text-color);
+      text-decoration: none;
+      box-shadow: var(--box-shadow-1);
+    }
+    .bd__wdchip:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
 
-  /* The calendar shows the RESULT of the rule and is only a way to punch a
-     single day out — never the way to build the block. */
-  .bd__cal {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: var(--space-2xs);
-  }
-  .bd__cald {
-    appearance: none;
-    min-block-size: var(--control-size-s);
-    border: var(--line-hairline) solid transparent;
-    border-radius: var(--radius-s);
-    background: none;
-    color: var(--text-faint);
-    font: inherit;
-    font-size: var(--text-xs);
-    cursor: pointer;
-  }
-  .bd__cald:disabled {
-    cursor: default;
-  }
-  .bd__cald--out {
-    visibility: hidden;
-  }
-  /* Picked days wear the SAME hatch the month will give them: what you choose
-     here is recognisably what lands there. */
-  .bd__cald--sel {
-    border-color: color-mix(in oklch, var(--c, var(--text-color)) 32%, transparent);
-    border-style: dashed;
-    background-image: repeating-linear-gradient(
-      135deg,
-      color-mix(in oklch, var(--c, var(--text-color)) 11%, var(--bg-ultra-light)) 0 4px,
-      var(--bg-ultra-light) 4px 8px
-    );
-    color: var(--text-color);
-  }
-  .bd__cald--rem {
-    text-decoration: line-through;
-    text-decoration-color: var(--danger, var(--text-muted));
-    background-image: none;
-    border-color: transparent;
-    border-style: solid;
-  }
+    /* The calendar shows the RESULT of the rule and is only a way to punch a
+       single day out — never the way to build the block. */
+    .bd__cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: var(--space-2xs);
+    }
+    .bd__cald {
+      appearance: none;
+      min-block-size: var(--control-size-s);
+      border: var(--line-hairline) solid transparent;
+      border-radius: var(--radius-s);
+      background: none;
+      color: var(--text-faint);
+      font: inherit;
+      font-size: var(--text-xs);
+      cursor: pointer;
+    }
+    .bd__cald:disabled {
+      cursor: default;
+    }
+    .bd__cald--out {
+      visibility: hidden;
+    }
+    /* Picked days wear the SAME hatch the month will give them: what you choose
+       here is recognisably what lands there. */
+    .bd__cald--sel {
+      border-color: color-mix(in oklch, var(--c, var(--text-color)) 32%, transparent);
+      border-style: dashed;
+      background-image: repeating-linear-gradient(
+        135deg,
+        color-mix(in oklch, var(--c, var(--text-color)) 11%, var(--bg-ultra-light)) 0 4px,
+        var(--bg-ultra-light) 4px 8px
+      );
+      color: var(--text-color);
+    }
+    .bd__cald--rem {
+      text-decoration: line-through;
+      text-decoration-color: var(--danger, var(--text-muted));
+      background-image: none;
+      border-color: transparent;
+      border-style: solid;
+    }
 
-  .bd__count {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-xs);
-    margin: 0;
-    padding-block-start: var(--space-xs);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-  }
-  .bd__count b {
-    font-size: var(--text-l);
-    color: var(--heading-color);
-    line-height: 1;
-  }
-  .bd__count i {
-    margin-inline-start: auto;
-    font-style: normal;
-    font-family: var(--font-mono);
-    color: var(--text-faint);
-  }
-  .bd__count--err b,
-  .bd__count--err i {
-    color: var(--danger, var(--text-color));
-  }
-  .bd__empty {
-    margin: 0;
-    padding: var(--space-m) 0;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--text-faint);
+    .bd__count {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+      margin: 0;
+      padding-block-start: var(--space-xs);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+    .bd__count b {
+      font-size: var(--text-l);
+      color: var(--heading-color);
+      line-height: 1;
+    }
+    .bd__count i {
+      margin-inline-start: auto;
+      font-style: normal;
+      font-family: var(--font-mono);
+      color: var(--text-faint);
+    }
+    .bd__count--err b,
+    .bd__count--err i {
+      color: var(--danger, var(--text-color));
+    }
+    .bd__empty {
+      margin: 0;
+      padding: var(--space-m) 0;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-faint);
+    }
   }
 </style>

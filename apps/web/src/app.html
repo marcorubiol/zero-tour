@@ -14,7 +14,7 @@
       @layer reset, defaults, tokens, layouts, components, components.overrides,
         utilities, overrides;
     </style>
-    <meta name="theme-color" content="#f8f6f1" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
     <!-- Pre-paint theme/mode setter. Served static (script-src 'self')
          instead of inline: kit.csp does not scan app.html for inline
@@ -32,7 +32,7 @@
       #boot { display: none; }
       html[data-boot] #boot {
         display: block; position: fixed; inset: 0; z-index: 2147483000;
-        background: #f8f6f1; --b: rgba(0, 0, 0, 0.07); --rail: rgba(0, 0, 0, 0.025);
+        background: #ffffff; --b: rgba(0, 0, 0, 0.07); --rail: rgba(0, 0, 0, 0.025);
         transition: opacity 160ms ease-out; pointer-events: none;
       }
       html[data-boot][data-mode='dark'] #boot { background: #161412; --b: rgba(255, 255, 255, 0.08); --rail: rgba(255, 255, 255, 0.03); }
@@ -90,9 +90,8 @@
   <body data-sveltekit-preload-data="hover">
     <div id="boot" aria-hidden="true">
       <div class="rail">
-        <i class="k"></i><i style="width:120px;height:12px"></i>
-        <i style="width:60px;height:10px;margin-top:6px"></i><i style="height:12px"></i><i style="height:12px;width:70%"></i>
-        <i class="n" style="margin-top:18px"></i><i class="n"></i><i class="n"></i><i class="n"></i><i class="n"></i>
+        <i class="k"></i>
+        <i class="n" style="margin-top:12px"></i><i class="n"></i><i class="n"></i><i class="n"></i><i class="n"></i>
         <i style="width:90px;height:10px;margin-top:20px"></i><i class="n"></i><i class="n"></i>
       </div>
       <div>

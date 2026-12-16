@@ -187,9 +187,11 @@
       --ask: var(--text-color);
       --ask-strong: var(--heading-color);
     }
-    .pstat__ask:hover {
-      color: var(--ask-strong);
-      border-color: var(--ask);
+    @media (hover: hover) {
+      .pstat__ask:hover {
+        color: var(--ask-strong);
+        border-color: var(--ask);
+      }
     }
     .pstat__list {
       display: grid;
@@ -207,8 +209,10 @@
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       cursor: pointer;
     }
-    .pstat__row:hover .pstat__what {
-      text-decoration: none;
+    @media (hover: hover) {
+      .pstat__row:hover .pstat__what {
+        text-decoration: none;
+      }
     }
     .pstat__when {
       white-space: nowrap;

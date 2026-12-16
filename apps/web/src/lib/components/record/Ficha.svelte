@@ -52,10 +52,6 @@
     timeline?: Snippet;
     /** Acciones fijas al pie del vistazo. */
     acts?: Snippet;
-    /** ADR-344: la ficha de una función que es hoy. La cabecera entera (marca,
-        estado, título, hora, fecha y sala) se queda fija mientras el día se
-        desplaza; las demás fichas la encogen al subir. */
-    pinned?: boolean;
     /** ADR-344 § 8: una fila fija sobre las acciones, en el móvil (las cuatro puertas). */
     dock?: Snippet;
     /** Nuevo orden en papel: Por preparar (pre-bolo), Gente y Hilos, Sala, Papeles, Dinero. */
@@ -96,7 +92,6 @@
     now,
     timeline,
     acts,
-    pinned = false,
     dock,
     prep,
     people,
@@ -136,7 +131,6 @@
     const dockRow = dock ?? null;
     chrome.foot = foot;
     chrome.dock = dockRow;
-    chrome.compact = null;
     chrome.stickyHead = true;
     chrome.more = moreMenu;
     return () => {
@@ -170,7 +164,7 @@
 {/snippet}
 
 {#snippet headOf()}
-  {#if eye || tag || saved?.current || project}
+  {#if chrome || eye || tag || saved?.current || project}
     <div class="ficha__top" class:grain={leans} data-testid="ficha-head">
       <div class="ficha__eyeline">
         <span class="ficha__id">
@@ -223,7 +217,6 @@
   class="ficha"
   style:--ficha-accent={project ? accentVarFor(project) : undefined}
   class:ficha--in-peek={Boolean(chrome)}
-  class:ficha--pinned={pinned}
   class:ficha--focus-only={!hasPaper}
   aria-label={label}
   data-testid={testid}
@@ -234,20 +227,15 @@
     class:ficha__card--hold={leans}
   >
     <div class="ficha__card-scroll">
-      {#if pinned}
-        <div class="ficha__pin" class:grain={leans} data-testid="ficha-pin">
-          {#if project}
-            <div class="ficha__art"><ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" /></div>
-          {/if}
-          {@render headOf()}
-          {@render subOf()}
-        </div>
-      {:else}
+      <div class="ficha__pin" class:grain={leans} data-testid="ficha-pin">
+        {#if project}
+          <div class="ficha__art"><ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" /></div>
+        {/if}
         {@render headOf()}
-      {/if}
+        {@render subOf()}
+      </div>
 
       <div class="ficha__card-body" class:grain={leans} class:ficha__card-body--hold={leans}>
-        {#if !pinned}{@render subOf()}{/if}
         {#if pieces.has('now') && now}<div class="ficha__now" data-piece="now">{@render now()}</div>{/if}
         {#if timeline}
           <div class="ficha__timeline" data-piece="timeline">
@@ -292,6 +280,20 @@
       flex-direction: column;
       gap: 0;
       min-inline-size: 0;
+      /* Ficha sits on light/paper surfaces, so child blocks that still read
+         --surface-focus-* (HoldDecide, TripDeparture, TravelStages, StayBlock,
+         RunningOrder, FichaDossier) inherit legible paper inks automatically. */
+      --surface-focus: var(--bg-light);
+      --surface-focus-ink: var(--heading-color);
+      --surface-focus-muted: var(--text-muted);
+      --surface-focus-faint: var(--text-muted);
+      --surface-focus-rule: var(--border-color-light);
+      --surface-focus-act: var(--bg-ultra-light);
+      --surface-focus-act-hover: var(--bg-box-hover);
+      --surface-focus-row-hover: var(--bg-hover);
+      --surface-focus-act-commit: var(--heading-color);
+      --surface-focus-act-commit-ink: var(--bg-ultra-light);
+      --surface-focus-scheme: normal;
     }
 
     .ficha__card {
@@ -325,79 +327,13 @@
     .ficha--in-peek .ficha__card-scroll {
       display: contents;
     }
-    .ficha--in-peek .ficha__top,
-    .ficha--in-peek .ficha__sticky,
     .ficha--in-peek .ficha__card-body {
       margin-inline: calc(-1 * var(--ficha-bleed-inline, 0rem));
-    }
-    .ficha--in-peek .ficha__top {
-      padding-inline-end: var(--sheet-tools, var(--sheet-close));
-      min-block-size: calc(var(--sheet-close) + var(--space-m));
-    }
-    .ficha--in-peek .ficha__card-body {
       background: transparent;
       padding-block: var(--space-m) 0;
     }
     .ficha__card-body:empty {
       display: none;
-    }
-    .ficha--in-peek:not(.ficha--pinned) .ficha__sticky {
-      padding-inline-end: var(--sheet-tools, var(--sheet-close));
-      min-block-size: var(--sheet-close);
-    }
-    .ficha--in-peek .ficha__sticky {
-      position: sticky;
-      inset-block-start: 0;
-      z-index: 4;
-    }
-    .ficha--in-peek .ficha__sticky::after {
-      content: '';
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: 0;
-      block-size: var(--line-hairline);
-      background: var(--border-color-light);
-      opacity: var(--ficha-scroll-p, 0);
-      pointer-events: none;
-    }
-
-    /* Smooth compositor-only shrinking of the SAME real title as you scroll up */
-    @keyframes ficha-condense {
-      from {
-        transform: scale(1);
-      }
-      to {
-        transform: scale(0.72);
-      }
-    }
-    @keyframes ficha-stuck-rule {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .ficha--in-peek .ficha__lead {
-        transform-origin: left center;
-        transform: scale(calc(1 - var(--ficha-scroll-p, 0) * 0.28));
-      }
-      @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
-        .ficha--in-peek .ficha__lead {
-          transform: none;
-          animation: ficha-condense linear both;
-          animation-timeline: scroll(nearest block);
-          animation-range: 0rem 4.5rem;
-        }
-        .ficha--in-peek .ficha__sticky::after {
-          opacity: 0;
-          animation: ficha-stuck-rule linear both;
-          animation-timeline: scroll(nearest block);
-          animation-range: 2.25rem 5rem;
-        }
-      }
     }
 
     .ficha__pin {
@@ -408,8 +344,10 @@
       z-index: 4;
       isolation: isolate;
       margin-inline: calc(-1 * var(--ficha-bleed-inline, 0rem));
-      background: color-mix(in oklch, var(--ficha-accent, var(--bg-light)) 7%, var(--bg-ultra-light));
-      padding-block-end: var(--space-m);
+      background: color-mix(in oklch, var(--ficha-accent, var(--text-color)) 7%, var(--bg-ultra-light));
+      border-block-end: var(--line-hairline) solid
+        color-mix(in oklch, var(--ficha-accent, var(--text-color)) 22%, var(--border-color-light));
+      padding-block: calc(var(--ficha-chrome-top, var(--space-m)) + var(--ficha-chrome-row, 0px)) var(--space-m);
     }
     .ficha__art {
       position: absolute;
@@ -425,23 +363,40 @@
     }
     .ficha__pin .ficha__sub {
       padding-inline: var(--ficha-head-pad-inline, var(--space-l));
+      padding-block-start: var(--space-2xs);
+    }
+    .ficha__pin > .ficha__top {
+      padding-block: 0;
     }
     .ficha--in-peek .ficha__pin > .ficha__top {
-      display: flex;
-      align-items: center;
+      display: block;
+      min-block-size: 0;
       margin-inline: 0;
+      padding-block: 0;
+      padding-inline: var(--ficha-head-pad-inline, var(--space-l)) var(--ficha-top-end, var(--sheet-close));
+    }
+    .ficha__pin .ficha__eyeline {
+      row-gap: 0;
+    }
+    .ficha__pin .ficha__id {
+      display: contents;
+    }
+    .ficha__pin .ficha__eyeline::before {
+      content: '';
+      inline-size: 0;
+      block-size: var(--sheet-close);
+      margin-inline-end: calc(-1 * var(--space-s));
+    }
+    .ficha__pin .ficha__when-meta {
+      min-block-size: var(--control-size-xs);
     }
     .ficha--in-peek .ficha__pin > .ficha__sticky {
       position: static;
       background: transparent;
       margin-inline: 0;
     }
-    .ficha__pin .ficha__sticky::after {
-      display: none;
-    }
-    .ficha--in-peek.ficha--pinned .ficha__lead {
-      animation: none;
-      transform: none;
+    .ficha__pin > .ficha__sticky {
+      background: transparent;
     }
     .ficha__eyeline {
       display: flex;
@@ -484,6 +439,7 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
+      --surface-focus-faint: var(--text-color);
     }
     .ficha__tag :global(.menu-wrapper) {
       min-inline-size: 0;
@@ -503,17 +459,20 @@
       font-weight: 500;
       cursor: pointer;
     }
-    .ficha__tag :global(button.pass__tag:hover) {
-      border-color: var(--border-color-dark);
-      color: var(--heading-color);
-      text-decoration: none;
+    @media (hover: hover) {
+      .ficha__tag :global(button.pass__tag:hover) {
+        border-color: var(--border-color-dark);
+        color: var(--heading-color);
+        text-decoration: none;
+      }
     }
     .ficha__tag :global(.pass__tag::before) {
       content: '';
-      inline-size: var(--dot-s);
-      block-size: var(--dot-s);
+      flex: none;
+      inline-size: var(--dot-m);
+      block-size: var(--dot-m);
       border-radius: var(--radius-50);
-      background: var(--pass-tone, var(--text-muted));
+      background: var(--pass-tone, var(--text-color));
     }
     .ficha__tag :global(.pass__tag .status-caret) {
       font-size: 0.72em;
@@ -611,7 +570,6 @@
       .ficha__sub :global(.ficha__door) {
         display: inline-flex;
         align-items: center;
-        min-block-size: var(--touch-target);
       }
     }
     @media (hover: hover) {
@@ -634,11 +592,6 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
     }
-    @media (max-width: 47.999rem) {
-      .ficha__pin .ficha__top {
-        padding-block: var(--space-xs);
-      }
-    }
     .ficha__paper, .ficha__dossier {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -652,6 +605,16 @@
       min-inline-size: 0;
       border-radius: var(--radius-l);
       background: var(--bg-light);
+    }
+    .ficha__timeline :global(.hours) {
+      margin-block-start: 0;
+      gap: var(--space-s);
+    }
+    .ficha__timeline :global(.ro__bar) {
+      margin-block-end: 0;
+    }
+    .ficha__timeline :global(.hours__list:not(:has(> li))) {
+      display: none;
     }
     .ficha__piece:empty {
       display: none;
@@ -779,41 +742,6 @@
     }
     .ficha :global(.ficha-kv__act:empty) {
       display: none;
-    }
-
-    /* Compact preparation checklist row: tight status mark next to the text
-       (never a wide mono column leaving a gap after `!`). */
-    .ficha :global(.ficha-prep) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: baseline;
-      gap: var(--space-2xs) var(--space-xs);
-      margin: 0;
-      padding-block: var(--space-xs);
-      border-block-start: var(--divider-light);
-      font-size: var(--text-s);
-      line-height: 1.4;
-    }
-    .ficha :global(.ficha-prep__mark) {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--text-faint);
-      min-inline-size: 1ch;
-      text-align: center;
-    }
-    .ficha :global(.ficha-prep__mark--urgent) {
-      color: var(--signal-urgent);
-    }
-    .ficha :global(.ficha-prep__text) {
-      min-inline-size: 0;
-      color: var(--heading-color);
-    }
-    .ficha :global(.ficha-prep__verb) {
-      display: inline-block;
-    }
-    .ficha :global(.ficha-prep__verb::first-letter) {
-      text-transform: uppercase;
     }
 
     /* Tactile people chips & contact rows */

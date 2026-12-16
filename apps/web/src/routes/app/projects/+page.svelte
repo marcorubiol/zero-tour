@@ -144,9 +144,11 @@
     {#snippet title()}<LensTitle text={t('nav.projects', locale)} />{/snippet}
     {#snippet tools()}
       {#if createIn}
-        <Button size="s" variant="secondary" onclick={() => creation.openProject({ workspaceId: createIn?.id })}
-          >{t('projects.new', locale)}</Button
-        >
+        <Button
+          size="s"
+          variant="secondary"
+          onclick={() => creation.openProject({ workspaceId: createIn?.id, lockWorkspace: writable.length <= 1 })}
+        >{t('projects.new', locale)}</Button>
       {/if}
     {/snippet}
   </LensHeader>

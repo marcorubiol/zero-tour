@@ -330,7 +330,6 @@
     if (lensOn('books') && $bolosQuery.isSuccess) {
       out.push({ id: 'books', label: t('project.go_books', locale), href: booksHref(project.id) });
     }
-    out.push({ id: 'rider', label: t('project.go_public', locale), href: tabHref('rider') });
     return out;
   });
 
@@ -555,7 +554,7 @@
 
     {#if project}
       <ProjectSide
-        lines={wide.current ? openLines : null}
+        lines={wide.current && tab !== 'lineas' ? openLines : null}
         linesHref={tabHref('lineas')}
         onnewline={canEditProject ? newLine : undefined}
         {shortcuts}

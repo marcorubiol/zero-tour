@@ -41,7 +41,7 @@
   import { dayMonthYear } from '$lib/datetime';
 
   const locale = appLocale();
-  import { accentVar, accentVarFor } from '$lib/utils/accent';
+  import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
   import RecordHead from '$lib/components/RecordHead.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
@@ -50,7 +50,7 @@
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import StateBadge from '$lib/components/StateBadge.svelte';
   import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
-  import { isGuestIn, writesSpaceIn } from '$lib/workspace-role';
+  import { managesSpaceIn, writesSpaceIn } from '$lib/workspace-role';
 
   interface Props {
     /** The space this portada is about (the /app/[slug]/ segment). */
@@ -87,9 +87,9 @@
   let currentWorkspace = $derived(
     workspaces.find((w) => w.slug === workspaceSlug) ?? null,
   );
-  // A guest of this space (a bolo invitation) edits nothing of it and makes
-  // no project here (`$lib/workspace-role`): neither door is drawn.
-  let guestHere = $derived(isGuestIn(currentWorkspace));
+  // Only an owner/admin of this space edits it (`update_workspace` checks
+  // owner/admin); guests and viewers do not get a door that answers 403.
+  let canManageSpace = $derived(managesSpaceIn(currentWorkspace));
   let makesProjects = $derived(currentWorkspace ? writesSpaceIn(currentWorkspace) : true);
   let projectIndex = $derived(buildProjectIndex(workspaces, $projectsQuery.data?.items ?? []));
   let rawProjectById = $derived(
@@ -164,7 +164,7 @@
   // The space is the root of its records: its address is the kind alone,
   // with the space's dot (RecordHead).
   let crumbs = $derived(
-    currentWorkspace ? [{ label: t('workspace.label', locale), accent: accentVar(currentWorkspace.slug) }] : [],
+    currentWorkspace ? [{ label: t('workspace.label', locale), accent: accentVarFor(currentWorkspace) }] : [],
   );
 </script>
 
@@ -179,7 +179,7 @@
       {crumbs}
       title={spaceName(currentWorkspace.name)}
       spaceTitle
-      tools={guestHere ? [] : [{ label: t('person.edit', locale), onclick: () => (editOpen = true), testid: 'space-edit' }]}
+      tools={canManageSpace ? [{ label: t('person.edit', locale), onclick: () => (editOpen = true), testid: 'space-edit' }] : []}
     >
       {#snippet facts()}
         {#if spaceKicker}<span>{spaceKicker}</span>{/if}

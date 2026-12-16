@@ -37,53 +37,55 @@
 </section>
 
 <style>
-  .close {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-s);
-    padding: var(--space-s) var(--space-m);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius-xl);
-  }
-  .close__text {
-    margin: 0;
-    font-size: var(--text-m);
-    color: var(--text-color);
-  }
-  .close__act {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-m);
-    border-radius: var(--radius);
-    background: var(--heading-color);
-    color: var(--bg);
-    font-size: var(--text-s);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .close__acts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-s);
-  }
-  .close__later {
-    min-block-size: var(--touch-target);
-    padding: 0 var(--space-xs);
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--text-s);
-    cursor: pointer;
-  }
-  .close__later:hover {
-    color: var(--text-color);
-  }
-  .close__act:hover {
-    text-decoration: none;
-    background: var(--text-color);
+  @layer components {
+    .close {
+      display: grid;
+      justify-items: start;
+      gap: var(--space-s);
+      padding: var(--space-s) var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-xl);
+    }
+    .close__text {
+      margin: 0;
+      font-size: var(--text-m);
+      color: var(--text-color);
+    }
+    .close__act {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-m);
+      border-radius: var(--radius);
+      background: var(--heading-color);
+      color: var(--bg);
+      font-size: var(--text-s);
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .close__acts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .close__later {
+      min-block-size: var(--touch-target);
+      padding: 0 var(--space-xs);
+      border: 0;
+      background: none;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: var(--text-s);
+      cursor: pointer;
+    }
+    .close__later:hover {
+      color: var(--text-color);
+    }
+    .close__act:hover {
+      text-decoration: none;
+      background: var(--text-color);
+    }
   }
 </style>

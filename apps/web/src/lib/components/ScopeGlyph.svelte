@@ -63,17 +63,19 @@
 </span>
 
 <style>
-  .sg {
-    /* base size — override per context by setting --glyph on a parent */
-    --_g: var(--glyph, 0.9375rem);
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    /* One column for every kind in a list (a line is the widest: a tile and
-       its kind's cell), so the names after it start on one vertical. */
-    min-inline-size: calc(var(--_g) * 8 / 3);
-  }
-  .sg--dense {
-    min-inline-size: 0;
+  @layer components {
+    .sg {
+      /* base size — override per context by setting --glyph on a parent */
+      --_g: var(--glyph, 0.9375rem);
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      /* One column for every kind in a list (a line is the widest: a tile and
+         its kind's cell), so the names after it start on one vertical. */
+      min-inline-size: calc(var(--_g) * 8 / 3);
+    }
+    .sg--dense {
+      min-inline-size: 0;
+    }
   }
 </style>

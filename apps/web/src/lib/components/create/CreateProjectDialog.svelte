@@ -26,13 +26,15 @@
 
   interface Props {
     open?: boolean;
-    /** Preselects + locks the workspace when the caller already knows it. */
+    /** Preselects the workspace when the caller already knows it. */
     workspaceId?: string | null;
+    /** Lock the workspace select when the caller is inside a single company. */
+    lockWorkspace?: boolean;
     /** Stay where it was opened; the notice's «Abrir» goes to the new project. */
     stay?: boolean;
   }
 
-  let { open = $bindable(false), workspaceId = null, stay = false }: Props = $props();
+  let { open = $bindable(false), workspaceId = null, lockWorkspace = true, stay = false }: Props = $props();
 
   type CreatedProject = { id: string; slug: string; name: string; workspace_id: string };
 
@@ -45,13 +47,22 @@
   let accent = $state<string | null>(null); // null = auto (hash of slug)
   let description = $state('');
 
+  let wasOpen = false;
+  $effect(() => {
+    if (open && !wasOpen) {
+      wsSelected = workspaceId ?? '';
+    }
+    wasOpen = open;
+  });
+
   // Only the spaces that take a project from the person: never one they are
   // a guest of (`$lib/workspace-role`), where `create_project` says no.
   let workspaces = $derived(spaceWriteWorkspaces($workspacesQ.data?.items ?? []));
   // <option> text: a stylesheet cannot be trusted here, so the writer runs
   // where the labels are built.
   let workspaceOptions = $derived(workspaces.map((w) => ({ value: w.id, label: spaceName(w.name) })));
-  let effectiveWorkspaceId = $derived(workspaceId ?? wsSelected);
+  let lockedWorkspace = $derived(Boolean(workspaceId && lockWorkspace));
+  let effectiveWorkspaceId = $derived(lockedWorkspace ? workspaceId! : wsSelected);
   /** The trade of the space this writes to (tarea 142); the screen's voice until one is chosen. */
   let voice = $derived(voiceFor(effectiveWorkspaceId));
   const tr = (key: string, params?: Record<string, string | number>) => t(key, locale, params, voice);
@@ -163,8 +174,8 @@
   onclose={reset}
 >
   <form class="cpj__form" bind:this={formEl} onsubmit={submit}>
-    {#if workspaceId}
-      <Select label={tr('workspace.label')} value={workspaceId} options={workspaceOptions} disabled />
+    {#if lockedWorkspace}
+      <Select label={tr('workspace.label')} value={workspaceId!} options={workspaceOptions} disabled />
     {:else}
       <Select
         label={tr('workspace.label')}

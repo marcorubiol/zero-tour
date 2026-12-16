@@ -303,9 +303,13 @@
       opacity: 0;
       transition: opacity var(--duration-fast);
     }
-    .df__note:hover .df__note-x,
     .df__note-x:focus-visible {
       opacity: 1;
+    }
+    @media (hover: hover) {
+      .df__note:hover .df__note-x {
+        opacity: 1;
+      }
     }
     /* Without hover, the way to delete is always there (revisión 234, C2). */
     @media (hover: none) {
@@ -327,11 +331,13 @@
       color: var(--text-muted);
       cursor: pointer;
     }
-    .df__more:hover {
-      color: var(--heading-color);
-    }
-    .df__note-x:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .df__more:hover {
+        color: var(--heading-color);
+      }
+      .df__note-x:hover {
+        color: var(--text-color);
+      }
     }
     /* A folded «pasos» lid above «después»: two lids, not one thick rule. */
     .lid + .lid {
@@ -369,8 +375,10 @@
     .df__nx--held .df__nx-n {
       color: var(--text-muted);
     }
-    a.df__nx:hover .df__nx-n {
-      text-decoration: none;
+    @media (hover: hover) {
+      a.df__nx:hover .df__nx-n {
+        text-decoration: none;
+      }
     }
     .df__nx-c {
       display: block;

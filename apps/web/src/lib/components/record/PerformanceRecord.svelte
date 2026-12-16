@@ -1152,7 +1152,7 @@
     const tone = performanceStatusTone(status);
     if (tone === 'success') return 'var(--signal-done)';
     if (tone === 'warning') return 'var(--signal-urgent)';
-    return 'var(--text-muted)';
+    return 'var(--text-color)';
   }
   /* «Dónde» as rows (ADR-319): label · value · verb, the verb a word beside
      its datum («Mapa», «Llamar»), never another box with the same act. */
@@ -2742,7 +2742,6 @@
       more={fichaMore}
       subline={fichaSubline}
       acts={sheetActions}
-      pinned
       dock={phoneSheet && gigMode ? fichaDoors : undefined}
       dossier={tabsBlock}
     />
@@ -3302,10 +3301,6 @@
     }
     .perf :global(.hours__line) {
       min-block-size: var(--control-size-m);
-    }
-    .perf :global(.hours) {
-      margin-block-start: 0;
-      gap: var(--space-s);
     }
     .perf :global(.ro__bookend--bottom) {
       border-block-start: var(--line-hairline) solid var(--border-color-light);

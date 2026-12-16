@@ -36,9 +36,11 @@
 </svg>
 
 <style>
-  .sicon {
-    flex: none;
-    inline-size: var(--sicon-size, 1rem);
-    block-size: var(--sicon-size, 1rem);
+  @layer components {
+    .sicon {
+      flex: none;
+      inline-size: var(--sicon-size, 1rem);
+      block-size: var(--sicon-size, 1rem);
+    }
   }
 </style>

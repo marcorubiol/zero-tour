@@ -1,18 +1,11 @@
 <script lang="ts">
   /**
-   * Edit-space dialog (ADR-062) — the masthead pencil opens this. Name +
-   * home base + color + description, PATCHed via
-   * update_workspace (owner/admin only). Seeds from the current workspace on
-   * open; on success invalidates ['workspaces'] so the masthead + rail
-   * repaint in place (no navigation — you stay on the portada).
-   *
-   * No discipline (tarea 135): the trade in Ajustes says how Zerø Tour speaks, and
-   * the `domain` column stays in the base, unread. Absent keys are left
-   * untouched by the RPC, so a stored one survives. Nor the hold convention
-   * (tarea 140): «Opciones por orden» lives in Ajustes, under the trade.
-   *
-   * logo_url is intentionally NOT managed here yet (upload flow + CSP img-src
-   * ship later); the RPC leaves absent keys untouched, so it survives edits.
+   * Edit-space dialog (ADR-062) — the masthead edit button and Settings →
+   * Compañías open this. Editorial live-preview banner on top (`ShowBanner`),
+   * then Name + Home base + Color + Description, and collapsible Web Address.
+   * PATCHed via update_workspace (owner/admin only). Seeds from the workspace
+   * on open; on success invalidates ['workspaces'] so every company mark,
+   * masthead and settings row repaints in place.
    */
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
@@ -21,8 +14,11 @@
   import Textarea from './Textarea.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
   import AccentSwatchPicker from '$lib/components/create/AccentSwatchPicker.svelte';
+  import { accentVarFor } from '$lib/utils/accent';
+  import { spaceName } from '$lib/utils/identity';
   import type { NavWorkspace } from '$lib/nav';
   import { appLocale, t } from '$lib/i18n';
 
@@ -40,6 +36,7 @@
   let accent = $state<string | null>(null); // null = auto (hash of slug)
   let city = $state('');
   let description = $state('');
+  let addressOpen = $state(false);
 
   // Seed the form from the workspace each time the dialog transitions to open.
   // Plain latch (not $state) so writing it can't re-trigger the effect.
@@ -50,11 +47,16 @@
       accent = workspace.accent ?? null;
       city = workspace.city ?? '';
       description = workspace.description ?? '';
+      aliasInput = '';
+      aliasError = undefined;
+      addressOpen = false;
     }
     wasOpen = open;
   });
 
   let autoAccentSlug = $derived(workspace?.slug || name.trim() || 'workspace');
+  let previewAccent = $derived(accentVarFor({ slug: autoAccentSlug, accent }));
+  let previewName = $derived(spaceName(name.trim() || workspace?.name || '…'));
 
   function close() {
     open = false;
@@ -124,9 +126,6 @@
   }
 
   // ── Web address (ADR-067) ─────────────────────────────────────────────
-  // The space's identity segment is a machine short-id; a pretty alias is
-  // requested here and granted by the platform operator. The canonical URL
-  // never changes — the alias is an extra door, not a rename.
   type AliasRequest = {
     id: string;
     workspace_id: string;
@@ -155,6 +154,9 @@
     ($pendingQuery.data?.items ?? []).find((r) => r.workspace_id === workspace?.id)?.alias ??
       null,
   );
+  $effect(() => {
+    if (pendingAlias || aliasError) addressOpen = true;
+  });
 
   const requestAlias = createMutation({
     mutationFn: async () => {
@@ -185,10 +187,34 @@
       aliasError = msg;
     },
   });
+
+  let isDirty = $derived(
+    open &&
+      workspace !== null &&
+      (name.trim() !== (workspace.name ?? '').trim() ||
+        city.trim() !== (workspace.city ?? '').trim() ||
+        description.trim() !== (workspace.description ?? '').trim() ||
+        accent !== (workspace.accent ?? null) ||
+        aliasInput.trim().length > 0),
+  );
 </script>
 
-<Dialog bind:open title={t('workspace.edit_title', locale)} size="s">
+<Dialog bind:open title={t('workspace.edit_title', locale)} size="m" dirty={isDirty}>
   <form class="ews__form" bind:this={formEl} onsubmit={submit}>
+    <div class="ews__stage" aria-hidden="true">
+      <ShowBanner variant="card" accent={previewAccent} seed={autoAccentSlug}>
+        <div class="ews__preview">
+          <span class="ews__preview-bar" style={`--c: ${previewAccent}`}></span>
+          <div class="ews__preview-words">
+            <span class="ews__preview-name">{previewName}</span>
+            {#if city.trim()}
+              <span class="ews__preview-city">{city.trim()}</span>
+            {/if}
+          </div>
+        </div>
+      </ShowBanner>
+    </div>
+
     <Input
       label={t('conversations.col_name', locale)}
       name="space-name"
@@ -220,34 +246,39 @@
       disabled={$save.isPending}
     />
 
+    <details class="ews__fold" bind:open={addressOpen}>
+      <summary class="ews__fold-head">
+        <span class="ews__fold-title">{t('workspace.web_address', locale)}</span>
+        <span class="ews__fold-meta">/app/{workspace?.alias ?? workspace?.slug ?? ''}</span>
+      </summary>
+      <div class="ews__fold-body">
+        <p class="ews__address-current">
+          <span class="ews__address-url">/app/{workspace?.slug}</span>
+          {#if workspace?.alias}
+            <span class="ews__address-alias">{t('workspace.alias_current', locale, { alias: workspace.alias })}</span>
+          {/if}
+        </p>
+        {#if pendingAlias}
+          <p class="ews__address-pending">{t('workspace.alias_pending', locale, { alias: pendingAlias })}</p>
+        {:else}
+          <div class="ews__address-claim">
+            <Input
+              label={t('workspace.alias_request_label', locale)}
+              name="space-alias"
+              bind:value={aliasInput}
+              placeholder={t('workspace.alias_ph', locale)}
+              helper={t('workspace.alias_help', locale)}
+              error={aliasError}
+              autocomplete="off"
+              disabled={$requestAlias.isPending}
+            />
+          </div>
+        {/if}
+      </div>
+    </details>
+
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
-
-  <div class="ews__address">
-    <span class="eyebrow">{t('workspace.web_address', locale)}</span>
-    <p class="ews__address-current">
-      <span class="ews__address-url">/app/{workspace?.slug}</span>
-      {#if workspace?.alias}
-        <span class="ews__address-alias">{t('workspace.alias_current', locale, { alias: workspace.alias })}</span>
-      {/if}
-    </p>
-    {#if pendingAlias}
-      <p class="ews__address-pending">{t('workspace.alias_pending', locale, { alias: pendingAlias })}</p>
-    {:else}
-      <div class="ews__address-claim">
-        <Input
-          label={t('workspace.alias_request_label', locale)}
-          name="space-alias"
-          bind:value={aliasInput}
-          placeholder={t('workspace.alias_ph', locale)}
-          helper={t('workspace.alias_help', locale)}
-          error={aliasError}
-          autocomplete="off"
-          disabled={$requestAlias.isPending}
-        />
-      </div>
-    {/if}
-  </div>
 
   {#snippet actions()}
     <Button variant="quiet" disabled={$save.isPending} onclick={close}>{t('create.cancel', locale)}</Button>
@@ -260,16 +291,111 @@
     .ews__form {
       display: flex;
       flex-direction: column;
-      gap: var(--field-gap);
+      gap: var(--space-m);
     }
 
-    .ews__address {
+    .ews__stage {
+      border-radius: var(--radius-l);
+      overflow: hidden;
+      border: var(--line-hairline) solid var(--border-color-light);
+    }
+    .ews__stage :global(.show-banner--card) {
+      min-block-size: 5rem;
+      align-content: center;
+      border-block-end: 0;
+    }
+
+    .ews__preview {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .ews__preview-bar {
+      inline-size: var(--dot-s);
+      block-size: 2.25rem;
+      border-radius: var(--radius-xs);
+      background: oklch(from var(--c, var(--accent-1)) 0.46 c h);
+      flex: none;
+    }
+    :global(html[data-mode='dark']) .ews__preview-bar {
+      background: oklch(from var(--c, var(--accent-1)) 0.44 c h);
+    }
+    .ews__preview-words {
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+    }
+    .ews__preview-name {
+      font-size: var(--text-l);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+      color: var(--heading-color);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ews__preview-city {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ews__fold {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block-start: var(--space-s);
+    }
+    .ews__fold-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      border-radius: var(--radius-s);
+    }
+    .ews__fold-head::-webkit-details-marker {
+      display: none;
+    }
+    .ews__fold-head:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+    .ews__fold-title {
+      font-size: var(--text-s);
+      font-weight: 600;
+      color: var(--heading-color);
+    }
+    .ews__fold-meta {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ews__fold-meta::after {
+      content: '›';
+      font-family: var(--font-sans);
+      font-size: var(--text-m);
+      transition: transform var(--transition);
+      flex: none;
+    }
+    .ews__fold[open] .ews__fold-meta::after {
+      transform: rotate(90deg);
+    }
+    .ews__fold-body {
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
-      margin-block-start: var(--space-m);
-      padding-block-start: var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block-start: var(--space-xs);
     }
 
     .ews__address-current {

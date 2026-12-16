@@ -38,14 +38,6 @@
 
   let workspaceSlug = $derived(page.params.workspace ?? '');
 
-  // ─── workspaces & projects ────────────────────────────────────────────
-  type Workspace = {
-    id: string;
-    slug: string;
-    name: string;
-    kind: 'personal' | 'team';
-    my_role?: NavWorkspace['my_role'];
-  };
   type Project = {
     id: string;
     slug: string;
@@ -57,7 +49,7 @@
   const workspacesQuery = createQuery({
     queryKey: ['workspaces'],
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchJSON<{ items: Workspace[] }>('/api/workspaces', signal),
+      fetchJSON<{ items: NavWorkspace[] }>('/api/workspaces', signal),
   });
 
   const projectsQuery = createQuery({

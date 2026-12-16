@@ -1,11 +1,15 @@
 <script lang="ts">
   /**
-   * Edit-project dialog (ADR-081) — the full project editor and the target of
-   * the identity popover's "Edit project →" door. Identity section first (live
-   * monogram preview + free-form initials + the 12-swatch color), then name +
-   * description. PATCHed via update_project (Coordinació or Direcció on the show, or the space's owner/admin; ADR-334). Seeds from the
-   * project on open; on success invalidates the projects caches so every
-   * IdentityMark across the app repaints in place.
+   * Edit-project dialog (ADR-081) — the single, one-click project editor opened
+   * directly from the show's mark in the header. Editorial live-preview banner
+   * on top (`ShowBanner` + `IdentityMark`), then Name (auto-focused), Icon +
+   * Color pickers with soft color-clash feedback, Description, and collapsible
+   * Monogram and Preparation sections.
+   *
+   * PATCHed via update_project (Coordinació or Direcció on the show, or the
+   * space's owner/admin; ADR-334). Seeds from the project on open; on success
+   * invalidates projects, preparation, performance and date feeds so every
+   * mark and banner across the app repaints in place.
    */
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ApiError, mutateJSON } from '$lib/api';
@@ -13,9 +17,11 @@
   import Textarea from './Textarea.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Switch from '$lib/components/Switch.svelte';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
   import { projectPreparationQueryOptions } from '$lib/nav-queries';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { invalidatePerformanceFeeds } from '$lib/plan-create';
+  import { invalidateDateFeeds } from '$lib/date';
   import {
     MANUAL_NAME_MAX,
     PREPARATION_MAX,
@@ -36,14 +42,14 @@
   import { addToast } from '$lib/components/Toast.svelte';
   import AccentSwatchPicker from '$lib/components/create/AccentSwatchPicker.svelte';
   import ProjectIconPicker from '$lib/components/create/ProjectIconPicker.svelte';
-  import { accentVarFor } from '$lib/utils/accent';
+  import { accentHue, accentVarFor, hueDistance } from '$lib/utils/accent';
   import { appLocale, t } from '$lib/i18n';
-  import { MONOGRAM_MAX, type EditableProject, type IdentitySibling } from '$lib/utils/identity';
+  import { MONOGRAM_MAX, markText, type EditableProject, type IdentitySibling } from '$lib/utils/identity';
 
   interface Props {
     open?: boolean;
     project: EditableProject | null;
-    /** Other projects in scope — for the case-sensitive collision warning. */
+    /** Other projects in scope — for the monogram + colour collision warnings. */
     siblings?: IdentitySibling[];
   }
 
@@ -66,6 +72,7 @@
       until then the controls are off and nothing of it is sent, so a default
       shown too early can never overwrite what is saved. */
   let prepReady = $state(false);
+  let monogramOpen = $state(false);
   // The whole list, days included (`undefined` default and `null` never differ: JSON drops the first).
   const prepKey = (l: Preparation) => JSON.stringify(l.map((x) => ({ ...x, days: x.days === undefined ? 'default' : x.days })));
   let newThing = $state('');
@@ -75,6 +82,7 @@
     newThing = '';
   }
   let prepChanged = $derived(prepKey(prep) !== prepSeed);
+  let activePrepCount = $derived(prep.filter((x) => x.on).length);
   const THING_LABEL = {
     status: 'prep.thing_status',
     hours: 'prep.thing_hours',
@@ -92,6 +100,7 @@
       initials = project.initials ?? '';
       description = project.description ?? '';
       prepReady = false;
+      monogramOpen = false;
     }
     wasOpen = open;
   });
@@ -104,12 +113,43 @@
   });
 
   let previewAccent = $derived(accentVarFor({ slug: project?.slug ?? null, accent }));
+  let previewSeed = $derived(project?.slug || name.trim() || 'project');
+  let previewMonogram = $derived(markText({ initials, name: name || project?.name }));
+
+  // Soft colour warning: the chosen/auto hue is within 25° of a sibling's.
+  const COLOR_CLASH_DEG = 25;
+  let colorClash = $derived.by((): string | null => {
+    if (!project) return null;
+    const mine = accentHue({ slug: project.slug, accent });
+    for (const s of siblings) {
+      if (s.id === project.id) continue;
+      if (hueDistance(accentHue({ slug: s.slug, accent: s.accent }), mine) <= COLOR_CLASH_DEG) {
+        return s.name ?? t('ui.another_project', locale);
+      }
+    }
+    return null;
+  });
 
   // Collision = exact, case-sensitive match against a sibling's monogram
   // (ADR-081). 'MdM' and 'MDM' do NOT collide. Warn, never block.
   let collision = $derived(
     initials.trim().length > 0 &&
       siblings.some((s) => s.id !== project?.id && (s.initials ?? '') === initials.trim()),
+  );
+  $effect(() => {
+    if (collision) monogramOpen = true;
+  });
+
+  // Dialog's unsaved-changes guard covers non-input pickers (icon, accent, prep).
+  let isDirty = $derived(
+    open &&
+      project !== null &&
+      (name.trim() !== (project.name ?? '').trim() ||
+        description.trim() !== (project.description ?? '').trim() ||
+        accent !== (project.accent ?? null) ||
+        icon !== (project.icon ?? null) ||
+        initials.trim() !== (project.initials ?? '').trim() ||
+        (prepReady && prepChanged)),
   );
 
   function close() {
@@ -143,7 +183,7 @@
       // Calendar chips read the perf/date feeds — refetch so they repaint too;
       // every performance feed carries the show's «al aire libre» (216).
       await invalidatePerformanceFeeds(queryClient);
-      await queryClient.invalidateQueries({ queryKey: ['planner-dates'] });
+      invalidateDateFeeds(queryClient);
       addToast({ tone: 'success', message: t('project.updated', locale) });
       close();
     },
@@ -181,54 +221,30 @@
   }
 </script>
 
-<Dialog bind:open title={t('project.edit_title', locale)} size="s">
+<Dialog bind:open title={t('project.edit_title', locale)} size="m" dirty={isDirty}>
   <form class="epj__form" bind:this={formEl} onsubmit={submit}>
-    <section class="epj__identity" aria-label={t('project.identity_aria', locale)}>
-      <span class="eyebrow">{t('project.identity', locale)}</span>
-      <div class="epj__preview">
-        <IdentityMark
-          variant="full"
-          accent={previewAccent}
-          initials={initials}
-          {icon}
-          slug={project?.slug ?? null}
-          name={name || project?.name}
-          size="var(--control-size-s)"
-        />
-      </div>
-
-      <ProjectIconPicker
-        bind:icon
-        autoSeed={project?.slug || name.trim() || 'project'}
-        accent={previewAccent}
-        disabled={$save.isPending}
-      />
-
-      <AccentSwatchPicker
-        bind:accent
-        autoSlug={project?.slug || name.trim() || 'project'}
-        label={t('project.color', locale)}
-        disabled={$save.isPending}
-      />
-
-      <Input
-        label={t('project.monogram', locale)}
-        name="project-initials"
-        bind:value={initials}
-        oninput={() => {
-          if (initials.length > MONOGRAM_MAX) initials = initials.slice(0, MONOGRAM_MAX);
-        }}
-        placeholder={t('project.monogram_ph', locale)}
-        autocomplete="off"
-        helper={t('project.monogram_help', locale)}
-        disabled={$save.isPending}
-      />
-      {#if collision}
-        <p class="epj__collision" role="status">
-          {t('project.monogram_collision', locale, { initials: initials.trim() })}
-        </p>
-      {/if}
-    </section>
+    <div class="epj__stage" aria-hidden="true">
+      <ShowBanner variant="card" accent={previewAccent} seed={previewSeed}>
+        <div class="epj__preview">
+          <IdentityMark
+            variant="compact"
+            accent={previewAccent}
+            initials={initials}
+            {icon}
+            slug={project?.slug ?? null}
+            name={name || project?.name}
+            size="2.75rem"
+            decorative
+          />
+          <div class="epj__preview-words">
+            <span class="epj__preview-name">{name.trim() || project?.name || '…'}</span>
+            {#if description.trim()}
+              <span class="epj__preview-desc">{description.trim()}</span>
+            {/if}
+          </div>
+        </div>
+      </ShowBanner>
+    </div>
 
     <Input
       label={t('conversations.col_name', locale)}
@@ -240,6 +256,27 @@
       disabled={$save.isPending}
     />
 
+    <section class="epj__identity" aria-label={t('project.identity_aria', locale)}>
+      <ProjectIconPicker
+        bind:icon
+        autoSeed={previewSeed}
+        accent={previewAccent}
+        disabled={$save.isPending}
+      />
+
+      <div class="epj__color">
+        <AccentSwatchPicker
+          bind:accent
+          autoSlug={previewSeed}
+          label={t('project.color', locale)}
+          disabled={$save.isPending}
+        />
+        {#if colorClash}
+          <p class="epj__clash" role="status">{t('ui.color_clash', locale, { name: colorClash })}</p>
+        {/if}
+      </div>
+    </section>
+
     <Textarea
       label={t('project.description', locale)}
       bind:value={description}
@@ -250,111 +287,142 @@
       disabled={$save.isPending}
     />
 
-    <section class="epj__prep" aria-labelledby="epj-prep-title" data-testid="project-preparation">
-      <span class="eyebrow" id="epj-prep-title">{t('prep.title', locale)}</span>
-      <p class="epj__help">{t('prep.help', locale)}</p>
-      <ul class="epj__things" role="list">
-        {#each prep as thing, i (thing.id)}
-          <li class="epj__thing" data-thing={thing.id}>
-            <span class="epj__thing-name" class:epj__thing-name--off={!thing.on}>
-              {#if isManualThing(thing)}
-                <input
-                  class="epj__thing-input"
-                  value={thing.name}
-                  maxlength={MANUAL_NAME_MAX}
-                  aria-label={t('prep.rename', locale, { name: thing.name })}
-                  disabled={!prepReady || $save.isPending}
-                  data-testid={`prep-name-${thing.id}`}
-                  onchange={(e) => (prep = renameManualThing(prep, thing.id, e.currentTarget.value))}
-                />
-                <small>{t('prep.by_hand', locale)}</small>
-              {:else}
-                {thingName(thing)}
-                <small>{t('prep.by_app', locale)}</small>
+    <details class="epj__fold" bind:open={monogramOpen}>
+      <summary class="epj__fold-head">
+        <span class="epj__fold-title">{t('project.monogram', locale)}</span>
+        <span class="epj__fold-meta">{previewMonogram}</span>
+      </summary>
+      <div class="epj__fold-body">
+        <Input
+          label={t('project.monogram', locale)}
+          name="project-initials"
+          bind:value={initials}
+          oninput={() => {
+            if (initials.length > MONOGRAM_MAX) initials = initials.slice(0, MONOGRAM_MAX);
+          }}
+          placeholder={t('project.monogram_ph', locale)}
+          autocomplete="off"
+          helper={t('project.monogram_help', locale)}
+          disabled={$save.isPending}
+        />
+        {#if collision}
+          <p class="epj__collision" role="status">
+            {t('project.monogram_collision', locale, { initials: initials.trim() })}
+          </p>
+        {/if}
+      </div>
+    </details>
+
+    <details class="epj__fold" data-testid="project-preparation">
+      <summary class="epj__fold-head" id="epj-prep-title">
+        <span class="epj__fold-title">{t('prep.title', locale)}</span>
+        <span class="epj__fold-meta">{prepReady ? `${activePrepCount}/${prep.length}` : '…'}</span>
+      </summary>
+      <div class="epj__fold-body">
+        <p class="epj__help">{t('prep.help', locale)}</p>
+        <ul class="epj__things" role="list">
+          {#each prep as thing, i (thing.id)}
+            <li class="epj__thing" data-thing={thing.id}>
+              <span class="epj__thing-name" class:epj__thing-name--off={!thing.on}>
+                {#if isManualThing(thing)}
+                  <input
+                    class="epj__thing-input"
+                    value={thing.name}
+                    maxlength={MANUAL_NAME_MAX}
+                    aria-label={t('prep.rename', locale, { name: thing.name })}
+                    disabled={!prepReady || $save.isPending}
+                    data-testid={`prep-name-${thing.id}`}
+                    onchange={(e) => (prep = renameManualThing(prep, thing.id, e.currentTarget.value))}
+                  />
+                  <small>{t('prep.by_hand', locale)}</small>
+                {:else}
+                  {thingName(thing)}
+                  <small>{t('prep.by_app', locale)}</small>
+                {/if}
+              </span>
+              {#if thing.id !== 'status'}
+                <label class="epj__hurry">
+                  <span>{t('prep.hurry', locale)}</span>
+                  <input
+                    type="number"
+                    class="epj__hurry-input"
+                    min="0"
+                    max="365"
+                    inputmode="numeric"
+                    value={thingDays(prep, thing.id) ?? ''}
+                    placeholder={t('prep.hurry_never', locale)}
+                    disabled={!prepReady || $save.isPending}
+                    data-testid={`prep-days-${thing.id}`}
+                    onchange={(e) => {
+                      const raw = e.currentTarget.value.trim();
+                      prep = setThingDays(prep, thing.id, raw === '' ? null : Number(raw));
+                    }}
+                  />
+                  <span>{t('prep.hurry_days', locale)}</span>
+                </label>
               {/if}
-            </span>
-            {#if thing.id !== 'status'}
-              <label class="epj__hurry">
-                <span>{t('prep.hurry', locale)}</span>
-                <input
-                  type="number"
-                  class="epj__hurry-input"
-                  min="0"
-                  max="365"
-                  inputmode="numeric"
-                  value={thingDays(prep, thing.id) ?? ''}
-                  placeholder={t('prep.hurry_never', locale)}
-                  disabled={!prepReady || $save.isPending}
-                  data-testid={`prep-days-${thing.id}`}
-                  onchange={(e) => {
-                    const raw = e.currentTarget.value.trim();
-                    prep = setThingDays(prep, thing.id, raw === '' ? null : Number(raw));
-                  }}
-                />
-                <span>{t('prep.hurry_days', locale)}</span>
-              </label>
-            {/if}
-            <span class="epj__thing-acts">
-              <button
-                type="button"
-                class="epj__move"
-                aria-label={t('prep.move_up', locale, { name: thingName(thing) })}
-                disabled={!prepReady || i === 0 || $save.isPending}
-                onclick={() => (prep = moveThing(prep, i, i - 1))}>↑</button
-              >
-              <button
-                type="button"
-                class="epj__move"
-                aria-label={t('prep.move_down', locale, { name: thingName(thing) })}
-                disabled={!prepReady || i === prep.length - 1 || $save.isPending}
-                onclick={() => (prep = moveThing(prep, i, i + 1))}>↓</button
-              >
-              {#if isManualThing(thing)}
+              <span class="epj__thing-acts">
                 <button
                   type="button"
                   class="epj__move"
-                  aria-label={t('prep.delete', locale, { name: thing.name })}
-                  disabled={!prepReady || $save.isPending}
-                  data-testid={`prep-delete-${thing.id}`}
-                  onclick={() => (prep = removeManualThing(prep, thing.id))}
+                  aria-label={t('prep.move_up', locale, { name: thingName(thing) })}
+                  disabled={!prepReady || i === 0 || $save.isPending}
+                  onclick={() => (prep = moveThing(prep, i, i - 1))}>↑</button
                 >
-                  <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
-                </button>
-              {/if}
-              <Switch
-                checked={thing.on}
-                label={t('prep.ask', locale, { name: thingName(thing) })}
-                disabled={!prepReady || $save.isPending}
-                testid={`prep-switch-${thing.id}`}
-                onchange={(next) => (prep = prep.map((x) => (x.id === thing.id ? { ...x, on: next } : x)))}
-              />
-            </span>
-          </li>
-        {/each}
-      </ul>
-      <div class="epj__add">
-        <input
-          class="epj__thing-input epj__add-input"
-          bind:value={newThing}
-          maxlength={MANUAL_NAME_MAX}
-          placeholder={t('prep.add_ph', locale)}
-          aria-label={t('prep.add_ph', locale)}
-          disabled={!prepReady || prep.length >= PREPARATION_MAX || $save.isPending}
-          data-testid="prep-add-input"
-          onkeydown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              addThing();
-            }
-          }}
-        />
-        <Button
-          variant="quiet"
-          disabled={!prepReady || !newThing.trim() || prep.length >= PREPARATION_MAX || $save.isPending}
-          onclick={addThing}>{t('prep.add', locale)}</Button
-        >
+                <button
+                  type="button"
+                  class="epj__move"
+                  aria-label={t('prep.move_down', locale, { name: thingName(thing) })}
+                  disabled={!prepReady || i === prep.length - 1 || $save.isPending}
+                  onclick={() => (prep = moveThing(prep, i, i + 1))}>↓</button
+                >
+                {#if isManualThing(thing)}
+                  <button
+                    type="button"
+                    class="epj__move"
+                    aria-label={t('prep.delete', locale, { name: thing.name })}
+                    disabled={!prepReady || $save.isPending}
+                    data-testid={`prep-delete-${thing.id}`}
+                    onclick={() => (prep = removeManualThing(prep, thing.id))}
+                  >
+                    <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
+                  </button>
+                {/if}
+                <Switch
+                  checked={thing.on}
+                  label={t('prep.ask', locale, { name: thingName(thing) })}
+                  disabled={!prepReady || $save.isPending}
+                  testid={`prep-switch-${thing.id}`}
+                  onchange={(next) => (prep = prep.map((x) => (x.id === thing.id ? { ...x, on: next } : x)))}
+                />
+              </span>
+            </li>
+          {/each}
+        </ul>
+        <div class="epj__add">
+          <input
+            class="epj__thing-input epj__add-input"
+            bind:value={newThing}
+            maxlength={MANUAL_NAME_MAX}
+            placeholder={t('prep.add_ph', locale)}
+            aria-label={t('prep.add_ph', locale)}
+            disabled={!prepReady || prep.length >= PREPARATION_MAX || $save.isPending}
+            data-testid="prep-add-input"
+            onkeydown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addThing();
+              }
+            }}
+          />
+          <Button
+            variant="quiet"
+            disabled={!prepReady || !newThing.trim() || prep.length >= PREPARATION_MAX || $save.isPending}
+            onclick={addThing}>{t('prep.add', locale)}</Button
+          >
+        </div>
       </div>
-    </section>
+    </details>
 
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
@@ -370,34 +438,117 @@
     .epj__form {
       display: flex;
       flex-direction: column;
-      gap: var(--field-gap);
+      gap: var(--space-m);
+    }
+
+    .epj__stage {
+      border-radius: var(--radius-l);
+      overflow: hidden;
+      border: var(--line-hairline) solid var(--border-color-light);
+    }
+    .epj__stage :global(.show-banner--card) {
+      min-block-size: 5.5rem;
+      align-content: center;
+      border-block-end: 0;
+    }
+
+    .epj__preview {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .epj__preview-words {
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+    }
+    .epj__preview-name {
+      font-size: var(--text-l);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+      color: var(--heading-color);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .epj__preview-desc {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .epj__identity {
       display: flex;
       flex-direction: column;
-      gap: var(--space-s);
+      gap: var(--space-m);
     }
 
-    .epj__preview {
-      --mark-name-gap: var(--space-s);
-      font-weight: 600;
-      font-size: var(--text-m);
-      padding: var(--space-s);
-      border-radius: var(--radius-l);
-      background: var(--bg-light);
-      display: flex;
-      align-items: center;
-      min-block-size: 2.4em;
-    }
-
-    .epj__prep {
-      border-block-start: var(--line-hairline) solid var(--dialog-edge);
-      padding-block-start: var(--space-m);
+    .epj__color {
       display: flex;
       flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .epj__clash,
+    .epj__collision {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+
+    .epj__fold {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block-start: var(--space-s);
+    }
+    .epj__fold-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      border-radius: var(--radius-s);
+    }
+    .epj__fold-head::-webkit-details-marker {
+      display: none;
+    }
+    .epj__fold-head:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+    .epj__fold-title {
+      font-size: var(--text-s);
+      font-weight: 600;
+      color: var(--heading-color);
+    }
+    .epj__fold-meta {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
       gap: var(--space-xs);
     }
+    .epj__fold-meta::after {
+      content: '›';
+      font-family: var(--font-sans);
+      font-size: var(--text-m);
+      transition: transform var(--transition);
+    }
+    .epj__fold[open] .epj__fold-meta::after {
+      transform: rotate(90deg);
+    }
+    .epj__fold-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      padding-block-start: var(--space-xs);
+    }
+
     .epj__help {
       margin: 0;
       font-size: var(--text-s);
@@ -411,6 +562,7 @@
     }
     .epj__thing {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-s);
@@ -485,12 +637,6 @@
     .epj__move:disabled {
       opacity: var(--disabled-opacity);
       cursor: default;
-    }
-
-    .epj__collision {
-      margin: 0;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
     }
   }
 </style>

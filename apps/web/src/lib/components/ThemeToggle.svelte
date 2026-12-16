@@ -97,49 +97,51 @@
 </button>
 
 <style>
-  /* Skeleton declares the variable contract; modifiers redeclare vars only.
-     `--toggle-size` lets each variant fit its surrounding rhythm — boxed
-     in toolbars at 28px, plain in the account menu at 32px so it aligns
-     with the menu rows beside it. */
-  .theme-toggle {
-    --toggle-size: var(--control-size-xs);
-    --toggle-border: var(--line-hairline) solid var(--border-color-light);
-    --toggle-bg: transparent;
-    --toggle-bg-hover: var(--bg-hover);
-    --toggle-border-hover: var(--border-color-dark);
+  @layer components {
+    /* Skeleton declares the variable contract; modifiers redeclare vars only.
+       `--toggle-size` lets each variant fit its surrounding rhythm — boxed
+       in toolbars at 28px, plain in the account menu at 32px so it aligns
+       with the menu rows beside it. */
+    .theme-toggle {
+      --toggle-size: var(--control-size-xs);
+      --toggle-border: var(--line-hairline) solid var(--border-color-light);
+      --toggle-bg: transparent;
+      --toggle-bg-hover: var(--bg-hover);
+      --toggle-border-hover: var(--border-color-dark);
 
-    inline-size: var(--toggle-size);
-    block-size: var(--toggle-size);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--toggle-bg);
-    border: var(--toggle-border);
-    border-radius: var(--btn-border-radius);
-    color: var(--text-faint);
-    cursor: pointer;
-    line-height: 1;
-    transition:
-      background var(--transition), color var(--transition),
-      border-color var(--transition);
-  }
+      inline-size: var(--toggle-size);
+      block-size: var(--toggle-size);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--toggle-bg);
+      border: var(--toggle-border);
+      border-radius: var(--btn-border-radius);
+      color: var(--text-faint);
+      cursor: pointer;
+      line-height: 1;
+      transition:
+        background var(--transition), color var(--transition),
+        border-color var(--transition);
+    }
 
-  .theme-toggle--plain {
-    --toggle-size: var(--control-size-s);
-    --toggle-border: 0;
-    --toggle-bg-hover: var(--bg-box);
-    --toggle-border-hover: transparent;
-    color: var(--text-muted);
-  }
+    .theme-toggle--plain {
+      --toggle-size: var(--control-size-s);
+      --toggle-border: 0;
+      --toggle-bg-hover: var(--bg-box);
+      --toggle-border-hover: transparent;
+      color: var(--text-muted);
+    }
 
-  .theme-toggle:hover {
-    background: var(--toggle-bg-hover);
-    color: var(--text-color);
-    border-color: var(--toggle-border-hover);
-  }
+    .theme-toggle:hover {
+      background: var(--toggle-bg-hover);
+      color: var(--text-color);
+      border-color: var(--toggle-border-hover);
+    }
 
-  .theme-toggle:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
+    .theme-toggle:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
   }
 </style>

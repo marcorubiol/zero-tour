@@ -77,53 +77,55 @@
 </Dialog>
 
 <style>
-  .maps-choose {
-    display: grid;
-    gap: var(--space-xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
+  @layer components {
+    .maps-choose {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
 
-  .maps-choose__app {
-    display: flex;
-    align-items: center;
-    min-block-size: calc(var(--touch-target) + var(--space-s));
-    padding-inline: var(--space-m);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius-m);
-    color: var(--heading-color);
-    text-decoration: none;
-  }
+    .maps-choose__app {
+      display: flex;
+      align-items: center;
+      min-block-size: calc(var(--touch-target) + var(--space-s));
+      padding-inline: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-m);
+      color: var(--heading-color);
+      text-decoration: none;
+    }
 
-  .maps-choose__app[aria-current='true'] {
-    border-color: var(--heading-color);
-  }
-
-  /* Not on touch: a tapped option would stay marked as if it were the saved one. */
-  @media (hover: hover) {
-    .maps-choose__app:hover {
+    .maps-choose__app[aria-current='true'] {
       border-color: var(--heading-color);
     }
-  }
 
-  .maps-choose__remember {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-m);
-    margin-block-start: var(--space-s);
-  }
+    /* Not on touch: a tapped option would stay marked as if it were the saved one. */
+    @media (hover: hover) {
+      .maps-choose__app:hover {
+        border-color: var(--heading-color);
+      }
+    }
 
-  .maps-choose__remember-text {
-    display: grid;
-    gap: var(--space-2xs);
-    min-inline-size: 0;
-    color: var(--heading-color);
-  }
+    .maps-choose__remember {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-m);
+      margin-block-start: var(--space-s);
+    }
 
-  .maps-choose__hint {
-    font-size: var(--text-s);
-    color: var(--text-muted);
+    .maps-choose__remember-text {
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      color: var(--heading-color);
+    }
+
+    .maps-choose__hint {
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
   }
 </style>

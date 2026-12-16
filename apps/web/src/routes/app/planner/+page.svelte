@@ -68,6 +68,7 @@
     type Slip as SlipVM,
   } from '$lib/month-events';
   import AgendaList, { type AgendaMissing, type NoteDraft } from '$lib/components/AgendaList.svelte';
+  import ProductionBoard, { type ProductionRowVM } from '$lib/components/planner/ProductionBoard.svelte';
   import { TOUR_GAP_MAX, type PlanTour, type TourLine } from '$lib/tour-strip';
   import { routeStart } from '$lib/route-line';
   import { readPreparation } from '$lib/preparation';
@@ -432,6 +433,8 @@
     // own first pick), so a pase opened from it comes back to it.
     else if (dayOpenHere && openDay !== todayIso) url.searchParams.set('d', openDay!);
     else url.searchParams.delete('d');
+    if (view === 'agenda' && todoMode) url.searchParams.set('todo', todoDays === 30 ? '30' : '1');
+    else url.searchParams.delete('todo');
     url.searchParams.delete('group');
     if (url.href === location.href) return;
     // A replace keeps the entry's `plannerFrom`: the Day's arrows move the
@@ -2156,10 +2159,10 @@
     new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, readPreparation(p.preparation)] as const)),
   );
   /** What a performance has open, each with its hurry and the day it falls due. */
-  function agendaOpen(p: PerformanceEvent) {
+  function agendaOpen(p: PerformanceEvent, days?: number) {
     const list = p.project?.id ? preparationByProject.get(p.project.id) : undefined;
     const day = p.performed_at.slice(0, 10);
-    const open = missingSoon(p, todayIso, list);
+    const open = missingSoon(p, todayIso, list, days);
     return {
       noTime: open.some((m) => m.kind === 'no_time'),
       items: [
@@ -2171,10 +2174,82 @@
             due: m.kind === 'hold_deadline' ? m.day : day,
           })),
         // The project's own things, by their name (ADR-221).
-        ...manualOpenSoon(p, todayIso, list).map((m) => ({ text: m.name, urgent: isUrgentThing(m.id, day, todayIso, list), due: day })),
+        ...manualOpenSoon(p, todayIso, list, days).map((m) => ({ text: m.name, urgent: isUrgentThing(m.id, day, todayIso, list), due: day })),
       ],
     };
   }
+
+  // ── Cross-company «Por cerrar» production view (inside Agenda, zero new screen) ──
+  const initialTodoParam = new URL(location.href).searchParams.get('todo');
+  let todoMode = $state(initialTodoParam === '1' || initialTodoParam === '14' || initialTodoParam === '30');
+  let todoDays = $state<14 | 30>(initialTodoParam === '30' ? 30 : 14);
+  $effect(() => {
+    if (view !== 'agenda' || !todoMode) return;
+    const target = addDaysIso(todayIso, todoDays);
+    if (target > agendaToIso) {
+      agendaEnd = { year: Number(target.slice(0, 4)), month: Number(target.slice(5, 7)) };
+    }
+  });
+  function toggleTodoMode() {
+    todoMode = !todoMode;
+    syncUrl('replace');
+  }
+  function setTodoDays(days: 14 | 30) {
+    todoDays = days;
+    syncUrl('replace');
+  }
+  let todoCount = $derived.by(() => {
+    const horizon = todoMode ? todoDays : 14;
+    let n = 0;
+    const limit = addDaysIso(todayIso, horizon);
+    for (const p of shownPerfs) {
+      if (p.status === 'cancelled') continue;
+      const day = perfDayKey(p);
+      if (day < todayIso || day > limit) continue;
+      const open = agendaOpen(p, horizon);
+      if (open.noTime || open.items.length > 0) n++;
+    }
+    return n;
+  });
+  let productionRows = $derived.by<ProductionRowVM[]>(() => {
+    if (view !== 'agenda' || !todoMode) return [];
+    const limit = addDaysIso(todayIso, todoDays);
+    const out: ProductionRowVM[] = [];
+    for (const p of shownPerfs) {
+      if (p.status === 'cancelled') continue;
+      const day = perfDayKey(p);
+      if (day < todayIso || day > limit) continue;
+      const open = agendaOpen(p, todoDays);
+      if (!open.noTime && open.items.length === 0) continue;
+      const wsId = perfWorkspaceId(p);
+      const wsSlug = wsId ? workspaceSlugById.get(wsId) : undefined;
+      const wsName = wsId ? workspaceNameById.get(wsId) : undefined;
+      const sl = performanceSlip(p, slipCtxPage);
+      const missing = [
+        ...(open.noTime ? [{ text: t('planner.no_hour', locale), urgent: false }] : []),
+        ...open.items.map((it) => ({ text: it.text, urgent: it.urgent })),
+      ];
+      const hasUrgent = missing.some((m) => m.urgent);
+      out.push({
+        id: p.id,
+        day,
+        dayLabel: localeDayMonth(day, localeTag),
+        whenLabel: dueWhen(day),
+        href: p.slug && wsSlug ? `/app/${wsSlug}/performance/${p.slug}` : null,
+        project: p.project,
+        spaceName: wsName ? spaceName(wsName) : null,
+        city: sl.city ?? sl.name,
+        venue: sl.city && sl.name !== sl.city ? sl.name : '',
+        time: p.start_at ? hourMark(dualTime(p.start_at, p.venue?.timezone ?? (wsId ? workspaceTzById.get(wsId) : undefined) ?? viewerTz, viewerTz).primary) : null,
+        missing,
+        hasUrgent,
+      });
+    }
+    return out.sort((a, b) => Number(b.hasUrgent) - Number(a.hasUrgent) || a.day.localeCompare(b.day));
+  });
+  let productionMultiCompany = $derived(
+    new Set(productionRows.map((r) => r.spaceName).filter(Boolean)).size > 1,
+  );
   /** One amber in the Agenda (ADR-236, `$lib/agenda-missing`). */
   let agendaFirstDue = $derived(
     view === 'agenda' || view === 'board' ? firstDue(shownPerfs.filter((p) => p.status !== 'cancelled').map((p) => ({ id: p.id, items: agendaOpen(p).items }))) : null,
@@ -3872,13 +3947,25 @@
     {/if}
   {/snippet}
   {#snippet foldAct()}
-    <button
-      type="button"
-      class="cal__fold hit"
-      data-testid="agenda-fold"
-      aria-label={t(agendaFolded ? 'planner.agenda_unfold_label' : 'planner.agenda_fold_label', locale)}
-      onclick={toggleFolded}>{t(agendaFolded ? 'planner.agenda_unfold' : 'planner.agenda_fold', locale)}</button
-    >
+    <span class="cal__agenda-acts">
+      <button
+        type="button"
+        class="cal__fold hit"
+        class:cal__fold--on={todoMode}
+        data-testid="agenda-todo"
+        aria-pressed={todoMode}
+        onclick={toggleTodoMode}
+      >{t('planner.todo_filter', locale)}{#if todoCount > 0} <span class="cal__fold-n">{todoCount}</span>{/if}</button>
+      {#if !todoMode}
+        <button
+          type="button"
+          class="cal__fold hit"
+          data-testid="agenda-fold"
+          aria-label={t(agendaFolded ? 'planner.agenda_unfold_label' : 'planner.agenda_fold_label', locale)}
+          onclick={toggleFolded}>{t(agendaFolded ? 'planner.agenda_unfold' : 'planner.agenda_fold', locale)}</button
+        >
+      {/if}
+    </span>
   {/snippet}
 
 
@@ -4097,6 +4184,16 @@
       dateKindLabel={kindLabel}
       openDayLabel={(iso) => t('planner.open_day', locale, { day: spokenDay(iso) })}
     />
+  {:else if view === 'agenda' && todoMode}
+    <ProductionBoard
+      rows={productionRows}
+      days={todoDays}
+      multiCompany={productionMultiCompany}
+      {loading}
+      {locale}
+      onChangeDays={setTodoDays}
+      onClose={toggleTodoMode}
+    />
   {:else}
     <!-- The Agenda; folded, the Ruta (ADR-332 § 5); and the Board, the Ruta
          with a line per show or per person (ADR-336): one drawing. -->
@@ -4223,6 +4320,9 @@
   /* «Plegar» wears the title's acts' drawing; its own class keeps `.cal__now` the one «Ir a hoy». */
   .cal__now,
   .cal__fold {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
     min-block-size: var(--control-size-s);
     padding: var(--space-xs) var(--space-s);
     border: var(--line-hairline) solid var(--border-color-dark);
@@ -4236,14 +4336,30 @@
     line-height: 1.1;
     cursor: pointer;
   }
+  .cal__agenda-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .cal__fold--on {
+    background: var(--heading-color);
+    border-color: var(--heading-color);
+    color: var(--bg-ultra-light);
+  }
+  .cal__fold-n {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+  }
   /* In the Board's quiet line under the heads (ADR-338): its size, not a title's. */
   .cal__fold--s {
     padding-inline: var(--space-s);
     font-size: var(--text-xs);
   }
-  .cal__now:hover,
-  .cal__fold:hover {
-    background: var(--bg-hover);
+  @media (hover: hover) {
+    .cal__now:hover,
+    .cal__fold:not(.cal__fold--on):hover {
+      background: var(--bg-hover);
+    }
   }
   /* Three acts on a phone's title row («Quién falta» in the Month and the
      Agenda, ADR-332 § 6): narrower, so they fit at 390 (the 44 px reach is `.hit`'s). */

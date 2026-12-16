@@ -376,7 +376,7 @@
   .dialog__body :global(.tc__title:focus-visible) {
     box-shadow: 0 var(--line-hairline) 0 var(--field-line-focus);
   }
-  .dialog__body :global(:is(.tc__cap, .tc__target-kind, .tc__label, .tc__addnote, .tc__unit)) {
+  .dialog__body :global(:is(.tc__cap, .tc__target-kind, .tc__label, .tc__unit)) {
     font-family: var(--font-sans);
     text-transform: none;
     letter-spacing: normal;
@@ -386,7 +386,7 @@
   .dialog__body :global(.tc__target .sg:has(.mark--addr)) {
     display: none;
   }
-  .dialog__body :global(:is(.tc__target, .tc__addnote, .tc__add)) {
+  .dialog__body :global(:is(.tc__target, .tc__add)) {
     min-block-size: var(--pick-row);
     border-radius: var(--radius-m);
     border-style: solid;

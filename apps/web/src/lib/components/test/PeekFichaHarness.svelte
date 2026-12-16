@@ -11,5 +11,5 @@
 {#snippet dossier()}<section data-testid="test-dossier">Venue details</section>{/snippet}
 
 <Peek open phone label="Performance" where="Today" closeLabel="Close" onclose={() => {}}>
-  <Ficha locale="en" title="Performance in Chalon-sur-Saône" pinned {timeline} {dock} {acts} dossier={withPaper ? dossier : undefined} />
+  <Ficha locale="en" title="Performance in Chalon-sur-Saône" {timeline} {dock} {acts} dossier={withPaper ? dossier : undefined} />
 </Peek>

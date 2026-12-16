@@ -87,9 +87,11 @@
 {/if}
 
 <style>
-  .view-scope__lead {
-    max-inline-size: 60ch;
-    margin-block-end: var(--space-s);
-    line-height: 1.5;
+  @layer components {
+    .view-scope__lead {
+      max-inline-size: 60ch;
+      margin-block-end: var(--space-s);
+      line-height: 1.5;
+    }
   }
 </style>

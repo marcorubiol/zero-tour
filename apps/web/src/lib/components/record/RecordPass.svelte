@@ -94,6 +94,7 @@
   import type { Snippet } from 'svelte';
   import type { ProjectIdentity } from '$lib/utils/identity';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
+  import ShowBanner from '$lib/components/ShowBanner.svelte';
   import MapLink from '$lib/components/MapLink.svelte';
   import { dayParts } from '$lib/datetime';
   import { t, type Locale } from '$lib/i18n';
@@ -218,7 +219,7 @@
           ><span class="pass__act-word">{a.label}</span>{#if a.count}<span class="pass__count" data-testid="pass-talk-count">{a.count}</span>{/if}</button
         >
       {:else}
-        <a class="pass__act" href={a.href} aria-label={a.ariaLabel} data-testid={a.testid}><span class="pass__act-word">{a.label}</span></a>
+        <a class="pass__act" class:pass__act--lead={a.lead} href={a.href} aria-label={a.ariaLabel} data-testid={a.testid}><span class="pass__act-word">{a.label}</span></a>
       {/if}
     {/each}
   </nav>
@@ -226,7 +227,12 @@
 {/snippet}
 
 <section class="pass" class:pass--read={read} aria-label={label ?? t('pass.label', locale)} data-testid="record-pass">
-  <div class="pass__piece">
+  <div class="pass__piece" style={project ? `--pass-accent: ${accentVarFor(project)}` : undefined}>
+    {#if project}
+      <div class="pass__art" aria-hidden="true">
+        <ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" />
+      </div>
+    {/if}
     <div class="pass__eyeline">
       <span class="pass__eye">
         {#if project}<span class="pass__mark"
@@ -408,18 +414,41 @@
       container-type: inline-size;
     }
 
-    /* THE FILLED PIECE (design-system rules 1 and 2): the one surface of the
-       screen with a fill, its own ink, the monogram retinted over it. */
+    /* Harmonised editorial pass piece (Fable spec): tinted paper derived from
+       the show's accent + subtle ShowBanner strip, dark-mode automatic via
+       theme tokens, and pure white in @media print below. */
     .pass__piece {
+      position: relative;
+      isolation: isolate;
+      overflow: clip;
       display: grid;
       gap: var(--space-s);
       padding: var(--space-m);
+      border: var(--line-hairline) solid
+        color-mix(in oklch, var(--pass-accent, var(--text-color)) 22%, var(--border-color-light));
       border-radius: var(--radius-xl);
+      --surface-focus: color-mix(in oklch, var(--pass-accent, var(--text-color)) 7%, var(--bg-ultra-light));
+      --surface-focus-ink: var(--heading-color);
+      --surface-focus-muted: var(--text-muted);
+      --surface-focus-faint: var(--text-color);
+      --surface-focus-rule: var(--border-color-light);
+      --surface-focus-act: var(--bg-ultra-light);
+      --surface-focus-act-hover: var(--bg-box-hover);
+      --surface-focus-scheme: normal;
       background: var(--surface-focus);
       color: var(--surface-focus-ink);
-      --identity-tint-base: var(--surface-focus);
-      --identity-tint: var(--surface-focus-mark-tint);
-      --identity-ink-l: var(--surface-focus-mark-ink-l);
+    }
+    .pass__art {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.26;
+      mask-image: linear-gradient(to right, transparent 30%, currentColor);
+      pointer-events: none;
+    }
+    .pass__art :global(.show-banner) {
+      block-size: 100%;
+      border: 0;
     }
     .pass__eyeline {
       display: flex;
@@ -445,21 +474,23 @@
     .pass__tag-slot :global(.pass__tag) {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2xs);
-      padding: var(--space-2xs) var(--space-xs);
-      border: var(--line-hairline) solid var(--surface-focus-rule);
-      border-radius: var(--radius);
-      background: transparent;
-      color: inherit;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
       font: inherit;
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
       font-weight: 500;
     }
     .pass__tag-slot :global(button.pass__tag) {
       cursor: pointer;
     }
-    .pass__tag-slot :global(button.pass__tag:hover) {
-      background: var(--surface-focus-act);
+    @media (hover: hover) {
+      .pass__tag-slot :global(button.pass__tag:hover) {
+        background: var(--surface-focus-act);
+      }
     }
     .pass__tag-slot :global(.pass__tag::before) {
       content: '';
@@ -940,22 +971,26 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .pass__acts :global(.pass__act:hover) {
-      background: var(--surface-focus-act-hover);
+    @media (hover: hover) {
+      .pass__acts :global(.pass__act:hover) {
+        background: var(--surface-focus-act-hover);
+      }
     }
     button.pass__act {
       gap: var(--space-xs);
-      border: 0;
       font: inherit;
       font-size: var(--text-m);
       font-weight: 500;
       cursor: pointer;
     }
-    /* «Hablar»: the one light act on the dark piece (the drawing's). */
+    .pass__acts :global(.pass__act) {
+      border: var(--line-hairline) solid var(--border-color-dark);
+    }
     .pass__acts .pass__act--lead,
     .pass__acts .pass__act--lead:hover {
-      background: var(--surface-focus-ink);
-      color: var(--surface-focus);
+      border-color: transparent;
+      background: var(--fill-ink, var(--heading-color));
+      color: var(--bg-ultra-light);
     }
     /* PRINT, read mode: the piece goes on white, in dark ink, with a thin
        outline; no buttons (a pinned sheet has nothing to tap). The piece's
@@ -975,7 +1010,8 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .pass--read .pass__acts {
+      .pass--read .pass__acts,
+      .pass__art {
         display: none;
       }
     }

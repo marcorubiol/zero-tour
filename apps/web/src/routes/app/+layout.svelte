@@ -1156,6 +1156,7 @@
     <dialogs.project.component
       bind:open={creation.projectOpen}
       workspaceId={creation.projectWorkspaceId}
+      lockWorkspace={creation.projectLockWorkspace}
       stay={creation.projectStay}
     />
   {/if}

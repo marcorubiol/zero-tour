@@ -3,8 +3,11 @@
   import BlockHead from '$lib/components/BlockHead.svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { accentVar } from '$lib/utils/accent';
+  import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
+  import { managesSpaceIn } from '$lib/workspace-role';
+  import type { NavWorkspace } from '$lib/nav';
+  import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
   import { fetchJSON, mutateJSON, ApiError } from '$lib/api';
   import { copyText } from '$lib/clipboard';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -25,12 +28,6 @@
     return t(`settings.role_${role}`, locale);
   }
 
-  type Workspace = {
-    id: string;
-    slug: string;
-    name: string;
-    kind: 'personal' | 'team';
-  };
   type Project = {
     id: string;
     slug: string;
@@ -45,11 +42,18 @@
     currentWorkspace,
     currentProjects,
   }: {
-    workspaces: Workspace[];
+    workspaces: NavWorkspace[];
     projects: Project[];
-    currentWorkspace: Workspace | undefined;
+    currentWorkspace: NavWorkspace | undefined;
     currentProjects: Project[];
   } = $props();
+
+  let editingWorkspace = $state<NavWorkspace | null>(null);
+  let editWorkspaceOpen = $state(false);
+  function openEditWorkspace(w: NavWorkspace) {
+    editingWorkspace = w;
+    editWorkspaceOpen = true;
+  }
 
   const queryClient = useQueryClient();
 
@@ -275,17 +279,26 @@
     <div class="set-ws-list">
       {#each workspaces as w (w.id)}
         {@const projectCount = projects.filter((p) => p.workspace_id === w.id).length}
-        <div class="set-ws" style={`--c: ${accentVar(w.slug)}`}>
+        <div class="set-ws" style={`--c: ${accentVarFor(w)}`}>
           <div class="set-ws__rail"></div>
           <div class="set-ws__name">
             <h3 class="space-name">{spaceName(w.name)}</h3>
+            {#if w.city}<span class="set-ws__city">{w.city}</span>{/if}
           </div>
           <div class="set-ws__meta">
             {t(projectCount === 1 ? 'settings.ws_projects_one' : 'settings.ws_projects_other', locale, { n: projectCount })}
           </div>
+          {#if managesSpaceIn(w)}
+            <button
+              type="button"
+              class="btn--quiet btn--s set-ws__edit"
+              onclick={() => openEditWorkspace(w)}
+            >{t('person.edit', locale)}</button>
+          {/if}
         </div>
       {/each}
     </div>
+    <EditWorkspaceDialog bind:open={editWorkspaceOpen} workspace={editingWorkspace} />
   </div>
 </section>
 
@@ -480,15 +493,15 @@
 </Dialog>
 
 <style>
-
+  @layer components {
   .set-ws-list {
     display: flex;
     flex-direction: column;
   }
   .set-ws {
     display: grid;
-    grid-template-columns: var(--dot-s) minmax(0, 1fr) auto;
-    gap: var(--set-pad);
+    grid-template-columns: var(--dot-s) minmax(0, 1fr) auto auto;
+    gap: var(--space-s) var(--set-pad);
     align-items: center;
     padding-block: var(--space-m);
     border-block-end: var(--line-hairline) solid var(--border-color-light);
@@ -502,6 +515,11 @@
     background: var(--c);
     border-radius: var(--radius-xs);
   }
+  .set-ws__name {
+    display: grid;
+    gap: var(--space-2xs);
+    min-inline-size: 0;
+  }
   .set-ws__name h3 {
     font-size: var(--text-m);
     font-weight: 600;
@@ -509,11 +527,18 @@
     margin: 0;
     color: var(--text-color);
   }
+  .set-ws__city {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
   .set-ws__meta {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--text-faint);
     overflow-wrap: anywhere;
+  }
+  .set-ws__edit {
+    justify-self: end;
   }
 
   .set-alias-list {
@@ -665,5 +690,6 @@
     .set-access__row { grid-template-columns: var(--dot-l) minmax(0, 1fr); }
     .set-access__role-select { min-inline-size: 0; }
     .set-access__row > button { grid-column: 2; grid-row: auto; justify-self: start; }
+  }
   }
 </style>

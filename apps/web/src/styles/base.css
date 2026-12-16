@@ -470,24 +470,24 @@
      links of a row (`.chat__title`, `.piece__what`, `.row__title`,
      `.feed__body > a`) must not become their own containing block. */
   @media (pointer: coarse) {
-    :where(.hit, .lenshead__frag, .kebab, .viewtabs__tab, .listfilter__opt, .touch-reach, main a[href]:not([class*="btn--"], .lenshead__sub > *, .chat__title, .piece__what, .row__title, .feed__body > a),
-        .link-arrow, .record-head__crumb, .ag__what, .ag__do, .bub__cite, .cast__phone, .lid, .pill--sm,
+    :where(.hit, .lenshead__frag, .kebab, .viewtabs__tab, main a[href]:not([class*="btn--"], .lenshead__sub > *, .chat__title, .piece__what, .row__title, .feed__body > a),
+        .link-arrow, .record-head__crumb, .bub__cite, .cast__phone, .lid, .pill--sm,
         .block-head__act, .stub__hand-text, .organization__row-name, .organization__row-meta, .venue__contact-reach,
-        .who__change, .pass__edit, .hours__act, .hours__line, .idpop-trigger, .person__note-delete, .fact-word,
-        .chat__details, .missing__act, .perf__other-trip-link, .taskrow__remove, .piece__rowwhat, .piece__before-btn,
-        .perf-rows__link, .menu__item, .empty-line__act, .ro__ask-go, .ro__add-open, .perf__foot-act, .lenshead__sub > a[href], button.kind, .conversations__filter-open, .df__note-x, .stay__act, .fact-act, .peek__back, .cal__day-num, .season__seg, .mo__chip, .cal-fold__summary, button.slip, .chip__remove, .toast__dismiss) {
+        .pass__edit, .hours__act, .hours__line, .idpop-trigger, .person__note-delete, .fact-word,
+        .chat__details, .missing__act, .taskrow__remove, .piece__rowwhat,
+        .perf-rows__link, .menu__item, .empty-line__act, .ro__ask-go, .ro__add-open, .lenshead__sub > a[href], button.kind, .conversations__filter-open, .df__note-x, .fact-act, .peek__back, .cal__day-num, .season__seg, .mo__chip, .cal-fold__summary, button.slip, .chip__remove, .toast__dismiss) {
       position: relative;
     }
     /* A lens's link fragment draws its target with ::before: its ::after is
        the «·» that closes it in the sub line (ADR-167 § 2), which the target
        used to pull out of the line on a phone. */
-    :where([class*="btn--"]:not(.btn--none), .seg__opt, .kebab, .hit, .viewtabs__tab, .listfilter__opt, .touch-reach,
-        main a[href]:not([class*="btn--"], .lenshead__sub > *, .chat__title, .piece__what, .row__title, .feed__body > a), .link-arrow, .record-head__crumb, .ag__what, .ag__do, .bub__cite,
+    :where([class*="btn--"]:not(.btn--none), .seg__opt, .kebab, .hit, .viewtabs__tab,
+        main a[href]:not([class*="btn--"], .lenshead__sub > *, .chat__title, .piece__what, .row__title, .feed__body > a), .link-arrow, .record-head__crumb, .bub__cite,
         .cast__phone, .lid, .pill--sm, .block-head__act, .stub__hand-text, .organization__row-name,
-        .organization__row-meta, .venue__contact-reach, .who__change, .pass__edit, .hours__act, .hours__line,
-        .idpop-trigger, .person__note-delete, .fact-word, .chat__details, .missing__act, .perf__other-trip-link,
-        .taskrow__remove, .piece__rowwhat, .piece__before-btn, .perf-rows__link, .menu__item,
-        .empty-line__act, .ro__ask-go, .ro__add-open, .perf__foot-act, button.kind, .conversations__filter-open, .df__note-x, .stay__act, .fact-act, .peek__back, .cal__day-num, .season__seg, .mo__chip, .cal-fold__summary, button.slip, .chip__remove, .toast__dismiss)::after,
+        .organization__row-meta, .venue__contact-reach, .pass__edit, .hours__act, .hours__line,
+        .idpop-trigger, .person__note-delete, .fact-word, .chat__details, .missing__act,
+        .taskrow__remove, .piece__rowwhat, .perf-rows__link, .menu__item,
+        .empty-line__act, .ro__ask-go, .ro__add-open, button.kind, .conversations__filter-open, .df__note-x, .fact-act, .peek__back, .cal__day-num, .season__seg, .mo__chip, .cal-fold__summary, button.slip, .chip__remove, .toast__dismiss)::after,
     :where(.lenshead__frag, .lenshead__sub > a[href])::before {
       content: "";
       position: absolute;
@@ -724,10 +724,17 @@
     padding-block: var(--space-xs);
     resize: vertical;
   }
-  .field__control > :is(input, select, textarea):is(:hover, :focus, :focus-visible) {
+  .field__control > :is(input, select, textarea):is(:focus, :focus-visible) {
     border: 0;
     outline: none;
     background-color: transparent;
+  }
+  @media (hover: hover) {
+    .field__control > :is(input, select, textarea):hover {
+      border: 0;
+      outline: none;
+      background-color: transparent;
+    }
   }
   /* The native list without its bezel, so its text starts on the same x as
      every other value; the chevron is drawn (two half-squares). */
@@ -1095,46 +1102,6 @@
     cursor: inherit;
   }
 
-  /* List filters (diseño 2026-11-05): words that narrow the list on the
-     screen, with their figure; the one on sits in a soft box. One shape for
-     every list's filters (Conversaciones' chips, Envíos' types): never the
-     ink pill, which is the lens switcher's, and never a tab, which changes
-     the view. Links, so the filter lives in the URL. */
-  .listfilter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2xs);
-    min-inline-size: 0;
-  }
-  .listfilter__opt {
-    position: relative;
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-xs);
-    padding: var(--space-2xs) var(--space-xs);
-    border-radius: var(--radius-s);
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background-color var(--transition), color var(--transition);
-  }
-  .listfilter__opt:hover {
-    color: var(--text-color);
-  }
-  .listfilter__opt[aria-current] {
-    background: var(--bg-light);
-    color: var(--text-color);
-  }
-  .listfilter__n {
-    color: var(--text-faint);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-  }
-  .listfilter__opt[aria-current] .listfilter__n {
-    color: var(--text-muted);
-  }
-
   /* View tabs share a hairline under the active word. */
   .viewtabs {
     display: flex;
@@ -1162,8 +1129,10 @@
     padding-inline: 0;
     cursor: pointer;
   }
-  .viewtabs__tab:hover {
-    color: var(--heading-color);
+  @media (hover: hover) {
+    .viewtabs__tab:hover {
+      color: var(--heading-color);
+    }
   }
   .viewtabs__tab:is([aria-selected='true'], [aria-current], [aria-pressed='true']) {
     border-block-end-color: var(--heading-color);
@@ -1511,9 +1480,13 @@
     background: var(--success);
     box-shadow: 0 0 0 var(--line) var(--avatar-signal-ring);
   }
-  .kebab:hover .avatar-signal,
   .kebab[aria-expanded='true'] .avatar-signal {
     --avatar-signal-ring: var(--bg-light);
+  }
+  @media (hover: hover) {
+    .kebab:hover .avatar-signal {
+      --avatar-signal-ring: var(--bg-light);
+    }
   }
 
   /* Dialog skeleton — native <dialog>. The element itself stays transparent
@@ -2061,16 +2034,6 @@
     --pill-padding-inline: var(--space-m);
   }
 
-  /* Mono micro-pill — uppercase mono metadata chips (line anchor chips,
-     agenda pins, settings role chips). Variable-only modifier; combine
-     with .pill--sm for the compact form. */
-  .pill--mono {
-    --pill-font-size: var(--text-xs);
-    --pill-font-family: var(--font-mono);
-    --pill-letter-spacing: var(--mono-letter-spacing-loose);
-    --pill-text-transform: uppercase;
-  }
-
   .pill--all::before {
     content: "";
     inline-size: var(--dot-l);
@@ -2125,44 +2088,6 @@
     --tag-fg: var(--tag-red-fg);
   }
 
-  /* Role chip — neutral filled (for "what role this task is about") and
-     dashed bordered variant (for "other roles I don't hold"). `.is-mine`
-     promotes a dashed role-badge to solid + filled, signalling personal
-     ownership. Used inside week items + project rows. */
-  .role-chip {
-    display: inline-block;
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-xs);
-    background: var(--bg-hover);
-    color: var(--text-muted);
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    border-radius: var(--radius-s);
-    letter-spacing: var(--tracking-xs);
-  }
-
-  .role-badge {
-    display: inline-block;
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-s);
-    background: transparent;
-    color: var(--text-muted);
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-    border: var(--line-hairline) dashed var(--border-color-dark);
-    border-radius: var(--radius-s);
-    letter-spacing: var(--mono-letter-spacing);
-  }
-
-  .role-badge.is-mine {
-    color: var(--text-color);
-    border-color: var(--text-color);
-    border-style: solid;
-    background: var(--bg-light);
-  }
-
   /* Caret for status badges that double as dropdown triggers (conversation
      table, performance header, the season of Cuentas). One rule for all.
      At the margin voice, on the scale: 0.8em of a badge was an 8.8 px style
@@ -2192,10 +2117,15 @@
     cursor: pointer;
     transition: background var(--transition), color var(--transition);
   }
-  .kebab:hover,
   .kebab[aria-expanded='true'] {
     background: var(--bg-light);
     color: var(--text-color);
+  }
+  @media (hover: hover) {
+    .kebab:hover {
+      background: var(--bg-light);
+      color: var(--text-color);
+    }
   }
   .kebab:focus-visible {
     outline: var(--focus-width) solid var(--focus-color);
@@ -2426,11 +2356,13 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .block-head__act:hover,
-  .empty-line__act:hover,
-  .missing__act:hover,
-  .fact-act:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    .block-head__act:hover,
+    .empty-line__act:hover,
+    .missing__act:hover,
+    .fact-act:hover {
+      color: var(--text-color);
+    }
   }
   .missing__act:disabled,
   .fact-act:disabled {
@@ -2587,60 +2519,6 @@
     container: record / inline-size;
   }
 
-  /* The pass's page (brief ficha-pase): the pass at the left, what is read at
-     the right. Below 900 px it is the phone's one column, in this order:
-     pass, who goes, the day, the sun (217, outdoors only), notes, folds, foot. */
-  .pass-grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--record-gap);
-    max-inline-size: 30rem;
-  }
-  .pass-grid__left,
-  .pass-grid__right {
-    display: contents;
-  }
-  .pass-grid .pass {
-    order: 1;
-  }
-  .pass-grid [data-slot='of'],
-  .pass-grid [data-slot='who'] {
-    order: 2;
-  }
-  .pass-grid [data-slot='day'],
-  .pass-grid [data-slot='sun'] {
-    order: 3;
-  }
-  .pass-grid [data-slot='notes'] {
-    order: 4;
-  }
-  .pass-grid [data-slot='folds'] {
-    order: 5;
-  }
-  .pass-grid [data-slot='foot'] {
-    order: 6;
-  }
-  /* From 900 px of the record's own width: the pass (380 px) at the left,
-     and after 56 px of air the reading column (the rest), aligned left
-     under a 1.120 px cap (--pass-grid-max). The same grid as Hoy's (`.desk__grid`): the
-     width is ruled by the pass and the column, never by the window. */
-  @container record (min-width: 56.25rem) {
-    .pass-grid {
-      display: grid;
-      grid-template-columns: var(--pass-width) minmax(0, 1fr);
-      column-gap: var(--pass-gap);
-      align-items: start;
-      max-inline-size: var(--pass-grid-max);
-    }
-    .pass-grid__left,
-    .pass-grid__right {
-      display: flex;
-      flex-direction: column;
-      gap: var(--record-gap);
-      min-inline-size: 0;
-    }
-  }
-
   /* Record head — RecordHead wears the lens head (.lenshead*: the title row,
      the title, the facts line); only the address over it and the
      band under it are its own. */
@@ -2685,8 +2563,10 @@
       font-size: var(--text-s);
       text-decoration: none;
     }
-    .record-head--slim .record-head__back:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .record-head--slim .record-head__back:hover {
+        color: var(--text-color);
+      }
     }
     .peek .record-head__back {
       display: none;
@@ -2720,8 +2600,10 @@
     text-decoration: none;
     transition: color var(--transition);
   }
-  a.record-head__crumb:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    a.record-head__crumb:hover {
+      color: var(--text-color);
+    }
   }
   /* A title that is also a record of its own (a conversation's venue, ADR-159):
      ink as any title, a soft underline that says it goes somewhere. */
@@ -2729,10 +2611,14 @@
     color: inherit;
     text-decoration: none;
   }
-  .record-head__titlelink:hover,
   .record-head__titlelink:focus-visible {
+    opacity: 0.75;
+  }
+  @media (hover: hover) {
+    .record-head__titlelink:hover {
       opacity: 0.75;
     }
+  }
   .record-head__dot {
     inline-size: 0.5rem;
     block-size: 0.5rem;
@@ -2787,9 +2673,13 @@
     cursor: pointer;
     transition: color var(--transition);
   }
-  button.fact-word:hover,
   .fact-word[aria-expanded='true'] {
     color: var(--text-color);
+  }
+  @media (hover: hover) {
+    button.fact-word:hover {
+      color: var(--text-color);
+    }
   }
   span.fact-word {
     cursor: default;
@@ -2879,9 +2769,15 @@
     inset-inline: calc(var(--chat-mark) + 2 * var(--space-s)) var(--space-s);
     border-block-start: var(--border);
   }
-  .crow-list--chat > li:has(.is-active, .chat:hover)::before,
-  .crow-list--chat > li:has(.is-active, .chat:hover) + li::before {
+  .crow-list--chat > li:has(.is-active)::before,
+  .crow-list--chat > li:has(.is-active) + li::before {
     border-color: transparent;
+  }
+  @media (hover: hover) {
+    .crow-list--chat > li:has(.chat:hover)::before,
+    .crow-list--chat > li:has(.chat:hover) + li::before {
+      border-color: transparent;
+    }
   }
   /* ON A PHONE, A BOX PER CONVERSATION (ADR-248), as «Waiting for you» draws
      a row of Hoy: the same tint, no line between, a small gap. The list reads
@@ -3053,10 +2949,15 @@
       color var(--transition),
       border-color var(--transition);
   }
-  .lenshead__act:hover,
   .lenshead__act[aria-expanded='true'] {
     color: var(--text-color);
     border-color: var(--text-muted);
+  }
+  @media (hover: hover) {
+    .lenshead__act:hover {
+      color: var(--text-color);
+      border-color: var(--text-muted);
+    }
   }
   .lenshead__act::before {
     content: '';
@@ -3087,8 +2988,10 @@
     text-decoration: none;
     transition: color var(--transition);
   }
-  a.lenshead__frag:hover {
-    color: var(--text-color);
+  @media (hover: hover) {
+    a.lenshead__frag:hover {
+      color: var(--text-color);
+    }
   }
   /* the fragment that names where you are (a lens's projection, ADR-106):
      ink, like hover, and it stays */
@@ -3115,16 +3018,6 @@
       flex-wrap: nowrap;
     }
   }
-  /* temporary placeholder sub — an obvious stand-in for a lens still being
-     defined; delete the class use as each lens gets its real sub. */
-  .lenshead__todo {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing);
-    color: var(--text-faint);
-    font-style: normal;
-  }
-
   /* Arrow nav link — quiet row-level navigation ("Open →", "Road sheet →",
      "View all N conversations →"). Muted at rest, ink on hover, no underline. */
   .link-arrow {
@@ -3198,34 +3091,8 @@
     }
   }
 
-  .text--xs {
-    font-size: var(--text-xs);
-  }
   .text--s {
     font-size: var(--text-s);
-  }
-  .text--m {
-    font-size: var(--text-m);
-  }
-  .text--l {
-    font-size: var(--text-l);
-  }
-  .text--xl {
-    font-size: var(--text-xl);
-  }
-  .text--xxl {
-    font-size: var(--text-xxl);
-  }
-
-  .content-width {
-    inline-size: 100%;
-    max-inline-size: var(--content-width);
-    margin-inline: auto;
-  }
-  .content-width--safe {
-    inline-size: 100%;
-    max-inline-size: var(--content-width-safe);
-    margin-inline: auto;
   }
 }
 

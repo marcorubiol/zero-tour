@@ -99,7 +99,7 @@ test.describe('the dressing-room screen', () => {
     await expect(page.getByTestId('roadsheet-wall-open')).toBeVisible();
     // Back on the sheet without a reload: its root and its bar are its own again (review v2 1).
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-surface'))).toBeNull();
-    expect(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')!.getAttribute('content'))).toBe('#f7f5ef');
+    expect(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')!.getAttribute('content'))).toBe('#ffffff');
   });
 
   test('opened as the screen, back to the sheet: light again', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('the dressing-room screen', () => {
     await page.getByTestId('wall-back').click();
     await expect(page.getByTestId('roadsheet-wall-open')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-surface'))).toBeNull();
-    expect(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')!.getAttribute('content'))).toBe('#f7f5ef');
+    expect(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')!.getAttribute('content'))).toBe('#ffffff');
   });
 
   test('nothing under way: a «now» line between past and pending', async ({ page }) => {

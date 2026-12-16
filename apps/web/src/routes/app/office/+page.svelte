@@ -16,8 +16,9 @@
   import { moneyAccessAnyQueryOptions } from '$lib/bolo-queries';
   import { conversationAccessQueryOptions } from '$lib/conversation-access';
   import { unplacedNotesQueryOptions } from '$lib/notes-queries';
-  import { buildProjectIndex, type NavWorkspace } from '$lib/nav';
-  import { activeProjectsQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
+  import { buildLineIndex, buildProjectIndex, workspacesOnScreen, type NavWorkspace, type RawLine } from '$lib/nav';
+  import { activeProjectsQueryOptions, allLinesQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
+  import { usePins } from '$lib/stores/pins.svelte';
   import { companySpaces } from '$lib/scope-picker';
   import { settingsWorkspace } from '$lib/workspace-role';
   import { TEAM_HREF, type ShellSection } from '$lib/shell-nav';
@@ -29,19 +30,29 @@
   import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
   const locale = appLocale();
+  const pins = usePins();
 
   const moneyAccess = createQuery(moneyAccessAnyQueryOptions());
   const convAccess = createQuery(conversationAccessQueryOptions());
   const notesQuery = createQuery(unplacedNotesQueryOptions());
   const workspacesQuery = createQuery(workspacesQueryOptions());
   const projectsQuery = createQuery(activeProjectsQueryOptions());
+  const linesQuery = createQuery(allLinesQueryOptions());
 
   let notesCount = $derived($notesQuery.data?.items.length ?? 0);
   let workspaces = $derived(($workspacesQuery.data?.items ?? []) as NavWorkspace[]);
   let settingsSlug = $derived.by(() => {
     const projects = buildProjectIndex(workspaces, $projectsQuery.data?.items ?? []);
+    const lines = buildLineIndex(workspaces, ($linesQuery.data?.items as RawLine[]) ?? []);
+    const onScreen = workspacesOnScreen('', pins.pins, workspaces, lines, projects);
     const companies = new Set(companySpaces(workspaces, projects).map((w) => w.id));
-    return settingsWorkspace(workspaces, workspaces, null, companies)?.slug ?? '';
+    let lastTeamId: string | null = null;
+    try {
+      lastTeamId = localStorage.getItem('zerotour.settings.space');
+    } catch {
+      lastTeamId = null;
+    }
+    return settingsWorkspace(workspaces, onScreen, lastTeamId, companies)?.slug ?? '';
   });
 
   type Card = { id: ShellSection; href: string; title: string; hint: string };
@@ -209,8 +220,10 @@
       text-decoration: none;
       transition: color var(--transition);
     }
-    .office__settings:hover {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .office__settings:hover {
+        color: var(--text-muted);
+      }
     }
     @container office (width < 21rem) {
       .office__card {

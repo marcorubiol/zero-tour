@@ -234,7 +234,7 @@
       border-radius: var(--_r);
       background: color-mix(in oklch, var(--_c) 82%, var(--heading-color));
       background: oklch(from var(--_c) 0.46 c h);
-      color: var(--surface-focus-ink);
+      color: var(--accent-fg);
       box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--_c) 18%, transparent);
     }
     :global(html[data-mode='dark']) .mark__chip {

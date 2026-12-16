@@ -82,7 +82,11 @@ const THING_OF: Record<PerformanceMissing['kind'], AppThing | null> = {
  * list (ADR-221): a thing turned off there asks for nothing; without it,
  * everything is asked.
  */
-export function performanceMissing(input: PerformanceMissingInput, today: string, list?: Preparation | null): PerformanceMissing[] {
+export function performanceMissing(
+  input: PerformanceMissingInput,
+  today: string,
+  list?: Preparation | null,
+): PerformanceMissing[] {
   if (input.status === 'cancelled') return [];
   const day = input.day.slice(0, 10);
   const upcoming = day >= today;
@@ -227,9 +231,14 @@ export interface MissingRow {
  * record's «Falta» can never disagree, because they are this. Empty outside
  * the window; a fact the feed did not bring asks for nothing.
  */
-export function missingSoon(row: MissingRow, today: string, list?: Preparation | null): PerformanceMissing[] {
+export function missingSoon(
+  row: MissingRow,
+  today: string,
+  list?: Preparation | null,
+  days: number = MISSING_SOON_DAYS,
+): PerformanceMissing[] {
   const day = row.performed_at.slice(0, 10);
-  if (day < today || day > addDaysIso(today, MISSING_SOON_DAYS)) return [];
+  if (day < today || day > addDaysIso(today, days)) return [];
   return performanceMissing(
     {
       status: row.status,
@@ -252,10 +261,15 @@ export function missingSoon(row: MissingRow, today: string, list?: Preparation |
  * `missingSoon`, which counts the app's things. A row that did not bring its
  * state (`prep` absent) asks for nothing, as a fact the feed did not bring.
  */
-export function manualOpenSoon(row: MissingRow, today: string, list: Preparation | null | undefined): ManualOpen[] {
+export function manualOpenSoon(
+  row: MissingRow,
+  today: string,
+  list: Preparation | null | undefined,
+  days: number = MISSING_SOON_DAYS,
+): ManualOpen[] {
   if (row.status !== 'confirmed' || row.prep === undefined) return [];
   const day = row.performed_at.slice(0, 10);
-  if (day < today || day > addDaysIso(today, MISSING_SOON_DAYS)) return [];
+  if (day < today || day > addDaysIso(today, days)) return [];
   return readManual(list, readManualStates(row.prep)).open;
 }
 

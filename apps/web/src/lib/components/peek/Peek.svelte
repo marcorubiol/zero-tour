@@ -74,31 +74,9 @@
   }: Props = $props();
 
   /* THE PIECE'S FRAME (ADR-319): a ficha leaves its acts here, fixed at the
-     foot under the thumb, and optionally lets its own real header stick and
-     condense on scroll (no duplicate text). */
-  const chrome = $state<PeekChrome>({ foot: null, dock: null, compact: null, stickyHead: false, focusOnly: false, more: null });
+     foot under the thumb, and owns its full-bleed tinted header. */
+  const chrome = $state<PeekChrome>({ foot: null, dock: null, stickyHead: false, focusOnly: false, more: null });
   providePeekChrome(chrome);
-  /** The title has gone up out of view: legacy compact bar for non-sticky callers. */
-  let compactOn = $state(false);
-  let supportsScrollTimeline = $state(true);
-  $effect(() => {
-    if (typeof CSS !== 'undefined') {
-      supportsScrollTimeline = CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)');
-    }
-  });
-  function syncCompact() {
-    const body = bodyEl;
-    if (!body) return;
-    if (chrome.stickyHead) {
-      if (!supportsScrollTimeline) {
-        const p = Math.min(1, Math.max(0, body.scrollTop / 72));
-        body.style.setProperty('--ficha-scroll-p', p.toFixed(3));
-      }
-      return;
-    }
-    const h1 = body.querySelector('h1');
-    compactOn = Boolean(h1 && h1.getBoundingClientRect().bottom <= body.getBoundingClientRect().top);
-  }
 
   let dialogEl: HTMLDialogElement | undefined = $state();
   let sheetEl: HTMLDivElement | undefined = $state();
@@ -225,7 +203,6 @@
       slide = d < lastDepth ? 'back' : 'in';
       closing = false;
       bodyEl?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      compactOn = false;
       void tick().then(focusTitle);
     }
     lastKey = open ? key : '';
@@ -410,11 +387,6 @@
         <button type="button" class="peek__back hit" data-testid="peek-back" onclick={onback}><svg width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(20 0) scale(-1 1)"><path d="m8 5 5 5-5 5" /></g></svg> {back}</button>
       {:else if chrome.stickyHead}
         <span class="visually-hidden" data-testid="peek-where">{where}</span>
-      {:else if chrome.compact}
-        <!-- ONE VOICE ON TOP (ADR-319): the card's own line says when; the
-             bar says the head in one line only once it has gone up. -->
-        <span class="visually-hidden" data-testid="peek-where">{where}</span>
-        <span class="peek__compact" data-testid="peek-compact" aria-hidden="true" data-on={compactOn || undefined}>{@render chrome.compact()}</span>
       {:else}
         <span class="peek__where" data-testid="peek-where">{where}</span>
       {/if}
@@ -423,7 +395,20 @@
           {@render chrome.more()}
         {/if}
         {#if full}
-          <a class="block-head__act" href={full.href} data-peek="off" data-testid="peek-full">{full.label}</a>
+          {#if chrome.stickyHead}
+            <a
+              class="peek__x peek__full"
+              href={full.href}
+              data-peek="off"
+              data-testid="peek-full"
+              aria-label={full.label}
+              title={full.label}
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5h8v8M15 5 5 15" /></svg>
+            </a>
+          {:else}
+            <a class="block-head__act" href={full.href} data-peek="off" data-testid="peek-full">{full.label}</a>
+          {/if}
         {/if}
         <button
           type="button"
@@ -435,7 +420,7 @@
         >
       </span>
     </div>
-    <div class="peek__body" bind:this={bodyEl} tabindex="-1" onscroll={syncCompact}>
+    <div class="peek__body" bind:this={bodyEl} tabindex="-1">
       {#if open}
         {#key contentKey}
           <div class="peek__content" data-slide={slide}>{@render children()}</div>
@@ -562,9 +547,6 @@
       margin-block-start: calc(var(--space-s) * -1);
       touch-action: none;
     }
-    .peek__head:has(.peek__compact[data-on]) {
-      margin-block-start: 0;
-    }
     .peek__where {
       min-inline-size: 0;
       overflow: hidden;
@@ -575,35 +557,6 @@
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-muted);
-    }
-    /* The head in one line (ADR-319): collapses to zero height while the title
-       is visible so the dark bar never reserves an empty slab above the card,
-       and expands smoothly once the title scrolls out of view. */
-    .peek__compact {
-      display: grid;
-      gap: var(--space-2xs);
-      min-inline-size: 0;
-      max-block-size: 0;
-      overflow: hidden;
-      opacity: 0;
-      visibility: hidden;
-      translate: 0 var(--space-xs);
-      transition:
-        max-block-size var(--duration-slow) var(--ease-smooth),
-        opacity var(--duration-slow) var(--ease-smooth),
-        translate var(--duration-slow) var(--ease-smooth),
-        visibility 0s linear var(--duration-slow);
-    }
-    .peek__compact[data-on] {
-      max-block-size: 4rem;
-      opacity: 1;
-      visibility: visible;
-      translate: 0 0;
-      transition:
-        max-block-size var(--duration-slow) var(--ease-smooth),
-        opacity var(--duration-slow) var(--ease-smooth),
-        translate var(--duration-slow) var(--ease-smooth),
-        visibility 0s;
     }
     /* The acts under the thumb: on the card's own surface, out of the scroll. */
     .peek__foot {
@@ -639,8 +592,10 @@
       display: inline-block;
       vertical-align: middle;
     }
-    .peek__back:hover {
-      background: var(--bg-box-hover);
+    @media (hover: hover) {
+      .peek__back:hover {
+        background: var(--bg-box-hover);
+      }
     }
     .peek__tools {
       margin-inline-start: auto;
@@ -683,50 +638,77 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       padding: var(--space-xs) var(--space-l) max(var(--space-xxl), env(safe-area-inset-bottom));
-      /* A ficha's dark head bleeds to the sheet's edges (ADR-307). */
+      /* A ficha's tinted head bleeds to the sheet's edges (ADR-307). */
       --ficha-bleed-inline: var(--space-l);
-      --ficha-bleed-top: var(--space-xs);
       --ficha-head-pad-inline: var(--space-l);
-      --ficha-head-radius: 0;
     }
 
-    /* The ficha owns its heading. Leave the first line free at the end for
-       the tools, or reserve the entire line when navigating back. */
+    /* The ficha owns its full-bleed tinted heading. The grab handle (z-index 5)
+       and floating tools / back pill (z-index 6) sit over .ficha__pin (z-index 4)
+       so zero white band ever appears above the header. */
     .peek__sheet--sticky {
       --sheet-pad: var(--space-l);
-      --sheet-tools: calc(2 * var(--sheet-close) + var(--space-m));
+      --sheet-chrome-top: var(--space-m);
+      --sheet-tools: calc(var(--sheet-close) + var(--space-m));
       background: var(--bg-ultra-light);
     }
+    .peek__sheet--sticky:has(.peek__tools > :global(:nth-child(2))) {
+      --sheet-tools: calc(2 * var(--sheet-close) + var(--space-m));
+    }
+    .peek__sheet--sticky:has(.peek__tools > :global(:nth-child(3))) {
+      --sheet-tools: calc(3 * var(--sheet-close) + var(--space-m));
+    }
     .peek__sheet--sticky .peek__grab {
-      position: relative;
-      inset: auto;
-      flex: none;
-      block-size: var(--space-m);
+      z-index: 5;
+      block-size: var(--sheet-chrome-top);
+      align-items: start;
+      background: transparent;
+    }
+    .peek__sheet--sticky .peek__grip {
+      margin-block-start: calc((var(--sheet-chrome-top) - var(--sheet-grab)) / 2);
+      color: color-mix(in oklch, var(--text-color) 28%, transparent);
     }
     .peek__sheet--sticky .peek__head {
       position: absolute;
-      inset-block-start: var(--space-m);
+      inset-block-start: var(--sheet-chrome-top);
       inset-inline: 0;
       z-index: 6;
       margin: 0;
       padding: 0 var(--space-m);
       pointer-events: none;
     }
-    .peek__sheet--sticky .peek__head:has(.peek__back, .block-head__act) {
-      position: relative;
-      inset: auto;
-      padding-block: var(--space-xs);
-    }
     .peek__sheet--sticky .peek__back,
     .peek__sheet--sticky .peek__tools {
       pointer-events: auto;
       gap: var(--space-2xs);
+    }
+    .peek__sheet--sticky .peek__back {
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      font-weight: 500;
+    }
+    .peek__sheet--sticky .peek__full {
+      text-decoration: none;
+    }
+    .peek__sheet--sticky .peek__full svg {
+      inline-size: 1em;
+      block-size: 1em;
+      font-size: var(--text-l);
     }
     .peek__sheet--sticky .peek__body {
       padding: 0 var(--sheet-pad) var(--space-l);
       scroll-padding-block-start: 10rem; /* sticky event header */
       --ficha-bleed-inline: var(--sheet-pad);
       --ficha-head-pad-inline: var(--sheet-pad);
+      --ficha-chrome-top: var(--sheet-chrome-top);
+      --ficha-top-end: var(--sheet-tools);
+    }
+    .peek__sheet--sticky:has(.peek__back) .peek__body {
+      --ficha-chrome-row: calc(var(--sheet-close) + var(--space-xs));
+      --ficha-top-end: var(--sheet-pad);
     }
     .peek__sheet--sticky .peek__foot {
       padding-inline: var(--sheet-pad);
@@ -802,7 +784,7 @@
         transform: none;
       }
       /* Changing tabs should not move the header or the footer. */
-      .peek__sheet:has(:global(.ficha--pinned)) {
+      .peek__sheet:has(:global(.ficha__paper--dossier)) {
         block-size: var(--peek-block);
       }
       .peek__sheet .peek__grab {
@@ -842,11 +824,6 @@
       }
       .peek__content[data-slide] {
         animation: none;
-      }
-      .peek__compact,
-      .peek__compact[data-on] {
-        translate: none;
-        transition: none;
       }
     }
   }

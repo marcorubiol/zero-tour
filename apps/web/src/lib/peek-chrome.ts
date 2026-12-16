@@ -10,9 +10,7 @@ export interface PeekChrome {
   foot: Snippet | null;
   /** Una fila fija encima de las acciones, en el mismo zócalo (ADR-344 § 8: las cuatro puertas). */
   dock?: Snippet | null;
-  /** La cabeza en una línea, para la barra al bajar (modo heredado). */
-  compact: Snippet | null;
-  /** La propia ficha fija y encoge su título al hacer scroll (sin duplicar texto). */
+  /** La propia ficha fija su cabecera tintada a sangre en la hoja. */
   stickyHead?: boolean;
   /** Sin papel bajo la tarjeta oscura: toda la hoja sigue en superficie de foco. */
   focusOnly?: boolean;

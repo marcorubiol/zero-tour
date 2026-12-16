@@ -258,56 +258,58 @@
 {/if}
 
 <style>
-  .set-merges__sub {
-    margin: var(--space-s) 0 0;
-  }
-  .set-merges__list {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .set-merges__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2xs) var(--space-m);
-    padding-block: var(--space-s);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-  }
-  .set-merges__row:last-child {
-    border-block-end: 0;
-  }
-  .set-merges__name {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    font-size: var(--text-s);
-    color: var(--text-color);
-  }
-  .set-merges__name a,
-  a.set-merges__name {
-    color: inherit;
-    text-decoration: none;
-  }
-  .set-merges__name a:hover,
-  a.set-merges__name:hover,
-  .set-merges__name a:focus-visible,
-  a.set-merges__name:focus-visible {
-    text-decoration: none;
-  }
-  .set-merges__meta {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-s);
-    color: var(--text-faint);
-  }
-  .set-merges__row > button {
-    margin-inline-start: auto;
-  }
-  .set-merges__error {
-    margin: 0;
-    font-size: var(--text-s);
-    color: var(--text-muted);
+  @layer components {
+    .set-merges__sub {
+      margin: var(--space-s) 0 0;
+    }
+    .set-merges__list {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .set-merges__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2xs) var(--space-m);
+      padding-block: var(--space-s);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+    }
+    .set-merges__row:last-child {
+      border-block-end: 0;
+    }
+    .set-merges__name {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      font-size: var(--text-s);
+      color: var(--text-color);
+    }
+    .set-merges__name a,
+    a.set-merges__name {
+      color: inherit;
+      text-decoration: none;
+    }
+    .set-merges__name a:hover,
+    a.set-merges__name:hover,
+    .set-merges__name a:focus-visible,
+    a.set-merges__name:focus-visible {
+      text-decoration: none;
+    }
+    .set-merges__meta {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: var(--tracking-s);
+      color: var(--text-faint);
+    }
+    .set-merges__row > button {
+      margin-inline-start: auto;
+    }
+    .set-merges__error {
+      margin: 0;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
   }
 </style>

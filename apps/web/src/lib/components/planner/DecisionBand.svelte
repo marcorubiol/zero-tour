@@ -260,8 +260,10 @@
       font-style: normal;
       margin-inline-start: var(--space-2xs);
     }
-    .dec__day:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .dec__day:hover {
+        color: var(--text-color);
+      }
     }
     .dec__row--urgent .dec__day {
       color: var(--signal-urgent-strong);
@@ -341,8 +343,10 @@
       margin-inline-start: auto;
       min-block-size: var(--control-size-xs);
     }
-    .dec__do:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .dec__do:hover {
+        color: var(--text-color);
+      }
     }
     .dec__do:disabled {
       cursor: default;

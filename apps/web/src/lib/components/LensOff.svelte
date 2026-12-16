@@ -78,25 +78,27 @@
 </section>
 
 <style>
-  .lens-off {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-s);
-  }
-  .lens-off__lead {
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
-  .lens-off__list {
-    display: grid;
-    gap: var(--space-2xs);
-    font-size: var(--text-s);
-    color: var(--text-faint);
-  }
-  .lens-off__space {
-    color: var(--text-muted);
-  }
-  .lens-off__space::after {
-    content: ' · ';
+  @layer components {
+    .lens-off {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+    }
+    .lens-off__lead {
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
+    .lens-off__list {
+      display: grid;
+      gap: var(--space-2xs);
+      font-size: var(--text-s);
+      color: var(--text-faint);
+    }
+    .lens-off__space {
+      color: var(--text-muted);
+    }
+    .lens-off__space::after {
+      content: ' · ';
+    }
   }
 </style>

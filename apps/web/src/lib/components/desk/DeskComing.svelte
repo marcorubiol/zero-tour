@@ -333,7 +333,7 @@
           {#if open.rest > 0}
             <p class="coming__line coming__line--door" data-testid="desk-coming-open">
               {#if planner}
-                <a class="coming__door" href="/app/planner?view=agenda">
+                <a class="coming__door" href="/app/planner?view=agenda&todo=1">
                   <span class="missing-dot missing-dot--s" aria-hidden="true"></span>
                   <span class="coming__door-text">{restWords}</span>
                   <span class="coming__door-go">{t('desk.open_see', locale)}</span>

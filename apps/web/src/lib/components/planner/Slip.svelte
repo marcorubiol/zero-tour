@@ -764,16 +764,18 @@
 
     /* hover — the edge darkens and the NAME underlines. Nothing else moves:
        a slip that changes shape on hover is a slip that flickers in a grid. */
-    .slip:hover {
-      border-color: var(--text-faint);
-    }
     button.slip {
       font-family: inherit;
       cursor: pointer;
     }
-    a.slip:hover .slip__n,
-    button.slip:hover .slip__n {
-      text-decoration: none;
+    @media (hover: hover) {
+      .slip:hover {
+        border-color: var(--text-faint);
+      }
+      a.slip:hover .slip__n,
+      button.slip:hover .slip__n {
+        text-decoration: none;
+      }
     }
 
     /* ══ THE CELL DECIDES WHAT A SLIP CAN AFFORD ════════════════════════
