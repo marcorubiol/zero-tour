@@ -47,7 +47,7 @@
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import { marksInform } from '$lib/utils/identity';
   import MapLink from '$lib/components/MapLink.svelte';
-  import { dualTime, hourMark, localeDayMonth, localeWeekdayShort, formatDay } from '$lib/datetime';
+  import { dualTime, hourMark, localeDayMonth, localeWeekdayShort, formatDay, formatDayLong } from '$lib/datetime';
   import { LOCALE_TAG, t, tradeFor, type Locale, type Voice } from '$lib/i18n';
   import { holdDeadlineLabel } from '$lib/performance';
   import { dayKeyInTz, plannerDayHref, statusWord } from '$lib/planner';
@@ -76,10 +76,11 @@
   import { beforeOf, manyDay, nextWhen, nightTurn, zoneShift, piecePerformance, rowsSayCity, showsDay, tomorrowInPiece, whoGoes, workQuiet, yourStop, type HollowCount } from '$lib/hoy';
   import { beforeWord, countPlace, dayVoice } from '$lib/day-voice';
   import { heard } from '$lib/day-voice-speak.svelte';
+  import { calmAppointment } from '$lib/calm';
   import { useCalm } from '$lib/stores/calm.svelte';
   import type { Preparation } from '$lib/preparation';
   import { dayHead, dayWords, nightHead, zoneWords } from '$lib/day-head';
-  import { peekHref } from '$lib/peek';
+  import { fullHref, peekHref } from '$lib/peek';
   import { holdPast, soleThing } from '$lib/day-things';
   import Phrase from '$lib/components/Phrase.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -110,6 +111,7 @@
     todayHad?: boolean;
     /** The first thing after today, however far: what the hollow piece names. */
     next?: PulseNext | null;
+    hasClash?: (perf: PerformanceEvent) => boolean;
     /** How far it is and what is open before it (`hollowCount`, tarea 208). */
     count?: HollowCount | null;
     /** Today whole, gone by or not: what the sentence on changing zone reads
@@ -162,6 +164,7 @@
     agenda,
     todayHad = false,
     next = null,
+    hasClash,
     count = null,
     todayAll = null,
     nightDone = null,
@@ -188,6 +191,7 @@
     locale,
   }: Props = $props();
 
+  const calm = useCalm();
   let viewingToday = $derived(!day || day === today);
 
   /* THE DAY'S WORDS AND ITS HEAD live in `$lib/day-head` (ADR-307): the
@@ -314,7 +318,7 @@
      show's (its sheet, its chat, tonight's hotel) whether or not anything of
      today is still on the clock, and after midnight too. */
   let turn = $derived(viewingToday ? nightTurn(nightDone, nightNext, now, viewerTz) : null);
-  let actAgenda = $derived(turn ? nightDone : agenda);
+  let actAgenda = $derived(calm.on ? null : turn ? nightDone : agenda);
   let actionPoint = $derived(actAgenda ? piecePerformance(actAgenda) : null);
   let actionPerf = $derived(actionPoint ? (actionPoint.ref.row as PerformanceEvent) : null);
   let actionSlip = $derived(actionPoint && actAgenda ? pulseSlip(actionPoint.ref, actAgenda.day, slipCtx) : null);
@@ -325,14 +329,20 @@
      performance feed does not carry its bolo (the read:money frontier). */
   const creation = useCreation();
   let expenseOn = $derived(gig && lensOn('books'));
-  // The road sheet the /app frame preloads for today and tomorrow (ADR-146 § 3): one cache, no new read.
+  // In calm the upcoming stop can belong to a different show than the one
+  // on stage now. The address, role, mark and door must all follow that stop.
+  let appointment = $derived(calmAppointment(agenda));
+  let destination = $derived(appointment?.ref ?? next?.ref);
+  let calmPerf = $derived(destination?.of === 'performance' ? destination.row as PerformanceEvent : null);
+  let sheetPerf = $derived(calm.on ? calmPerf : actionPerf);
+  // Same role-aware cache as the /app preload (ADR-146 § 3).
   const sheetQuery = createQuery(
     ownedStore(() => ({
-      ...ahoraRoadsheetQuery(actionPerf?.id ?? '', actionPerf ? roleFor(actionPerf, workspaces) : 'full'),
-      enabled: Boolean(actionPerf),
+      ...ahoraRoadsheetQuery(sheetPerf?.id ?? '', sheetPerf ? roleFor(sheetPerf, workspaces) : 'full'),
+      enabled: Boolean(sheetPerf),
     })),
   );
-  let sheet = $derived(actionPerf ? (($sheetQuery.data as AhoraRoadsheet | undefined)?.roadsheet ?? null) : null);
+  let sheet = $derived(sheetPerf ? (($sheetQuery.data as AhoraRoadsheet | undefined)?.roadsheet ?? null) : null);
   let call = $derived(venueCall(sheet?.venue?.contacts));
   let lines = $derived(logisticsLines(sheet?.logistics));
   /* THE FOLDED FICHA (ADR-307) AND WHAT A COMPANY CHOOSES FOR IT (task
@@ -347,7 +357,7 @@
   const cardPrefsQ = createQuery(
     ownedStore(() => ({
       queryKey: cardPrefsKey(cardSpace ?? '', cardPerf),
-      enabled: settled && Boolean(cardSpace),
+      enabled: !calm.on && settled && Boolean(cardSpace),
       staleTime: 5 * 60_000,
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         fetchJSON<CardPrefsResponse>(`/api/card-prefs?workspaceId=${cardSpace}${cardPerf ? `&performanceId=${cardPerf}` : ''}`, signal),
@@ -564,17 +574,20 @@
       opens that thing's ficha, which edits in its place (its state, its day,
       its place); a day of two or more opens the day's, and each row its own. */
   let sole = $derived(agenda ? soleThing(agenda.points) : null);
-  function perfFullHref(ref: { of: string; row: PerformanceEvent | DateEvent } | null | undefined): string | undefined {
-    if (!ref || ref.of !== 'performance') return undefined;
+  function performanceTarget(ref: AgendaPoint['ref'] | null | undefined) {
+    if (ref?.of !== 'performance') return null;
     const perf = ref.row as PerformanceEvent;
     const ws = workspaces.find((w) => w.id === perfWorkspaceId(perf));
-    if (!ws) return undefined;
-    return `/app/${ws.slug}/performance/${perf.slug ?? perf.id}`;
+    return ws ? { kind: 'performance' as const, ws: ws.slug, slug: perf.slug ?? perf.id } : null;
+  }
+  function sheetHref(ref: AgendaPoint['ref'] | null | undefined) {
+    const target = performanceTarget(ref);
+    return target ? peekHref(target, page.url) : undefined;
   }
   let headHref = $derived(
     agenda && focus ? ((sole ? pulseSlip(sole.ref, agenda.day, slipCtx).href : null) ?? peekHref({ kind: 'day', day: agenda.day }, page.url)) : undefined,
   );
-  let headRoadsheetHref = $derived(perfFullHref(sole?.ref ?? focus?.ref) ?? headHref);
+  let headRoadsheetHref = $derived(sheetHref(sole?.ref ?? actionPoint?.ref ?? focus?.ref) ?? headHref);
   /* TEAM CHAT (Marco + Opus, 30-11): always anchored at the right end of the
      card's action row on every gig day, whether unread count is 0 or > 0. */
   let boardHref = $derived(actionSlip?.href ? `${actionSlip.href}#board` : null);
@@ -639,7 +652,6 @@
   /* OÍR EL DÍA (tarea 215): the day in three sentences, heard and not drawn
      (they would repeat the piece), for the mark beside Calm. Today only;
      calm and the night say nothing open, and at night it says tomorrow. */
-  const calm = useCalm();
   let voiceLines = $derived.by(() => {
     if (!viewingToday || !settled || errored) return null;
     const checkout = (o: Stay | null) => (show.hotel && o ? stayClock(o.check_out_time) : null);
@@ -762,7 +774,7 @@
      its own ahead) tomorrow's. The Worker asks MET Norway and says whether
      a performance is outdoors (`$lib/outdoor`); the browser never sends
      where it is. A forecast is for now: not kept on the device. */
-  let wxRead = $derived(viewingToday ? weatherDay(todayAll ?? agenda, tomorrowAll, now.getTime()) : null);
+  let wxRead = $derived(!calm.on && viewingToday ? weatherDay(todayAll ?? agenda, tomorrowAll, now.getTime()) : null);
   let wxTomorrow = $derived(Boolean(wxRead?.tomorrow));
   let wxSpots = $derived(wxRead ? daySpots(wxRead.day?.points ?? [], now.getTime()) : []);
   let wxPerfIds = $derived([...new Set(wxSpots.filter((s) => s.kind !== 'road').map((s) => s.ref))].sort());
@@ -1131,7 +1143,7 @@
     return w ? said(kind, w) : said(kind);
   }
   let nextHref = $derived(next ? (pulseSlip(next.ref, next.day, slipCtx).href ?? undefined) : undefined);
-  let nextRoadsheetHref = $derived(perfFullHref(next?.ref) ?? nextHref);
+  let nextRoadsheetHref = $derived(sheetHref(next?.ref) ?? nextHref);
   /* THE HOLLOW PIECE COUNTS THE DAYS (tarea 208): «9 días hasta Girona»,
      tomorrow without a figure, and under it what is open of that day, in
      grey; amber only when that day carries the screen's urgency, and then
@@ -1265,7 +1277,7 @@
      these same three acts fixed at its foot. The card stays mounted under
      the sheet, so this is the one source. */
   $effect(() => {
-    if (!agenda || !focus) return;
+    if (calm.on || !agenda || !focus) return;
     const shared = {
       day: agenda.day,
       thing: sole ? sole.ref.row.id : null,
@@ -1350,8 +1362,8 @@
         {@render actIcon('ticket')}{t(trip.ticket ? 'desk.my_ticket' : 'create.type_travel', locale)}
       </a>
     {:else}
-      <a class="road__act" href={actionSlip?.href ?? peekHref({ kind: 'day', day }, page.url)}>
-        {@render actIcon('sheet')}{t(actionSlip?.href ? 'roadsheet.title' : 'palette.day', locale)}
+      <a class="road__act" href={sheetHref(actionPoint?.ref) ?? peekHref({ kind: 'day', day }, page.url)}>
+        {@render actIcon('sheet')}{t(actionPoint ? 'roadsheet.title' : 'palette.day', locale)}
       </a>
     {/if}
     {#if stayMap && mapsHref(stayMap)}
@@ -1505,6 +1517,75 @@
   {/if}
 {/snippet}
 
+{#if calm.on}
+  {@const todayLabel = phone.current ? formatDay(today, { locale: LOCALE_TAG[locale], today }) : formatDayLong(today, LOCALE_TAG[locale])}
+  <section class="dband quiet" aria-labelledby="quiet-title" data-testid={appointment ? 'desk-next' : 'desk-hollow'}>
+    {#if errored || !settled}
+      <h1 id="quiet-title" class="eyebrow eyebrow--sub">{formatDayLong(today, LOCALE_TAG[locale])}</h1>
+      {#if errored}
+        <p class="load-fail" role="alert">{t('desk.next_error', locale)}<Button size="xs" variant="secondary" onclick={onretry}>{t('ui.retry', locale)}</Button></p>
+      {:else}
+        <span class="ghost-line" aria-hidden="true">&nbsp;</span>
+      {/if}
+    {:else if destination && !(appointment?.what.of === 'date' && appointment.what.kind === 'day_off')}
+      {@const project = destination.row.project}
+      {@const space = workspaces.find((w) => w.id === perfWorkspaceId(destination.row))}
+      {@const accent = project ? accentVarFor(project) : undefined}
+      {@const target = performanceTarget(destination)}
+      {@const city = calmPerf?.venue?.city || calmPerf?.city}
+      {@const venue = calmPerf?.venue?.name || calmPerf?.venue_name}
+      {@const title = appointment ? cap(word(appointment)) : city || venue || t('perf.label', locale, undefined, tradeFor(space?.id))}
+      {@const subtitle = appointment ? words.place(appointment) : venue !== title ? venue : null}
+      {@const date = appointment ? today : next?.day ?? today}
+      {@const at = appointment?.at}
+      {@const ride = agenda && roadTrip(agenda, me)}
+      {@const address = appointment?.address || sheet?.venue?.address}
+      <p class="eyebrow eyebrow--sub">{todayLabel} ·
+        {#if appointment && appointment.from <= now.getTime() && at}
+          {t('pulse.now', locale)}
+        {:else}
+          {t('line.stat_next', locale)} {t(appointment ? 'pulse.call' : 'perf.date', locale)}
+        {/if}
+      </p>
+      <time class="quiet__when" class:quiet__when--date={!at} datetime={at ?? date} style:--c={accent}>
+        {at ? hour(at, appointment.tz) : cap(formatDay(date, { locale: LOCALE_TAG[locale], today }))}
+      </time>
+      <h1 id="quiet-title" class:guess={destination.tentative}>{title}{destination.tentative ? '?' : ''}</h1>
+      {#if subtitle}<p class="quiet__place">{subtitle}</p>{/if}
+      {#if project}
+        <p class="quiet__byline">
+          <IdentityMark decorative {accent} icon={project.icon} slug={project.slug} name={project.name} size="1.25rem" />
+          <span>{space ? spaceName(space.name) + ' · ' : ''}{project.name}</span>
+        </p>
+      {/if}
+      <div class="quiet__actions">
+        {#if target}
+          <a class="btn--primary btn--s" href={peekHref(target, page.url)}>{@render actIcon('sheet')}{t('roadsheet.title', locale)}</a>
+        {:else if destination.of === 'date'}
+          <a class="btn--primary btn--s" href={peekHref({ kind: 'date', id: destination.id }, page.url)}>
+            {t(ride?.point.ref.id === destination.id ? 'create.type_travel' : 'perf.date', locale)}
+          </a>
+        {/if}
+        {#if address}
+          <MapLink class="btn--secondary btn--s" parts={[address, sheet?.venue?.city ?? city]} route changeIn="settings">
+            {@render actIcon('map')}{t('ahora.directions', locale)}
+          </MapLink>
+        {:else if ride && ride.point.ref.id !== destination.id}
+          <a class="btn--secondary btn--s" href={rowHref(ride.point)}>{t('create.type_travel', locale)}</a>
+        {/if}
+      </div>
+      {#if target && calmPerf && hasClash?.(calmPerf)}
+        <a class="quiet__clash" href="{fullHref(target)}#clash"><span aria-hidden="true">⚠</span> {t('clash.title', locale)}</a>
+      {/if}
+    {:else}
+      <p class="eyebrow eyebrow--sub">{todayLabel} · {t('create.type_day_off', locale)}</p>
+      <h1 id="quiet-title">{t('desk.piece_none', locale)}</h1>
+      {#if lensOn('planner')}
+        <a class="btn--secondary btn--s" href={plannerDayHref('day', today)}>{t('lens.planner', locale)}</a>
+      {/if}
+    {/if}
+  </section>
+{:else}
 <section class="dband day" aria-labelledby="desk-day-h">
   <h2 id="desk-day-h" class="visually-hidden">{cap(t('desk.next_today', locale))}</h2>
 
@@ -1997,8 +2078,67 @@
     {/if}
   {/if}
 </section>
+{/if}
 
 <style>
+  .quiet {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+    color: var(--heading-color);
+  }
+  .quiet p, .quiet h1 {
+    margin: 0;
+  }
+  .quiet .eyebrow {
+    --eyebrow-color: var(--text-muted);
+    margin-block-end: var(--space-xl);
+    text-wrap: balance;
+  }
+  .quiet__when {
+    display: block;
+    font: 600 min(max(var(--display-wall-clock), var(--display-pass) * 1.3), 27cqi) / 1.08 var(--font-sans) /* headline: the clock replaces the normal poster in calm */;
+    letter-spacing: var(--tracking-display);
+    color: color-mix(in oklch, var(--c, var(--heading-color)) 80%, var(--heading-color));
+    margin-block-end: var(--space-s);
+  }
+  .quiet__when--date {
+    font-size: min(var(--display-wall-clock), 14cqi) /* headline: a date instead of the clock */;
+    text-wrap: balance;
+  }
+  .quiet h1:not(.eyebrow) {
+    font: 650 var(--display-piece-hero) / var(--display-line-height) var(--font-sans) /* headline: title of the single calm appointment */;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+  .quiet .quiet__place {
+    margin-block-start: var(--space-s);
+    font-size: var(--text-l);
+  }
+  .quiet .quiet__byline, .quiet__clash {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-s);
+    color: var(--text-muted);
+    margin-block-start: var(--space-s);
+  }
+  .quiet__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+    margin-block-start: var(--space-l);
+  }
+  .quiet :global(a) {
+    min-block-size: var(--piece-control);
+  }
+  .quiet__clash {
+    inline-size: fit-content;
+  }
+  .quiet h1 + a {
+    display: inline-flex;
+    margin-block-start: var(--space-l);
+  }
+
   .day {
     display: grid;
     gap: var(--space-s);

@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { upcoming } from '$lib/pulse';
 import { dayAgenda } from '$lib/day-agenda';
 import {
-  DEV_EVENING, DEV_TODAY, DEV_TZ, DEV_WS, hotelTonight, makeSlipCtx, packedTourGig, tripWithoutHour,
+  DEV_EVENING, DEV_TODAY, DEV_TZ, DEV_WS, hotelTonight, makeSlipCtx, packedTourGig, tripWithoutHour, upcomingPerfs,
 } from '$lib/dev/cards-fixtures';
 import DeskDay from './DeskDay.svelte';
 
 vi.mock('$app/state', () => ({ page: { url: new URL('https://example.test/app/today') } }));
-vi.mock('$lib/stores/calm.svelte', () => ({ useCalm: () => ({ on: false }) }));
+const calm = vi.hoisted(() => ({ on: false }));
+vi.mock('$lib/stores/calm.svelte', () => ({ useCalm: () => calm }));
 vi.mock('@tanstack/svelte-query', async (orig) => ({
   ...await orig<typeof import('@tanstack/svelte-query')>(),
   createQuery: () => ({ subscribe: (run: (v: object) => void) => { run({}); return () => {}; } }),
@@ -23,9 +25,15 @@ describe('Hoy en el teléfono (ADR-349)', () => {
   });
   afterEach(() => {
     cleanup();
+    calm.on = false;
     vi.unstubAllGlobals();
   });
 
+  const props = {
+    now: DEV_EVENING, today: DEV_TODAY, viewerTz: DEV_TZ,
+    locale: 'es' as const, workspaces: [DEV_WS], slipCtx: makeSlipCtx('es'),
+    settled: true, errored: false, onretry: vi.fn(),
+  };
   function draw(tripOnly = false) {
     const input = {
       performances: tripOnly ? [] : [packedTourGig()],
@@ -34,13 +42,55 @@ describe('Hoy en el teléfono (ADR-349)', () => {
     };
     render(DeskDay, {
       agenda: dayAgenda(input, DEV_TODAY, DEV_EVENING),
-      now: DEV_EVENING, today: DEV_TODAY, viewerTz: DEV_TZ,
-      locale: 'es', workspaces: [DEV_WS], slipCtx: makeSlipCtx('es'),
-      settled: true, errored: false, onretry: vi.fn(),
+      ...props,
       stays: tripOnly ? [] : [hotelTonight()], boardNew: 3,
     });
     return within(screen.getByRole('navigation', { name: 'En carretera' }));
   }
+
+  function expectPeek(slug: string) {
+    for (const link of screen.getAllByRole('link', { name: 'Hoja de ruta' })) {
+      const url = new URL((link as HTMLAnchorElement).href);
+      expect(url.pathname).toBe('/app/today');
+      expect(url.searchParams.get('peek')).toBe('performance/muk-cia/' + slug);
+    }
+  }
+
+  it('keeps the normal poster on Hoy when opening the road sheet', () => {
+    draw();
+    expectPeek('garonne-30-nov');
+  });
+
+  it('in calm shows only the next stop, its sheet, travel and a real clash', () => {
+    calm.on = true;
+    const input = { performances: [packedTourGig()], dates: [tripWithoutHour()], viewerTz: DEV_TZ };
+    render(DeskDay, { ...props, agenda: dayAgenda(input, DEV_TODAY, DEV_EVENING), hasClash: () => true });
+    expect(screen.getByRole('heading', { name: 'Pasada técnica' })).toBeTruthy();
+    expect(screen.getByText('18h45')).toBeTruthy();
+    expect(screen.queryByTestId('desk-agenda')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'En carretera' })).toBeNull();
+    expectPeek('garonne-30-nov');
+    expect(screen.getByRole('link', { name: 'Viaje' }).getAttribute('href')).toContain('dev-trip-el-masnou');
+    expect(screen.getByRole('link', { name: 'Choque en esta fecha' }).getAttribute('href')).toMatch(/#clash$/);
+  });
+
+  it('in calm gives the next performance its date, city and own peek', () => {
+    calm.on = true;
+    const [next] = upcoming({ performances: upcomingPerfs(), dates: [], viewerTz: DEV_TZ }, DEV_EVENING, 1);
+    render(DeskDay, { ...props, agenda: null, next });
+    expect(screen.getByRole('heading', { name: 'Zaragoza' })).toBeTruthy();
+    expect(screen.getByText('Teatro Principal')).toBeTruthy();
+    expect(screen.getByText(/2 dic/i).getAttribute('datetime')).toBe('2026-12-02');
+    expectPeek('zaragoza-2-dic');
+    expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
+  });
+
+  it('in calm leaves a free day without invented hours or a sheet', () => {
+    calm.on = true;
+    render(DeskDay, { ...props, agenda: null });
+    expect(screen.getByText(/Día libre/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Hoja de ruta' })).toBeNull();
+  });
 
   it('shows the next call and opens earlier stops in place', async () => {
     const road = draw();

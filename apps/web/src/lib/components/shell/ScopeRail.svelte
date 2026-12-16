@@ -16,6 +16,7 @@
    * The big clock that took a column of its own left with ADR-349: the time
    * is a line of the head now. On a phone there is no rail (ADR-202 § 10).
    */
+  import { useCalm } from '$lib/stores/calm.svelte';
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
   import { appLocale, t } from '$lib/i18n';
@@ -65,6 +66,7 @@
   }: Props = $props();
 
   const locale = appLocale();
+  const calm = useCalm();
 
   const notesQuery = createQuery(unplacedNotesQueryOptions());
   let notesCount = $derived($notesQuery.data?.items.length ?? 0);
@@ -90,11 +92,14 @@
     })),
   );
   let branch = $derived(
-    railBranch(here, shows.shown, lines, {
+    railBranch(here, calm.on ? projects : shows.shown, lines, {
+      // A zero limit still keeps the current line and its performance.
+      max: calm.on ? 0 : undefined,
       openLineIds,
       performance: here?.kind === 'performance' ? ($performanceCache.data?.performance ?? null) : null,
     }),
   );
+  let visibleProjects = $derived(calm.on ? projects.filter((p) => p.id === branch?.projectId) : shows.shown);
   let onNotes = $derived(/^\/app\/notes\/?$/.test(page.url.pathname));
 </script>
 
@@ -119,11 +124,13 @@
   <div class="rail__body">
     <LensSwitcher variant="rail" />
 
-    {#if shows.shown.length > 0}
-      <section class="rail__shows" aria-labelledby="rail-shows-h">
-        <h2 class="rail__h" id="rail-shows-h">{t('nav.active_projects', locale)}</h2>
+    {#if visibleProjects.length > 0}
+      <section class="rail__shows" aria-labelledby={calm.on ? undefined : 'rail-shows-h'}>
+        {#if !calm.on}
+          <h2 class="rail__h" id="rail-shows-h">{t('nav.active_projects', locale)}</h2>
+        {/if}
         <ul class="rail__list" role="list">
-          {#each shows.shown as p (p.id)}
+          {#each visibleProjects as p (p.id)}
             {@const open = branch?.projectId === p.id ? branch : null}
             <li>
               <a
@@ -159,7 +166,7 @@
                   {#if open.performance}
                     <li>{@render leaf(open.performance)}</li>
                   {/if}
-                  {#if open.moreHref}
+                  {#if !calm.on && open.moreHref}
                     <li><a class="rail__all" href={open.moreHref}>{t('project.lines_all', locale)}</a></li>
                   {/if}
                 </ul>
@@ -167,7 +174,7 @@
             </li>
           {/each}
         </ul>
-        {#if shows.more}
+        {#if !calm.on && shows.more}
           <a class="rail__all" href="/app/projects">{t('nav.see_all', locale)}</a>
         {/if}
       </section>

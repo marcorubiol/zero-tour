@@ -19,8 +19,8 @@
    * leave (§ 1). Ahora is no longer a screen: on a gig day the piece opens
    * with what it showed (§ 5), and `?mode=ahora` lands here.
    *
-   * Calm (ADR-139 § 5, ADR-203 § 5, `$lib/calm`) keeps the day, what comes
-   * and the pills, without rows. Each block loads and fails on its own.
+   * Calm (ADR-139 § 5, ADR-203 § 5, `$lib/calm`) keeps one appointment
+   * and the way back to all the blocks. Each block loads and fails on its own.
    *
    * EVERYTHING FOLLOWS THE SCOPE (ADR-202 § 13), the day and what comes too;
    * a notice never does (§ 14). The math is pure and tested in $lib; this
@@ -105,6 +105,7 @@
     type RecordedPayment,
   } from '$lib/desk-bands';
   import { shows } from '$lib/calm';
+  import { clashKey, perfClashes, readAcknowledged } from '$lib/components/record/perf-clash';
   import CalmLine from '$lib/components/CalmLine.svelte';
   import { blockDrawn } from '$lib/dashboard-blocks';
   import { daysAgoLabel } from '$lib/conversation';
@@ -302,6 +303,11 @@
   const meQuery = createQuery(meQueryOptions());
   let me = $derived($meQuery.data?.person_id ?? null);
   let nextThing = $derived(nextAfterToday(coming, today));
+  // Look past intervening dates (and the tile cap) for the next performance.
+  let nextGig = $derived.by(() => {
+    if (nextThing?.ref.of === 'performance') return nextThing;
+    return nextAfterToday(upcoming({ ...pulseInput, dates: [] }, clockNow, Infinity), today);
+  });
   /* THE HOLLOW PIECE COUNTS THE DAYS (tarea 208): what is open before the
      next thing, said in the piece; amber only as «Lo que viene» would be. */
   let comingDots = $derived(shows('desk', 'coming_missing', calm.on) && !workQuiet(clockNow, viewerTz));
@@ -547,13 +553,13 @@
   const closeBoloComp = lazy(() => import('$lib/components/desk/DeskCloseBolo.svelte'));
   const unplacedComp = lazy(() => import('$lib/components/desk/DeskUnplaced.svelte'));
   $effect(() => {
-    if (!phone.current) {
+    if (!calm.on && !phone.current) {
       void deskChangedComp.load();
       void deskSeasonComp.load();
     }
   });
   $effect(() => {
-    if (tour && (!tour.closed || showClosedTour)) void tourStripComp.load();
+    if (!calm.on && tour && (!tour.closed || showClosedTour)) void tourStripComp.load();
   });
   $effect(() => {
     if (closeBolo?.bolo.project && closeBolo.money.fee !== null) void closeBoloComp.load();
@@ -992,9 +998,17 @@
   // as it does there. Like the Season, nothing before today counts.
   let season = $derived(seasonWindow(today));
   const seasonBlocksQuery = createQuery(
-    ownedStore(() => seasonAvailabilityQueryOptions(season.weeks[0][0], season.to, lensOn('planner') && !phone.current)),
+    ownedStore(() => seasonAvailabilityQueryOptions(season.weeks[0][0], season.to, lensOn('planner') && (!phone.current || calm.on))),
   );
   let seasonBlocks = $derived($seasonBlocksQuery.data?.items ?? []);
+  // Same firm, unacknowledged clashes as the performance sheet, including
+  // a cast member booked outside the current project. Reuse the loaded feeds.
+  function hasClash(perf: PerformanceEvent) {
+    const retired = new Set(perf.commitments?.filter((c) => c.state === 'not_going').map((c) => c.person_id));
+    const known = readAcknowledged();
+    return perfClashes(perf.id, feeds.performances, feeds.dates, seasonBlocks, viewerTz, retired)
+      .some((clash) => !known.has(clashKey(perf.id, clash)));
+  }
   const engine = createPlannerEngine({
     scopedPerfs: () => scopedPerfs,
     scopedDates: () => scopedDates,
@@ -1276,7 +1290,7 @@
   // aria-busy: the containers the pins resolve against and the lists the
   // Desk folds. Read by the E2E (`tests/loaded.ts`) as «the lens has loaded».
   let busy = $derived(
-    waitingLoading || $projectsQuery.isPending || $linesQuery.isPending || !feeds.settled,
+    (!calm.on && waitingLoading) || $projectsQuery.isPending || $linesQuery.isPending || !feeds.settled,
   );
   // The first time it has drawn its data, a real phone's timing (ADR-157).
   $effect(() => {
@@ -1522,14 +1536,38 @@
 <svelte:head><title>{docTitle(t('lens.desk', locale))}</title></svelte:head>
 
 <div class="desk" class:desk--calm={calm.on} aria-busy={busy}>
-  <header class="desk__head">
-    <h1 class="desk__date">{todayHeading}</h1>
-  </header>
+  {#if !calm.on}
+    <header class="desk__head">
+      <h1 class="desk__date">{todayHeading}</h1>
+    </header>
+  {/if}
 
   <!-- 121 B (ADR-183): a late technician comes first, while nobody marked
        «Visto». A notice is never scoped (ADR-202 § 14). -->
   <LateNoticeBand {locale} />
 
+  {#if calm.on}
+    <DeskDay
+      {agenda}
+      next={agenda ? null : nextGig}
+      {hasClash}
+      now={clockNow}
+      workspaces={feeds.workspaces}
+      settled={feeds.settled && !scopeUnresolved}
+      errored={feeds.errored}
+      onretry={retryFailed}
+      {today}
+      {viewerTz}
+      {slipCtx}
+      {me}
+      {locale}
+    />
+    <CalmLine
+      text={phone.current ? [t('desk.band_coming', locale), t('desk.band_waiting', locale)].join(' · ') : t('desk.calm_rest', locale)}
+      action={t('calm.see_all', locale)}
+      onclick={() => calm.set(false)}
+    />
+  {:else}
   <StartList workspace={startSpace} bind:phase={startPhase} bind:holding={startHolding} />
 
   <!-- «+»: a task is an occasional gesture; it lives in the head of «Te
@@ -1607,8 +1645,7 @@
 
   <!-- TWO-COLUMN EDITORIAL DESK: wide main column on the left (day hero, tour
        strip, coming up, season) and focused right sidebar separated by a subtle
-       hairline (waiting for you, unplaced notes, what changed). On mobile and
-       in calm mode, one column in strict reading order. -->
+       hairline (waiting for you, unplaced notes, what changed). On mobile, one column in strict reading order. -->
   <div class="desk__grid">
     <div class="desk__col desk__col--main">
       <div class="slot slot--next" data-slot="day" data-help-step="desk-next">
@@ -1702,7 +1739,7 @@
           <FirstVisitCard section="desk" steps={['desk-next', 'desk-coming', 'desk-waits']} />
         </div>
       {/if}
-      {#if !feeds.errored || tiles.length > 0}
+      {#if shows('desk', 'coming', calm.on) && (!feeds.errored || tiles.length > 0)}
         <div class="desk__slot" data-slot="coming">
         <DeskComing
           {tiles}
@@ -1737,12 +1774,7 @@
       {/if}
     </div>
     <div class="desk__col desk__col--side">
-      {#if calm.on}
-        <!-- S8 (ADR-283): calm is the block of now; what waits is said, never denied. -->
-        <div class="desk__slot" data-slot="waits">
-          <CalmLine text={t('desk.calm_rest', locale)} action={t('calm.see_all', locale)} onclick={() => calm.set(false)} />
-        </div>
-      {:else if drawWaits}
+      {#if drawWaits}
       <div class="slot slot--waits" data-slot="waits" data-help-step="desk-waits">
         <DeskWaiting
           {waiting}
@@ -1800,6 +1832,7 @@
       {@render sideBlocks()}
     </div>
   </div>
+  {/if}
 </div>
 
 <style>
@@ -1832,8 +1865,11 @@
       gap: var(--space-m);
       min-inline-size: 0;
     }
-    .desk--calm .desk__composer {
+    .desk--calm {
       max-inline-size: var(--calm-measure);
+      margin-inline: auto;
+      padding-block: clamp(var(--space-l), 12svh, 8rem);
+      gap: var(--space-xl);
     }
 
     /* Editorial asymmetric desktop grid: wide main column on the left, clean
@@ -1860,29 +1896,13 @@
         border-inline-start: var(--line-hairline) solid var(--border-color-light);
       }
     }
-    /* Calm (S8, ADR-283): one column at a reading measure, CENTRED in the
-       page, the same in every lens: the block of now, and air around it. */
-    .desk--calm .desk__head,
-    .desk--calm .desk__grid {
-      max-inline-size: var(--calm-measure);
-      inline-size: 100%;
-      margin-inline: auto;
-    }
-    .desk--calm .desk__grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
     .slot--season {
       padding-block-start: var(--space-2xs);
-    }
-    .desk--calm .slot--season,
-    .desk--calm .desk__composer {
-      max-inline-size: var(--calm-measure);
-      margin-inline: auto;
     }
 
     /* The two columns are one in the order of the eye (day, what comes, what
        waits, what changed, the season): the DOM groups them by column, so
-       the order is said here, for the phone's one column and for calm. */
+       the order is said here, for the phone's one column. */
     .desk [data-slot='day'] {
       order: 1;
     }
@@ -1924,9 +1944,6 @@
     .desk__mobile-team-text {
       flex: 1;
       min-inline-size: 0;
-    }
-    .desk--calm .desk__col {
-      display: contents;
     }
 
     /* The chrome every band shares: the eyebrow, its count or door, the

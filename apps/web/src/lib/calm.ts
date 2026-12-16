@@ -9,20 +9,19 @@
  * it, and the unit test pins it. The normal mode is every block: unchanged.
  */
 
+import type { DayAgenda } from './day-agenda';
 import type { StatusFamily } from './performance';
 
 export type CalmLens = 'desk' | 'planner' | 'conversations' | 'books';
 
 /** Every block a lens draws in its normal mode, and whether calm keeps it. */
 export const CALM_FOCUS = {
-  /* Calm is Hoy's only fold (ADR-203 § 5). Since S8 (ADR-283) it keeps the
-     block of now and nothing else: the day and what comes, centred; «Te
-     espera» waits outside calm, said in one line. */
+  // Hoy keeps one appointment. The full agenda and the other days wait
+  // behind the same CalmLine as the rest of the desk.
   desk: {
-    /** The day: the filled piece and its agenda. */
     day: true,
     /** «Coming up», the day tiles. */
-    coming: true,
+    coming: false,
     /** The tile's amber dot, «Falta algo» (ADR-211 § 3, like «Te espera»'s rows). */
     coming_missing: false,
     /** «Te espera», one pill per kind and its figure (S8: outside calm). */
@@ -78,6 +77,24 @@ export type CalmBlock<L extends CalmLens> = keyof (typeof CALM_FOCUS)[L];
 /** Whether a lens draws a block: always outside calm, the table's word inside. */
 export function shows<L extends CalmLens>(lens: L, block: CalmBlock<L>, calm: boolean): boolean {
   return !calm || (CALM_FOCUS[lens][block] as boolean);
+}
+
+/** The next call, even when it is still hours away. On a gig day the
+ * journey is a shortcut alongside the sheet. A final wrap or curfew
+ * marks the end of the current stop, as on the normal card. */
+export function calmAppointment(agenda: DayAgenda | null) {
+  if (!agenda) return null;
+  const { points, current, next, focus } = agenda;
+  const ahead = next === null ? null : points[next];
+  const stop = focus === null ? null : points[focus];
+  if (current !== null && ahead?.what.of === 'moment' && (ahead.what.key === 'wrap' || ahead.what.key === 'curfew')) {
+    return points[current];
+  }
+  const point = ahead ?? stop;
+  if (point?.what.of === 'stage' || (point?.what.of === 'date' && point.what.kind === 'travel_day')) {
+    return points.find((p, i) => p.ref.of === 'performance' && !agenda.past[i]) ?? point;
+  }
+  return point;
 }
 
 /** The Planner's facts line in calm: one sentence, the census said once. */

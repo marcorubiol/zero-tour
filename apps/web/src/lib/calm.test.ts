@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CALM_FOCUS, plannerCalmFacts, railNextShows, shows, type CalmLens } from './calm';
+import { dayAgenda } from './day-agenda';
+import { DEV_MORNING, DEV_TODAY, DEV_TZ, packedTourGig, tripWithHour } from './dev/cards-fixtures';
+import { CALM_FOCUS, calmAppointment, plannerCalmFacts, railNextShows, shows, type CalmLens } from './calm';
 
 describe('calm as focus (ADR-139 § 5): what each lens keeps', () => {
   it('outside calm every block of every lens is drawn: the normal mode does not change', () => {
@@ -8,9 +10,18 @@ describe('calm as focus (ADR-139 § 5): what each lens keeps', () => {
         expect(shows(lens, block as never, false), `${lens}.${block}`).toBe(true);
   });
 
-  it('Hoy keeps the block of now, the day and what comes; «Te espera», the season and the changes fold (S8)', () => {
+  it('Hoy keeps only the day in calm, including when it points to the next performance', () => {
     const kept = Object.entries(CALM_FOCUS.desk).filter(([, v]) => v).map(([k]) => k);
-    expect(kept).toEqual(['day', 'coming']);
+    expect(kept).toEqual(['day']);
+  });
+
+  it('keeps the first stage call on a travel day and the journey itself when travelling alone', () => {
+    const input = { performances: [packedTourGig()], dates: [tripWithHour()], viewerTz: DEV_TZ };
+    const agenda = dayAgenda(input, DEV_TODAY, DEV_MORNING);
+    expect(calmAppointment(agenda)?.ref.id).toBe(input.performances[0].id);
+    const trip = dayAgenda({ ...input, performances: [] }, DEV_TODAY, DEV_MORNING);
+    expect(calmAppointment(trip)?.ref.id).toBe(input.dates[0].id);
+    expect(calmAppointment(null)).toBeNull();
   });
 
   it('the Planner keeps what is confirmed and what you have to decide; options, bands and lists fold', () => {
