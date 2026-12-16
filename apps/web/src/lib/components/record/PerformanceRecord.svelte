@@ -3486,19 +3486,10 @@
       display: flex;
       flex-direction: column;
     }
-    /* E05-tablon: the same glyph on the dock and in FichaTalk's fallback, leaving team faces alone. */
-    .piece__icon--chat,
-    .perf__team-chat :global(.talk__bubble-ico) {
+    /* E05-tablon on the dock. */
+    .piece__icon--chat {
       background: currentColor;
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4'/%3E%3Ccircle cx='8' cy='3.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
-    }
-    .perf__team-chat :global(.talk__bubble-ico) {
-      mask-size: 1.45em;
-      border: 0;
-      color: var(--text-muted);
-    }
-    .perf__team-chat :global(.talk__bubble-ico svg) {
-      display: none;
     }
     .perf__team-chat :global(.talk__row) {
       padding-block: 0;

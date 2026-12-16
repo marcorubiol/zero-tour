@@ -353,6 +353,7 @@
       class:row--proposal={item.isProposal || proposal(item)}
       class:row--chat={line !== null}
       class:row--has-acts={hasInlineActs}
+      data-peek-from
     >
       <div class="row__body" data-testid={line ? 'desk-chat' : undefined}>
         <span class="row__cue"

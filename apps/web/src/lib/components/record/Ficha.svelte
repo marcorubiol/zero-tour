@@ -710,14 +710,12 @@
       color: var(--text-muted);
     }
     .ficha :global(.ficha-row__label) {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-weight: 500;
+      color: var(--text-muted);
     }
     .ficha :global(.ficha-row__label--hour) {
-      text-transform: none;
       font-variant-numeric: tabular-nums;
     }
 

@@ -486,10 +486,29 @@
   // ── El siguiente paso, en sitio (ADR-139 p2 A) ──
   let stepOpen = $state(false);
   let stepEl = $state<HTMLElement>();
-  function openStep() {
+  let stepTriggerEl = $state<HTMLElement | null>(null);
+  function openStep(trigger?: HTMLElement | null) {
+    stepTriggerEl = trigger ?? null;
     stepOpen = true;
     requestAnimationFrame(() => stepEl?.querySelector<HTMLElement>('button')?.focus());
   }
+  function closeStep(restoreFocus = false) {
+    stepOpen = false;
+    if (restoreFocus) requestAnimationFrame(() => stepTriggerEl?.focus({ preventScroll: true }));
+  }
+  $effect(() => {
+    const el = stepEl;
+    if (!stepOpen || !el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeStep(true);
+      }
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  });
   const SHORTCUT_WORDS: Record<StepShortcut, string> = {
     tomorrow: 'record.step_tomorrow',
     monday: 'record.step_monday',
@@ -663,7 +682,7 @@
       {#if conv.can_edit && !hasStep}
         <button type="button" class="chat__tool hit" aria-expanded={stepOpen}
           title={`${t('mail.next_step', locale)} · ${t('record.step_none', locale)}`} aria-label={t('mail.next_step', locale)}
-          data-testid="conversation-next-step" onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>
+          data-testid="conversation-next-step" onclick={(e) => (stepOpen ? closeStep() : openStep(e.currentTarget))}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M7 2v5M17 2v5M3 10h18M18 14v8m-4-4h8" />
           </svg>
@@ -712,7 +731,7 @@
             {#if conv.can_edit}
               <button type="button" class="fact-act" aria-expanded={stepOpen}
                 aria-label={t('record.step_edit_aria', locale, { step: stepText })}
-                data-testid="conversation-next-step" onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>{stepText}</button>
+                data-testid="conversation-next-step" onclick={(e) => (stepOpen ? closeStep() : openStep(e.currentTarget))}>{stepText}</button>
             {:else}{stepText}{/if}
           </span>
         {/if}

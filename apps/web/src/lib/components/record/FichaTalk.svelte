@@ -143,7 +143,8 @@
   {:else}
     <span class="talk__bubble-ico" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 2.5h8A2.5 2.5 0 0 1 14.5 5v4A2.5 2.5 0 0 1 12 11.5H7l-3.5 2.4v-2.45a2.5 2.5 0 0 1-2-2.45V5A2.5 2.5 0 0 1 4 2.5Z" />
+        <path d="M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4" />
+        <circle cx="8" cy="3.5" r="1.5" />
       </svg>
     </span>
   {/if}

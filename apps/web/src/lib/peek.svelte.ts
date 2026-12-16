@@ -34,7 +34,6 @@ import { PEEK_PARAM, focusBackTarget, formatPeek, fullHref, opensInSheet, parseP
 export const PEEK_MAX_DEPTH = 4;
 /** El nombre temporal del elemento compartido: lo tocado antes, la hoja después. */
 const MORPH = 'ficha';
-const LIFTED = 'data-peek-lifted';
 
 type PeekState = App.PageState & { peekDepth?: number; peekBack?: string; peekDirect?: boolean };
 
@@ -53,6 +52,8 @@ export function peekDepth(): number {
 export interface OpenPeekOptions {
   /** Lo que se tocó: crece hasta la hoja y la hoja vuelve a él al cerrar. */
   from?: Element | null;
+  /** El control exacto pulsado (p. ej. botón o titular), al que vuelve el foco al cerrar. */
+  trigger?: Element | null;
   /** Desde dentro de la hoja, el nombre de la pastilla de vuelta («sáb 30 · Zaragoza»).
       Sin él, el título de lo que había. */
   back?: string;
@@ -72,13 +73,16 @@ export interface ClosePeekOptions {
  */
 export const peekSheet = $state<{
   from: HTMLElement | null;
+  trigger: HTMLElement | null;
+  /** True once Peek.svelte is mounted so View Transitions have a real target sheet. */
+  ready: boolean;
   morphing: boolean;
   /** Closing: the sheet is drawn closed while the address catches up (`closeOnce`). */
   leaving: boolean;
   where: { key: string; text: string } | null;
   /** Optional row/section id to open and scroll into view when the sheet opens. */
   focus: { key: string; row: string } | null;
-}>({ from: null, morphing: false, leaving: false, where: null, focus: null });
+}>({ from: null, trigger: null, ready: false, morphing: false, leaving: false, where: null, focus: null });
 
 /** What the address bar has open now (reactive inside `$derived`). */
 export function currentPeek(): PeekTarget | null {
@@ -128,33 +132,30 @@ function canMorph(el: HTMLElement | null): el is HTMLElement {
   return (
     !!el &&
     el.isConnected &&
+    peekSheet.ready &&
     !peekSheet.morphing &&
     typeof (document as Transitioning).startViewTransition === 'function' &&
     !reducedMotion()
   );
 }
 
-function unlift(): void {
-  peekSheet.from?.removeAttribute(LIFTED);
-}
-
 /**
- * Lo tocado se devuelve a su sitio y vuelve a ser suyo el foco cuando la
- * hoja se ha cerrado por cualquier camino (también el atrás del sistema).
+ * Lo tocado vuelve a recibir el foco cuando la hoja se ha cerrado por
+ * cualquier camino (también el atrás del sistema).
  */
 export function peekClosed(): void {
-  const from = peekSheet.from;
-  unlift();
+  const focusEl = peekSheet.trigger ?? peekSheet.from;
   peekSheet.from = null;
+  peekSheet.trigger = null;
   peekSheet.where = null;
   peekSheet.focus = null;
-  if (!from) return;
+  if (!focusEl) return;
   // After the sheet's own <dialog> has closed (its effect runs in this same
   // flush, and the focus was still inside it), and to a control: the row it
   // grew from is a box that ignores `.focus()` (`focusBackTarget`).
   setTimeout(() => {
-    if (from.isConnected && (document.activeElement === document.body || !document.activeElement)) {
-      focusBackTarget(from).focus({ preventScroll: true });
+    if (focusEl.isConnected && (document.activeElement === document.body || !document.activeElement)) {
+      focusBackTarget(focusEl).focus({ preventScroll: true });
     }
   }, 0);
 }
@@ -195,7 +196,9 @@ export function openPeek(t: PeekTarget, opts: OpenPeekOptions = {}): void {
   }
 
   const from = opts.from instanceof HTMLElement ? opts.from : null;
+  const trigger = opts.trigger instanceof HTMLElement ? opts.trigger : from;
   peekSheet.from = from;
+  peekSheet.trigger = trigger;
   const push = () => pushState(next, { ...page.state, peekDepth: 1, peekBack: undefined });
   if (!canMorph(from)) {
     push();
@@ -203,7 +206,6 @@ export function openPeek(t: PeekTarget, opts: OpenPeekOptions = {}): void {
   }
   void morph(async () => {
     from.style.viewTransitionName = '';
-    from.setAttribute(LIFTED, '');
     push();
     await tick();
     document.documentElement.dataset.morph = 'in';
@@ -236,10 +238,11 @@ async function closeOnce(opts: ClosePeekOptions): Promise<void> {
   const here = new URL(location.href);
   if (!here.searchParams.has(PEEK_PARAM)) return;
   const depth = historyDepth();
+  const hadDirect = Boolean((page.state as PeekState).peekDirect);
   const from = opts.morph === false ? null : peekSheet.from;
+  const focusEl = peekSheet.trigger ?? from;
   if (!canMorph(from)) {
-    unlift();
-    await leave(here, depth);
+    await leave(here, depth, hadDirect);
     return;
   }
   /* THE FRAME DOES NOT WAIT FOR THE ADDRESS (30-11): the browser holds the
@@ -250,18 +253,19 @@ async function closeOnce(opts: ClosePeekOptions): Promise<void> {
   try {
     await morph(async () => {
       delete document.documentElement.dataset.morph;
-      unlift();
       peekSheet.leaving = true;
       await tick();
       from.style.viewTransitionName = MORPH;
-      left = leave(here, depth);
+      left = leave(here, depth, hadDirect);
     }, () => {
       from.style.viewTransitionName = '';
-      if (document.activeElement === document.body) focusBackTarget(from).focus({ preventScroll: true });
+      if (focusEl && focusEl.isConnected && document.activeElement === document.body) {
+        focusBackTarget(focusEl).focus({ preventScroll: true });
+      }
     }, () => {
       document.documentElement.dataset.morph = 'out';
     });
-    await (left ?? leave(here, depth));
+    await (left ?? leave(here, depth, hadDirect));
   } finally {
     peekSheet.leaving = false;
   }
@@ -276,7 +280,7 @@ export function backInPeek(): void {
  * Sale de la hoja: atrás tantas entradas como empujó y, si debajo quedaba
  * una hoja llegada con la dirección, la quita también.
  */
-function leave(here: URL, depth: number): Promise<void> {
+function leave(here: URL, depth: number, hadDirect = false): Promise<void> {
   if (depth === 0) {
     replaceState(withPeek(here, null), { ...page.state, peekDepth: 0, peekBack: undefined });
     return Promise.resolve();
@@ -287,10 +291,16 @@ function leave(here: URL, depth: number): Promise<void> {
       if (done) return;
       done = true;
       removeEventListener('popstate', onPop);
+      if (!hadDirect) {
+        resolve();
+        return;
+      }
       // Después del router, que también escucha `popstate`.
       setTimeout(() => {
         const now = new URL(location.href);
-        if (now.searchParams.has(PEEK_PARAM)) replaceState(withPeek(now, null), { ...page.state, peekDepth: 0 });
+        if (now.searchParams.has(PEEK_PARAM) && historyDepth() === 0) {
+          replaceState(withPeek(now, null), { ...page.state, peekDepth: 0 });
+        }
         resolve();
       }, 0);
     };

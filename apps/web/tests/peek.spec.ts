@@ -183,8 +183,8 @@ test.describe('the sheet (ADR-300)', () => {
     expect(box!.x).toBeGreaterThan(0);
     // It says the day of what was touched: «Planner · Tue 1 Dec».
     await expect(peek.getByTestId('peek-where')).toHaveText(/^Planner · \S+ \d{1,2} \S+$/);
-    // What was touched grew into the sheet: it is lifted while the sheet is open.
-    await expect(page.locator('[data-peek-lifted]')).toHaveCount(1);
+    // What was touched stays visible behind the translucent veil (never hidden/lifted).
+    await expect(page.locator('[data-peek-lifted]')).toHaveCount(0);
     // The focus is on the record's title, not lost on the page.
     await expect(peek.locator('h1').first()).toBeFocused({ timeout: 15_000 });
 
@@ -214,7 +214,8 @@ test.describe('the sheet (ADR-300)', () => {
     await inner.click();
     await expect(page).toHaveURL(/peek=performance/);
     await expect(peek.getByTestId('peek-back')).toBeVisible();
-    await expect(peek.getByTestId('peek-back')).toHaveText(/^‹ /);
+    await expect(peek.getByTestId('peek-back').locator('svg')).toHaveCount(1);
+    await expect(peek.getByTestId('peek-back')).toHaveText(/\S+/);
 
     // The system's Back steps one: to the date, with no way back on top.
     await page.goBack();

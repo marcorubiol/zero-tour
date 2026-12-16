@@ -308,7 +308,12 @@
       triggerClass="pass__tag hit"
       triggerAttrs={{ 'data-testid': 'date-status', style: `--pass-tone: ${passToneVar(dateStatusTone(row.status))}` }}
     >
-      {#snippet trigger()}{t(`edit.status_${row!.status}`, locale)}<span class="status-caret" aria-hidden="true">▾</span>{/snippet}
+      {#snippet trigger()}
+        {t(`edit.status_${row!.status}`, locale)}
+        <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      {/snippet}
       {#snippet children({ close })}
         {#each STATUS_MENU as s (s)}
           <li role="none">
@@ -360,21 +365,21 @@
   {:else}
     <span>{whenText}</span>
   {/if}
-  {#if passTimeEnd}<span aria-hidden="true"> · </span><span>{passTimeEnd}</span>{/if}
+  {#if passTimeEnd}<span aria-hidden="true">{' · '}</span><span>{passTimeEnd}</span>{/if}
   {#if !editingPlace}
     {#if passPlace}
-      <span aria-hidden="true"> · </span>
+      <span aria-hidden="true">{' · '}</span>
       {#if canEdit}
         <button type="button" class="ficha__door hit" data-testid="date-place-door" onclick={startPlaceEdit}>{passPlace}</button>
       {:else}
         <span>{passPlace}</span>
       {/if}
     {:else if canEdit}
-      <span aria-hidden="true"> · </span>
+      <span aria-hidden="true">{' · '}</span>
       <button type="button" class="ficha__door hit" data-testid="pass-put-place" onclick={startPlaceEdit}>{t('ficha.add_place', locale)}</button>
     {/if}
   {/if}
-  {#if tripSubtitle}<span aria-hidden="true"> · </span><span>{tripSubtitle}</span>{/if}
+  {#if tripSubtitle}<span aria-hidden="true">{' · '}</span><span>{tripSubtitle}</span>{/if}
   {#if editingPlace}
     <div class="ficha__place-edit">
       {#if isTrip}
@@ -404,6 +409,10 @@
         changeIn="settings"
         ariaLabel={t('stops.map_aria', locale, { name: destLabel || passPlace })}
       >
+        <svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8.7 1.7 14.3 7.3a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0L1.7 8.7a1 1 0 0 1 0-1.4l5.6-5.6a1 1 0 0 1 1.4 0Z" />
+          <path d="M6.5 10V8a1 1 0 0 1 1-1h2.5M8.8 5.5 10.3 7 8.8 8.5" />
+        </svg>
         <span class="piece__act-stack">
           <span class="piece__big-word">{t('ahora.directions', locale)}</span>
           {#if destLabel || passPlace}<span class="piece__act-sub">{destLabel || passPlace}</span>{/if}
@@ -581,11 +590,16 @@
               triggerClass="fact-act"
               triggerAttrs={{ 'data-testid': 'trip-bolo-menu' }}
             >
-              {#snippet trigger()}{tripBolo
+              {#snippet trigger()}
+                {tripBolo
                   ? t('roadsheet.change', locale)
                   : suggestedBolo
                     ? t('trip.bolo_other', locale)
-                    : t('trip.bolo_pick', locale)}<span class="status-caret" aria-hidden="true">▾</span>{/snippet}
+                    : t('trip.bolo_pick', locale)}
+                <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              {/snippet}
               {#snippet children({ close })}
                 {#each tripBolos as b (b.id)}
                   <li role="none">
@@ -711,6 +725,11 @@
       min-inline-size: 0;
       color: var(--heading-color);
     }
+    .date-record :global(.ficha-row__act .fact-act) {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+    }
     .date-record__place-acts {
       display: flex;
       gap: var(--space-xs);
@@ -723,10 +742,9 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .date-record__stay-eye {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-weight: 500;
       color: var(--text-muted);
     }
   }

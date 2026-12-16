@@ -293,7 +293,7 @@
        one token for the Season, the Month and the Agenda. */
     --tour-tray: var(--bg-light);
     --calendar-trip-ink: light-dark(#40586b, #c3d9e7);
-    --calendar-trip-paper: light-dark(#ecf1f4, #26353e);
+    --calendar-trip-paper: light-dark(#ecf1f4, #1b242b);
     /* THE ROUTE (ADR-332 § 5, tarea 220): the Agenda folded, a day per row,
        every row this tall (the time is distance: a month in a phone's screen);
        the line's column, its bar, and the rule of each absence beside it. */

@@ -1652,9 +1652,6 @@
     animation: revert;
     animation-duration: var(--morph-duration);
   }
-  [data-peek-lifted] {
-    visibility: hidden;
-  }
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(ficha),
     ::view-transition-old(ficha),

@@ -61,10 +61,15 @@
     venue: lazy(() => import('$lib/components/record/VenueRecord.svelte')),
   };
   $effect(() => {
-    if (target) {
-      void peekShell.load();
-      void records[target.kind].load();
-    }
+    peekSheet.ready = Boolean(peekShell.component);
+  });
+  $effect(() => {
+    if (!target) return;
+    const expected = formatPeek(target);
+    void Promise.all([peekShell.load(), records[target.kind].load()]).catch(() => {
+      const live = currentPeek();
+      if (live && formatPeek(live) === expected) void closePeek({ morph: false });
+    });
   });
   // A pasted address follows the same phone rule as a tap from the lens.
   // Nested contacts and rooms stay in the sheet, including on Back.
@@ -152,24 +157,49 @@
   });
 
   /** A plain left click, on a link this page would otherwise follow. */
+  function peekLinkFor(targetEl: EventTarget | null): { el: HTMLAnchorElement; next: PeekTarget } | null {
+    const el = targetEl instanceof Element ? targetEl.closest('a[href]') : null;
+    if (!(el instanceof HTMLAnchorElement)) return null;
+    if (el.hasAttribute('download') || (el.target && el.target !== '_self')) return null;
+    if (el.closest('[data-peek="off"]')) return null;
+    const here = new URL(location.href);
+    const next = peekFromLink(new URL(el.href, here), here);
+    if (!next || !peekOpensFrom(next, here.pathname, Boolean(el.closest('.peek')), phone.current)) return null;
+    return { el, next };
+  }
+
+  function onBodyPointerDown(event: PointerEvent) {
+    if (event.button !== 0) return;
+    const hit = peekLinkFor(event.target);
+    if (!hit) return;
+    void peekShell.load().catch(() => {});
+    void records[hit.next.kind].load().catch(() => {});
+  }
+
   function onBodyClick(event: MouseEvent) {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const el = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!(el instanceof HTMLAnchorElement)) return;
-    if (el.hasAttribute('download') || (el.target && el.target !== '_self')) return;
-    if (el.closest('[data-peek="off"]')) return;
-    const here = new URL(location.href);
-    const next = peekFromLink(new URL(el.href, here), here);
-    if (!next || !peekOpensFrom(next, here.pathname, Boolean(el.closest('.peek')), phone.current)) return;
+    const hit = peekLinkFor(event.target);
+    if (!hit) return;
     event.preventDefault();
+    const { el, next } = hit;
     const focus = el.dataset.peekFocus || el.closest<HTMLElement>('[data-peek-focus]')?.dataset.peekFocus || null;
-    openPeek(next, { from: el.closest('[data-peek-from]') ?? el, focus });
+    openPeek(next, { from: el.closest('[data-peek-from]') ?? el, trigger: el, focus });
   }
 
   onMount(() => {
+    document.body.addEventListener('pointerdown', onBodyPointerDown, { passive: true });
     document.body.addEventListener('click', onBodyClick);
-    return () => document.body.removeEventListener('click', onBodyClick);
+    const warm = () => void peekShell.load().catch(() => {});
+    const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const idleId = win.requestIdleCallback ? win.requestIdleCallback(warm, { timeout: 2500 }) : window.setTimeout(warm, 1200);
+    return () => {
+      document.body.removeEventListener('pointerdown', onBodyPointerDown);
+      document.body.removeEventListener('click', onBodyClick);
+      if (win.cancelIdleCallback) win.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
+      peekSheet.ready = false;
+    };
   });
 </script>
 

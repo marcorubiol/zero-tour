@@ -147,4 +147,24 @@ describe('closePeek: one close at a time', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     await third;
   });
+
+  it('returns focus to the exact clicked trigger inside a [data-peek-from] card and never hides it', async () => {
+    const card = document.createElement('div');
+    card.setAttribute('data-peek-from', '');
+    const title = document.createElement('a');
+    title.href = '#title';
+    const cta = document.createElement('a');
+    cta.href = '#cta';
+    card.appendChild(title);
+    card.appendChild(cta);
+    document.body.appendChild(card);
+
+    openPeek(day, { from: card, trigger: cta });
+    expect(card.hasAttribute('data-peek-lifted')).toBe(false);
+    expect(cta.hasAttribute('data-peek-lifted')).toBe(false);
+    await closePeek({ morph: false });
+    peekClosed();
+    await vi.waitFor(() => expect(cta).toHaveFocus());
+    card.remove();
+  });
 });

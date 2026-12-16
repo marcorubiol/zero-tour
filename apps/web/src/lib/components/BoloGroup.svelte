@@ -248,6 +248,7 @@
   let pinIdx = $state(0);
   let pinShown = $derived(pinned.length > 0 ? pinned[pinIdx % pinned.length] : null);
   let pinsOpen = $state(false);
+  let pinMoreEl = $state<HTMLButtonElement>();
   const pinsId = `group-pins-${Math.random().toString(36).slice(2, 8)}`;
 
   let highlightedId = $state<string | null>(null);
@@ -535,6 +536,7 @@
         <button
           type="button"
           class="group__pin-more"
+          bind:this={pinMoreEl}
           aria-expanded={pinsOpen}
           aria-controls={pinsId}
           aria-label={t('thread.pinned_all', locale)}
@@ -560,6 +562,7 @@
                     e.preventDefault();
                     e.stopPropagation();
                     pinsOpen = false;
+                    requestAnimationFrame(() => pinMoreEl?.focus({ preventScroll: true }));
                   }
                 }}
                 onclick={() => {

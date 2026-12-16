@@ -258,7 +258,6 @@
     }
 
     .show-banner__body {
-      position: relative;
       z-index: 1;
       color: var(--text-color);
       min-inline-size: 0;

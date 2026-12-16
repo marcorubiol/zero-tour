@@ -63,8 +63,10 @@
         ><span class="do__wd">{localeWeekdayLong(iso, locale)}</span><span class="do__mo">{formatMonth(iso, locale)}</span></span
       >
       <button type="button" class="do__close hit" aria-label={closeLabel} aria-expanded="true" data-testid="day-open-close" onclick={onClose}
-        ><svg viewBox="0 0 20 20" aria-hidden="true" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        ><svg class="do__icon-fold" viewBox="0 0 20 20" aria-hidden="true" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <g transform="translate(0 20) scale(1 -1)"><path d="m5 7.5 5 5 5-5" /></g>
+        </svg><svg class="do__icon-close" viewBox="0 0 20 20" aria-hidden="true" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5" />
         </svg></button
       >
     </header>
@@ -213,6 +215,15 @@
       block-size: var(--icon-size);
       fill: none;
       stroke: currentColor;
+    }
+    .do__icon-close {
+      display: none;
+    }
+    :global(.cal__side) .do__icon-fold {
+      display: none;
+    }
+    :global(.cal__side) .do__icon-close {
+      display: block;
     }
 
     /* THE DAY IN HOURS (§ 3): the hour in its column says the order. */

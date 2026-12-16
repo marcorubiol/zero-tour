@@ -1613,7 +1613,7 @@
     </div>
   {:else if nightPiece}
     <!-- Tarea 209: at night, tomorrow in big; in the past and one line above. -->
-    <div class="piece piece--poster" data-testid="desk-night">
+    <div class="piece piece--poster" data-testid="desk-night" data-peek-from>
       <div class="piece__head">
         <span class="piece__eye">{@render mark(nightPiece.project, true)}<span class="piece__rel">{nightPiece.eye}</span></span>
         <div class="piece__lead" class:piece__lead--long={nightPiece.lead.length > 24} aria-live="polite">
@@ -1901,9 +1901,11 @@
     <div
       class="piece piece--poster piece--hollow"
       class:piece--hollow-hero={Boolean(next && count)}
+      class:piece--door={Boolean(next && count && nextRoadsheetHref)}
       style={nextAccent ? `--c: ${nextAccent}` : undefined}
-      aria-label={next && count ? t('pieza.count_eye', locale) : undefined}
       data-testid="desk-hollow"
+      data-peek-from
+      data-peek-day={next?.day}
     >
       <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent}>
         <div class="piece__poster-body">
@@ -2553,7 +2555,7 @@
   }
   a.piece__what:focus-visible::after {
     outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .piece__home {
     margin: 0;
@@ -2563,6 +2565,8 @@
     color: var(--surface-focus-muted);
   }
   .piece__before-door {
+    position: relative;
+    z-index: 1;
     color: inherit;
   }
   .piece__zone {
@@ -3139,21 +3143,25 @@
     color: inherit;
   }
   /* Only a row with its own door stands over the card's: a row that opens
-     nothing lets the touch through to the card (revisión 30-11). */
-  a.piece__rowwhat,
-  button.piece__rowwhat,
-  .piece__day :global(a.piece__rowwhat) {
+     nothing lets the touch through to the card (revisión 30-11). The row
+     itself is the containing block so the rail and hour are clickable too. */
+  .piece__row:has(a.piece__rowwhat),
+  .piece__row:has(button.piece__rowwhat) {
     position: relative;
     z-index: 2;
   }
   /* A row that opens the map (tomorrow's hotel) is MapLink's own anchor: it
-     takes the piece's ink, never the page's link blue on the dark surface. */
+     takes the piece's ink, never the page's link blue on the dark surface,
+     and stands above the card's ::after even though Svelte scopes `:has()`. */
   .piece__day :global(a.piece__factlink) {
+    position: relative;
+    z-index: 2;
     color: inherit;
   }
   /* 44 px to the thumb without spacing the day out (review M8): the row's
-     link reaches up and down to the touch target, invisibly. */
-  a.piece__rowwhat::after {
+     link reaches up and down to the touch target and across the whole row. */
+  a.piece__rowwhat::after,
+  button.piece__rowwhat::after {
     content: '';
     position: absolute;
     inset-block: min(0px, calc((100% - var(--touch-target)) / 2));

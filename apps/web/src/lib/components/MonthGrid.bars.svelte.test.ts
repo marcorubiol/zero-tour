@@ -1,11 +1,22 @@
 /** Monthly cards, continuous tours, clashes, closures and absences. */
 import { QueryClient } from '@tanstack/svelte-query';
 import { render } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import MonthGrid from './MonthGrid.svelte';
 import { monthSpanWeeks } from '$lib/planner';
 import type { BlackoutBandVM, ClashVM, DateEvent, PerformanceEvent } from '$lib/month-events';
 import type { TourLine } from '$lib/tour-strip';
+
+if (!Element.prototype.animate) {
+  Element.prototype.animate = function () {
+    return { cancel() {}, finished: Promise.resolve(), onfinish: null } as unknown as Animation;
+  };
+}
+
+const dummyDayBody = createRawSnippet((iso: () => string) => ({
+  render: () => `<p data-testid="open-body">${iso()}</p>`,
+}));
 
 const project = { id: 'p1', name: 'Gota', slug: 'gota', initials: 'GO', accent: null, workspace_id: 'w1' };
 const other = { id: 'p2', name: 'Fil', slug: 'fil', initials: 'FP', accent: null, workspace_id: 'w1' };
@@ -282,9 +293,30 @@ describe('MonthGrid — el Mes en tira', () => {
     const said = [...container.querySelectorAll<HTMLElement>('[data-testid="month-clash"]')];
     expect(said).toHaveLength(1);
     expect(said[0].textContent).toContain('Pau Serra');
-    expect(said[0].querySelector('[data-icon="clash"]')).not.toBeNull();
+    expect(said[0].querySelector('[data-icon="clash"]')).toBeNull();
+    const mark = container.querySelector<HTMLElement>('.cal__num[data-day="2026-11-16"] [data-testid="month-clash-mark"]');
+    expect(mark?.querySelector('[data-icon="clash"]')).not.toBeNull();
     expect(said[0].parentElement!.firstElementChild).toBe(said[0]);
     expect(texts(said[0].parentElement!, '.cal__hh')).toEqual(['20h', '20h']);
     expect(container.querySelector('.cal__hh--clash')).toBeNull();
+  });
+
+  it('keeps the clash mark and message visible even when the day is picked', () => {
+    const clash = (ids: string[]): ClashVM => ({
+      severity: 'people',
+      event_ids: ids,
+      title: 'x',
+      body: 'x',
+      rows: [],
+      who: 'Pau Serra',
+    });
+    const { container } = mount({
+      performances: [loose, gig('2026-11-16', 'Vic', { id: 'second', project: other })],
+      clashesByDay: new Map([['2026-11-16', [clash([loose.id, 'second'])]]]),
+      pick: '2026-11-16',
+      dayBody: dummyDayBody,
+    });
+    expect(container.querySelector('.cal__num[data-day="2026-11-16"] [data-testid="month-clash-mark"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="month-clash"]')?.textContent).toContain('Pau Serra');
   });
 });

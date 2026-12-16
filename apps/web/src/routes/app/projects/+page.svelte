@@ -188,7 +188,6 @@
               {#if next}
                 <p class="pcard__next">
                   {[formatDay(perfDayKey(next), { locale: LOCALE_TAG[locale], today }), next.city].filter(Boolean).join(' · ')}
-                  <span aria-hidden="true">↗</span>
                 </p>
               {/if}
             </div>
@@ -292,7 +291,7 @@
       margin-inline-start: var(--space-xs);
       color: var(--text-faint);
     }
-    .pcard:focus-within {
+    .pcard:has(:focus-visible) {
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--space-2xs);
     }

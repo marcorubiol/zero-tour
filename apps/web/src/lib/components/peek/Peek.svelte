@@ -143,6 +143,7 @@
   $effect(() => {
     if (!dialogEl) return;
     if (open && !dialogEl.open) {
+      cancelDragClose();
       closing = false;
       slide = null;
       dialogEl.showModal();
@@ -173,9 +174,17 @@
      hoja toma el foco y se lo pasa al título en cuanto aparece (si nadie lo
      ha movido). Esc funciona desde el primer momento. */
   let watching: MutationObserver | null = null;
-  function focusTitle() {
+  let watchTimer: ReturnType<typeof setTimeout> | null = null;
+  function stopWatching() {
     watching?.disconnect();
     watching = null;
+    if (watchTimer !== null) {
+      clearTimeout(watchTimer);
+      watchTimer = null;
+    }
+  }
+  function focusTitle() {
+    stopWatching();
     if (!bodyEl || !open) return;
     const h1 = bodyEl.querySelector<HTMLElement>('h1');
     if (h1) {
@@ -187,18 +196,18 @@
     const body = bodyEl;
     watching = new MutationObserver(() => {
       if (document.activeElement !== body) {
-        watching?.disconnect();
-        watching = null;
+        stopWatching();
         return;
       }
       if (body.querySelector('h1')) focusTitle();
     });
     watching.observe(body, { childList: true, subtree: true });
-    setTimeout(() => {
-      watching?.disconnect();
-      watching = null;
-    }, 5000);
+    watchTimer = setTimeout(stopWatching, 5000);
   }
+  $effect(() => () => {
+    stopWatching();
+    cancelDragClose();
+  });
 
   /* Cada ficha entra desde arriba del scroll y con el foco en su título.
      Al llegar al tope, sustituir sigue siendo avanzar. */
@@ -209,6 +218,10 @@
     const key = contentKey;
     const d = depth;
     if (open && lastKey && key !== lastKey) {
+      cancelDragClose();
+      drag = null;
+      settling = false;
+      if (phone) y = 0;
       slide = d < lastDepth ? 'back' : 'in';
       closing = false;
       bodyEl?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -243,8 +256,14 @@
 
   /* ── ARRASTRAR (móvil) ── */
   let drag: { y0: number; lastY: number; lastT: number; v: number; moved: boolean } | null = null;
+  let dragCloseCleanup: (() => void) | null = null;
+  function cancelDragClose() {
+    dragCloseCleanup?.();
+    dragCloseCleanup = null;
+  }
 
   function startDrag(clientY: number) {
+    if (dragCloseCleanup) return;
     measure();
     const now = performance.now();
     drag = { y0: clientY, lastY: clientY, lastT: now, v: 0, moved: false };
@@ -275,13 +294,23 @@
     // Baja hasta fuera y después cierra: ya ha vuelto a la lente con el dedo.
     if (instant || !sheetEl) requestClose({ morph: false });
     else {
+      cancelDragClose();
       const el = sheetEl;
-      const done = () => {
+      let finished = false;
+      const timer = setTimeout(() => done(), 600);
+      const cleanup = () => {
         el.removeEventListener('transitionend', done);
+        clearTimeout(timer);
+      };
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        if (dragCloseCleanup === cleanup) dragCloseCleanup = null;
         requestClose({ morph: false });
       };
+      dragCloseCleanup = cleanup;
       el.addEventListener('transitionend', done);
-      setTimeout(done, 600);
     }
   }
 

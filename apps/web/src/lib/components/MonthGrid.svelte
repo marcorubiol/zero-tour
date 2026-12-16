@@ -527,7 +527,7 @@
     if (free && (narrow || onDayOpen || dayBody)) openOrPick(iso);
   }
   function cellPress(iso: string): Attachment<HTMLElement> | undefined {
-    if (!onDayCreate) return undefined;
+    if (!onDayCreate || occupied(iso)) return undefined;
     const create = onDayCreate;
     return longPress(() => create(iso));
   }
@@ -563,9 +563,12 @@
   {#each weeks as week, wi (week[0].iso)}
     {@const strip = strips[wi]}
     {@const abs = weekAbsences(rows[wi])}
+    {@const dayCards = week.map((d, i) => cardsOn(strip.pieces, d.iso, i))}
+    {@const dayClash = week.map((d, i) => clashOf(d.iso, dayCards[i]))}
     <div class="cal__wk" data-mon={week[0].iso}>
       <div class="cal__wkc" style="grid-template-rows: auto {'auto '.repeat(abs.lanes)}1fr">
         {#each week as day, di (day.iso)}
+          {@const mark = dayClash[di]}
           <div
             class="cal__num"
             class:cal__day--today={day.iso === todayIso}
@@ -602,6 +605,11 @@
               {/if}
               {#if day.iso === todayIso}<span class="cal__today" aria-hidden="true">{t('planner.month_today', L)}</span>{/if}
             </span>
+            {#if mark}
+              <span class="cal__num-clash" data-testid="month-clash-mark" title={clashWord(mark)}>
+                <TransportIcon mode="clash" size="1em" />
+              </span>
+            {/if}
           </div>
         {/each}
         <!-- The day cells: the doors under the bars and the lane. -->
@@ -682,16 +690,14 @@
             >
           {/each}
           {#each week as { iso }, col (iso)}
-            {@const cards = cardsOn(strip.pieces, iso, col)}
+            {@const cards = dayCards[col]}
             {@const inside = strip.trays.some((p) => p.col <= col && col < p.col + p.span)}
             {#if cards.length}
-              {@const clash = dayBody && picked === iso ? null : clashOf(iso, cards)}
+              {@const clash = dayClash[col]}
               <div class="cal__stack" class:cal__piece--past={iso < todayIso} class:cal__stack--tour={inside}
                 style={place({ col, span: 1 }, inside ? '2' : '1 / -1')}>
                 {#if clash}
-                  <span class="cal__clash" data-testid="month-clash">
-                    <TransportIcon mode="clash" /><span>{clashWord(clash)}</span>
-                  </span>
+                  <span class="cal__clash" data-testid="month-clash">{clashWord(clash)}</span>
                 {/if}
                 {#each cards as card (card.key)}
                   {@render monthCard(card, iso)}
@@ -900,6 +906,9 @@
     }
     .cal__num {
       position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
       min-inline-size: 0;
       padding: var(--space-xs) var(--cal-pad) var(--space-2xs);
       container-type: inline-size;
@@ -980,6 +989,20 @@
     .cal__num.cal__day--sel .cal__day-head {
       outline: var(--line-hairline) solid var(--text-color);
       outline-offset: 1px;
+    }
+    .cal__num-clash {
+      flex: none;
+      display: inline-flex;
+      font-size: var(--text-s);
+      color: var(--signal-clash);
+    }
+    @container (max-width: 9rem) {
+      .cal__day-head:has(+ .cal__num-clash) .cal__mname--l {
+        display: none;
+      }
+      .cal__day-head:has(+ .cal__num-clash) .cal__mname--s {
+        display: inline;
+      }
     }
 
     /* ── THE LANE (ADR-332 § 3) ─────────────────────────────────────────
@@ -1119,7 +1142,7 @@
       border-inline-start: var(--line-thick) solid var(--stop-ink, var(--text-faint));
       box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-light);
     }
-    .cal__stop-head, .cal__leg-head, .cal__setup, .cal__clash {
+    .cal__stop-head, .cal__leg-head, .cal__setup {
       display: flex;
       align-items: center;
       gap: var(--space-xs);
@@ -1156,11 +1179,11 @@
     .cal__stop em { font-weight: 550; }
     .cal__stop em::first-letter, .cal__leg-head span::first-letter { text-transform: uppercase; }
     .cal__clash {
+      padding-inline: var(--space-s);
       letter-spacing: var(--tracking-tight);
       color: var(--signal-clash);
       font-weight: var(--signal-urgent-weight);
       font-size: 0.86em;
-      align-items: start;
       text-wrap: balance;
     }
     .cal__leg { background: var(--calendar-trip-paper); color: var(--calendar-trip-ink); }
@@ -1190,7 +1213,10 @@
     }
     @container (max-width: 8.5rem) {
       .cal__stop, .cal__leg { padding-inline: var(--space-xs); }
-      .cal__stop-head, .cal__leg-head { gap: var(--space-2xs); }
+      .cal__clash { padding-inline: var(--space-xs); }
+      .cal__leg-head { gap: var(--space-2xs); }
+      .cal__stop-head:has(.cal__hh) { flex-wrap: wrap; row-gap: var(--space-2xs); }
+      .cal__stop-head:has(.cal__hh) .cal__company { order: 1; flex-basis: 100%; }
       .cal__trace { display: none; }
       .cal__leg-head span { overflow-wrap: anywhere; }
       .cal__leg-head :global(.mark) { margin-inline-start: auto; }
@@ -1333,6 +1359,8 @@
     @media (max-width: 47.999rem) {
       .cal__grid { --cal-pad: var(--space-2xs); --cal-head-pad: var(--space-2xs); }
       .cal__weekday { text-align: center; padding-inline: 0; }
+      .cal__num { flex-direction: column; gap: var(--space-2xs); }
+      .cal__num-clash { font-size: var(--text-xs); }
       .cal__day-head { margin-inline: auto; justify-content: center; min-inline-size: 2rem; }
       .cal__mname { font-size: var(--text-2xs); }
       .cal__rail { gap: var(--space-2xs); font-size: var(--text-2xs); }
@@ -1340,7 +1368,7 @@
       .cal__wd--l, .cal__closed-w--l, .cal__today, .cal__leg-head :global(.mark) { display: none; }
       .cal__stack .cal__company, .cal__stack .cal__stop-head .cal__hh, .cal__stack .cal__stop-venue,
       .cal__leg-head span, .cal__leg-to, .cal__leg .cal__hh,
-      .cal__setup span, .cal__clash span, .cal__stack .cal__stop:has(.cal__stop-head :global(.mark)) .cal__stop-city {
+      .cal__setup span, .cal__clash, .cal__stack .cal__stop:has(.cal__stop-head :global(.mark)) .cal__stop-city {
         position: absolute;
         inline-size: var(--line-hairline);
         block-size: var(--line-hairline);
@@ -1365,7 +1393,6 @@
         border-inline-start: var(--line-thin) solid var(--text-faint);
       }
       .cal__stack .cal__stop--hold::after { mask-image: linear-gradient(currentColor, transparent 36% 64%, currentColor); }
-      .cal__clash { justify-content: center; }
       .cal__leg-head { font-size: var(--text-m); }
       .cal__pick-in {
         --pick-notch-at: var(--pick-at-all);
