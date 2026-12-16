@@ -600,6 +600,20 @@
       text-align: inherit;
       cursor: pointer;
     }
+    @media (pointer: coarse) {
+      .ficha__sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: var(--space-xs);
+        row-gap: var(--space-2xs);
+      }
+      .ficha__sub :global(.ficha__door) {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--touch-target);
+      }
+    }
     @media (hover: hover) {
       .ficha__sub :global(.ficha__door:hover) {
         color: var(--heading-color);

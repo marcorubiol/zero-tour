@@ -402,25 +402,44 @@
 
 
     @media (max-width: 47.999rem) {
-      /* ONE ROW (ADR-145, fase 2): the words that name the drawing and the
-         two acts share it, as on a desk. The acts were a row of their own,
-         56 px over the grid for two buttons. The words take what the acts
-         leave (`flex-basis: 0`, so they never push the acts to a second
-         line) and sit closer than on a desk; the board's dial, the one thing
-         that does not fit beside them, drops under the row. */
+      /* On a 390px phone the 4 view tabs take the full width as one clean
+         segmented bar (no wrapping «Temporada» onto a second row), and the
+         context action + right-hand buttons sit cleanly on row 2 with real
+         touch boxes so zero targets overlap. In Day view (lens mode) the
+         compact back control shares one row with the actions. */
+      .cal__toolbar {
+        row-gap: var(--space-xs);
+        column-gap: var(--space-xs);
+      }
+      .cal__lead {
+        display: contents;
+      }
       .cal__views {
-        flex: 1 1 0;
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
         min-inline-size: 0;
         align-self: center;
       }
-      .cal__views .cal__view {
+      .cal__views--lens {
         flex: 1 1 auto;
+      }
+      .cal__views .cal__view {
+        flex: 1 1 0;
+        min-inline-size: 0;
         min-block-size: var(--control-size-s);
         padding-inline: var(--space-xs);
         font-size: var(--text-xs);
+        white-space: nowrap;
       }
       .cal__views .cal__view--on[aria-pressed='true'] {
-        font-size: var(--text-s);
+        font-size: var(--text-xs);
+      }
+      .cal__aside {
+        margin-inline-start: 0;
+        margin-inline-end: auto;
+      }
+      .cal__dial {
+        margin-inline-end: auto;
       }
       .cal__add, .cal__toolbar :global(.cal__kebab) {
         inline-size: var(--control-size-s);
@@ -428,33 +447,28 @@
         align-self: center;
       }
       .cal__spacer {
-        display: none;
+        flex: 1 1 auto;
       }
-      .cal__lead {
-        flex: 1 1 0;
-        gap: var(--space-s);
-        align-items: center;
-        align-self: center;
-      }
-      /* IN THE DAY, THE WAY OUT IS THE ×, so on a phone the three drawings
-         step aside (Marco, 2026-11-01, ADR-155): the row keeps «Día ×», and
-         the words never fight the two acts for 349 px. */
+      /* IN THE DAY, THE WAY OUT IS THE ×, so on a phone the four drawings
+         step aside (Marco, 2026-11-01, ADR-155): the row keeps «‹ Volver». */
       .cal__views--lens > .cal__view {
         display: none;
       }
-      .cal__dial {
-        order: 1;
-        flex-basis: 100%;
-      }
-      /* The words, «＋ FECHA» and «⋯» measured 373 px on a row of 349:
-         the add keeps its ground and its ＋, in the kebab's square, and its
-         word is heard (the button's name), not drawn. */
       .cal__add {
         padding-inline: 0;
         justify-content: center;
       }
       .cal__add-word {
         display: none;
+      }
+    }
+    @media (pointer: coarse) and (max-width: 47.999rem) {
+      .cal__views .cal__view {
+        min-block-size: var(--touch-target);
+      }
+      .cal__add, .cal__toolbar :global(.cal__kebab) {
+        inline-size: var(--touch-target);
+        block-size: var(--touch-target);
       }
     }
   }

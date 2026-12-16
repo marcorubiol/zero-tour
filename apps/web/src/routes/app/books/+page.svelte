@@ -1545,7 +1545,7 @@
                     <option value={s}>{t('books.season_sub', locale, { season: seasonLabel(s, startMonth) })}</option>
                   {/each}
                 </select>
-                <span class="status-caret" aria-hidden="true">▾</span>
+                <svg class="status-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
               </label>
             {:else}
               <span>{t('books.season_sub', locale, { season: seasonLabel(season, startMonth) })}</span>
@@ -2174,11 +2174,10 @@
     .mny__subrow > :global([class*="btn--"]) { flex: none; white-space: nowrap; }
     /* The season is a native select that reads as the sub line's words; the
        caret is the one sign it opens, laid over its end (ADR-145, fase 2). */
-    .mny__seasons { position: relative; display: inline-flex; align-items: baseline; }
+    .mny__seasons { position: relative; display: inline-flex; align-items: center; }
     /* As wide as the season it shows, not the widest it could (ADR-167 § 2): the caret sat a word away and read as a loose «·». */
-    .mny__season { appearance: none; field-sizing: content; border: 0; background: none; padding: 0 1em 0 0; font: inherit; color: inherit; cursor: pointer; }
-    /* At the line's own size: at the shared 2xs, beside a line this small, it read as a loose «·» (ADR-167 § 2). */
-    .mny__seasons .status-caret { position: absolute; inset-inline-end: 0; pointer-events: none; font-size: inherit; }
+    .mny__season { appearance: none; field-sizing: content; border: 0; background: none; padding: 0 1.2em 0 0; font: inherit; color: inherit; cursor: pointer; }
+    .mny__seasons .status-caret { position: absolute; inset-inline-end: 0; pointer-events: none; color: var(--text-muted); }
     .mny__ghost { display: grid; gap: var(--space-xs); font-size: var(--text-s); }
     .mny__note { font-size: var(--text-xs); color: var(--text-muted); }
     /* The company bar's own line: it hangs from the bar, not a block's gap away. */
@@ -2473,10 +2472,11 @@
         justify-content: flex-end;
         gap: var(--space-s);
       }
-      .mny__expenses li { grid-template-columns: 1fr auto; gap: var(--space-2xs) var(--space-s); }
-      .mny__expense-description { grid-column: 1 / -1; }
+      .mny__expenses li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-s); }
+      .mny__expense-description { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
+      .mny__expenses li > * { min-inline-size: 0; overflow-wrap: anywhere; }
       .mny__expenses strong { grid-column: 2; grid-row: 1; }
-      .mny__expenses--rm li { grid-template-columns: 1fr auto; }
+      .mny__expenses--rm li { grid-template-columns: minmax(0, 1fr) auto; }
       .mny__expenses--rm li > :global(.btn--quiet) { grid-column: 2; justify-self: end; }
     }
   }

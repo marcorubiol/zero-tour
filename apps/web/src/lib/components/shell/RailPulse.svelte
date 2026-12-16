@@ -240,6 +240,7 @@
 </div>
 
 <style>
+  @layer components {
   .pulse {
     display: grid;
     /* The second column never outgrows the rail (tarea 229: «Siguiente»
@@ -338,11 +339,6 @@
   .pulse__line :global(.mark) {
     flex: none;
   }
-  .pulse__line :global(.mark__chip) {
-    inline-size: auto;
-    min-inline-size: calc(var(--mark-mini) * 5 / 3);
-    padding-inline: var(--space-2xs);
-  }
   .pulse__doing {
     min-inline-size: 0;
     overflow: hidden;
@@ -373,5 +369,6 @@
   .pulse__dash {
     font-size: var(--text-xs);
     color: var(--text-faint);
+  }
   }
 </style>

@@ -1381,6 +1381,11 @@
     cursor: pointer;
     min-block-size: max(var(--touch-target), var(--control-size-xs));
   }
+  @media (pointer: coarse) {
+    .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__tok-x {
+      min-inline-size: var(--touch-target);
+    }
+  }
   .cmdk__close {
     font-size: var(--text-xs);
     border: var(--line-hairline) solid var(--dialog-edge);

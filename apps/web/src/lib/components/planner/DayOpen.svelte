@@ -285,6 +285,8 @@
     .do__sub {
       font-size: var(--text-s);
       color: var(--text-muted);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
     .do__clash {
       padding-block: var(--space-xs);
@@ -338,6 +340,7 @@
       justify-content: space-between;
       gap: var(--space-s);
       inline-size: 100%;
+      min-inline-size: 0;
       min-block-size: var(--day-open-row);
       margin: 0;
       padding: var(--space-s) 0;
@@ -349,6 +352,11 @@
       text-align: start;
       color: inherit;
       text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .do__door-w {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
     @media (hover: hover) {
       a.do__door:hover,

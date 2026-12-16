@@ -607,7 +607,7 @@
 </svelte:head>
 
 {#if $convQuery.isLoading || !conv}
-  <section class="record conv">
+  <section class="record conv" aria-busy={$convQuery.isLoading}>
     <!-- No conversation and no error (a read that never ran) is the same
          answer as a 404: there is nothing here for you. -->
     <RecordState
@@ -644,7 +644,7 @@
     </span>
   {/snippet}
 
-  <section class="record conv chat" class:chat--sheet={inSheet} data-chat-open={within ? undefined : ''} bind:clientWidth={chatW}>
+  <section class="record conv chat" class:chat--sheet={inSheet} aria-busy={$convQuery.isLoading} data-chat-open={within ? undefined : ''} bind:clientWidth={chatW}>
     {#if !inSheet}
     <!-- Con quién, en una fila: la vuelta, el nombre, sus contactos y el proyecto, los detalles y cerrar. -->
     <header class="chat__head">
@@ -1832,8 +1832,15 @@
         margin-block-end: max(0px, calc(var(--keyboard-inset, 0px) - var(--shell-foot)));
         max-block-size: min(55dvh, max(var(--touch-target), calc(100% - var(--keyboard-inset, 0px))));
       }
-      :global(dialog) .chat__foot {
+      :global(dialog) .chat:not(.chat--sheet) .chat__foot {
         margin-block-end: var(--keyboard-inset, 0px);
+      }
+      /* Inside TeamChatSheet, the dialog panel itself already reserves
+         `--keyboard-inset`, so the composer does not double-count it, while
+         still capping its own height inside the space left above the keyboard. */
+      .chat--sheet .chat__foot {
+        margin-block-end: 0;
+        max-block-size: min(55dvh, max(var(--touch-target), calc(100dvh - var(--dialog-gutter) - var(--keyboard-inset, 0px) - 7rem)));
       }
       .chat[data-chat-open] {
         block-size: calc(100dvh - var(--header-height) - var(--shell-foot) - var(--space-l) - var(--space-s));

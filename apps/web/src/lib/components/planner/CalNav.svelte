@@ -72,5 +72,11 @@
       color: var(--text-color);
       border-color: var(--text-muted);
     }
+    @media (pointer: coarse) {
+      .cal__arw {
+        inline-size: var(--touch-target);
+        block-size: var(--touch-target);
+      }
+    }
   }
 </style>

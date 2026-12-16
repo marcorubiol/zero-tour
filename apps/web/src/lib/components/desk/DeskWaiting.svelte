@@ -385,14 +385,7 @@
           <!-- Under the sentence, the why: where it belongs and what it is
                about, in the body's face (no mono verb line, no dot). -->
           <div class="row__meta">
-            {#each ctxParts as part, i (i)}
-              {#if i > 0}<span class="row__meta-sep" aria-hidden="true">·</span>{/if}
-              <span>{part}</span>
-            {/each}
-            {#if when}
-              {#if ctxParts.length > 0}<span class="row__meta-sep" aria-hidden="true">·</span>{/if}
-              <span class="row__meta-when">{when}</span>
-            {/if}
+            {#each ctxParts as part, i (i)}<span>{part}{#if i < ctxParts.length - 1 || when}<span class="row__meta-sep" aria-hidden="true">{'\u00a0·'}</span>{/if}</span>{/each}{#if when}<span class="row__meta-when">{when}</span>{/if}
           </div>
         {/if}
       </div>
@@ -692,6 +685,7 @@
 </section>
 
 <style>
+  @layer components {
   /* Unified editorial waiting rows: one left axis for every title (conversation,
      convocation, task, invoice), zero stranded middle date column, and tactile
      hover feedback while staying on the page ground (Height 3, design-system). */
@@ -896,6 +890,12 @@
     justify-self: end;
     min-block-size: 1.35em;
   }
+  /* Lift the row whose «Ahora no» menu is open above every subsequent row's
+     tail so tapping a menu item never lands on the next row's remove button. */
+  .row:has(.menu),
+  .row__tail:has(.menu) {
+    z-index: var(--z-dropdown);
+  }
   /* The head no longer says «3 vencidas» (Marco, 23-11-2026): each row says
      its own, and only the word that is due goes orange, never the row. */
   .row__when--over {
@@ -909,6 +909,7 @@
   }
   .row__acts {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
   }
@@ -957,11 +958,34 @@
     opacity: 1;
   }
   /* A finger's room without moving a pixel: the hit area grows, the line
-     does not (subject links, the box, the band's own buttons). */
+     does not (subject links, the box, the band's own buttons). On contiguous
+     row actions, each button owns a real 44px touch box so «Hecho» and «×»
+     never overlap their expanded hit areas. */
   @media (pointer: coarse) {
     .row__title {
       padding-block: var(--space-xs);
       margin-block: calc(-1 * var(--space-xs));
+    }
+    .row__acts {
+      gap: var(--space-s);
+    }
+    .row__act {
+      min-block-size: var(--touch-target);
+      min-inline-size: var(--touch-target);
+    }
+    .row__remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
+    }
+    .row__acts :global(.row__aside) {
+      display: inline-flex;
+      align-items: center;
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
+      padding-inline: var(--space-xs);
     }
     .more {
       min-block-size: var(--touch-target);
@@ -1227,5 +1251,6 @@
     .run {
       grid-template-columns: 1fr;
     }
+  }
   }
 </style>

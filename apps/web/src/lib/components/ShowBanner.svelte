@@ -23,9 +23,12 @@
     /** `hero`: full editorial cover; `card`: illustrated card header with content inside; `strip`: decorative band. */
     variant?: 'hero' | 'card' | 'strip';
     children?: Snippet;
+    /** Optional footer action band on `hero` (e.g. the primary CTA). On a phone
+        it sits over the lowered artwork stage so zero text collides with art. */
+    stage?: Snippet;
   }
 
-  let { accent = null, seed = null, variant = 'hero', children }: Props = $props();
+  let { accent = null, seed = null, variant = 'hero', children, stage }: Props = $props();
 
   let motif = $derived(showMotifFor(seed));
   // Gallery cards fill the frame with the scene, without the hero's text margin.
@@ -140,6 +143,9 @@
       {@render children()}
     </div>
   {/if}
+  {#if variant === 'hero' && stage}
+    <div class="show-banner__stage">{@render stage()}</div>
+  {/if}
 </div>
 
 <style>
@@ -171,6 +177,11 @@
       --_l4: color-mix(in oklch, var(--_c) 34%, var(--bg));
       --_glow: oklch(from var(--_c) 66% min(c, 0.16) calc(h + 150));
     }
+    :global(:root[data-mode='dark']) .show-banner--hero {
+      --_l2: color-mix(in oklch, var(--_c) 48%, var(--bg-light));
+      --_l3: color-mix(in oklch, var(--_c) 76%, var(--bg));
+      --_l4: color-mix(in oklch, var(--_c) 54%, var(--bg));
+    }
 
     .show-banner--neutral {
       --_paper: var(--bg-light);
@@ -187,7 +198,9 @@
     /* Full editorial cover: Hoy poster & show summary banner. */
     .show-banner--hero {
       display: grid;
-      align-items: center;
+      align-content: center;
+      align-items: start;
+      row-gap: var(--space-s);
       min-block-size: 11.5rem;
       padding: var(--space-l);
       border-radius: var(--radius-xl);
@@ -263,6 +276,20 @@
       min-inline-size: 0;
     }
 
+    .show-banner__stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+    .show-banner__stage:empty {
+      display: none;
+    }
+    .show-banner__stage > :global(*) {
+      pointer-events: auto;
+    }
+
     .show-banner__svg {
       position: absolute;
       inset: 0;
@@ -327,6 +354,10 @@
     }
 
     @media (max-width: 47.999rem) {
+      .show-banner--art {
+        aspect-ratio: 3;
+      }
+
       .show-banner--hero {
         min-block-size: 9.5rem;
         padding: var(--space-m);
@@ -336,10 +367,49 @@
         background: linear-gradient(
           105deg,
           var(--_paper) 0%,
-          color-mix(in oklch, var(--_paper) 92%, transparent) 52%,
-          color-mix(in oklch, var(--_paper) 45%, transparent) 82%,
+          color-mix(in oklch, var(--_paper) 95%, transparent) 58%,
+          color-mix(in oklch, var(--_paper) 55%, transparent) 84%,
           transparent 100%
         );
+      }
+
+      /* When a hero carries a non-empty stage (CTA), drop the artwork to a
+         bottom stage so every line of text sits over pure tinted paper (AAA
+         contrast across all 6 motifs and 10 accents) while the CTA anchors
+         over the art. */
+      .show-banner--hero:has(.show-banner__stage:not(:empty)) {
+        --_stage: 5.25rem;
+        align-content: start;
+        row-gap: 0;
+        min-block-size: 0;
+        padding-block-end: 0;
+      }
+      .show-banner--hero:has(.show-banner__stage:not(:empty)) .show-banner__canvas {
+        inset-block-start: auto;
+        block-size: var(--_stage);
+        border-radius: 0;
+      }
+      .show-banner--hero:has(.show-banner__stage:not(:empty)) .show-banner__svg {
+        inset: auto 0 0 auto;
+        inline-size: 160%;
+        block-size: auto;
+        aspect-ratio: 8 / 3;
+        translate: 0 12%;
+      }
+      .show-banner--hero:has(.show-banner__stage:not(:empty)) .show-banner__scrim {
+        background:
+          linear-gradient(to bottom, var(--_paper) 0, transparent 62%),
+          linear-gradient(
+            to right,
+            var(--_paper) 0,
+            color-mix(in oklch, var(--_paper) 88%, transparent) 34%,
+            transparent 62%
+          );
+      }
+      .show-banner--hero:has(.show-banner__stage:not(:empty)) .show-banner__stage {
+        align-items: end;
+        min-block-size: var(--_stage);
+        padding-block-end: var(--space-m);
       }
     }
   }

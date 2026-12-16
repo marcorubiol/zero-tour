@@ -1290,6 +1290,9 @@
        mark lands under its letters by construction. */
     .qa__line {
       display: grid;
+      /* Set on the wrapper so iOS `@layer overrides` (`font-size: max(var(--text-field-min), 1em)`)
+         resolves `1em` identically on `.qa__title` (input) and `.qa__said` (mirror). */
+      font-size: max(var(--text-l), var(--text-field-min));
     }
     .qa__line > * {
       grid-area: 1 / 1;
@@ -1304,7 +1307,7 @@
       border-block-end: var(--field-line-width) solid transparent;
       border-radius: 0;
       font: inherit;
-      font-size: var(--text-l);
+      font-size: 1em;
       line-height: var(--text-line-height);
       letter-spacing: normal;
     }

@@ -3830,7 +3830,7 @@
   "desk.open_all_one": "1 date avec des choses à faire",
   "desk.open_more": "{n} dates de plus avec des choses à faire",
   "desk.open_more_one": "1 date de plus avec des choses à faire",
-  "desk.open_see": "voir",
+  "desk.open_see": "Tout voir →",
   "desk.urgent_line": "{when}, {where}: {what}",
   "prep.title": "Ce que nous préparons pour une date",
   "prep.help": "On le décide une fois pour toutes les dates du projet. Ce qui est éteint n'est jamais demandé.",

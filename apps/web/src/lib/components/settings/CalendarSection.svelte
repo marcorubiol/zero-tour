@@ -934,6 +934,7 @@
 />
 
 <style>
+  @layer components {
   .cal-ctrl {
     flex-direction: column;
     align-items: flex-start;
@@ -1096,5 +1097,6 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--signal-error);
+  }
   }
 </style>

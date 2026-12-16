@@ -236,7 +236,9 @@
       background: var(--surface-focus);
       color: var(--surface-focus-ink);
     }
-    .season__cell:not(.season__cell--today):hover, .season__mbtn:hover { background: var(--bg-hover); }
+    @media (hover: hover) {
+      .season__cell:not(.season__cell--today):hover, .season__mbtn:hover { background: var(--bg-hover); }
+    }
     .season__marks {
       position: absolute;
       inset-inline: 18%;

@@ -229,7 +229,15 @@
     padding-block-end: var(--lensbar-foot);
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     border-block-start: var(--line-hairline) solid var(--border-color-light);
-    background: var(--bg);
+    background: transparent;
+  }
+  .snav--bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklch, var(--bg) 95%, transparent);
+    backdrop-filter: blur(18px);
   }
   /* An open conversation is a chat at full screen (punto 110): the bar
      steps out, and the conversation's own head leads back to the list. */
@@ -255,8 +263,8 @@
     line-height: 1.2;
   }
   .snav--bar .snav__glyph {
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-s);
+    padding-block: var(--space-xs);
+    padding-inline: var(--space-m);
     border-radius: var(--radius-circle);
     transition: background var(--transition);
   }
@@ -265,7 +273,7 @@
     font-weight: 600;
   }
   .snav--bar .snav__item.is-on .snav__glyph {
-    background: var(--bg-box);
+    background: color-mix(in oklch, var(--text-color) 9%, transparent);
   }
 
   /* THE REFRESH'S MARK (ADR-340 § 2): while the section touched asks again,

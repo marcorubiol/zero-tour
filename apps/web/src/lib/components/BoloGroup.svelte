@@ -647,6 +647,8 @@
       /* What the shell leaves: its top bar (set on .shell, so read here), the
          page's own air above and under, the lens bar on a phone. */
       min-block-size: calc(100dvh - var(--header-height) - var(--space-l) - var(--space-xxl) - var(--shell-foot));
+      --group-compose-foot: max(var(--shell-foot), var(--keyboard-inset, 0px));
+      --group-compose-pad-end: max(var(--space-s), env(safe-area-inset-bottom));
     }
     .group:not(.group--sheet) {
       max-inline-size: 58rem;
@@ -1014,12 +1016,22 @@
     }
     .group__pin-more {
       flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       inline-size: var(--control-size-s);
+      min-block-size: var(--control-size-s);
       padding: 0;
       color: var(--text-muted);
       background: none;
       border: 0;
       cursor: pointer;
+    }
+    @media (pointer: coarse) {
+      .group__pin-more {
+        inline-size: var(--touch-target);
+        min-block-size: var(--touch-target);
+      }
     }
     .group__pin-more[aria-expanded='true'] span {
       display: inline-block;
@@ -1032,7 +1044,7 @@
       z-index: 2;
       display: flex;
       flex-direction: column;
-      max-block-size: 50vh;
+      max-block-size: 50dvh;
       margin: var(--space-2xs) 0 0;
       padding: var(--space-2xs);
       overflow-y: auto;

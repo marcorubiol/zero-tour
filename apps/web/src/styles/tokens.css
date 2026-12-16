@@ -1044,7 +1044,7 @@
        de la lente; una sola altura, ADR-302); en el escritorio es un diálogo
        centrado. */
     --peek-backdrop: color-mix(in srgb, var(--black) 16%, transparent);
-    --sheet-top: var(--lensbar-height);
+    --sheet-top: 3.25rem;
     --sheet-radius: var(--radius-xl);
     --sheet-grab: 2.25rem;            /* the band at the top the finger takes */
     --sheet-grip-inline: 2.5rem;      /* the handle drawn in it */
@@ -1103,7 +1103,7 @@
        ONE bar at the foot of the screen, a mark over each word: its row (52
        px), and what it takes from the bottom of every page (0 where there is
        no bar; the shell sets it on a phone). */
-    --lensbar-height: 3.25rem;
+    --lensbar-height: 3.5rem;
     /* The bar's own air: none of its own since ADR-349 (the row is the
        finger's 48 and more); under it, the screen's own foot: the home
        indicator's inset when the app is installed (viewport-fit=cover makes

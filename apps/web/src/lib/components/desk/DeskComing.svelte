@@ -194,7 +194,12 @@
         initials={item.ref.row.project.initials}
         icon={item.ref.row.project.icon}
         slug={item.ref.row.project.slug}
-      />{/if}<span class:guess={held}>{kindLabel(sl.kind, tradeFor(perfWorkspaceId(item.ref.row)))}{held ? '?' : ''}</span>{#if stop} · {t('desk.you_at', locale, { time: hour(stop.at, item.ref.tz) })}{:else if item.at} · {hour(item.at, item.ref.tz)}{/if}</small
+      />{/if}<span class="tile__words"
+      ><span class="tile__kind" class:guess={held}>{kindLabel(sl.kind, tradeFor(perfWorkspaceId(item.ref.row)))}{held ? '?' : ''}</span
+      >{#if stop}<span class="tile__when">{t('desk.you_at', locale, { time: hour(stop.at, item.ref.tz) })}</span>{:else if item.at}<span
+          class="tile__when">{hour(item.at, item.ref.tz)}</span
+        >{/if}</span
+    ></small
   >
 {/snippet}
 
@@ -313,17 +318,29 @@
       {#if showOpen}
         <div class="coming__open">
           {#if open.urgent && !urgentSaid}
-            <p class="coming__line" class:coming__line--urgent={urgent.holds} data-testid="desk-coming-urgent">
-              <span class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></span><span
-                >{urgentLine(open.urgent)}{#if urgentHref}{' · '}<a href={urgentHref}>{urgentVerb(open.urgent)}</a>{/if}</span
-              >
+            <p class="coming__line" class:coming__line--urgent={urgent.holds} class:coming__line--door={Boolean(urgentHref)} data-testid="desk-coming-urgent">
+              {#if urgentHref}
+                <a class="coming__door" class:coming__door--urgent={urgent.holds} href={urgentHref}>
+                  <span class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></span>
+                  <span class="coming__door-text">{urgentLine(open.urgent)}</span>
+                  <span class="coming__door-go">{urgentVerb(open.urgent)} →</span>
+                </a>
+              {:else}
+                <span class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></span><span>{urgentLine(open.urgent)}</span>
+              {/if}
             </p>
           {/if}
           {#if open.rest > 0}
-            <p class="coming__line" data-testid="desk-coming-open">
-              <span class="missing-dot missing-dot--s" aria-hidden="true"></span><span
-                >{restWords}{#if planner}{' · '}<a class="coming__see" href="/app/planner?view=agenda">{t('desk.open_see', locale)}</a>{/if}</span
-              >
+            <p class="coming__line coming__line--door" data-testid="desk-coming-open">
+              {#if planner}
+                <a class="coming__door" href="/app/planner?view=agenda">
+                  <span class="missing-dot missing-dot--s" aria-hidden="true"></span>
+                  <span class="coming__door-text">{restWords}</span>
+                  <span class="coming__door-go">{t('desk.open_see', locale)}</span>
+                </a>
+              {:else}
+                <span class="missing-dot missing-dot--s" aria-hidden="true"></span><span>{restWords}</span>
+              {/if}
             </p>
           {/if}
         </div>
@@ -341,6 +358,7 @@
 </section>
 
 <style>
+  @layer components {
   .coming {
     container: coming / inline-size;
   }
@@ -459,16 +477,40 @@
   }
   .tile__meta {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-wrap: nowrap;
+    align-items: flex-start;
     column-gap: var(--space-xs);
     font-size: var(--text-xs);
+    line-height: 1.4;
     color: var(--text-muted);
   }
-  .tile__meta :global(.mark__chip) {
-    inline-size: auto;
-    min-inline-size: calc(var(--mark-mini) * 5 / 3);
-    padding-inline: var(--space-2xs);
+  .tile__meta :global(.mark) {
+    margin-block-start: 0.1em;
+  }
+  /* The separator lives inside a clipped leading inset so when the time wraps
+     onto its own line no orphan leading «·» ever appears. */
+  .tile__words {
+    --_sep: 0.875em;
+    flex: 1;
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: calc(-1 * var(--_sep));
+    clip-path: inset(0 0 0 var(--_sep));
+  }
+  .tile__words > * {
+    position: relative;
+    padding-inline-start: var(--_sep);
+  }
+  .tile__when {
+    white-space: nowrap;
+  }
+  .tile__when::before {
+    content: '·';
+    position: absolute;
+    inset-inline-start: 0;
+    inline-size: var(--_sep);
+    text-align: center;
   }
   /* WIDE: compact, crisp bordered day cards that keep Coming up + The season visible together. */
   .tile--card {
@@ -623,11 +665,39 @@
     vertical-align: 0.05em;
     margin-inline-end: var(--space-xs);
   }
-  /* A word to press: on a finger it is a box, so its reach is 44 wide too (Neon B3). */
-  @media (pointer: coarse) {
-    .coming__see {
-      display: inline-block;
-    }
+  .coming__line--door {
+    padding: 0;
+  }
+  .coming__door {
+    display: flex;
+    align-items: first baseline;
+    gap: var(--space-xs);
+    min-block-size: var(--touch-target);
+    margin: 0;
+    padding: var(--space-xs) 0;
+    border-radius: var(--radius-m);
+    color: var(--text-muted);
+    font-weight: 400;
+    text-decoration: none;
+    transition:
+      background var(--transition),
+      color var(--transition);
+  }
+  .coming__door .missing-dot {
+    flex: none;
+    margin-inline-end: 0;
+  }
+  .coming__door-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    text-wrap: balance;
+  }
+  .coming__door-go {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-color);
+    font-weight: 500;
+    white-space: nowrap;
   }
   .coming__line--urgent {
     padding: var(--space-xs) var(--space-s);
@@ -635,33 +705,26 @@
     background: var(--signal-urgent-wash);
     font-weight: var(--signal-urgent-weight);
   }
-  .coming__line a {
-    position: relative;
-    color: inherit;
-    font-weight: 500;
-    padding: var(--space-2xs) var(--space-xs);
-    margin-block: calc(-1 * var(--space-2xs));
-    margin-inline: calc(-1 * var(--space-2xs));
-    border-radius: var(--radius-s);
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
+  .coming__line--urgent.coming__line--door {
+    padding: 0;
   }
-  /* 44 px to the thumb, the line's height unchanged (review M8). */
-  .coming__line a::after {
-    content: '';
-    position: absolute;
-    inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
-    inset-inline: 0;
+  .coming__door--urgent {
+    padding: var(--space-xs) var(--space-s);
   }
-  .coming__line a:hover {
-    background: color-mix(in oklch, currentColor 10%, transparent);
-    color: var(--heading-color);
-    text-decoration: none;
-  }
-  .coming__line--urgent a:hover {
+  .coming__door--urgent,
+  .coming__door--urgent .coming__door-go {
     color: var(--missing-ink);
+    font-weight: var(--signal-urgent-weight);
+  }
+  @media (hover: hover) {
+    .coming__door:hover {
+      background: color-mix(in oklch, currentColor 6%, transparent);
+      color: var(--heading-color);
+      text-decoration: none;
+    }
+    .coming__door--urgent:hover {
+      color: var(--missing-ink);
+    }
   }
   .coming__far {
     display: inline-block;
@@ -687,49 +750,27 @@
     min-block-size: var(--touch-target);
   }
 
-  /* THE PHONE (ADR-298, supersedes ADR-248 § 6 on the strip): a strip that
-     slides sideways and snaps. A card is 42 % of the width, so two and a
-     third are in sight: the slice of the third is wide enough to read as
-     «there is more, slide», not as a cut (what ADR-248 removed). While there
-     is more to the right, the strip fades there; at its end, nothing fades. */
-  @property --coming-fade {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-  @keyframes coming-fade-out {
-    from {
-      --coming-fade: var(--space-xl);
-    }
-  }
+  /* THE PHONE: full-bleed snap carousel with cards sized to read a full city
+     and a second show cleanly (`min(14rem, 78%)`), showing 1.6 cards at 390px
+     without a fade mask cutting text in half. */
   @media (max-width: 47.999rem) {
     .coming__strip {
-      --coming-card: 42%;
+      --coming-card: min(14rem, 78%);
       display: flex;
-      gap: var(--space-xs);
+      gap: var(--space-s);
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory;
-      scroll-padding-inline: var(--space-2xs) var(--space-xl);
+      scroll-padding-inline: var(--shell-gutter);
       scrollbar-width: none;
       touch-action: manipulation;
-      /* A focus ring is drawn outside a card: room for it inside the scroller,
-         the cards still flush with the head. */
-      padding: var(--space-2xs);
-      margin: calc(-1 * var(--space-2xs));
+      padding-block: var(--space-2xs);
+      padding-inline: var(--shell-gutter);
+      margin-block: calc(-1 * var(--space-2xs));
+      margin-inline: calc(-1 * var(--shell-gutter));
     }
     .coming__strip::-webkit-scrollbar {
       display: none;
-    }
-    @supports (animation-timeline: scroll()) {
-      .coming__strip {
-        mask:
-          linear-gradient(black, black) no-clip subtract,
-          linear-gradient(to right, transparent, black) 100% 0 / var(--coming-fade) 100% no-repeat no-clip;
-        animation: coming-fade-out linear both;
-        animation-timeline: scroll(self inline);
-        animation-range: calc(100% - var(--space-xl)) 100%;
-      }
     }
     @media (prefers-reduced-motion: no-preference) {
       .coming__strip {
@@ -740,14 +781,61 @@
       flex: 0 0 var(--coming-card);
       scroll-snap-align: start;
     }
+    .coming__cell:only-child {
+      flex-basis: 100%;
+    }
     .tile {
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
-      gap: var(--space-xs);
-      padding: var(--space-s);
+      gap: var(--space-s);
+      padding: var(--space-s) var(--space-m) var(--space-m);
+    }
+    .tile--strip {
+      grid-template-rows: auto 1fr auto;
+      border-color: var(--border-color-dark);
+    }
+    .tile--strip a.tile__date {
+      position: relative;
+      min-block-size: 0;
+      padding-block: var(--space-xs);
+    }
+    .tile--strip a.tile__date::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
+    }
+    .tile__things {
+      gap: 0;
+      align-content: start;
+    }
+    .tile__thing + .tile__thing {
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .tile--strip .tile__rowlink {
+      align-content: center;
+      gap: 0;
+      padding-block: var(--space-xs);
+      margin-block: 0;
+    }
+    .tile__place {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: break-word;
+      line-height: 1.3;
+      text-wrap: balance;
     }
     .tile__falta {
       grid-column: 1 / -1;
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
+    .coming__open {
+      margin-block-start: var(--space-s);
+    }
+  }
   }
 </style>

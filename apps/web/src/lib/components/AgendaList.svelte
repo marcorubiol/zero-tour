@@ -1112,6 +1112,8 @@
         class="ag-line ag-line--tour"
         class:ag-line--clash={Boolean(clash)}
         class:ag-line--past={past}
+        class:ag-line--span={tour.first !== tour.last}
+        class:ag-line--cross={tour.first.slice(0, 7) !== tour.last.slice(0, 7)}
         aria-expanded="false"
         data-testid="agenda-tour-line"
         data-first={tour.first}
@@ -1156,11 +1158,14 @@
       {@const clash = dayBody && openDay === main.day ? null : rowClash(main)}
       {@const lean = held(main.slip)}
       {@const isOpen = openDay !== null && holds(stop, openDay)}
+      {@const subParts = [trip ? `${trip.word}${tripAt ? ` ${tripAt}` : ''}` : null, main.kind === 'date' ? whatOf(main) : null, venue && !whatOf(main).includes(venue) ? venue : null].filter(Boolean)}
       <button
         type="button"
         class="ag-line"
         class:ag-line--clash={Boolean(clash)}
         class:ag-line--past={past}
+        class:ag-line--span={stop.first !== stop.last}
+        class:ag-line--cross={stop.first.slice(0, 7) !== stop.last.slice(0, 7)}
         aria-expanded={onDayOpen ? isOpen : undefined}
         data-testid="agenda-line"
         data-day={stop.first}
@@ -1171,10 +1176,10 @@
         <span class="ag-line__main">
           <span class="ag-line__strong" class:guess={lean}>{cityOf(stop, rows)}{#if lean}?{/if}</span>
           <span class="ag-line__sub"
-            >{#each [trip ? `${trip.word}${tripAt ? ` ${tripAt}` : ''}` : null, main.kind === 'date' ? whatOf(main) : null, venue && !whatOf(main).includes(venue) ? venue : null].filter(Boolean) as part, i (i)}{i > 0 ? ' · ' : ''}{part}{/each}{#if also}
+            >{#each subParts as part, i (i)}{i > 0 ? ' · ' : ''}{part}{/each}{#if also}
               {@const alsoAt = hourOf(also)}
               {@const alsoWord = alsoWordOf(also)}
-              {' · '}{#if also.slip.project?.id !== main.slip.project?.id}{@render mark(also.slip.project)}{' '}{/if}<span class:guess={held(also.slip)}
+              {#if subParts.length > 0}{' · '}{/if}{#if also.slip.project?.id !== main.slip.project?.id}{@render mark(also.slip.project)}{' '}{/if}<span class:guess={held(also.slip)}
                 >{alsoAt ? t('planner.agenda_also_at', L, { what: alsoWord, time: alsoAt }) : t('planner.agenda_also', L, { what: alsoWord })}</span
               >{/if}</span
           >
@@ -1757,7 +1762,8 @@
       font-size: var(--text-s);
       letter-spacing: normal;
       text-transform: none;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     /* The ring sits on the word's middle, a breath before it (revisión 218, 19). */
     .ag-row__miss .missing-dot--s {
@@ -1911,6 +1917,20 @@
       color: var(--text-muted);
       white-space: nowrap;
     }
+    /* Cross-month date spans («jue 31 dic a sáb 2 ene») exceed the fixed date
+       column on both desktop and mobile: give them their own top row so they
+       never collide with the project mark or city. */
+    .ag-line--cross {
+      grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto;
+      row-gap: var(--space-2xs);
+    }
+    .ag--bare .ag-line--cross {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .ag-line--cross .ag-line__date {
+      grid-column: 1 / -1;
+      font-size: var(--text-xs);
+    }
     /* The mark keeps to the first line, by the name (baseline), however long
        the line, lifted to the name's middle: a box centres on letters, not on
        the line under them. */
@@ -2007,6 +2027,17 @@
       }
       .ag--bare .ag-line {
         grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+      }
+      .ag-line--span {
+        grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto;
+        row-gap: var(--space-2xs);
+      }
+      .ag--bare .ag-line--span {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .ag-line--span .ag-line__date {
+        grid-column: 1 / -1;
+        font-size: var(--text-xs);
       }
       .ag-tray {
         --ag-stop-pad: var(--space-s);

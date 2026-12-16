@@ -229,17 +229,21 @@
       white-space: nowrap;
     }
     .mark__chip {
+      padding: 0;
+      border: 0;
       border-radius: var(--_r);
+      background: color-mix(in oklch, var(--_c) 82%, var(--heading-color));
       background: oklch(from var(--_c) 0.46 c h);
       color: var(--surface-focus-ink);
       box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--_c) 18%, transparent);
     }
     :global(html[data-mode='dark']) .mark__chip {
+      background: color-mix(in oklch, var(--_c) 78%, var(--bg));
       background: oklch(from var(--_c) 0.44 c h);
     }
     .mark__chip :global(.mark__svg) {
-      inline-size: 62%;
-      block-size: 62%;
+      inline-size: calc(var(--_m) * 0.62);
+      block-size: calc(var(--_m) * 0.62);
       flex: none;
     }
 
@@ -274,8 +278,8 @@
       box-shadow: none;
     }
     .mark--mini .mark__chip :global(.mark__svg) {
-      inline-size: 68%;
-      block-size: 68%;
+      inline-size: calc(var(--_m) * 0.68);
+      block-size: calc(var(--_m) * 0.68);
     }
 
     /* ── the company badge · unified with project icon squares ────────

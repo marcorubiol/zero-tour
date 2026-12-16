@@ -3181,6 +3181,12 @@
       flex-wrap: wrap;
       gap: var(--space-s);
     }
+    @media (pointer: coarse) {
+      .perf__place-acts :global(.pass__btn) {
+        min-block-size: var(--touch-target);
+        min-inline-size: var(--touch-target);
+      }
+    }
 
     /* What hangs on a stop: a line of text and, when there is data, a verb. */
     /* The stop's verbs are words beside its datum (ADR-319), not boxes. */

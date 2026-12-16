@@ -163,6 +163,18 @@
   :global(:is(.kebab.account, .account-row) .avatar-signal) {
     --avatar-signal-ring: var(--bg-ultra-light);
   }
+  @media (max-width: 47.999rem) {
+    :global(.kebab.account) {
+      inline-size: var(--shell-field-size, var(--control-size-s));
+      block-size: var(--shell-field-size, var(--control-size-s));
+    }
+    :global(.kebab.account .avatar) {
+      --avatar-size: var(--shell-field-size, var(--control-size-s));
+    }
+    :global(.kebab.account .avatar--home) {
+      box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);
+    }
+  }
   :global(.kebab.account[aria-expanded='true'] .avatar) {
     --avatar-bg: var(--heading-color);
     --avatar-color: var(--bg);

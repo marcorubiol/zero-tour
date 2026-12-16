@@ -1645,7 +1645,10 @@
       data-peek-from
       data-peek-day={agenda.day}
     >
-      <ShowBanner variant="hero" seed={heroProject?.slug || heroProject?.id} accent={heroAccent}>
+      {#snippet gigStage()}
+        <a class="piece__cta-btn" href={headRoadsheetHref!}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+      {/snippet}
+      <ShowBanner variant="hero" seed={heroProject?.slug || heroProject?.id} accent={heroAccent} stage={headRoadsheetHref ? gigStage : undefined}>
         <div class="piece__poster-body">
           <div class="piece__head">
             <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
@@ -1676,11 +1679,6 @@
             {#if fresh}<span class="piece__fresh" data-testid="desk-fresh">{fresh}</span
               >{:else if pocketed}<span class="piece__fresh piece__pocket" data-testid="desk-pocket">{t('pocket.saved', locale)}</span>{/if}
           </div>
-          {#if headRoadsheetHref}
-            <div class="piece__hollow-cta">
-              <a class="piece__cta-btn" href={headRoadsheetHref}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
-            </div>
-          {/if}
         </div>
       </ShowBanner>
     </div>
@@ -1907,7 +1905,10 @@
       data-peek-from
       data-peek-day={next?.day}
     >
-      <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent}>
+      {#snippet nextStage()}
+        <a class="piece__cta-btn" href={nextRoadsheetHref!}>{next!.ref.of === 'date' && nextSlip ? cap(kindLabel(nextSlip.kind, tradeFor(perfWorkspaceId(next!.ref.row)))) : t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+      {/snippet}
+      <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
         <div class="piece__poster-body">
           <span class="piece__eye"
             >{#if nextProject && count}<span class="piece__dot" aria-hidden="true"></span><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
@@ -1940,11 +1941,6 @@
                     href={beforeHref}>{beforeLine}</a
                   >{:else}{beforeLine}{/if}
               </p>
-            {/if}
-            {#if nextRoadsheetHref}
-              <div class="piece__hollow-cta">
-                <a class="piece__cta-btn" href={nextRoadsheetHref}>{next.ref.of === 'date' && nextSlip ? cap(kindLabel(nextSlip.kind, tradeFor(perfWorkspaceId(next.ref.row)))) : t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
-              </div>
             {/if}
             {#if zoneLine}<p class="piece__sub piece__zone" data-testid="desk-zone">{zoneLine}</p>{/if}
             {@render weather()}
@@ -2375,13 +2371,6 @@
     letter-spacing: 0;
     color: var(--heading-color);
   }
-  .piece__hollow-cta {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    margin-block-start: var(--space-xs);
-  }
   .piece__cta-btn {
     display: inline-flex;
     align-items: center;
@@ -2396,6 +2385,12 @@
     font-weight: 500;
     text-decoration: none;
     transition: opacity var(--transition);
+  }
+  @media (max-width: 47.999rem) {
+    .piece__cta-btn {
+      min-block-size: var(--control-size-m);
+      font-weight: 600;
+    }
   }
   @media (hover: hover) {
     .piece__cta-btn:hover {
@@ -2612,14 +2607,20 @@
   }
   .piece__before {
     margin: 0;
+    padding-inline-start: calc(var(--dot-s) + var(--space-xs));
+    text-indent: calc(-1 * (var(--dot-s) + var(--space-xs)));
     font-size: var(--text-s);
     line-height: 1.4;
     color: var(--text-muted);
+    text-wrap: pretty;
   }
   /* The screen's one amber (`$lib/signal`): amber, a step of weight and the ring. */
   .piece__before--urgent {
     color: var(--signal-urgent);
     font-weight: var(--signal-urgent-weight);
+  }
+  .piece--poster :is(.piece__before--urgent, .piece__rel--urgent, .piece__wx--urgent) {
+    color: var(--signal-urgent-strong);
   }
   .piece__before .missing-dot {
     margin-inline-end: var(--space-xs);

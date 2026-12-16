@@ -1,14 +1,12 @@
 <script lang="ts">
   /**
    * The head of a block, in ONE VOICE (S6, ADR-285; the migration Marco
-   * started on Hoy, 23-11): the title in the display serif, upright, in its
-   * own case, no hairline; its figure after it in the data's mono («Te toca ·
-   * 3»); its action at the end of the line. One for every dashboard and every
-   * block of a record's page. The italic serif is each screen's own title
-   * (ADR-130 § 1); the mono, a datum's label; the sans, the content. The
-   * figure is part of the heading, so a screen reader hears it with the name;
-   * `alert` says it in the urgent amber (S1). `level` 3 is a block inside a
-   * block, one step smaller.
+   * started on Hoy, 23-11): the title in the display sans (`--font-display`),
+   * upright, in its own case, no hairline; its figure after it in tabular
+   * sans («Te toca · 3»); its action at the end of the line. One for every
+   * dashboard and every block of a record's page. `alert` says the figure in
+   * the urgent amber (S1). `level` 3 is a block inside a block, one step
+   * smaller.
    */
   import type { Snippet } from 'svelte';
   import ConceptHint from '$lib/components/ConceptHint.svelte';

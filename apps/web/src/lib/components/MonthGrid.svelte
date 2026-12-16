@@ -1110,6 +1110,9 @@
       border: var(--line-hairline) dashed var(--border-color-dark);
     }
     .cal__closed-w {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
       letter-spacing: var(--tracking-l);
@@ -1150,7 +1153,10 @@
     .cal__stop-head { margin-block-end: var(--space-2xs); }
     .cal__detail { min-inline-size: 0; overflow-wrap: anywhere; padding-block: var(--space-2xs); }
     :is(.cal__stack, .cal__detail) :global(.mark) { flex: none; }
-    :is(.cal__stack, .cal__detail) :global(.mark__chip .mark__svg) { inline-size: 80%; block-size: 80%; }
+    :is(.cal__stack, .cal__detail) :global(.mark__chip .mark__svg) {
+      inline-size: calc(var(--_m, 1.125rem) * 0.8);
+      block-size: calc(var(--_m, 1.125rem) * 0.8);
+    }
     .cal__company {
       font-size: 0.87em;
       font-weight: 490;
@@ -1224,8 +1230,10 @@
     /* THE SCREEN'S ONE AMBER (S1): the ring and «vence»; in ink when the
        screen's amber is another block's. */
     .cal__due {
-      display: inline-flex;
-      align-items: center;
+      display: inline-block;
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-size: var(--text-xs);
       line-height: 1.3;
       color: var(--text-muted);
@@ -1376,6 +1384,10 @@
         overflow: hidden;
       }
       .cal__wd--s, .cal__closed-w--s { display: inline; }
+      .cal__closed-w--s {
+        letter-spacing: var(--tracking-s);
+        padding-inline: var(--space-2xs);
+      }
       .cal__stack { font-size: var(--text-xs); text-align: center; }
       .cal__stack :is(.cal__stop, .cal__leg) {
         margin: 0;

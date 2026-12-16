@@ -156,8 +156,8 @@
       margin: 0;
       box-sizing: border-box;
       inline-size: max-content;
-      max-inline-size: min(22rem, calc(100vw - 1rem));
-      max-block-size: calc(100vh - 1rem);
+      max-inline-size: min(22rem, calc(100dvw - 1rem));
+      max-block-size: calc(100dvh - 1rem);
       overflow-y: auto;
       padding: var(--space-m);
       border: var(--line-hairline) solid var(--dialog-edge);

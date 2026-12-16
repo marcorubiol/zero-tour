@@ -217,6 +217,16 @@
     padding-inline: var(--space-xs);
     gap: var(--space-2xs);
   }
+  @media (max-width: 47.999rem) {
+    :global(.pick.pick--compact) {
+      min-block-size: var(--shell-field-size, var(--control-size-s));
+      padding-inline: var(--space-s) var(--space-xs);
+      gap: var(--space-2xs);
+      border-color: var(--border-color-dark);
+      border-radius: var(--radius-circle);
+      box-shadow: none;
+    }
+  }
   :global(.pick--compact) .pick__icon {
     display: none;
   }

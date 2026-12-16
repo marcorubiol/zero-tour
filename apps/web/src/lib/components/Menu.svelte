@@ -51,6 +51,34 @@
   let triggerEl: HTMLButtonElement | undefined = $state();
   let menuEl: HTMLUListElement | undefined = $state();
   let focusedIndex = $state(0);
+  let shift = $state(0);
+
+  $effect(() => {
+    if (!open || !menuEl) {
+      shift = 0;
+      return;
+    }
+    let cur = 0;
+    const clamp = () => {
+      if (!menuEl) return;
+      const r = menuEl.getBoundingClientRect();
+      const left = r.left - cur;
+      const right = r.right - cur;
+      const pad = 8;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      let next = 0;
+      if (left < pad) next = pad - left;
+      else if (right > vw - pad) next = vw - pad - right;
+      next = Math.round(next);
+      if (next !== cur) {
+        cur = next;
+        shift = next;
+      }
+    };
+    clamp();
+    window.addEventListener('resize', clamp);
+    return () => window.removeEventListener('resize', clamp);
+  });
 
   function openMenu() {
     if (open) return;
@@ -183,6 +211,7 @@
     <ul
       bind:this={menuEl}
       class={menuClasses}
+      style:transform={shift ? `translateX(${shift}px)` : undefined}
       role="menu"
       onkeydown={handleMenuKeydown}
     >

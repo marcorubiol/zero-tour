@@ -130,8 +130,8 @@
     /* The tax id: quiet beside the name, in figures that line up, never smaller than a label. */
     .cbar__tax { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .cbar__co[aria-pressed='true'] .cbar__tax, .cbar__one .cbar__tax { color: var(--text-color); }
-    /* Missing is said in ink and a step of weight, not in a colour: it is a fact, not an alarm. */
-    .cbar__tax.cbar__tax--missing { color: var(--text-color); font-weight: 500; }
+    /* Missing is said quietly beside the company name: a fact, not an alarm. */
+    .cbar__tax.cbar__tax--missing { color: var(--text-muted); font-weight: 500; }
     .cbar__admin { font-size: var(--text-xs); color: var(--text-muted); }
     /* In a hand the pinned row stays one line: the companies side by side
        (they scroll if they are many), the tax id only of the one on screen. */

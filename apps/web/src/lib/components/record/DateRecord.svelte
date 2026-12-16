@@ -734,6 +734,12 @@
       display: flex;
       gap: var(--space-xs);
     }
+    @media (pointer: coarse) {
+      .date-record__place-acts :global(.pass__btn) {
+        min-block-size: var(--touch-target);
+        min-inline-size: var(--touch-target);
+      }
+    }
     .date-record__stay {
       display: grid;
       gap: var(--space-xs);

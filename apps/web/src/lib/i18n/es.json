@@ -3830,7 +3830,7 @@
   "desk.open_all_one": "1 función con cosas pendientes",
   "desk.open_more": "{n} funciones más con cosas pendientes",
   "desk.open_more_one": "1 función más con cosas pendientes",
-  "desk.open_see": "ver",
+  "desk.open_see": "Ver todas →",
   "desk.urgent_line": "{when}, {where}: {what}",
   "prep.title": "Qué preparamos para una función",
   "prep.help": "Se decide una vez y vale para todas las funciones del proyecto. Lo apagado no se pide nunca.",

@@ -3830,7 +3830,7 @@
   "desk.open_all_one": "1 show with things still to do",
   "desk.open_more": "{n} more shows with things still to do",
   "desk.open_more_one": "1 more show with things still to do",
-  "desk.open_see": "see",
+  "desk.open_see": "See all →",
   "desk.urgent_line": "{when}, {where}: {what}",
   "prep.title": "What we prepare for a show",
   "prep.help": "Decided once, it holds for all the project's shows. What is off is never asked.",
