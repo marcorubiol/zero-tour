@@ -83,8 +83,8 @@
               <span class="office__title">{c.title}</span>
               <span class="office__hint">{c.hint}</span>
             </span>
-            <svg class="office__go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <svg class="office__go" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m8 5 5 5-5 5" />
             </svg>
           </a>
         </li>

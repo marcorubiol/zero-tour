@@ -131,9 +131,12 @@
 >
   <span class="bgm__pill" aria-hidden="true">{count}</span>
   <!-- In the DOM the marks first: drawn after «reparto» (row-reverse), and «reparto» is what wraps out when they do not fit together. -->
-  <span class="bgm__word" class:bgm__word--marks={Boolean(marks)} aria-hidden="true"
-    ><span class="bgm__tail">{#if marks}{marks}{/if}<span class="bgm__caret">▾</span></span><span class="bgm__label" class:fade-end={!marks}>{word}</span></span
-  >
+  <span class="bgm__word" class:bgm__word--marks={Boolean(marks)} aria-hidden="true">
+    <span class="bgm__tail">{#if marks}{marks}{/if}<svg class="bgm__caret" width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 7.5 5 5 5-5" />
+      </svg></span>
+    <span class="bgm__label" class:fade-end={!marks}>{word}</span>
+  </span>
 </button>
 <div {id} class="bgm__panel" popover="auto" role="menu" tabindex="-1" aria-label={title} bind:this={panel} {ontoggle} {onkeydown} data-testid="board-group-menu">
   <p class="bgm__title" aria-hidden="true">{title}</p>
@@ -226,8 +229,8 @@
       min-inline-size: 0;
       max-inline-size: calc(var(--bgm-room, 3rem) - 1.25em);
     }
-    /* ▾ as a letter of the word, not a speck: the word's size, its ink. */
     .bgm__caret {
+      vertical-align: middle;
       margin-inline-start: 0.1em;
       color: var(--text-color);
     }

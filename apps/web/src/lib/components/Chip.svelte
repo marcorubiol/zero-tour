@@ -80,7 +80,7 @@
         {disabled}
         onclick={onRemove}
       >
-        <span aria-hidden="true">×</span>
+        <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
       </button>
     {/if}
   </span>

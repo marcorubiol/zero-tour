@@ -986,7 +986,7 @@
     title="{t('shell.add_aria', locale)} (N)"
     onclick={() => openPaletteCreate()}
   >
-    <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg>
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg>
     {#if !phone.current}<span aria-hidden="true">{t('shell.add_aria', locale)}</span>{/if}
   </button>
 {/snippet}
@@ -1028,7 +1028,7 @@
             class="shell__find field__open hit"
             aria-label={t('shell.search', locale)}
             onclick={openPaletteFresh}
-            ><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6.2" cy="6.2" r="4.2" /><path d="M9.4 9.4 12 12" /></svg></button
+            ><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.2" cy="6.2" r="4.2" /><path d="M9.4 9.4 12 12" /></svg></button
           >
           {@render addButton()}
           <AccountMenu
@@ -1458,10 +1458,6 @@
   .shell__find svg {
     inline-size: 0.875rem;
     block-size: 0.875rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--mark-stroke);
-    stroke-linecap: round;
   }
   @media (hover: hover) {
     .shell__add:hover {

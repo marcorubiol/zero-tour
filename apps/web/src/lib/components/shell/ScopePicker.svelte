@@ -14,6 +14,7 @@
    * with its own symbol when available. The compact bar keeps the project glyph and
    * the full accessible name, plus the company symbol when available.
    */
+  import { lineKindSvg } from '$lib/utils/line-kind';
   import Menu from '$lib/components/Menu.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import { usePins } from '$lib/stores/pins.svelte';
@@ -61,14 +62,14 @@
 </script>
 
 {#snippet layers()}
-  <svg class="pick__icon" viewBox="0 0 24 24" aria-hidden="true">
+  <svg class="pick__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m2 7 10-5 10 5-10 5z" fill="currentColor" fill-opacity=".12" />
     <path d="m2 12 10 5 10-5M2 17l10 5 10-5" />
   </svg>
 {/snippet}
 
 {#snippet check()}
-  <svg class="pick__check" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
+  <svg class="pick__check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
 {/snippet}
 
 <Menu
@@ -97,8 +98,8 @@
       {@render layers()}
       <span class="pick__what space-name">{companyOnly ? head.company : what}</span>
     {/if}
-    <svg class="pick__caret" viewBox="0 0 20 20" aria-hidden="true">
-      <path d="m6 8 4-4 4 4m-8 4 4 4 4-4" />
+    <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m5 7.5 5 5 5-5" />
     </svg>
   {/snippet}
   {#snippet children({ close })}
@@ -168,10 +169,7 @@
           {:else}
             {#if r.kind === 'all'}{@render layers()}
             {:else if r.kind === 'line'}
-              <svg class="pick__route" viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="5" cy="5" r="2" /><circle cx="15" cy="15" r="2" />
-                <path d="M7 5h7.5a2.5 2.5 0 0 1 0 5h-9a2.5 2.5 0 0 0 0 5H13" />
-              </svg>
+              <span class="pick__route">{@render lineKindSvg('tour')()}</span>
             {/if}
             <span class="pick__name">{rowLabel(r)}</span>
           {/if}
@@ -190,11 +188,11 @@
           close(false);
           door.openPalette();
         }}>
-        <svg class="pick__icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+        <svg class="pick__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1.75 2.75h12.5L9.5 8.5v4l-3 1V8.5Z" />
         </svg>
         <span class="pick__name">{t('palette.filter_head', locale)}</span>
-        <svg class="pick__caret" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+        <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
       </button>
     </li>
   {/snippet}
@@ -256,17 +254,20 @@
   }
   svg {
     flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linejoin: round;
-    stroke-linecap: round;
     inline-size: 1.25em;
     block-size: 1.25em;
+  }
+  .pick__route {
+    display: grid;
+    flex: none;
+    font-size: 1.25em;
   }
   .pick__icon {
     inline-size: 1.4em;
     block-size: 1.4em;
+  }
+  :global(.pick[aria-expanded='true'] > .pick__caret) {
+    transform: rotate(180deg);
   }
   .pick__caret, .pick__check {
     margin-inline-start: auto;

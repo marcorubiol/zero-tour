@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MoreGlyph from '$lib/components/MoreGlyph.svelte';
   /**
    * YOUR FACE: your monogram and your rows (`AccountItems`). ADR-349 § 1: on
    * a desktop at the foot of the rail with your name beside it (`named`), its
@@ -68,7 +69,7 @@
 >
   {#snippet trigger()}
     <Avatar home size="xs" src={$meQuery.data?.avatar_url} name={userDisplayName || session.user?.email || workspaceSlug} signal={someoneElse} />
-    {#if named}<span class="account-row__name">{userDisplayName || session.user?.email || ''}</span><span class="account-row__dots" aria-hidden="true">···</span>{/if}
+    {#if named}<span class="account-row__name">{userDisplayName || session.user?.email || ''}</span><span class="account-row__dots" aria-hidden="true"><MoreGlyph /></span>{/if}
   {/snippet}
   {#snippet children({ close })}
     <AccountItems {workspaceSlug} {menuWorkspaceSlug} {inSettings} {rememberWorkingScope} {presence} {close} />
@@ -151,8 +152,7 @@
   .account-row__dots {
     flex: none;
     color: var(--text-faint);
-    letter-spacing: var(--tracking-m);
-    font-size: var(--text-xs);
+    display: flex;
   }
   :global(:is(.kebab.account, .account-row) .avatar) {
     --avatar-size: var(--control-size-xs);

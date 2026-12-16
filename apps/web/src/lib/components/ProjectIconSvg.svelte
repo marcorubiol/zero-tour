@@ -26,43 +26,39 @@
   focusable="false"
 >
   {#if icon === 'peaks'}
-    <path d="M3 17.5 8 9l4 5 3-4.5 6 8" />
+    <path stroke="none" fill="currentColor" d="M1.5 18.5 8.5 4l7 14.5ZM14 10.5 16.5 6.5 23 18.5h-5.1Z" />
   {:else if icon === 'grid'}
-    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    <g stroke="none" fill="currentColor">
+      {#each [0, 90, 180, 270] as angle (angle)}
+        <path transform="rotate({angle} 12 12)" d="M3 3h2.25a5.5 5.5 0 0 1 5.5 5.5v2.25H8.5A5.5 5.5 0 0 1 3 5.25Z" />
+      {/each}
+    </g>
   {:else if icon === 'pulse'}
-    <path d="M3 12h3.5l2-6 3.5 12 2.5-8 2 2H21" />
+    <path stroke-width="2.45" d="M2.4 12h4.2L9.5 4l5 16 2.9-8h4.2" />
   {:else if icon === 'stage'}
-    <path d="M4.5 19V10a7.5 7.5 0 0 1 15 0v9" />
-    <path d="M3 19h18" />
-    <path d="M9.5 19v-4.5a2.5 2.5 0 0 1 5 0V19" />
+    <path fill="currentColor" stroke="none" d="M3.5 20v-9a8.5 8.5 0 0 1 17 0v9h-5V13a3.5 3.5 0 0 0-7 0v7Z" />
+    <path d="M2.5 19.5h19" stroke-width="2.3" />
   {:else if icon === 'compass'}
-    <circle cx="12" cy="12" r="8.5" />
-    <polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5" />
+    <path d="M12.5 3.5a8.5 8.5 0 0 0-9 9M11.5 20.5a8.5 8.5 0 0 0 9-9" stroke-width="2.3" />
+    <path d="M20.5 3.5 15 15 3.5 20.5 9 9Z" fill="currentColor" stroke="none" />
   {:else if icon === 'sun'}
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" />
+    <path stroke="none" fill="currentColor" fill-rule="evenodd" d="M12 1.2 14.5 6 19.65 4.35 18 9.5 22.8 12 18 14.5 19.65 19.65 14.5 18 12 22.8 9.5 18 4.35 19.65 6 14.5 1.2 12 6 9.5 4.35 4.35 9.5 6ZM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 1 0 0-6.8Z" />
   {:else if icon === 'wave'}
-    <path d="M3 9.5c2.2-2.4 4.5-2.4 6.7 0s4.5 2.4 6.7 0c1.4-1.5 2.8-2 4.6-1.4" />
-    <path d="M3 15.5c2.2-2.4 4.5-2.4 6.7 0s4.5 2.4 6.7 0c1.4-1.5 2.8-2 4.6-1.4" />
+    <path stroke-width="3.4" d="M3 9.5C9 1 15 16 21 7M3 17C9 8.5 15 23.5 21 14.5" />
   {:else if icon === 'spark'}
-    <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" />
+    <path stroke="none" fill="currentColor" d="M12 1C13.8 8.5 15.5 10.2 23 12 15.5 13.8 13.8 15.5 12 23 10.2 15.5 8.5 13.8 1 12 8.5 10.2 10.2 8.5 12 1Z" />
   {:else if icon === 'route'}
-    <circle cx="6.5" cy="17.5" r="2.2" />
-    <circle cx="17.5" cy="6.5" r="2.2" />
-    <path d="M8.7 17.5h4.3a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7h4.3" />
+    <path d="M6 19h10.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H18" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="6" cy="19" r="2.85" />
+      <circle cx="18" cy="5" r="2.85" />
+    </g>
   {:else if icon === 'rings'}
-    <circle cx="12" cy="12" r="8.5" />
-    <circle cx="12" cy="12" r="4.5" />
-    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="8.5" stroke-width="3" />
+    <circle cx="12" cy="12" r="3.6" stroke="none" fill="currentColor" />
   {:else if icon === 'prism'}
-    <polygon points="12,3.5 20.5,12 12,20.5 3.5,12" />
-    <path d="M12 3.5v17M3.5 12h17" />
+    <path stroke="none" fill="currentColor" d="M12 1.4 20.25 6 12 10.6 3.75 6ZM2.6 8l8.25 4.65V22L2.6 17.35ZM21.4 8l-8.25 4.65V22l8.25-4.65Z" />
   {:else}
-    <path d="M9 17.5V6.5l10-2v11" />
-    <circle cx="6.5" cy="17.5" r="2.3" />
-    <circle cx="16.5" cy="15.5" r="2.3" />
+    <path stroke-width="3.9" d="M3 16.5l4-9M8.5 20l7-16M17 16.5l4-9" />
   {/if}
 </svg>

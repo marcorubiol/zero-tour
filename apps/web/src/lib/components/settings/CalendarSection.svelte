@@ -553,11 +553,17 @@
   </div>
 </section>
 
+{#snippet disclosure()}
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+{/snippet}
+
 <!-- Folded: which external calendars count as busy (Fase 3) -->
 {#if connections.some((c) => c.available_calendars.length > 0)}
   <section class="set-group" data-testid="calendar-busy-picker">
     <details class="cal-fold">
-      <summary class="cal-fold__summary">{t('calendar.busy_summary', locale)}</summary>
+      <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.busy_summary', locale)}</summary>
       <div class="set-group__body">
         <p class="set-row__hint cal-spaces__lead">{t('calendar.busy_lead', locale)}</p>
         {#each connections as conn (conn.id)}
@@ -594,7 +600,7 @@
 {#if workspaces.length > 0}
   <section class="set-group" data-testid="calendar-spaces">
     <details class="cal-fold">
-      <summary class="cal-fold__summary">{t('calendar.spaces_summary', locale)}</summary>
+      <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.spaces_summary', locale)}</summary>
       <div class="set-group__body">
         <p class="set-row__hint cal-spaces__lead">{t('calendar.spaces_lead', locale)}</p>
         {#each workspaces as w (w.id)}
@@ -625,7 +631,7 @@
 <!-- Folded (or primary fallback): 1-click personal .ics subscription (Fase 1) -->
 <section class="set-group" data-testid="personal-calendar-feed">
   <details class="cal-fold" open={connections.length === 0}>
-    <summary class="cal-fold__summary">{t('calendar.subscription_kicker', locale)}</summary>
+    <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.subscription_kicker', locale)}</summary>
     <div class="set-group__body">
       <div class="set-row">
         <div class="set-row__lead">
@@ -1006,12 +1012,12 @@
   .cal-fold__summary::-webkit-details-marker {
     display: none;
   }
-  .cal-fold__summary::before {
-    content: '▸ ';
+  .cal-fold__summary svg {
+    vertical-align: middle;
     color: var(--text-faint);
   }
-  .cal-fold[open] .cal-fold__summary::before {
-    content: '▾ ';
+  .cal-fold[open] .cal-fold__summary svg {
+    transform: rotate(90deg);
   }
 
   .cal-spaces__lead {

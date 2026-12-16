@@ -1,13 +1,11 @@
+<script module lang="ts">
+  export { personGlyph };
+</script>
+
 <script lang="ts">
   /**
-   * Avatar — a PERSON (ADR-324). A circle, never letters: letters are what
-   * is ours (`IdentityMark`), and an outside organization is a square with
-   * the drawing of its kind (`ChatMonogram`).
-   *
-   * · With a photo, the photo. Without one (or when it fails to load), the
-   *   calm face: two closed eyes, no mouth — it says «a person» and «the
-   *   face is missing» without guessing anyone's hair, skin, age or gender,
-   *   and it does not stare back.
+   * Avatar (ADR-324). A person's circle shows their photo, initials or
+   * the person glyph. An organization has a square (`ChatMonogram`).
    * · `home`: someone of the house (you, the team of the space or of a
    *   bolo) wears the HOUSE RING — a slot of paper and a ring of ink, both
    *   proportional to the circle. Someone from outside goes without. With a
@@ -23,7 +21,7 @@
 
   interface Props {
     /** The photo, when there is one (`user_profile.avatar_url`, later a
-        contact's); without it, the calm face. */
+        contact's); without it, initials or the person glyph. */
     src?: string | null;
     alt?: string;
     /** Whose face: what a screen reader hears. */
@@ -63,6 +61,13 @@
   });
 </script>
 
+{#snippet personGlyph(className?: string)}
+  <svg width="1em" height="1em" class={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="7.25" r="3.75" />
+    <path d="M4.25 20c.45-3.85 3.4-6.1 7.75-6.1s7.3 2.25 7.75 6.1" />
+  </svg>
+{/snippet}
+
 {#snippet face()}
   <span
     class={measure ? 'avatar' : `avatar avatar--${size}`}
@@ -77,9 +82,7 @@
     {:else if initials}
       <span class="avatar__initials" data-initials={initials} aria-hidden="true"></span>
     {:else}
-      <svg class="avatar__calm" viewBox="0 0 24 24" aria-hidden="true"
-        ><circle cx="12" cy="8.5" r="3.5" /><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" /></svg
-      >
+      {@render personGlyph('avatar__calm')}
     {/if}
   </span>
 {/snippet}

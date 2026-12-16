@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MoreGlyph from '$lib/components/MoreGlyph.svelte';
   import type { Snippet } from 'svelte';
   import { appLocale, t } from '$lib/i18n';
 
@@ -174,7 +175,7 @@
     {#if trigger}
       {@render trigger()}
     {:else}
-      <span aria-hidden="true">⋮</span>
+      <MoreGlyph vertical />
     {/if}
   </button>
 

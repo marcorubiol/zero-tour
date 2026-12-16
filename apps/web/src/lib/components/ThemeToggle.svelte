@@ -87,9 +87,8 @@
       <path d="M3.4 12.6 L4.5 11.5" />
       <path d="M11.5 4.5 L12.6 3.4" />
     {:else if theme.mode === 'system'}
-      <!-- Auto — crisp uniform-stroke moon/sun split matching line-art toolbar icons. -->
-      <path d="M12.5 9.8 A5.2 5.2 0 1 1 6.8 3.2 A4.1 4.1 0 0 0 12.5 9.8 Z" />
-      <circle cx="12.2" cy="4.2" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="8" r="5.6" />
+      <path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor" stroke="none" />
     {:else}
       <!-- Moon — crescent made from one stroked path (two arcs). -->
       <path d="M13 9.5 A5.5 5.5 0 1 1 6.5 3 A4 4 0 0 0 13 9.5 Z" />

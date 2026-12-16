@@ -78,7 +78,13 @@
   aria-expanded={open}
   aria-label={t('help.hint_aria', locale, { name: title })}
   data-concept={concept}
-><span aria-hidden="true">i</span></button><span
+>
+  <svg width="1.4em" height="1.4em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 7.5v3.8" />
+    <circle cx="8" cy="4.9" r="0.9" stroke="none" fill="currentColor" />
+  </svg>
+</button><span
   {id}
   class="hint__panel"
   popover="auto"
@@ -108,26 +114,18 @@
       block-size: 1.4em;
       margin-inline-start: var(--space-2xs);
       padding: 0;
-      border: var(--border-width) solid var(--border-color-dark);
+      border: 0;
       border-radius: var(--radius-circle);
       background: none;
       color: var(--text-faint);
-      font-family: var(--font-sans);
-      font-weight: 600;
       font-size: var(--text-xs);
-      line-height: 1;
-      letter-spacing: normal;
-      text-transform: none;
       vertical-align: middle;
       cursor: pointer;
-      transition:
-        color var(--transition),
-        border-color var(--transition);
+      transition: color var(--transition);
     }
     .hint:hover,
     .hint[aria-expanded='true'] {
       color: var(--text-color);
-      border-color: var(--text-muted);
     }
     .hint:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);

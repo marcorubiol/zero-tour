@@ -316,8 +316,10 @@
                   aria-label={t('prep.delete', locale, { name: thing.name })}
                   disabled={!prepReady || $save.isPending}
                   data-testid={`prep-delete-${thing.id}`}
-                  onclick={() => (prep = removeManualThing(prep, thing.id))}>✕</button
+                  onclick={() => (prep = removeManualThing(prep, thing.id))}
                 >
+                  <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
+                </button>
               {/if}
               <Switch
                 checked={thing.on}

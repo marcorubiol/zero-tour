@@ -58,6 +58,8 @@
   import { lineKindLabel } from '$lib/utils/line-kind';
   import IdentityMark from './IdentityMark.svelte';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
+  import { personGlyph } from '$lib/components/Avatar.svelte';
+  import SectionIcon from '$lib/components/shell/SectionIcon.svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import { conversationAccessQueryOptions } from '$lib/conversation-access';
   import { planAccessQueryOptions } from '$lib/plan-create';
@@ -283,33 +285,6 @@
   /** Las filas que se abren y no se fijan: un día, un «crear» y lo que busca
       `palette-search`. Ninguna entra en el ámbito. */
   const GOES = new Set<Kind>(['scope', 'day', 'create', 'contact', 'organization', 'conversation', 'venue', 'performance', 'bolo']);
-  /**
-   * The drawing of a row whose thing has no mark of its own (ADR-324: a
-   * mark is a face, an organization's square or a show's tile): what it is,
-   * in a line of the marks' stroke (viewBox 14). An organization and a venue
-   * are their square (`ChatMonogram`), a bolo its show's tile.
-   */
-  const ROW_ICON: Record<'conversation' | 'performance' | 'day' | 'create', string> = {
-    // Two words crossing: a conversation.
-    conversation: 'M2.5 3.5h6.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H6l-2.5 2v-2h-1A1.5 1.5 0 0 1 1 8V5a1.5 1.5 0 0 1 1.5-1.5z',
-    // A ticket: a performance.
-    performance: 'M2 4h10v2a1 1 0 0 0 0 2v2H2V8a1 1 0 0 0 0-2zM6 4v6',
-    // A calendar leaf: a day.
-    day: 'M2.5 3.5h9v8h-9zM2.5 6h9M5 2v2.5M9 2v2.5',
-    create: 'M7 2.5v9M2.5 7h9',
-  };
-  const CREATE_ICON: Partial<Record<CreateKind, string>> = {
-    performance: ROW_ICON.performance,
-    date: ROW_ICON.day,
-    conversation: ROW_ICON.conversation,
-    task: 'M11.5 7v3.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h5M5 6.5 7 8.5 12 3',
-    note: 'M3 2h8v6.5L7.5 12H3zM7.5 12V8.5H11M5 5h4',
-    call: 'M2 3Q4 1 5 3l.8 1.8-1 1.4a9 9 0 0 0 3 3l1.4-1 1.8.8q2 1 0 3C6.5 12 2 7.5 2 3Z',
-    person: 'M9.25 4.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0ZM2.5 12a4.5 3.5 0 0 1 9 0',
-    expense: 'M3 2h8v10L9 11l-2 1-2-1-2 1ZM5 5h4M5 8h2',
-    deal: 'M2 5h10v6H2zM5 5V3h4v2M2 7.5h10M7 7.5V9',
-    import: 'M7 2v6M4 5l3 3 3-3M2 8v3h10V8',
-  };
   interface Row {
     token: string;
     kind: Kind;
@@ -906,6 +881,46 @@
   }
 </script>
 
+{#snippet rowIcon(kind: CreateKind | 'day' | 'create')}
+  {#if kind === 'conversation'}
+    <SectionIcon id="conversations" />
+  {:else if kind === 'day' || kind === 'date'}
+    <SectionIcon id="planner" />
+  {:else if kind === 'note'}
+    <SectionIcon id="notes" />
+  {:else if kind === 'person'}
+    {@render personGlyph()}
+  {:else if kind === 'performance'}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8.5 3h7M10 3v3h4V3M8.4 9.5 4 17m11.6-7.5L20 17M3 21h18" />
+    </svg>
+  {:else if kind === 'task'}
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="2" width="12" height="12" rx="2.2" />
+      <path d="m5 8.1 2 2 4-4.4" />
+    </svg>
+  {:else if kind === 'call'}
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 3Q4 1 5 3l.8 1.8-1 1.4a9 9 0 0 0 3 3l1.4-1 1.8.8q2 1 0 3C6.5 12 2 7.5 2 3Z" />
+    </svg>
+  {:else if kind === 'expense'}
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 14V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v11l-2.5-1.6L8 14l-2.5-1.6Z" />
+      <path d="M5.75 5.4h4.5M5.75 8.5h2.7" />
+    </svg>
+  {:else if kind === 'deal'}
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M1.5 10.8c4.8-2 7.1-9.2 4.5-8.3-2.2.8-3.5 13.2 2.1 5.6 1.6-2.2.6 4.4 3.3 1.1.9-1 1.8-.9 3.1-.9M2 13.5h12" />
+    </svg>
+  {:else if kind === 'import'}
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 1.8v8m-3.3-3.2L8 10l3.3-3.4M2 10.5v2A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5v-2" />
+    </svg>
+  {:else}
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg>
+  {/if}
+{/snippet}
+
 {#snippet scopeMark(token: string, dense = false)}
   {@const g = markFor(token)}
   {#if g.kind === 'person'}
@@ -953,7 +968,7 @@
         {/if}
         <div class="cmdk__search">
           <span class="cmdk__field">
-            <svg viewBox="0 0 14 14" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="6.2" cy="6.2" r="4.2" />
               <path d="M9.4 9.4 12 12" />
             </svg>
@@ -989,7 +1004,7 @@
             title={t('palette.esc', locale)}
           >
             <kbd>Esc</kbd>
-            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" /></svg>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
           </button>
         </div>
 
@@ -1048,7 +1063,7 @@
                 >
                   {#if r.kind === 'create' || r.kind === 'day' || r.kind === 'conversation' || r.kind === 'performance'}
                     <span class="cmdk__icon" aria-hidden="true">
-                      <svg viewBox="0 0 14 14"><path d={r.create ? CREATE_ICON[r.create.kind] ?? ROW_ICON.create : ROW_ICON[r.kind]} /></svg>
+                      {@render rowIcon(r.create?.kind ?? r.kind)}
                     </span>
                   {:else if r.kind === 'organization' || r.kind === 'venue'}
                     <span class="cmdk__icon"><ChatMonogram name={r.name} kind={r.kind === 'venue' ? 'theatre' : null} /></span>
@@ -1081,14 +1096,14 @@
                     {#if r.path}<span class="cmdk__path">{r.path}</span>{/if}
                   </span>
                   {#if mode === 'filter' && isStaged(r.token)}
-                    <svg class="cmdk__check" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
+                    <svg class="cmdk__check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
                     <span class="visually-hidden">{t('palette.added', locale)}</span>
                   {/if}
                 </button>
                 {#if aside === 'open'}
                   <button type="button" class="cmdk__aside" aria-keyshortcuts="Meta+Enter Control+Enter" onclick={() => openRow(r)}>
                     <span class="cmdk__open-word">{t('palette.open', locale)}</span>
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" /></svg>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5l9-9m-7 0h7v7" /></svg>
                   </button>
                 {:else if aside === 'narrow'}
                   <button
@@ -1105,7 +1120,7 @@
                     aria-label={t('palette.drill_into', locale, { name: r.name })}
                     onclick={() => r.drill && drillTo(r.drill)}
                   >
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
                   </button>
                 {/if}
               </div>
@@ -1153,7 +1168,17 @@
         {/if}
 
         <div class="cmdk__foot">
-          <span class="keys"><b>↑↓</b> {t('picker.hint_move', locale)}</span>
+          <span class="keys">
+            <b>
+              <span class="visually-hidden">↑↓</span>
+              {#each [-90, 90] as angle (angle)}
+                <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <g transform="rotate({angle} 8 8)"><path d="M3 8h10M9 4l4 4-4 4" /></g>
+                </svg>
+              {/each}
+            </b>
+            {t('picker.hint_move', locale)}
+          </span>
           {#if activeRow?.drill}
             <span class="keys"><b>→</b> {t('palette.hint_drill', locale)}</span>
           {:else if mode !== 'add' && (drill || query.trim())}
@@ -1183,7 +1208,7 @@
           {/if}
           <span class="cmdk__foot-new">
             <span class="visually-hidden">{t('palette.new', locale)}</span>
-            <svg viewBox="0 0 14 14" aria-hidden="true"><path d={ROW_ICON.create} /></svg>
+            {@render rowIcon('create')}
             <button type="button" onclick={() => onPickAction('new-space')}>{t('picker.kind_space', locale)}</button>
             {#if canProject}<button type="button" onclick={() => onPickAction('new-project')}>{t('picker.kind_project', locale)}</button>{/if}
             {#if canLine}<button type="button" onclick={() => onPickAction('new-line')}>{t('picker.kind_line', locale)}</button>{/if}
@@ -1203,17 +1228,12 @@
     inline-size: var(--glyph);
     color: var(--text-muted);
   }
-  .cmdk__icon svg, .cmdk__check, .cmdk__aside svg, .cmdk__chev svg, .cmdk__foot-new svg, .cmdk__close svg {
+  .cmdk__icon > :global(svg), .cmdk__check, .cmdk__aside svg, .cmdk__chev svg, .cmdk__foot-new svg, .cmdk__close svg {
     inline-size: 1.25em;
     block-size: 1.25em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
-  .cmdk__icon svg, .cmdk__foot-new svg {
-    stroke-width: 1.2;
+  .cmdk__foot b svg {
+    vertical-align: middle;
   }
   /* A found row of the search before this one: in place, quieter, out of play. */
   .cmdk__row--stale {

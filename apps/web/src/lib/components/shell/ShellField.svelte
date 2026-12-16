@@ -30,7 +30,7 @@
 </script>
 
 <search class="field">
-  <svg class="field__glass" viewBox="0 0 14 14" aria-hidden="true">
+  <svg class="field__glass" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <circle cx="6.2" cy="6.2" r="4.2" />
     <path d="M9.4 9.4 12 12" />
   </svg>
@@ -76,9 +76,6 @@
     flex: none;
     inline-size: var(--field-glass);
     block-size: var(--field-glass);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--mark-stroke);
   }
   .field__open {
     display: flex;

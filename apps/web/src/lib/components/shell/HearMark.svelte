@@ -72,11 +72,16 @@
 
 {#if synth && voices.length > 0 && heard.lines?.length}
   <button type="button" class="hearmark" aria-pressed={speaking} aria-label={label} title={label} data-testid="hear-day" onclick={toggle}
-    >{#if speaking}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" /></svg
-      >{:else}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        ><path d="M2.5 6v4h2.5l3.5 3V3L5 6H2.5Z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6.3 6.3 0 0 1 0 9" /></svg
-      >{/if}</button
   >
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke={speaking ? 'none' : 'currentColor'} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      {#if speaking}
+        <rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" />
+      {:else}
+        <path d="M1.5 4.5v7L6.5 8Z" fill="currentColor" stroke-width="1" />
+        <path d="M9 5.5v5M11.5 2.5v11M14 6v4" />
+      {/if}
+    </svg>
+  </button>
 {/if}
 
 <style>

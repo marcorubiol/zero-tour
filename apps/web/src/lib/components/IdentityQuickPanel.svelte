@@ -101,7 +101,7 @@
       size="var(--control-size-s)"
     />
     <button class="iqp__close hit" type="button" aria-label={t('peek.close', locale)} onclick={onclose}>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5" /></svg>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
     </button>
   </header>
   <ProjectIconPicker bind:icon autoSeed={project.slug || project.name} accent={previewAccent} disabled={$save.isPending} />
@@ -173,10 +173,7 @@
   }
   .iqp__close svg {
     inline-size: var(--text-l);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
+    block-size: var(--text-l);
   }
   .iqp__close:hover {
     background: var(--bg-box-hover);
