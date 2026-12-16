@@ -4,15 +4,17 @@
    * la Agenda abierta, la Ruta y el Tablero. Arriba, el número grande con el día
    * y el mes al lado (regla 8) y la flecha que lo cierra; debajo, lo del día en
    * orden de hora en una columna de horas, sin eje ni puntos; el choque una vez,
-   * con su raya a la izquierda de lo que pisa y su frase debajo; las ausencias
+   * antes de las filas y con sus enlaces de resolución; las ausencias
    * que la vista enseña; las puertas en filas de 44 px con «›»; y al pie, la
    * nota del día (`foot`). Sin «+»: el del marco crea en el día abierto.
    *
    * Qué filas y en qué orden lo decide `$lib/day-open`; aquí solo se dibuja.
    */
+  import { appLocale, t } from '$lib/i18n';
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   import type { Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
-  import type { DayAbsenceIn, DayOpenVM } from '$lib/day-open';
+  import type { DayAbsenceIn, DayOpenVM, DayOpenRow } from '$lib/day-open';
   import { formatMonth, localeWeekdayLong } from '$lib/datetime';
   import { accentVarFor } from '$lib/utils/accent';
   import PhraseView from '$lib/components/Phrase.svelte';
@@ -34,12 +36,14 @@
     closeLabel: string;
     onClose: () => void;
     onAway: (a: DayAbsenceIn) => void;
+    showCard?: Snippet<[DayOpenRow]>;
     foot?: Snippet;
   }
 
-  let { iso, vm, locale, marks, faces, absenceOf, emptyWord, closeLabel, onClose, onAway, foot }: Props = $props();
+  let { iso, vm, locale, marks, faces, absenceOf, emptyWord, closeLabel, onClose, onAway, showCard, foot }: Props = $props();
 
   const FADE = { duration: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180 };
+  let clashes = $derived(vm.rows.flatMap((r) => r.clash ? [r.clash] : []));
   let empty = $derived(vm.rows.length === 0 && vm.aways.length === 0);
   /* Nothing to say in the hour column (a day off alone): the column goes, the row does not hang to the right. */
   let bare = $derived(vm.rows.every((r) => !r.at && !r.atWord));
@@ -59,43 +63,57 @@
         ><span class="do__wd">{localeWeekdayLong(iso, locale)}</span><span class="do__mo">{formatMonth(iso, locale)}</span></span
       >
       <button type="button" class="do__close hit" aria-label={closeLabel} aria-expanded="true" data-testid="day-open-close" onclick={onClose}
-        ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10.5 8 6l4.5 4.5" /></svg></button
+        ><svg viewBox="0 0 20 20" aria-hidden="true" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="translate(0 20) scale(1 -1)"><path d="m5 7.5 5 5 5-5" /></g>
+        </svg></button
       >
     </header>
 
-    {#each vm.rows as r (r.key)}
-      <div class="do__row" class:do__row--step={r.step} class:do__row--clash={Boolean(r.clash)} data-testid="day-open-row">
-        {#if !bare}<span class="do__at" class:guess={r.leans} class:do__at--word={!r.at}>{r.at ?? r.atWord ?? ''}{#if r.at && r.leans}?{/if}</span>{/if}
-        <span class="do__main">
-          {#if r.href}
-            <a class="do__what do__what--door hit" href={r.href}
-              >{#if marks && r.project}<IdentityMark mini accent={accentVarFor(r.project)} name={r.project.name} initials={r.project.initials} />{/if}<PhraseView
-                phrase={r.phrase}
-                leans={r.leans}
-              /><span class="do__go" aria-hidden="true">›</span></a
-            >
+    {#if clashes.length}
+      <div class="do__clash" data-testid="day-open-clash">
+        <TransportIcon mode="clash" />
+        {#each clashes as c (c.key)}
+          {@const who = faces && c.personIds.length === 1 ? absenceOf(c.personIds[0]) : null}
+          {#if who?.blackoutId}
+            <button type="button" class="do__clash-who hit" onclick={() => onAway(who)}>
+              <Avatar size="xs" name={who.subject} home decorative />{c.text}
+            </button>
           {:else}
-            <span class="do__what"
-              >{#if marks && r.project && !r.step}<IdentityMark mini accent={accentVarFor(r.project)} name={r.project.name} initials={r.project.initials} />{/if}{#if r.step}{r.phrase.kind}{:else}<PhraseView
-                  phrase={r.phrase}
-                  leans={r.leans}
-                />{/if}</span
-            >
+            <span>{c.text}</span>
           {/if}
-          {#if r.sub}<span class="do__sub" class:guess={r.leans}>{r.sub}</span>{/if}
-          {#if r.clash}
-            {@const c = r.clash}
-            {@const who = faces && c.personIds.length === 1 ? absenceOf(c.personIds[0]) : null}
-            <span class="do__clash" data-testid="day-open-clash"
-              >{#if who?.blackoutId}<button type="button" class="do__clash-who hit" onclick={() => onAway(who)}
-                  ><Avatar size="xs" name={who.subject} home decorative />{c.text}</button
-                >{:else}<span>{c.text}</span>{/if}{#each c.fixes as f (f.href)}<span aria-hidden="true">·</span><a class="do__clash-fix hit" href={f.href}
-                  >{f.label} ›</a
-                >{/each}</span
-            >
-          {/if}
-        </span>
+          {#each c.fixes as f (f.href)}
+            <span aria-hidden="true">·</span><a class="do__clash-fix hit" href={f.href}>{f.label} ›</a>
+          {/each}
+        {/each}
       </div>
+    {/if}
+
+    {#each vm.rows as r (r.key)}
+      {#snippet identity()}
+        {#if marks && r.project && !r.step}
+          <IdentityMark mini accent={accentVarFor(r.project)} name={r.project.name} initials={r.project.initials} icon={r.project.icon} slug={r.project.slug} />
+        {/if}
+      {/snippet}
+      {#if showCard && !r.step && !r.href}
+        <div data-testid="day-open-row">{@render showCard(r)}</div>
+      {:else}
+        <div class="do__row" class:do__row--step={r.step} data-testid="day-open-row">
+          {#if !bare}<span class="do__at" class:guess={r.leans} class:do__at--word={!r.at}>{r.at ?? r.atWord ?? ''}</span>{/if}
+          <span class="do__main">
+            {#if r.href}
+              <a class="do__what do__what--door hit" href={r.href}>
+                {@render identity()}<PhraseView phrase={r.phrase} /><span class="do__go" aria-hidden="true">›</span>
+              </a>
+            {:else}
+              <span class="do__what">
+                {@render identity()}{#if r.step}{r.phrase.kind}{:else}<PhraseView phrase={r.phrase} />{/if}
+              </span>
+            {/if}
+            {#if r.sub}<span class="do__sub" class:guess={r.leans}>{r.sub}</span>{/if}
+            {#if r.leans && !r.step && (r.href || !r.sub)}<em class="do__sub">{t('planner.hold_plain', appLocale())}</em>{/if}
+          </span>
+        </div>
+      {/if}
     {/each}
 
     {#each vm.aways as a (a.key)}
@@ -195,7 +213,6 @@
       block-size: var(--icon-size);
       fill: none;
       stroke: currentColor;
-      stroke-width: var(--icon-stroke);
     }
 
     /* THE DAY IN HOURS (§ 3): the hour in its column says the order. */
@@ -258,16 +275,8 @@
       font-size: var(--text-s);
       color: var(--text-muted);
     }
-    /* THE CLASH, ONCE (§ 2): a rule at the ficha's edge, in its own line style
-       (a theme without chroma draws it double, rule 23), and its sentence. */
-    .do__row--clash::before {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: calc(-1 * var(--do-pad));
-      border-inline-start: var(--line-thick) var(--signal-clash-style) var(--signal-clash);
-    }
     .do__clash {
+      padding-block: var(--space-xs);
       display: flex;
       flex-wrap: wrap;
       align-items: center;

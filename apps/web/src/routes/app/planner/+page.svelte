@@ -37,7 +37,7 @@
   import { bookingModeOf } from '$lib/booking-mode';
   import { createMutation, createQueries, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
-  import { tick, untrack } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { page } from '$app/state';
   import { goto, pushState, replaceState } from '$app/navigation';
   import { fetchJSON, mutateJSON } from '$lib/api';
@@ -94,7 +94,7 @@
   import { performanceThread, dateThread, stripWindow, hourOf } from '$lib/day-strip';
   import DayBox from '$lib/components/planner/DayBox.svelte';
   import DayOpen from '$lib/components/planner/DayOpen.svelte';
-  import { dayOpen, type DayAbsenceIn } from '$lib/day-open';
+  import { dayOpen, type DayAbsenceIn, type DayOpenRow } from '$lib/day-open';
   import TripLeg from '$lib/components/TripLeg.svelte';
   import { attendance, goingLine, peopleOf } from '$lib/people';
   import { timedStages } from '$lib/pulse';
@@ -2481,6 +2481,7 @@
      asked for. Per device, like the decisions drawer: it is how this reader
      likes the sheet, not a fact about the company. */
   const WHO_OUT_STORAGE_KEY = 'zerotour:planner:who-out';
+  let travelDays = $state(false);
   let whoOut = $state.raw(
     (() => {
       try {
@@ -3795,6 +3796,8 @@
   {/if}
 
   <CalToolbar
+    {travelDays}
+    onTravelDays={() => (travelDays = !travelDays)}
     onReadMarks={() => (marksOpen = true)}
     {view}
     {laneAxis}
@@ -3886,13 +3889,14 @@
   <!-- THE DAY OPENED IN PLACE (ADR-342): the paper ficha of that day, the same
        in the Month (beside or under its week), the Agenda (where its row was), the Ruta
        and the Board. Its rows are `$lib/day-open`'s; its foot, the day's note. -->
-  {#snippet dayOpenPiece(iso: string, tour: PlanTour | null)}
+  {#snippet dayOpenPiece(iso: string, tour: PlanTour | null, showCard?: Snippet<[DayOpenRow]>)}
     {@const absences = dayAbsencesOf(iso)}
     <DayOpen
       {iso}
       vm={dayOpenOf(iso, tour, absences)}
       locale={localeTag}
-      marks={dayMarks}
+      {showCard}
+      marks={view === 'month' || dayMarks}
       faces={dayAbsencesShown}
       absenceOf={(id) => absences.find((a) => a.personId === id && coversDay(iso, a.from, a.to)) ?? null}
       emptyWord={t('planner.day_empty', locale)}
@@ -4064,6 +4068,7 @@
     />
   {:else if view === 'month'}
     <MonthGrid
+      {travelDays}
       rows={gridWeeks}
       shownMonth={ym}
       gaps={monthGaps}
@@ -4095,7 +4100,6 @@
       locale={localeTag}
       dateKindLabel={kindLabel}
       openDayLabel={(iso) => t('planner.open_day', locale, { day: spokenDay(iso) })}
-      tourWord={t('planner.bar_tour', locale)}
     />
   {:else}
     <!-- The Agenda; folded, the Ruta (ADR-332 § 5); and the Board, the Ruta

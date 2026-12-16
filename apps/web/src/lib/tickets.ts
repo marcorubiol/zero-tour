@@ -24,7 +24,7 @@ export function legKey(s: { mode: string; depart_at: string | null; arrive_at: s
 
 /** A leg that usually carries a ticket: Hoy offers «+ Billete» only there (the metro and the taxi rarely have one). */
 export function legTakesTicket(mode: string): boolean {
-  return mode === 'plane' || mode === 'train' || mode === 'bus' || mode === 'ferry' || mode === 'other';
+  return mode === 'plane' || mode === 'train' || mode === 'bus' || mode === 'tram' || mode === 'ferry' || mode === 'other';
 }
 
 export type TicketKind = 'pdf' | 'image';

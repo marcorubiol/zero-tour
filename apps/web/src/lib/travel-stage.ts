@@ -18,8 +18,16 @@ import { STOP_SELECT, type TravelStop } from './travel-stop';
 
 export type TransportMode = Enums<'transport_mode'>;
 
-/** The nine modes, in the enum's order (ADR-089: basics, last mile, sea). */
+/** Validation follows the database. The chooser has its own reading order. */
 export const TRANSPORT_MODES: readonly TransportMode[] = Constants.public.Enums.transport_mode;
+
+export const TRANSPORT_GROUPS = {
+  road: ['car', 'van', 'bus', 'taxi'],
+  rail: ['train', 'metro', 'tram'],
+  air_sea: ['plane', 'ferry'],
+  active: ['bicycle', 'walk'],
+  unspecified: ['other'],
+} as const satisfies Record<string, readonly TransportMode[]>;
 
 /**
  * A ticket hung from a leg (G4, ADR-291): the PDF or photo, whose it is
@@ -238,10 +246,13 @@ const MODE_REACH: Record<TransportMode, number> = {
   train: 2,
   bus: 3,
   car: 4,
+  van: 4,
   other: 5,
   taxi: 6,
   metro: 7,
-  walk: 8,
+  tram: 7,
+  bicycle: 8,
+  walk: 9,
 };
 
 /**

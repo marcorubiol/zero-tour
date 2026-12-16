@@ -69,7 +69,7 @@ describe('MonthGrid — crear en el día de la celda', () => {
     const { container, cellOf, onDayOpen, onDayCreate } = mount({ dates });
     const stop = container.querySelector<HTMLElement>('[data-testid="month-stop"]')!;
     expect(stop.textContent).toMatch(/Girona/);
-    expect(stop.style.gridColumn.replace(/\s/g, '')).toBe('6/span1');
+    expect(stop.parentElement!.style.gridColumn.replace(/\s/g, '')).toBe('6/span1');
     // The lane does not take the pointer: the column under it is the door.
     expect(stop.closest('.cal__lane')).not.toBeNull();
     await fireEvent.click(cellOf(DAY));

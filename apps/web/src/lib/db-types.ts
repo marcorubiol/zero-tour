@@ -12551,6 +12551,9 @@ export type Database = {
         | "walk"
         | "ferry"
         | "other"
+        | "van"
+        | "tram"
+        | "bicycle"
       workspace_domain:
         | "theatre"
         | "dance"
@@ -12846,6 +12849,9 @@ export const Constants = {
         "walk",
         "ferry",
         "other",
+        "van",
+        "tram",
+        "bicycle",
       ],
       workspace_domain: [
         "theatre",

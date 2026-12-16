@@ -11,7 +11,7 @@ import { decideBy, performanceStatusFamily, type StatusFamily } from '$lib/perfo
 import { dateStatusFamily } from '$lib/date';
 import { cleanNote, type ScheduleMoment } from '$lib/schedule-slot';
 import type { Commitment } from '$lib/people';
-import type { TravelStageRow } from '$lib/travel-stage';
+import { primaryTripMode, type TransportMode, type TravelStageRow } from '$lib/travel-stage';
 
 export type ProjectLite = {
   id: string;
@@ -456,6 +456,7 @@ type SlipTime = {
 export type Slip = {
   id: string;
   kind: SlipKind;
+  mode?: TransportMode;
   cert: StatusFamily;
   /** Venue, or the best name this thing has. Never the same string as `city`. */
   name: string;
@@ -640,6 +641,17 @@ export function travelOriginFinder(
 /** A route compared without its arrow, spaces or case: «Bcn → Zgz» = «bcn->zgz». */
 const routeKey = (s: string) => s.toLocaleLowerCase().replace(/[\s\u2192>\-\u2013\u2014]+/g, '');
 
+/** The month shows the final destination even if only the legs name it. */
+export function monthTrip(d: DateEvent) {
+  const stages = d.stages ?? [];
+  return {
+    mode: primaryTripMode(stages) ?? 'other',
+    destination: d.destination_city || d.city || stages.at(-1)?.to_city || stages.at(-1)?.to_place || null,
+    direction: d.travel_direction === 'return' ? 'create.direction_return'
+      : d.travel_direction === 'leg' ? 'planner.travel_transfer' : null,
+  };
+}
+
 export function dateSlip(d: DateEvent, ctx: SlipContext): Slip {
   const kind = (d.kind as SlipKind) ?? 'other';
   // A TRIP IS NAMED BY ITS ENDS (ADR-257): the written destination (an old
@@ -676,6 +688,7 @@ export function dateSlip(d: DateEvent, ctx: SlipContext): Slip {
   return {
     id: d.id,
     kind,
+    ...(trip ? { mode: monthTrip(d).mode } : {}),
     cert: dateStatusFamily(d.status),
     // A date has no booking queue: `tentative` is the whole of what it says.
     hold: null,

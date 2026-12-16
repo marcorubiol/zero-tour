@@ -1,26 +1,5 @@
 <script lang="ts">
-  /**
-   * READING THE MARKS — three entries, and only three (ADR-095 §3).
-   *
-   * This used to be the month's colour key AND the month's filter: one row per
-   * project, click to mute. Both halves are gone, for different reasons.
-   *
-   * The FILTER died because the app already has a machine for narrowing and it
-   * is called scope, one line above — a second one underneath teaches that this
-   * lens reasons differently from the rest of the tool.
-   *
-   * The PROJECT ROWS died with it: they WERE the filter's controls, and a
-   * colour key listing every project keys something the monogram already says
-   * on every single card.
-   *
-   * What is left is the grammar the drawing genuinely cannot say on its own —
-   * solid / tentative / `!` — and that grammar is not the month's, it belongs to
-   * all four views. So it leaves the sheet and lives in the Planner's overflow,
-   * reachable from every one of them. A legend at the foot of a drawing three
-   * screens tall is exactly where nobody who needs teaching will ever arrive;
-   * and a legend of six entries is a confession that the vocabulary is not
-   * evident yet.
-   */
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   interface Props {
     /** «it is real» */
     confirmedLabel: string;
@@ -35,15 +14,19 @@
 
 <dl class="marks">
   <div class="marks__row">
-    <dt class="marks__swatch marks__swatch--firm" aria-hidden="true"></dt>
+    <dt class="marks__swatch marks__swatch--firm" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="3" width="13" height="10" rx="2" stroke-width="1" stroke-opacity=".45" /><path d="M2 4.5v7" stroke-width="2.3" />
+      </svg>
+    </dt>
     <dd class="marks__word">{confirmedLabel}</dd>
   </div>
   <div class="marks__row">
-    <dt class="marks__swatch marks__swatch--held grain guess" aria-hidden="true">?</dt>
+    <dt class="marks__swatch marks__swatch--held grain" aria-hidden="true"></dt>
     <dd class="marks__word">{holdLabel}</dd>
   </div>
   <div class="marks__row">
-    <dt class="marks__swatch marks__swatch--clash" aria-hidden="true">!</dt>
+    <dt class="marks__swatch marks__swatch--clash" aria-hidden="true"><TransportIcon mode="clash" /></dt>
     <dd class="marks__word">{clashLabel}</dd>
   </div>
 </dl>
@@ -66,32 +49,17 @@
       flex: none;
       inline-size: 1.375rem;
       block-size: 0.875rem;
-      border-radius: var(--radius-s);
-      border: var(--line-hairline) solid var(--border-color-light);
-    }
-    /* it IS real — clean ground, full ink, no mark at all */
-    .marks__swatch--firm {
-      background: var(--bg-ultra-light);
-      border-color: color-mix(in oklch, var(--text-color) 22%, transparent);
-    }
-    .marks__swatch--held {
       display: grid;
       place-items: center;
-      color: var(--text-muted);
-      font-size: var(--text-xs);
-      line-height: 1;
     }
-    /* a call to make. ONE shape and ONE colour: WHICH two collide is the red
-       rule on the slips, and WHY is a sentence on the decision card. */
-    .marks__swatch--clash {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 0;
-      font-weight: 600;
-      font-size: var(--text-s);
-      color: var(--signal-clash);
+    .marks__swatch--held {
+      border-radius: var(--radius-xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-inline-start: var(--line-thick) solid var(--text-faint);
+      background: var(--bg-light);
     }
+    .marks__swatch--held::after { mask-image: none; opacity: 1; background-size: 5px 5px; }
+    .marks__swatch--clash { color: var(--signal-clash); }
     .marks__word {
       margin: 0;
       font-size: var(--text-s);

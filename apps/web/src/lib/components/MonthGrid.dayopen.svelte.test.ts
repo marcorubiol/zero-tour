@@ -58,14 +58,15 @@ describe('MonthGrid — el día abierto en el móvil (ADR-249)', () => {
     window.matchMedia = realMatch;
   });
 
-  it('keeps a short city and the option question visible on a phone', () => {
+  it('keeps the city, show icon and explicit option label on a phone', () => {
     const { container } = mount({ performances: [{
       id: 'p1', performed_at: '2026-11-20', status: 'hold', city: 'Barcelona',
       project: { id: 'project', slug: 'obra', name: 'Obra', workspace_id: 'w' },
     }] });
     const label = container.querySelector('.cal__stop-city')!;
-    expect(label.textContent).toContain('BCN?');
-    expect(label.querySelector('.visually-hidden')?.textContent).toBe('Barcelona');
+    expect(label.textContent).toBe('Barcelona');
+    expect(container.querySelector('.cal__stop--hold em')).not.toBeNull();
+    expect(container.querySelector('.cal__stop-head .mark')).not.toBeNull();
     expect(label.closest('.cal__stop--hold')).not.toBeNull();
   });
 

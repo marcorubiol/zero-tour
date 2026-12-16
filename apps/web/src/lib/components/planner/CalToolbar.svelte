@@ -7,6 +7,7 @@
    * flags) and the URL-sync semantics; this component only renders values
    * and reports gestures up through callbacks.
    */
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   import type { Snippet } from 'svelte';
   import Menu from '$lib/components/Menu.svelte';
   import { t, type Locale } from '$lib/i18n';
@@ -15,6 +16,8 @@
 
   interface Props {
     view: PlannerView;
+    travelDays?: boolean;
+    onTravelDays?: () => void;
     /** The drawings' words (Agenda · Month · Board); calm hides them (S8). */
     views?: boolean;
     laneAxis: LaneAxis;
@@ -49,6 +52,8 @@
   let {
     view,
     views = true,
+    travelDays = false,
+    onTravelDays,
     laneAxis,
     canBlackout,
     locale,
@@ -154,6 +159,12 @@
   {/if}
 
   <div class="cal__spacer"></div>
+  {#if view === 'month' && onTravelDays}
+    <button type="button" class="cal__add cal__travel hit" aria-pressed={travelDays}
+      aria-label={t('planner.travel_days', locale)} title={t('planner.travel_days', locale)} onclick={onTravelDays}>
+      <TransportIcon mode="other" /><span class="cal__add-word">{t('planner.travel_days', locale)}</span>
+    </button>
+  {/if}
 
   <!-- `＋ date` writes; everything else in this row reads. Outlined since S5
        (ADR-282): the one filled button is the frame's «+». It says WHAT it makes — a bare `+` in a planner is the
@@ -351,6 +362,11 @@
       font-size: var(--text-s);
       line-height: 1;
       cursor: pointer;
+    }
+    .cal__travel { color: var(--calendar-trip-ink); }
+    .cal__travel[aria-pressed='true'] {
+      background: var(--calendar-trip-ink);
+      color: var(--bg);
     }
     .cal__add-word {
       font-weight: 600;

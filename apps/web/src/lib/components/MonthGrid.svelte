@@ -1,47 +1,25 @@
 <script lang="ts">
-  /**
-   * THE MONTH IN A STRIP (ADR-332 § 3, tarea 219). No ruled grid: each week
-   * is its row of numbers in the serif and, under it, a lane. On the lane, a
-   * paper ficha per city over its days in a row (the show's mark and the
-   * city; on a wide screen the venue too), each day's hour under it in its
-   * column; the trip as an arrow in its day; a tour as the sunk tray behind
-   * its days, running on from one week to the next; the company closed
-   * hatched; the holes named where they start. Today is the one full piece:
-   * the cell of its number. The past dims piece by piece.
-   *
-   * Which tour is which is `planTours` ($lib/tour-strip), the Agenda's rule;
-   * the cut by week and the rows are `weekStrip` ($lib/month-strip). The
-   * page owns the feeds, the scope and the conflict engine; this draws.
-   *
-   * «QUIÉN FALTA» (tarea 165): a person's absence is a bar between the
-   * numbers and the lane, with the calm face and the name, only while the
-   * reader asks. The clash is said ALWAYS (ADR-332 § 6): on the city's
-   * ficha, that day's hour in the clash signal with its rule, and its
-   * sentence under it («sáb · falta Pau Serra»); never colour alone.
-   *
-   * THE DAY OPENS IN PLACE beside or under its week (ADR-249, 349), and the whole
-   * column is its door (ADR-299): the lane draws, the day cells under it
-   * take the pointer; the number is the one focusable control of the day.
-   */
+  /* One column opens a day (ADR-299). The same weekStrip that cuts tours
+     across weeks also provides trips attached to a stop and the free runs. */
+  import type { DayOpenRow } from '$lib/day-open';
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   import { createQuery } from '@tanstack/svelte-query';
   import { tick, untrack, type Snippet } from 'svelte';
   import { slide } from 'svelte/transition';
   import type { Attachment } from 'svelte/attachments';
   import { isFreeSpace, longPress } from '$lib/cell-create';
-  import { dayKeyInTz, monthUnderStrip } from '$lib/planner';
-  import { weekdayLabels, localeMonthShort, localeWeekdayShort, viewerTimeZone, formatDay, formatMonth, dualTime, hourMark, dayMonthLong } from '$lib/datetime';
+  import { addDaysIso, dayKeyInTz, monthUnderStrip } from '$lib/planner';
+  import { weekdayLabels, localeMonthShort, viewerTimeZone, formatDay, formatMonth, dualTime, hourMark, dayMonthLong } from '$lib/datetime';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { accentVarFor } from '$lib/utils/accent';
   import { MOBILE_QUERY, WIDE_QUERY } from '$lib/breakpoints';
   import Button from '$lib/components/Button.svelte';
-  import { markText, marksInform } from '$lib/utils/identity';
   import { workspacesQueryOptions } from '$lib/nav-queries';
   import { performanceStatusFamily } from '$lib/performance';
   import { timedStages } from '$lib/pulse';
-  import { primaryTripMode } from '$lib/travel-stage';
   import { appLocale, appLocaleTag, t, type Voice } from '$lib/i18n';
-  import { planTours, tourMarks, type PlanTour, type TourLeg, type TourLine, type TourMark, type TourStop } from '$lib/tour-strip';
+  import { planTours, tourMarks, type PlanTour, type TourLine, type TourMark } from '$lib/tour-strip';
   import { mergeClosures, weekStrip, type StripPiece } from '$lib/month-strip';
   import { freeRuns } from '$lib/agenda-tramos';
   import { performanceMissing } from '$lib/record-missing';
@@ -49,6 +27,7 @@
   import { watchEarlier } from '$lib/earlier-reach';
   import {
     firmClash,
+    monthTrip,
     formatMonthLabel,
     perfWorkspaceId,
     type BlackoutBandVM,
@@ -85,7 +64,7 @@
      * pick and a fold (null). The page gets the day and the tour that holds
      * it (ADR-342: the open day's door to it).
      */
-    dayBody?: Snippet<[string, PlanTour | null]>;
+    dayBody?: Snippet<[string, PlanTour | null, Snippet<[DayOpenRow]>]>;
     pick?: string | null;
     onPick?: (iso: string | null) => void;
     /** Already scope-filtered rows. */
@@ -106,6 +85,7 @@
     clashesByDay?: Map<string, ClashVM[]>;
     /** «QUIÉN FALTA» (tarea 165): people's absences on the sheet. */
     showAbsences?: boolean;
+    travelDays?: boolean;
     /** «compañía cerrada» / «cerrado». */
     closedWord?: string;
     closedShortWord?: string;
@@ -116,7 +96,7 @@
     dateKindLabel?: (kind: string, voice?: Voice) => string;
     /** What the day number says, which IS the door to the day. */
     openDayLabel?: (isoDate: string) => string;
-    /** The word a tour's tray opens with: «gira». */
+    /** The word a tour's tray opens with: «Tour». */
     tourWord?: string;
   }
 
@@ -146,13 +126,14 @@
     blackouts = [],
     clashesByDay,
     showAbsences = false,
+    travelDays = false,
     closedWord = t('planner.bar_closed', L),
     closedShortWord = t('planner.bar_closed_short', L),
     moreAbsentLabel = (n: number) => t('planner.bar_more_absent', L, { n }),
     locale = appLocaleTag(),
     dateKindLabel = (kind: string) => kind.replace(/_/g, ' '),
     openDayLabel = (iso: string) => t('planner.open_day', L, { day: formatDay(iso, { locale: appLocaleTag() }) }),
-    tourWord = t('planner.bar_tour', L),
+    tourWord = 'Tour',
   }: Props = $props();
 
   const viewerTz = viewerTimeZone();
@@ -160,7 +141,7 @@
 
   // A performance without a venue zone reads its workspace's (the Agenda's rule).
   const workspacesQuery = createQuery(workspacesQueryOptions());
-  let workspaceTzById = $derived(new Map(($workspacesQuery.data?.items ?? []).map((w) => [w.id, w.timezone])));
+  let spaces = $derived(new Map(($workspacesQuery.data?.items ?? []).map((w) => [w.id, w])));
 
   // ── The rule: which tour is which (ADR-332 § 1), the Agenda's ─────────
   /* A released show or a cancelled date makes no tour and draws nothing. */
@@ -173,10 +154,6 @@
   let closures = $derived(mergeClosures(blackouts.filter((b) => b.company)));
   let perfById = $derived(new Map(livePerfs.map((p) => [p.id, p])));
   let dateById = $derived(new Map(liveDates.map((d) => [d.id, d])));
-  /* Marks only when they inform (ADR-286): one show on the sheet says nothing by its mark. */
-  let marksShown = $derived(marksInform([...livePerfs.map((p) => p.project?.id), ...liveDates.map((d) => d.project?.id)]));
-
-  // ── What a mark reads: its row, its hour ─────────────────────────────
   type Row = { key: string; sort: string; hour: string; held: boolean; perf: PerformanceEvent | null; date: DateEvent | null };
   const held = (status: string) => {
     const f = performanceStatusFamily(status);
@@ -184,13 +161,13 @@
   };
   function perfSort(p: PerformanceEvent): string {
     if (!p.start_at) return '';
-    const tz = p.venue?.timezone ?? workspaceTzById.get(perfWorkspaceId(p) ?? '') ?? null;
+    const tz = p.venue?.timezone ?? spaces.get(perfWorkspaceId(p) ?? '')?.timezone ?? null;
     return dualTime(p.start_at, tz, viewerTz).primary;
   }
   function perfHour(p: PerformanceEvent, sort: string): string {
     const starts = p.schedule?.filter((m) => m.kind === 'start') ?? [];
     if (starts.length > 1) {
-      const tz = p.venue?.timezone ?? workspaceTzById.get(perfWorkspaceId(p) ?? '') ?? null;
+      const tz = p.venue?.timezone ?? spaces.get(perfWorkspaceId(p) ?? '')?.timezone ?? null;
       const figs = [...new Set(starts.map((m) => hourMark(dualTime(m.at, tz, viewerTz).primary)).filter(Boolean))];
       if (figs.length > 0) return figs.join(' · ');
     }
@@ -217,67 +194,54 @@
     }
     return null;
   }
-  /** The rows of one day of a part, in clock order, each once. */
-  function rowsOn(marks: readonly TourMark[], day: string): Row[] {
-    const seen = new Map<string, Row>();
-    for (const m of marks) {
-      if (m.day !== day) continue;
-      const r = rowOf(m);
-      if (r && !seen.has(r.key)) seen.set(r.key, r);
+  type Card = Row & { city: string | null; travel: boolean; setups: Row[] };
+  const setup = (d: DateEvent | null) =>
+    d?.kind === 'rehearsal' || (d?.kind === 'other' && /^(montaje|muntatge|montage|setup|load[ -]in)\b/i.test(d.label || d.title || ''));
+  const whatOfDate = (d: DateEvent) => d.title || d.label || dateKindLabel(d.kind);
+
+  /** A shared city can hold several shows. Attach only a rehearsal of that
+      show, keeping an unrelated project, option or second booking separate. */
+  function cardsOn(pieces: StripPiece[], day: string, col: number) {
+    const seen = new Map<string, Card>();
+    function add(marks: TourMark[], city: string | null) {
+      for (const m of marks) {
+        if (m.day !== day) continue;
+        const row = rowOf(m);
+        if (row && !seen.has(row.key)) seen.set(row.key, { ...row, city, travel: m.kind === 'travel', setups: [] });
+      }
     }
-    return [...seen.values()].sort((a, b) => (!a.sort !== !b.sort ? (a.sort ? -1 : 1) : a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0));
-  }
-  const allRows = (marks: readonly TourMark[]) => [...new Set(marks.map((m) => m.day))].sort().flatMap((d) => rowsOn(marks, d));
-  /** The shows' marks on a ficha: one per project, in the order they come. */
-  function projectsOf(rs: readonly Row[]) {
-    const out = new Map<string, NonNullable<PerformanceEvent['project']>>();
-    for (const r of rs) {
-      const p = r.perf?.project ?? r.date?.project;
-      if (p && !out.has(p.id)) out.set(p.id, p as NonNullable<PerformanceEvent['project']>);
+    for (const p of pieces) {
+      if (p.col > col || col >= p.col + p.span || p.t === 'free') continue;
+      if (p.t === 'leg') add(p.leg.marks, p.leg.to);
+      else {
+        add(p.stop.marks, p.stop.city);
+        for (const trip of p.trips) add(trip.marks, trip.to);
+      }
     }
-    return [...out.values()];
-  }
-  /** The venue under a city: one, when every row there names the same. */
-  function venueOf(rs: readonly Row[]): string | null {
-    const names = new Set(rs.map((r) => (r.perf ? r.perf.venue_name || r.perf.venue?.name || '' : r.date?.venue_name || '')).filter(Boolean));
-    return names.size === 1 ? [...names][0]! : null;
-  }
-  /** What a date that is no performance is («Reunió de producció», «Residència»): its title, else its kind. */
-  const whatOfDate = (d: DateEvent) => d.title || dateKindLabel(d.kind);
-  /** A ficha of dates only (a meeting, a residency) is no performance: it says what it is under its city (one thing, said once). */
-  function onlyDatesWhat(rs: readonly Row[]): string | null {
-    if (rs.length === 0 || rs.some((r) => !r.date || r.date.kind === 'travel_day')) return null;
-    const names = new Set(rs.map((r) => whatOfDate(r.date!)));
-    return names.size === 1 ? [...names][0]! : null;
-  }
-  const cityOf = (stop: TourStop, rs: readonly Row[]) =>
-    stop.city ?? rs.find((r) => r.perf)?.perf?.venue_name ?? rs[0]?.date?.title ?? rs[0]?.date?.venue_name ?? '';
-  function shortLabel(city: string, project: PerformanceEvent['project'] | undefined, fallback: string) {
-    const place = city.trim().toLocaleUpperCase(locale);
-    if (place === 'BARCELONA') return 'BCN';
-    const word = place || (project && markText(project)) || fallback;
-    return Array.from(word.toLocaleUpperCase(locale)).slice(0, 3).join('');
+    const cards = [...seen.values()].sort((a, b) => (a.sort || '99').localeCompare(b.sort || '99'));
+    return cards.filter((r) => {
+      const d = r.date;
+      if (!d || r.travel || !setup(d)) return true;
+      const hosts = cards.filter((c) => c.perf && (d.performance_id ? c.perf.id === d.performance_id
+        : d.project && c.perf.project?.id === d.project.id && c.city === r.city && c.held === r.held));
+      if (hosts.length !== 1) return true;
+      hosts[0].setups.push(r);
+      return false;
+    });
   }
 
-  /** A trip's mode word («tren»), its hour and its show; it leans while tentative. */
-  function legWords(leg: TourLeg): { mode: string; hour: string; lean: boolean; project: PerformanceEvent['project'] | null } {
-    const r = rowsOn(leg.marks, leg.day)[0];
-    const d = r?.date;
-    const mode = d ? primaryTripMode(d.stages ?? []) : null;
-    return { mode: mode ? t(`planner.mode_${mode}`, L) : '', hour: r?.hour ?? '', lean: Boolean(r?.held), project: (d?.project as PerformanceEvent['project']) ?? null };
-  }
   const optionWord = t('planner.hold_plain', L);
-  const wd = (iso: string) => localeWeekdayShort(iso, locale).toLocaleLowerCase();
-  const lower = (s: string) => (s ? s[0]!.toLocaleLowerCase() + s.slice(1) : s);
-
-  // ── The clash (ADR-332 § 6): said always, never colour alone ─────────
+  const tourDates = (tour: PlanTour) => {
+    const day = (iso: string) => formatDay(iso, { weekday: false, locale });
+    return `${tour.first.slice(0, 7) === tour.last.slice(0, 7) ? Number(tour.first.slice(8)) : day(tour.first)}–${day(tour.last)}`;
+  };
   const isConfirmed = (id: string) => performanceStatusFamily(perfById.get(id)?.status ?? '') === 'confirmed';
   function clashOf(day: string, rs: readonly Row[]): ClashVM | null {
     const ids = new Set(rs.flatMap((r) => (r.perf ? [r.perf.id] : [])));
     return ids.size ? firmClash(clashesByDay?.get(day) ?? [], ids, isConfirmed) : null;
   }
   function clashWord(c: ClashVM): string {
-    if (c.severity === 'people') return t('planner.agenda_clash_two', L, { who: c.who ?? '' });
+    if (c.severity === 'people') return t('planner.month_clash_two', L, { who: c.who ?? '' });
     return c.company ? closedWord : t('planner.agenda_clash_out', L, { who: c.who ?? '' });
   }
 
@@ -575,6 +539,7 @@
 <div
   class="cal__grid"
   class:cal__grid--loading={loading}
+  class:cal__grid--travel={travelDays}
   class:cal__grid--doors={Boolean(onDayOpen || dayBody)}
   role="group"
   tabindex="-1"
@@ -619,15 +584,16 @@
             role="presentation"
           >
             <span class="cal__day-head">
-              {#snippet dayWord()}{#if day.iso.endsWith('-01')}{@const mw = monthWords(day.iso)}<span class="cal__mname cal__mname--l"
+              {#snippet dayWord()}{Number(day.iso.slice(8))}{#if day.iso.endsWith('-01')} {@const mw = monthWords(day.iso)}<span class="cal__mname cal__mname--l"
                     >{mw.long}</span
-                  ><span class="cal__mname cal__mname--s">{mw.short}</span>{:else}{Number(day.iso.slice(8, 10))}{/if}{/snippet}
+                  ><span class="cal__mname cal__mname--s">{mw.short}</span>{/if}{/snippet}
               {#if onDayOpen || dayBody}
                 <button
                   type="button"
                   class="cal__day-num"
                   title={openDayLabel(day.iso)}
                   aria-label={openDayLabel(day.iso)}
+                  aria-current={day.iso === todayIso ? 'date' : undefined}
                   aria-expanded={dayBody ? picked === day.iso : undefined}
                   onclick={() => openOrPick(day.iso)}>{@render dayWord()}</button
                 >
@@ -684,20 +650,21 @@
         {/if}
         <div
           class="cal__lane"
-          style="grid-row: {abs.lanes + 2}; grid-column: 1 / -1; grid-template-rows: {strip.head ? 'auto ' : ''}repeat({strip.lanes}, auto)"
+          style="grid-row: {abs.lanes + 2}; grid-column: 1 / -1; grid-template-rows: {strip.trays.length ? 'auto auto 1fr' : '1fr'}"
         >
           {#each strip.trays as tray (tray.key)}
-            <span
-              class="cal__tray"
-              class:cal__tray--cutl={tray.cutLeft}
-              class:cal__tray--cutr={tray.cutRight}
-              class:cal__tray--past={tray.tour.last < todayIso}
-              data-testid="month-tray"
-              style={place(tray, '1 / -1')}
-              title="{tourWord} · {tray.tour.name ?? tray.tour.cities.join(', ')}"
-            ></span>
-            <!-- «gira», once, where the tour starts: with a trip or with a ficha. -->
-            {#if !tray.cutLeft}<span class="cal__tray-w" data-testid="month-tray-word" style={place(tray, '1')}>{tourWord}</span>{/if}
+            <span class="cal__tray" class:cal__tray--cutl={tray.cutLeft} class:cal__tray--cutr={tray.cutRight}
+              data-testid="month-tray" style={place(tray, '1 / 3')} title="{tourWord} · {tray.tour.name ?? tray.tour.cities.join(', ')}"></span>
+            <span class="cal__rail" style={place(tray, '1')}>
+              {#if tray.cutLeft}<i class="cal__cut"></i>{/if}
+              <strong data-testid="month-tray-word">{tourWord}</strong>
+              {#if !tray.cutLeft && tray.span >= 2}<span>{tourDates(tray.tour)}</span>{/if}
+              <i class="cal__line"></i>
+              {#if tray.cutRight}
+                <span class="cal__continues">{t('planner.tour_continues', L, { day: Number(addDaysIso(week[6].iso, 1).slice(8)) })}</span>
+                <i class="cal__cut"></i>
+              {/if}
+            </span>
           {/each}
           {#each strip.closed as c (c.key)}
             <span
@@ -714,8 +681,31 @@
               ></span
             >
           {/each}
+          {#each week as { iso }, col (iso)}
+            {@const cards = cardsOn(strip.pieces, iso, col)}
+            {@const inside = strip.trays.some((p) => p.col <= col && col < p.col + p.span)}
+            {#if cards.length}
+              {@const clash = dayBody && picked === iso ? null : clashOf(iso, cards)}
+              <div class="cal__stack" class:cal__piece--past={iso < todayIso} class:cal__stack--tour={inside}
+                style={place({ col, span: 1 }, inside ? '2' : '1 / -1')}>
+                {#if clash}
+                  <span class="cal__clash" data-testid="month-clash">
+                    <TransportIcon mode="clash" /><span>{clashWord(clash)}</span>
+                  </span>
+                {/if}
+                {#each cards as card (card.key)}
+                  {@render monthCard(card, iso)}
+                {/each}
+              </div>
+            {/if}
+          {/each}
           {#each strip.pieces as piece (piece.key)}
-            {@render pieceOf(piece, strip.head ? 2 : 1)}
+            {#if piece.t === 'free'}
+              <span class="cal__free" data-testid="month-free" style={place(piece, '1 / -1')}>
+                <span class="cal__free-l">{gapLabel(piece.nights, piece.until)}</span>
+                <span class="cal__free-s" aria-hidden="true">{gapShortLabel(piece.nights)}</span>
+              </span>
+            {/if}
           {/each}
         </div>
       </div>
@@ -735,7 +725,7 @@
         style="--pick-from: {from + 1}; --pick-at: {((col - from + 0.5) / 3) * 100}%; --pick-at-all: {((col + 0.5) / 7) * 100}%"
         transition:slide|global={PICK_UNFOLD}
       >
-        <div class="cal__pick-in">{@render dayBody(iso, plan.tours.find((x) => x.first <= iso && iso <= x.last) ?? null)}</div>
+        <div class="cal__pick-in">{@render dayBody(iso, plan.tours.find((x) => x.first <= iso && iso <= x.last) ?? null, showCard)}</div>
       </div>
     {/if}
   {/each}
@@ -745,7 +735,7 @@
     {@const iso = picked}
     {#key iso}
       <aside class="cal__side" data-testid="month-pick" data-peek-day={iso} aria-label={openDayLabel(iso)}>
-        {@render dayBody(iso, plan.tours.find((x) => x.first <= iso && iso <= x.last) ?? null)}
+        {@render dayBody(iso, plan.tours.find((x) => x.first <= iso && iso <= x.last) ?? null, showCard)}
         {#if onDayCreate}
           <Button size="s" variant="secondary" onclick={() => onDayCreate?.(iso)}>{t('palette.new_date', L)}</Button>
         {/if}
@@ -754,120 +744,65 @@
   {/if}
 </div>
 
-{#snippet mark(project: PerformanceEvent['project'] | null | undefined)}
-  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}
+{#snippet mark(project: PerformanceEvent['project'] | undefined, small = false)}
+  {#if project}
+    <IdentityMark size={small ? '1rem' : '1.1rem'} accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />
+  {/if}
 {/snippet}
 
-<!-- A name that fades when long, its «?» kept outside the fade (rule 18:
-     the italic and the «?» go together, and the doubt is never what fades). -->
-{#snippet named(text: string, lean: boolean, cls: string)}
-  <span class="cal__name {cls}"><span class="cal__name-t fade-end" class:guess={lean}>{text}</span>{#if lean}<span class="cal__name-q guess">?</span>{/if}</span>
-{/snippet}
-
-<!-- A piece of the lane: a ficha per city, a trip, a hole. `row0` is the
-     lane's first row of pieces (the second when a tour opens its head). -->
-{#snippet pieceOf(piece: StripPiece, row0: number)}
-  {@const style = place(piece, String(piece.lane + row0))}
-  {@const past = (piece.t === 'stop' ? piece.days[piece.days.length - 1] : piece.t === 'leg' ? piece.leg.day : '9999') < todayIso}
-  {#if piece.t === 'stop' && piece.off}
-    {@const d = allRows(piece.stop.marks)[0]?.date}
-    <span class="cal__off" class:cal__piece--past={past} data-testid="month-off" {style}
-      >{d?.title || lower(dateKindLabel(d?.kind ?? 'day_off'))}</span
-    >
-  {:else if piece.t === 'stop'}
-    {@const rs = allRows(piece.stop.marks)}
-    {@const lean = rs.length > 0 && rs.every((r) => r.held)}
-    {@const city = cityOf(piece.stop, rs)}
-    {@const projects = projectsOf(rs)}
-    <!-- Two shows in one ficha: each hour carries its own mark (ADR-332 § 2). -->
-    {@const perRow = projects.length > 1}
-    {@const what = onlyDatesWhat(rs)}
-    {@const venue = what ?? venueOf(rs)}
-    {@const byDay = piece.days.map((day) => ({ day, rs: rowsOn(piece.stop.marks, day) }))}
-    {@const clashes = byDay.flatMap(({ day, rs: dr }) => {
-      const c = clashOf(day, dr);
-      return c ? [{ day, c }] : [];
-    })}
-    <div
-      class="cal__stop"
-      style:--stop-ink={projects.length === 1 ? accentVarFor(projects[0]) : undefined}
-      class:cal__stop--tour={piece.tour !== null}
-      class:cal__stop--hold={lean}
-      class:grain={lean}
-      class:cal__stop--cutl={piece.cutLeft}
-      class:cal__stop--cutr={piece.cutRight}
-      class:cal__stop--clash={clashes.length > 0}
-      class:cal__piece--past={past && clashes.length === 0}
-      data-testid="month-stop"
-      data-first={piece.days[0]}
-      {style}
-    >
-      <span class="cal__stop-head">
-        {#if !perRow}{#each projects as p (p.id)}{@render mark(p)}{/each}{/if}
-        {#if narrow}
-          <span class="cal__stop-city" class:guess={lean} title={city || projects[0]?.name}>
-            <span class="visually-hidden">{city || projects[0]?.name}</span><span aria-hidden="true">{shortLabel(piece.stop.city ?? '', projects[0], city)}</span>{#if lean}?{/if}
-          </span>
-        {:else}
-          {@render named(city, lean, 'cal__stop-city')}
-        {/if}
-      </span>
-      {#if venue && venue !== city}<span class="cal__stop-venue" class:cal__stop-venue--what={what !== null} class:guess={lean}>{venue}</span>{/if}
-      <span class="cal__stop-days" style="grid-template-columns: repeat({piece.span}, minmax(0, 1fr))">
-        {#each byDay as { day, rs: dr } (day)}
-          {@const hit = clashes.find((x) => x.day === day)}
-          <span class="cal__stop-day" class:cal__stop-day--past={day < todayIso && !hit} data-day={day}>
-            {#each piece.trips.filter((l) => l.day === day) as leg, j (j)}
-              {@const tw = legWords(leg)}
-              {#if tw.hour}<span class="cal__trip" class:guess={tw.lean}>→{tw.hour}{#if tw.lean}?{/if}</span>{/if}
-            {/each}
-            {#each dr as r (r.key)}
-              <span class="cal__row">
-                {#if perRow}{@render mark(r.perf?.project ?? (r.date?.project as PerformanceEvent['project']))}{/if}
-                {#if r.hour}
-                  <span
-                    class="cal__hh"
-                    class:guess={r.held}
-                    class:cal__hh--clash={Boolean(hit && r.perf && hit.c.event_ids.includes(r.perf.id))}>{r.hour}{#if r.held}?{/if}</span
-                  >
-                {:else if r.held && r.perf}
-                  <!-- An option with no hour yet still says it is there (the drawing). -->
-                  {@render named(optionWord, true, 'cal__hh cal__hh--word')}
-                {/if}
-                {#if perRow && r.date && r.date.kind !== 'travel_day'}<span class="cal__hh-what" class:guess={r.held}>{whatOfDate(r.date)}</span>{/if}
-              </span>
-              {#if hurry && r.perf?.id === hurry.id}
-                <!-- The screen's one amber (S1): the option whose «decide by» is nearest. -->
-                <span class="cal__due" class:cal__due--urgent={urgent.holds} data-testid="month-due"
-                  ><i class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></i>{dueWord}</span
-                >
-              {/if}
-            {/each}
-          </span>
-        {/each}
-      </span>
-      <!-- The clash is said once (ADR-342 § 2): with its day open, the open day says it. -->
-      {#each clashes.filter((x) => !(dayBody && inPlace && picked === x.day)) as { day, c } (day)}
-        <span class="cal__clash" data-testid="month-clash">{wd(day)} · {clashWord(c)}</span>
-      {/each}
+{#snippet showCard(row: DayOpenRow)}
+  {@const perf = perfById.get(row.refId)}
+  {#if perf}
+    {@const city = perf.city || perf.venue?.city || null}
+    {@const extra = row.sub?.split(' · ').filter((part) => part !== city).join(' · ')}
+    <div class="cal__detail" class:cal__piece--past={perf.performed_at.slice(0, 10) < todayIso}>
+      {@render monthCard({
+        key: row.key, perf, city, date: null, travel: false, hour: row.at ?? '', held: row.leans, setups: []
+      }, perf.performed_at.slice(0, 10), extra ?? '')}
     </div>
-  {:else if piece.t === 'leg'}
-    {@const w = legWords(piece.leg)}
-    <!-- A loose trip says where it goes and whose it is (the Agenda's line). -->
-    {@const dest = piece.tour === null ? piece.leg.to : null}
-    <span class="cal__leg" class:cal__leg--tour={piece.tour !== null} class:cal__piece--past={past} data-testid="month-leg" {style} title={piece.leg.to ?? undefined}>
-      {#if dest}<span class="cal__leg-to">{@render mark(w.project)}{@render named(dest, w.lean, 'cal__leg-dest')}</span>{/if}
-      <span class="cal__leg-arrow" class:guess={w.lean}>→{#if w.lean && !dest}?{/if}</span>
-      {#if w.hour || w.mode}<span class="cal__leg-hh" class:guess={w.lean}
-          >{#if w.mode}<span class="cal__leg-mode">{w.mode}</span>{/if} {w.hour}</span
-        >{/if}
-    </span>
+  {/if}
+{/snippet}
+
+{#snippet monthCard(r: Omit<Card, 'sort'>, iso: string, detail?: string)}
+  {@const project = r.perf?.project ?? r.date?.project}
+  {#if r.travel && r.date}
+    {@const trip = monthTrip(r.date)}
+    {@const direction = trip.direction ? t(trip.direction, L) : ''}
+    {@const mode = trip.mode === 'other' ? direction || t('planner.kind_travel_day', L)
+      : [t(`planner.mode_${trip.mode}`, L), direction].filter(Boolean).join(' · ')}
+    <div class="cal__leg" data-testid="month-leg" class:guess={r.held}>
+      <span class="cal__leg-head">
+        <TransportIcon mode={trip.mode} /><span>{mode}</span><i class="cal__trace"></i>{@render mark(project, true)}
+      </span>
+      {#if trip.destination}<span class="cal__leg-to">{trip.destination}</span>{/if}
+      {#if r.hour}<span class="cal__hh">{r.hour}</span>{/if}
+    </div>
+  {:else if r.date?.kind === 'day_off'}
+    <span class="cal__off" data-testid="month-off">{whatOfDate(r.date)}</span>
   {:else}
-    <span class="cal__free" data-testid="month-free" {style}
-      ><span class="cal__free-l">{gapLabel(piece.nights, piece.until)}</span><span class="cal__free-s" aria-hidden="true"
-        >{gapShortLabel(piece.nights)}</span
-      ></span
-    >
+    {@const space = spaces.get((r.perf ? perfWorkspaceId(r.perf) : project?.workspace_id) ?? '')}
+    {@const venue = r.perf?.venue_name || r.perf?.venue?.name || r.date?.venue_name}
+    {@const city = r.city || venue || (r.date && !setup(r.date) ? whatOfDate(r.date) : null)}
+    {@const what = r.date && !setup(r.date) ? whatOfDate(r.date) : null}
+    <div class="cal__stop" class:cal__stop--hold={r.held} class:grain={r.held} data-testid={detail === undefined ? 'month-stop' : 'day-show'} data-first={iso}
+      style:--stop-ink={project ? accentVarFor(project) : undefined}>
+      <span class="cal__stop-head cal__stop-day" data-day={iso}>
+        {@render mark(project)}
+        {#if space}<span class="cal__company" title={space.name}>{space.name}</span>{/if}
+        {#if r.hour}<span class="cal__hh">{r.hour}</span>{/if}
+      </span>
+      {#if city}<span class="cal__stop-city">{city}</span>{/if}
+      {#if venue && venue !== city}<span class="cal__stop-venue">{venue}</span>{/if}
+      {#if what && what !== city && what !== venue}<span class="cal__stop-venue">{what}</span>{/if}
+      {#each setup(r.date) ? [r] : r.setups as item (item.key)}
+        <span class="cal__setup"><TransportIcon mode="setup" /><span>{whatOfDate(item.date!)}{item !== r && item.hour ? ' · ' + item.hour : ''}</span></span>
+      {/each}
+      {#if r.held}<em>{detail || optionWord}</em>{:else if detail}<span class="cal__stop-venue">{detail}</span>{/if}
+      {#if detail === undefined && hurry && r.perf?.id === hurry.id}
+        <span class="cal__due" class:cal__due--urgent={urgent.holds} data-testid="month-due"
+          ><i class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></i>{dueWord}</span>
+      {/if}
+    </div>
   {/if}
 {/snippet}
 
@@ -904,16 +839,9 @@
       overscroll-behavior: contain;
     }
     .cal__grid {
-      /* ONE AXIS PER COLUMN (revisión 219 § 3): the air between a piece and
-         its column's edge, the air of the number in its cell, and so where
-         the ink of a column starts: the weekday, the number, the city and
-         each day's hour all begin at `--cal-ink` from the column's start,
-         by construction (a ficha's padding is what is left of it). */
-      --cal-pad: var(--space-2xs);
+      --cal-pad: var(--space-xs);
       --cal-head-pad: var(--space-s);
       --cal-ink: calc(var(--cal-pad) + var(--cal-head-pad));
-      /* How far a tour's tray shows around its fichas, on every side. */
-      --cal-tray-in: var(--space-2xs);
       display: flex;
       flex-direction: column;
       transition: opacity var(--transition);
@@ -943,8 +871,7 @@
       position: sticky;
       inset-block-start: var(--month-axis-top, var(--header-height));
       z-index: 2;
-      background: var(--bg-light);
-      border-radius: var(--radius-l) var(--radius-l) 0 0;
+      background: var(--bg);
     }
     .cal__weekday {
       text-transform: capitalize;
@@ -971,9 +898,6 @@
       grid-template-columns: repeat(7, minmax(0, 1fr));
       min-block-size: calc(var(--control-size-m) * 2);
     }
-    .cal__day--sel {
-      background: color-mix(in oklch, var(--brand) 8%, var(--bg));
-    }
     .cal__num {
       position: relative;
       min-inline-size: 0;
@@ -988,10 +912,6 @@
       cursor: pointer;
     }
 
-    /* THE NUMBER IN THE SERIF (the drawing): the place is the reading, the
-       number the way in. Past days step back; the number keeps its door. */
-    /* «HOY» never leaves its cell: where the number and the word do not fit
-       on one line (two figures at 390), the word goes under the number. */
     .cal__day-head {
       display: flex;
       flex-wrap: wrap;
@@ -1037,8 +957,9 @@
         text-align: start;
       }
     }
-    /* On the first, the month name replaces the day number (ADR-209). */
+
     .cal__mname {
+      margin-inline-start: var(--space-2xs);
       font-size: inherit;
       font-weight: 600;
     }
@@ -1051,25 +972,14 @@
       }
     }
 
-    /* TODAY IS THE ONE FULL PIECE (ADR-332 § 3): the cell of its number on
-       the focus surface. Red is the clash's (rule 20). */
-    .cal__day--today .cal__day-head {
-      background: var(--surface-focus);
-      color: var(--surface-focus-ink);
-    }
+    .cal__day--today .cal__day-head { background: var(--text-color); }
     .cal__day--today .cal__day-num,
-    .cal__day--today[data-hover] button.cal__day-num {
-      color: var(--surface-focus-ink);
-    }
-    .cal__today {
-      font-size: var(--text-xs);
-      color: var(--surface-focus-ink);
-    }
-    /* The open day: its number underlined, the door it came through. */
+    .cal__day--today[data-hover] button.cal__day-num,
+    .cal__today { color: var(--bg); }
+    .cal__today { font-size: var(--text-xs); }
     .cal__num.cal__day--sel .cal__day-head {
-      box-shadow: inset 0 calc(-1 * var(--line-thick)) currentColor;
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
+      outline: var(--line-hairline) solid var(--text-color);
+      outline-offset: 1px;
     }
 
     /* ── THE LANE (ADR-332 § 3) ─────────────────────────────────────────
@@ -1083,25 +993,63 @@
       pointer-events: none;
     }
 
-    /* THE TOUR · the sunk tray behind its days (rule 2: the ground). It
-       leaves open by Sunday and enters open by Monday. */
+    .cal__tray, .cal__rail { margin-inline: var(--cal-pad); }
     .cal__tray {
       border-radius: var(--radius-l);
       background: var(--tour-tray);
     }
-    /* «gira», once, where the tour starts, on its own head row. */
-    .cal__tray-w {
-      align-self: start;
+    .cal__rail {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
       min-inline-size: 0;
-      padding: var(--cal-tray-in) 0 0 var(--cal-ink);
-      font-family: var(--font-mono);
+      padding: var(--space-xs) var(--cal-head-pad);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
+      container-type: inline-size;
+    }
+    .cal__rail strong {
       font-size: var(--text-2xs);
-      line-height: 1;
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
-      color: var(--text-faint);
-      white-space: nowrap;
-      overflow: hidden;
+    }
+    .cal__line, .cal__trace {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      opacity: 0.6;
+    }
+    .cal__line::before, .cal__trace::before {
+      content: '';
+      flex: 1;
+      border-block-start: var(--line-hairline) solid;
+    }
+    .cal__line::after, .cal__trace::after {
+      content: '';
+      inline-size: 0.3rem;
+      aspect-ratio: 1;
+      border: var(--line-hairline) solid;
+      border-radius: var(--radius-circle);
+    }
+    .cal__line::after { background: currentColor; }
+    .cal__rail:has(.cal__continues):not(:has(.cal__cut:first-child)) .cal__line { flex-direction: row-reverse; }
+    .cal__trace { min-inline-size: 1.2rem; }
+    .cal__cut {
+      flex: none;
+      inline-size: 0.4rem;
+      block-size: 0.75em;
+      border-inline: var(--line-thin) solid;
+      transform: skewX(-23deg);
+    }
+    @container (max-width: 20rem) {
+      .cal__continues { display: none; }
+    }
+    @container (max-width: 9rem) {
+      .cal__rail span { display: none; }
+    }
+    @container (max-width: 4rem) {
+      .cal__rail strong { display: none; }
     }
     .cal__tray--cutl {
       border-start-start-radius: 0;
@@ -1147,149 +1095,105 @@
       white-space: nowrap;
     }
 
-    /* A FICHA (rule 2): raised paper, a fine rule, a large radius. One per
-       city over its days; the hour of each day in its own column. */
-    .cal__stop {
-      /* Its edges (margin, border) on each side; its start padding is what
-         is left to the column's ink, so the city starts on the axis. */
-      --m-s: var(--cal-pad);
-      --m-e: var(--cal-pad);
-      --b-s: var(--line-thick);
-      --b-e: var(--line-hairline);
-      --pad-e: var(--space-xs);
-      display: flex;
-      flex-direction: column;
-      gap: var(--line-hairline);
+    .cal__stack {
       min-inline-size: 0;
-      margin-block: var(--space-2xs);
-      margin-inline: var(--m-s) var(--m-e);
-      padding-block: var(--space-xs);
-      padding-inline: calc(var(--cal-ink) - var(--m-s) - var(--b-s)) var(--pad-e);
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-inline-width: var(--b-s) var(--b-e);
-      border-inline-start-color: var(--stop-ink, var(--border-color-light));
+      align-self: start;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      margin-inline: var(--cal-pad);
+      font-size: var(--text-s);
+      line-height: 1.28;
+      overflow-wrap: anywhere;
+      container-type: inline-size;
+    }
+    .cal__stop, .cal__leg {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xs);
+      padding: var(--space-s);
       border-radius: var(--radius-m);
       background: var(--bg-light);
-      overflow: hidden;
     }
-    /* On a tour's tray the ficha stands in from it on every side: the tray
-       shows around it (the Agenda's tray, § 1). */
-    .cal__stop--tour {
-      --m-s: calc(var(--cal-pad) + var(--cal-tray-in));
-      --m-e: calc(var(--cal-pad) + var(--cal-tray-in));
-      margin-block: var(--cal-tray-in);
-      background: var(--bg-ultra-light);
+    .cal__stop {
+      border-inline-start: var(--line-thick) solid var(--stop-ink, var(--text-faint));
+      box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-light);
     }
-    .cal__stop--cutl {
-      --m-s: 0px;
-      --b-s: 0px;
-      border-start-start-radius: 0;
-      border-end-start-radius: 0;
-    }
-    .cal__stop--cutr {
-      --m-e: 0px;
-      --b-e: 0px;
-      border-start-end-radius: 0;
-      border-end-end-radius: 0;
-    }
-    /* Everything there an option: no paper yet, a dashed edge (rule 18). */
-    .cal__stop--hold {
-      background: transparent;
-      border-style: dashed;
-      border-color: var(--border-color-dark);
-    }
-    .cal__month-body--split .cal__stop-venue {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      line-height: 1.25;
-      mask-image: none;
-    }
-    .cal__month-body--split .cal__stop-head {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .cal__stop-head {
+    .cal__stop-head, .cal__leg-head, .cal__setup, .cal__clash {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-2xs) var(--space-xs);
-      min-inline-size: 0;
+      gap: var(--space-xs);
     }
-    .cal__stop-head :global(.mark) {
-      flex: none;
-    }
-    /* A LONG NAME FADES, IT IS NOT CUT WITH «…» (ADR-332, límite conocido).
-       The fade lies on the name's own trailing air, so a name that fits
-       keeps its last letter; its «?» stands outside the fade and is drawn
-       back over that air (rule 18: the doubt never fades). */
-    .cal__name {
-      display: flex;
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      max-inline-size: 100%;
-    }
-    .cal__name-q {
-      flex: none;
-    }
-    /* The fade only where the name does not fit (`.fade-end`, base.css): a
-       name that fits is whole and the «?» follows its last letter, and one
-       that is cut fades before the «?», never under it. */
-    .cal__stop-venue {
-      min-inline-size: 0;
-      max-inline-size: 100%;
+    .cal__stop-head { margin-block-end: var(--space-2xs); }
+    .cal__detail { min-inline-size: 0; overflow-wrap: anywhere; padding-block: var(--space-2xs); }
+    :is(.cal__stack, .cal__detail) :global(.mark) { flex: none; }
+    :is(.cal__stack, .cal__detail) :global(.mark__chip .mark__svg) { inline-size: 80%; block-size: 80%; }
+    .cal__company {
+      font-size: 0.87em;
+      font-weight: 490;
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
-      mask-image: linear-gradient(to right, black calc(100% - var(--space-s)), transparent);
+      text-overflow: ellipsis;
     }
-    .cal__stop-city {
-      font-size: var(--text-s);
-      font-weight: var(--lead-weight);
-      color: var(--text-color);
+    .cal__hh {
+      font-size: 0.92em;
+      font-weight: 595;
+      font-variant-numeric: tabular-nums;
     }
-    .cal__stop-venue {
-      font-size: var(--text-xs);
+    .cal__stop-head .cal__hh { margin-inline-start: auto; flex: none; max-inline-size: 70%; overflow-wrap: normal; }
+    .cal__stop-city { font-weight: 625; }
+    .cal__stop-venue, .cal__setup, .cal__stop em {
       color: var(--text-muted);
+      font-size: 0.92em;
     }
-    /* THE DAYS RUN ON THE WEEK'S OWN COLUMNS (§ 3): the row of days takes
-       back the ficha's edges on both sides, so each day is exactly its
-       column and its hour starts on the column's ink, under its number. */
-    .cal__stop-days {
-      display: grid;
-      margin-block-start: var(--space-2xs);
-      margin-inline: calc(-1 * var(--cal-ink)) calc(-1 * (var(--m-e) + var(--b-e) + var(--pad-e)));
+    .cal__setup { font-size: 0.84em; }
+    .cal__stop--hold { border-inline-start-color: var(--text-faint); }
+    .cal__stop--hold::after {
+      mask-image: linear-gradient(108deg, transparent 42%, currentColor 85%);
+      opacity: 1;
     }
-    .cal__stop-day {
-      display: flex;
-      flex-direction: column;
+    .cal__stop em { font-weight: 550; }
+    .cal__stop em::first-letter, .cal__leg-head span::first-letter { text-transform: uppercase; }
+    .cal__clash {
+      letter-spacing: var(--tracking-tight);
+      color: var(--signal-clash);
+      font-weight: var(--signal-urgent-weight);
+      font-size: 0.86em;
       align-items: start;
-      min-inline-size: 0;
-      padding-inline: var(--cal-ink) var(--cal-pad);
+      text-wrap: balance;
     }
-    /* The last day ends where the ficha's paper ends, not under its edge:
-       an «opción?» or a «vence» there is never clipped. */
-    .cal__stop-day:last-child {
-      padding-inline-end: calc(var(--m-e) + var(--b-e) + var(--pad-e));
+    .cal__leg { background: var(--calendar-trip-paper); color: var(--calendar-trip-ink); }
+    .cal__leg-head { font-size: 0.93em; font-weight: 600; letter-spacing: var(--tracking-tight); }
+    .cal__leg-head span { overflow-wrap: normal; hyphens: auto; }
+    .cal__stack--tour .cal__leg { padding-inline: var(--space-xs); }
+    .cal__stack--tour .cal__leg-head { gap: var(--space-2xs); }
+    .cal__leg-to { font-weight: 550; color: var(--text-color); }
+    .cal__stack--tour { padding-block-end: var(--space-s); }
+    .cal__stack--tour :is(.cal__stop, .cal__leg) {
+      padding-block: var(--space-2xs);
+      background: transparent;
+      box-shadow: none;
+      border-radius: var(--radius-xs);
+      margin-inline: var(--space-xs);
     }
-    .cal__row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 var(--space-2xs);
-      min-inline-size: 0;
-      max-inline-size: 100%;
-    }
-    .cal__row :global(.mark) {
-      flex: none;
-    }
-    /* In a ficha of two shows, what a date that is no performance is. */
-    .cal__hh-what {
-      min-inline-size: 0;
-      max-inline-size: 100%;
-      font-size: var(--text-2xs);
+    .cal__piece--past :is(.cal__stop:not(.cal__stop--hold), .cal__leg) {
       color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      mask-image: linear-gradient(to right, black calc(100% - var(--space-xs)), transparent);
+      filter: saturate(0.55);
+    }
+    .cal__piece--past .cal__leg-to { color: inherit; }
+    .cal__piece--past :is(.cal__stop:not(.cal__stop--hold), .cal__leg) :global(.mark) { opacity: var(--season-past-opacity); }
+    .cal__grid--travel .cal__lane :is(.cal__stop, .cal__rail, .cal__tray, .cal__off, .cal__free) { opacity: 0.42; }
+    .cal__grid--travel .cal__leg {
+      outline: var(--line-hairline) solid var(--calendar-trip-ink);
+      background: var(--calendar-trip-paper);
+    }
+    @container (max-width: 8.5rem) {
+      .cal__stop, .cal__leg { padding-inline: var(--space-xs); }
+      .cal__stop-head, .cal__leg-head { gap: var(--space-2xs); }
+      .cal__trace { display: none; }
+      .cal__leg-head span { overflow-wrap: anywhere; }
+      .cal__leg-head :global(.mark) { margin-inline-start: auto; }
     }
     /* THE SCREEN'S ONE AMBER (S1): the ring and «vence»; in ink when the
        screen's amber is another block's. */
@@ -1305,88 +1209,6 @@
       font-weight: var(--signal-urgent-weight);
       color: var(--missing-ink);
     }
-    .cal__hh,
-    .cal__trip {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      line-height: 1.4;
-      color: var(--text-color);
-      white-space: nowrap;
-    }
-    .cal__trip {
-      color: var(--text-muted);
-    }
-    .cal__stop-day--past .cal__hh,
-    .cal__stop-day--past .cal__trip {
-      color: var(--text-faint);
-    }
-    /* THE CLASH (ADR-332 § 6, rule 23): the hour in its signal with its
-       rule's style, and the sentence under it; with «Quién falta» off too. */
-    .cal__hh--clash {
-      font-weight: var(--signal-urgent-weight);
-      color: var(--signal-clash);
-      /* The clash's rule under the hour, in its style (solid; double where
-         colour is not enough): a border, never an underline (the guard). */
-      border-block-end: var(--line-thick) var(--signal-clash-style) var(--signal-clash);
-    }
-    .cal__clash {
-      font-size: var(--text-xs);
-      font-weight: var(--signal-urgent-weight);
-      line-height: 1.3;
-      color: var(--signal-clash);
-    }
-    /* THE PAST DIMS PIECE BY PIECE, never as a block holding a clash or the
-       keyboard's focus (SeasonRows' rule): its words step back, the mark too. */
-    .cal__piece--past .cal__stop-city,
-    .cal__piece--past .cal__stop-venue,
-    .cal__piece--past.cal__leg,
-    .cal__piece--past.cal__off {
-      color: var(--text-faint);
-    }
-    .cal__piece--past :global(.mark) {
-      opacity: var(--season-past-opacity);
-    }
-
-    /* THE TRIP · an arrow in its day, with its hour (and its mode where
-       there is room); it leans with its «?» while not settled. */
-    .cal__leg {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-inline-size: 0;
-      margin: var(--space-2xs) var(--cal-pad);
-      padding-block: var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-    /* A loose trip: its show's mark and where it goes, over the arrow. */
-    .cal__leg-to {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: var(--space-2xs);
-      min-inline-size: 0;
-      max-inline-size: 100%;
-      font-family: var(--font-sans);
-      font-size: var(--text-xs);
-      color: var(--text-color);
-    }
-    .cal__leg-to :global(.mark) {
-      flex: none;
-    }
-    .cal__piece--past .cal__leg-to {
-      color: var(--text-faint);
-    }
-    .cal__leg-arrow {
-      font-family: var(--font-sans);
-      font-size: var(--text-m);
-      line-height: 1;
-    }
-
     /* A day off, a hole: the margin voice, said where it starts. */
     .cal__off,
     .cal__free {
@@ -1420,10 +1242,6 @@
         display: inline;
       }
     }
-    .cal__hh--word {
-      color: var(--text-muted);
-    }
-
     /* ── «QUIÉN FALTA» · a person out: the calm face, the name ──────────── */
     .cal__bar {
       display: flex;
@@ -1511,57 +1329,44 @@
       rotate: 45deg;
     }
 
-    /* ── A PHONE (ADR-209): a column is ~50px. The mark sits over the city,
-       the hour under; venue and the trip's mode stay for the wide screen. */
+    /* The phone keeps the marks and the hold word. Open the column for the full day. */
     @media (max-width: 47.999rem) {
-      .cal__grid {
-        --cal-pad: var(--line-hairline);
-        --cal-head-pad: var(--space-2xs);
-        --cal-tray-in: var(--line-hairline);
+      .cal__grid { --cal-pad: var(--space-2xs); --cal-head-pad: var(--space-2xs); }
+      .cal__weekday { text-align: center; padding-inline: 0; }
+      .cal__day-head { margin-inline: auto; justify-content: center; min-inline-size: 2rem; }
+      .cal__mname { font-size: var(--text-2xs); }
+      .cal__rail { gap: var(--space-2xs); font-size: var(--text-2xs); }
+      .cal__bar { gap: var(--space-2xs); padding-inline: var(--space-2xs); }
+      .cal__wd--l, .cal__closed-w--l, .cal__today, .cal__leg-head :global(.mark) { display: none; }
+      .cal__stack .cal__company, .cal__stack .cal__stop-head .cal__hh, .cal__stack .cal__stop-venue,
+      .cal__leg-head span, .cal__leg-to, .cal__leg .cal__hh,
+      .cal__setup span, .cal__clash span, .cal__stack .cal__stop:has(.cal__stop-head :global(.mark)) .cal__stop-city {
+        position: absolute;
+        inline-size: var(--line-hairline);
+        block-size: var(--line-hairline);
+        clip-path: inset(50%);
+        overflow: hidden;
       }
-      .cal__wd--l,
-      .cal__closed-w--l,
-      .cal__stop-venue,
-      .cal__leg-mode {
-        display: none;
+      .cal__wd--s, .cal__closed-w--s { display: inline; }
+      .cal__stack { font-size: var(--text-xs); text-align: center; }
+      .cal__stack :is(.cal__stop, .cal__leg) {
+        margin: 0;
+        padding: var(--space-xs) 0;
+        place-items: center;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
       }
-      .cal__wd--s,
-      .cal__closed-w--s {
-        display: inline;
+      .cal__stack:not(.cal__stack--tour) .cal__leg, .cal__grid--travel .cal__stack .cal__leg {
+        background: var(--calendar-trip-paper);
       }
-      .cal__hh-what {
-        display: none;
+      .cal__stack .cal__stop--hold {
+        background: var(--bg-light);
+        border-inline-start: var(--line-thin) solid var(--text-faint);
       }
-      .cal__day-head {
-        column-gap: var(--space-2xs);
-        padding-block: 0;
-      }
-      .cal__day-num {
-        font-size: var(--text-s);
-      }
-      .cal__stop:not(.cal__stop--cutl) { --b-s: var(--line); }
-      .cal__stop {
-        --pad-e: var(--line-hairline);
-        border-radius: var(--radius-m);
-      }
-      .cal__bar {
-        gap: var(--space-2xs);
-        padding-inline: var(--space-2xs);
-      }
-      .cal__stop-head {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .cal__stop-city {
-        font-family: var(--font-sans);
-        white-space: nowrap;
-        font-size: var(--text-xs);
-      }
-      .cal__hh,
-      .cal__trip,
-      .cal__clash {
-        font-size: var(--text-2xs);
-      }
+      .cal__stack .cal__stop--hold::after { mask-image: linear-gradient(currentColor, transparent 36% 64%, currentColor); }
+      .cal__clash { justify-content: center; }
+      .cal__leg-head { font-size: var(--text-m); }
       .cal__pick-in {
         --pick-notch-at: var(--pick-at-all);
         grid-column: 1 / -1;

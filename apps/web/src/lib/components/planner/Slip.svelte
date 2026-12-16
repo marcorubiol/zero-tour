@@ -1,38 +1,7 @@
 <script lang="ts">
-  /**
-   * THE SLIP · one vocabulary, four placings (ADR-095 §0).
-   *
-   * Everything that happens draws as this: the month cell, the board cell, the
-   * flow row and the day card carry the SAME fields in the SAME order — pack
-   * (whose · what) · hour · state · name · city · gloss. The only thing that
-   * differs between placings is WHERE THE HOUR LIVES, and that is the caller's
-   * business, not this component's.
-   *
-   * It replaces `PerfChip` and `DateChip`, and it is the object the board must
-   * render too. Three implementations of one card is how the month came to
-   * print a country code the board could not, and how a held gig and a
-   * tentative rehearsal ended up with two ways of saying the same doubt.
-   *
-   * THE HEAD LINE, and this is the law that moved most: the PACK opens it —
-   * monogram + the kind word, `flex: none`, never yielding — and the CLOCK
-   * follows immediately. Not the right edge, which is what the month did.
-   * A right-aligned clock column promises its members are commensurable
-   * measurements of one kind, and they are not: `19h–20h30` is a span, `22h`
-   * is an instant, and NO HOUR AT ALL is a real, frequent state. It offers a
-   * scan it cannot support, for a question nobody asks here — in a month you
-   * are reading commitments, and the hour is a detail you check after you have
-   * found the date. Beside the pack it is a sentence: `MM SHOW? 18h30`.
-   *
-   * If something has to go it is the END TIME; the pack never yields, because
-   * `SHOW` vs `PRESS` vs `TRAVEL` is not recoverable from anything else and a
-   * half-glyph is worse than a second line.
-   *
-   * Styles live HERE and not in a parent's `:global` block — that is what let
-   * the board invent its own grammar in the first place. The host cell owns
-   * only `container-type: inline-size`, so the CELL decides what a slip can
-   * afford. Width is measured, never declared: «that cell does not give the
-   * width» is true at 85px and false at 143px.
-   */
+  /* Shared slip for the board, diary and compact rows. Month cards have
+     their own header in MonthGrid. The host sets the available width. */
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import { accentVarFor } from '$lib/utils/accent';
   import type { Slip, SlipKind } from '$lib/month-events';
@@ -105,7 +74,7 @@
      * between the four placings (ADR-095 §0).
      *
      * `cell` (month, board): the clock sits BESIDE the pack, so the head
-     * reads as a sentence — `MM SHOW? 18h30`.
+     * reads as a sentence — `MM SHOW 18h30`.
      * `compact` (the season's strip): one line, monogram and place, no
      * clock at all — see THE COMPACT PLACING below.
      * `row` (the diary): the clock sits UNDER the pack in a fixed column, so
@@ -184,12 +153,8 @@
     if (fresh && el) return freshMounted(slip.id, el);
   });
 
-  let stateWord = $derived(stateLabel(slip));
-  /* The grain is the doubt's MATERIAL, laid on paper: a bare slip has no
-     paper, so it keeps the doubt in its words (italic, «?») and leaves no
-     dotted patch that covers the name and stops short of the date beside it
-     (diseño B10, the rail's «next»). */
   let held = $derived(slip.cert === 'hold' || slip.cert === 'proposed');
+  let stateWord = $derived(stateLabel(slip) || (held ? t('planner.hold_plain', L) : null));
   let kindWord = $derived(kindLabel(slip.kind, slip.project ? tradeFor(slip.project.workspace_id) : undefined));
   let nameIsKind = $derived(!slip.lead && slip.name.trim().toLowerCase() === kindWord.trim().toLowerCase());
 </script>
@@ -223,7 +188,7 @@
               mini
               accent={accentVarFor(slip.project)}
               name={slip.project.name}
-              initials={slip.project.initials}
+              initials={slip.project.initials} icon={slip.project.icon} slug={slip.project.slug}
             />
           </span>
         {:else}
@@ -231,12 +196,13 @@
             mini
             accent={accentVarFor(slip.project)}
             name={slip.project.name}
-            initials={slip.project.initials}
+            initials={slip.project.initials} icon={slip.project.icon} slug={slip.project.slug}
           />
         {/if}
       {/if}
+      {#if slip.mode}<TransportIcon mode={slip.mode} />{/if}
       <span class="slip__kind" class:slip__kind--q={held}
-        >{kindWord}{#if held}?{/if}</span
+        >{slip.mode && slip.mode !== 'other' ? t(`planner.mode_${slip.mode}`, L) : kindWord}</span
       >
     </span>
     {#if slip.time}
@@ -707,30 +673,9 @@
       line-height: 1.15;
       color: var(--text-color);
     }
-    /* THE MONTH DRAWS IT AS A LINE (ADR-209, the drawing of 16-11): the
-       month passes `ground="bare"`, so the cell is the paper and the slip is
-       the monogram and the place, in the body voice, at the number's size.
-       An option says it on the monogram (an outline, no fill) and in the
-       place, which leans and asks: «Girona?». */
     .slip[data-placing='compact'] .slip__n {
       font-family: var(--font-sans);
       font-size: var(--text-s);
-    }
-    .slip[data-placing='compact'][data-family='hold'] .slip__n::after,
-    .slip[data-placing='compact'][data-family='proposed'] .slip__n::after {
-      content: '?';
-    }
-    /* The leaning `?` flies past its box, and the box clips (ellipsis). */
-    .slip[data-placing='compact'][data-family='hold'] .slip__n,
-    .slip[data-placing='compact'][data-family='proposed'] .slip__n {
-      padding-inline-end: 0.18em;
-    }
-    .slip[data-placing='compact'][data-ground='bare'][data-family='hold'] :global(.mark__chip),
-    .slip[data-placing='compact'][data-ground='bare'][data-family='proposed'] :global(.mark__chip) {
-      background: none;
-      outline: var(--line-hairline) dashed var(--_fg);
-      outline-offset: calc(-1 * var(--line-hairline));
-      box-shadow: none;
     }
     .slip[data-placing='compact'][data-ground='bare'] {
       padding: 0;
@@ -752,43 +697,11 @@
 
     /* firm — it IS real: clean ground, full ink, no mark at all. */
 
-    /* held / proposed — no solid edge, and the grain says it. The dashed edge
-       has to be READ; the texture is just SEEN, and it is calibrated once so
-       every drawing says "not sure" at the same volume. */
-    .slip[data-family='hold'],
-    .slip[data-family='proposed'] {
-      border-style: dashed;
-      border-color: color-mix(in oklch, var(--text-color) 13%, var(--border-color-light));
-      background: var(--bg-ultra-light);
+    .slip:is([data-family='hold'], [data-family='proposed']) {
+      border-inline-start: var(--line-thick) solid var(--text-faint);
     }
-    /* …BUT NOT IN THE DIARY, and the difference is what the slip IS in each
-       placing. In a month cell it is an OBJECT sitting on a sheet, so it has
-       a ground of its own and the grain lies on that ground. In the diary it
-       is a LINE ON THE PAGE — there is no card, so the paper is the ground
-       and a white fill turns the row into a floating box the design does not
-       have. Marco caught it in the diary and, correctly, only there.
-       A BARE slip is the same case: it sits on someone else's card (the
-       Desk's «lo siguiente», the rail), and this rule, later and as specific
-       as `[data-ground='bare']`, used to put the white back as a hard
-       rectangle on the card's wash (Marco, 2026-10-23). */
-    .slip[data-placing='row'][data-family='hold'],
-    .slip[data-placing='row'][data-family='proposed'],
-    .slip[data-ground='bare'][data-family='hold'],
-    .slip[data-ground='bare'][data-family='proposed'] {
-      background: none;
-    }
-    /* The grain itself lives in styles/certainty.css (`.grain`) — one
-       token, calibrated once, shared with the day strip's labels. */
-    /* The title takes the quieter ink here and in every other drawing: one
-       value for one state. And it leans — an option is written in italic
-       wherever its name appears. */
-    .slip[data-family='hold'] .slip__n,
-    .slip[data-family='proposed'] .slip__n {
-      color: var(--text-muted);
+    .slip:is([data-family='hold'], [data-family='proposed']) .slip__state {
       font-style: italic;
-    }
-    .slip[data-family='proposed'] .slip__n {
-      color: var(--text-faint);
     }
 
     /* released — WAS real, isn't. Kept as memory: dotted (a fourth line style,

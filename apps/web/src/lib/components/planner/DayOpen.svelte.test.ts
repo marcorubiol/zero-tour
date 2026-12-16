@@ -72,10 +72,11 @@ describe('DayOpen', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('the clash rules its row and says who; with the absences in view, the face opens the absence', async () => {
+  it('the clash precedes the rows and says who; with the absences in view, the face opens the absence', async () => {
     const clash = { key: 'x', text: 'falta Pau Serra', personIds: ['pe-pau'], fixes: [{ href: '/app/cia/performance/balma-1#who-goes', label: 'quién va' }] };
     const off = mount({ rows: [row({ clash })], doors: [], aways: [] });
-    expect(off.getByTestId('day-open-row').classList.contains('do__row--clash')).toBe(true);
+    expect(off.getByTestId('day-open-row').previousElementSibling).toBe(off.getByTestId('day-open-clash'));
+    expect(off.getByTestId('day-open-clash').querySelector('[data-icon="clash"]')).not.toBeNull();
     expect(off.getByTestId('day-open-clash').textContent).toContain('falta Pau Serra');
     expect(off.getByRole('link', { name: 'quién va ›' }).getAttribute('href')).toBe('/app/cia/performance/balma-1#who-goes');
     expect(off.queryByRole('button', { name: /falta Pau Serra/ })).toBeNull();

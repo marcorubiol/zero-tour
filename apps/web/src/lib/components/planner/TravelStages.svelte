@@ -70,10 +70,12 @@
   import { meQueryOptions, teamQueryOptions } from '$lib/nav-queries';
   import { viewerTimeZone } from '$lib/datetime';
   import { reveal } from '$lib/reveal';
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
+  import Dialog from '$lib/components/Dialog.svelte';
   import type { PickedPlace } from '$lib/places';
   import { clockText, dayOf, endFor, instantFor, parseClock } from '$lib/running-order';
   import {
-    TRANSPORT_MODES,
+    TRANSPORT_GROUPS,
     chainedFrom,
     legRoute,
     storedZone,
@@ -167,7 +169,11 @@
   let production = $derived($feed.data?.can_edit ?? false);
   let ticketsAdd = $derived(!readonly && (production || Boolean(me && going.includes(me))));
 
-  const modeWord = (m: string) => t(`planner.mode_${m}`, locale);
+  const modeWord = (m: TransportMode) => t(`planner.mode_${m}`, locale);
+  let choosing = $state(false);
+  let selected = $state<TransportMode>('other');
+  let preview = $state('');
+  let applyMode: (mode: TransportMode) => void;
   const viewerTz = viewerTimeZone();
 
   // ── Writing: every call answers with the whole list ───────────────────
@@ -547,6 +553,39 @@
   );
 </script>
 
+{#snippet modeButton(mode: TransportMode, to: string, clock: string, apply: (mode: TransportMode) => void)}
+  <button type="button" class="hours__in ts__mode" disabled={pending} aria-haspopup="dialog"
+    aria-label="{t('planner.trip_mode', locale)} · {modeWord(mode)}"
+    onclick={() => { selected = mode; preview = [to, clock].filter(Boolean).join(' · '); applyMode = apply; choosing = true; }}>
+    <TransportIcon {mode} /><span>{modeWord(mode)}</span>
+  </button>
+{/snippet}
+
+{#if choosing}
+  <Dialog bind:open={choosing} title={t('planner.trip_mode', locale)} size="s">
+    <div class="ts__preview" aria-live="polite">
+      <TransportIcon mode={selected} /><strong>{modeWord(selected)}</strong>
+      <span>{preview}</span>
+    </div>
+    <div class="ts__chooser">
+      {#each Object.entries(TRANSPORT_GROUPS) as [group, modes] (group)}
+        <fieldset class:pair={modes.length === 2}>
+          <legend class:visually-hidden={group === 'unspecified'}>{t(`planner.transport_${group}`, locale)}</legend>
+          {#each modes as mode (mode)}
+            <button type="button" aria-pressed={selected === mode} onclick={() => (selected = mode)}>
+              <TransportIcon {mode} size="1.5em" /><span>{modeWord(mode)}</span>
+            </button>
+          {/each}
+        </fieldset>
+      {/each}
+    </div>
+    {#snippet actions()}
+      <button type="button" class="btn--quiet btn--s" onclick={() => (choosing = false)}>{t('planner.ro_cancel', locale)}</button>
+      <button type="button" class="btn--primary btn--s" disabled={pending} onclick={() => { applyMode(selected); choosing = false; }}>{t('pass.done', locale)}</button>
+    {/snippet}
+  </Dialog>
+{/if}
+
 <!-- Empty and not yours to write: no lid (ADR-154). -->
 {#if canEdit || stages.length > 0 || $feed.isPending || $feed.isError}
 <section class="hours ts" class:ts--focus={onFocus} aria-busy={$feed.isPending}>
@@ -592,15 +631,7 @@
               </span>
               <span class="hours__body">
                 <span class="ts__grid">
-                  <select
-                    class="hours__in ts__mode"
-                    aria-label={t('planner.trip_mode', locale)}
-                    bind:value={e.mode}
-                    onkeydown={onEditKey}
-                    disabled={pending}
-                  >
-                    {#each TRANSPORT_MODES as m (m)}<option value={m}>{modeWord(m)}</option>{/each}
-                  </select>
+                  {@render modeButton(e.mode, e.toCity, e.depart, (mode) => (e.mode = mode))}
                   <PlaceField
                     bind:value={e.fromCity}
                     bind:picked={eFromPick}
@@ -817,15 +848,7 @@
             </span>
             <span class="hours__body">
               <span class="ts__grid">
-                <select
-                  class="hours__in ts__mode"
-                  aria-label={t('planner.trip_mode', locale)}
-                  bind:value={aMode}
-                  onkeydown={onAddKey}
-                  disabled={pending}
-                >
-                  {#each TRANSPORT_MODES as m (m)}<option value={m}>{modeWord(m)}</option>{/each}
-                </select>
+                {@render modeButton(aMode, aTo, aClock, (mode) => (aMode = mode))}
                 <!-- Empty = where the stage before it arrived (the placeholder). -->
                 <PlaceField
                   bind:value={aFrom}
@@ -925,7 +948,7 @@
        empty cells take it as their column, so the cities start at the same x
        whether a line is being read or written. */
     .ts {
-      --ts-mode: 4.25rem;
+      --ts-mode: 6rem;
       --hours-k: var(--ts-mode);
     }
     /* The form's body: mode · from · arrow · to, one grid for every line of
@@ -939,9 +962,67 @@
       align-items: baseline;
     }
     .ts__mode {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
       font-weight: 500;
       cursor: pointer;
     }
+    .ts__mode span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .ts__preview {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-s);
+      margin-block-end: var(--space-xs);
+      background: var(--calendar-trip-paper);
+      color: var(--calendar-trip-ink);
+      border-radius: var(--radius-m);
+      font-size: var(--text-s);
+      overflow-wrap: anywhere;
+    }
+    .ts__preview span { margin-inline-start: auto; }
+    .ts__preview strong::first-letter { text-transform: uppercase; }
+    .ts__chooser, .ts__chooser fieldset {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .ts__chooser fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-inline-size: 0;
+    }
+    .ts__chooser fieldset:not(.pair) {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .ts__chooser legend {
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      padding-block: var(--space-xs);
+    }
+    .ts__chooser button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-block-size: 3.6rem;
+      padding: var(--space-2xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg);
+      color: var(--calendar-trip-ink);
+      font-size: var(--text-xs);
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .ts__chooser button:only-of-type { grid-column: 1 / -1; flex-direction: row; }
+    .ts__chooser button:hover { border-color: currentColor; }
+    .ts__chooser button[aria-pressed='true'] { background: var(--text-color); color: var(--bg); }
+    .ts__chooser button span::first-letter { text-transform: uppercase; }
     .ts__driver {
       grid-column: 2 / -1;
     }

@@ -15,6 +15,7 @@ import {
   performanceSlip,
   perfWorkspaceId,
   dateSlip,
+  monthTrip,
   dateSpanDays,
   expandDateSpans,
   spanSourceId,
@@ -272,6 +273,13 @@ describe('dateSlip', () => {
 
   describe('a trip is named by its ends (ADR-089, ADR-257)', () => {
     const trip = (over: Partial<DateEvent> = {}) => dateRow({ kind: 'travel_day', ...over });
+
+    test('the principal mode and last destination survive a connecting trip', () => {
+      const row = trip({ city: null, stages: [{ mode: 'train' }, { mode: 'tram', to_city: 'Lyon' }] as DateEvent['stages'] });
+      expect(monthTrip(row)).toMatchObject({ mode: 'train', destination: 'Lyon' });
+      expect(dateSlip(row, CTX).mode).toBe('train');
+      expect(monthTrip(trip()).mode).toBe('other');
+    });
 
     test('origin → destination is the name, and the title goes under it', () => {
       const s = dateSlip(

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as v from 'valibot';
+import { CALENDAR_LOCALES, calWord } from './calendar-clock';
+import ca from './i18n/ca.json';
+import en from './i18n/en.json';
+import es from './i18n/es.json';
+import fr from './i18n/fr.json';
 import {
   StageInputSchema,
   TRANSPORT_MODES,
+  TRANSPORT_GROUPS,
   chainedFrom,
   arrivesDaysLater,
   legRoute,
@@ -25,10 +31,19 @@ const at = (hhmm: string) => `2026-10-14T${hhmm}:00.000Z`;
 const st = (id: string, position: number, depart_at: string | null) => ({ id, position, depart_at });
 
 describe('TRANSPORT_MODES', () => {
-  it('is the enum of nine, in its order', () => {
-    expect(TRANSPORT_MODES).toEqual([
-      'plane', 'train', 'bus', 'car', 'taxi', 'metro', 'walk', 'ferry', 'other',
-    ]);
+  it.each(CALENDAR_LOCALES)('names the chooser and calendar modes in %s', (locale) => {
+    const words: Record<string, string> = { ca, en, es, fr }[locale];
+    for (const group of Object.keys(TRANSPORT_GROUPS)) expect(words[`planner.transport_${group}`]).toBeTruthy();
+    for (const mode of TRANSPORT_MODES) {
+      expect(words[`planner.mode_${mode}`]).toBeTruthy();
+      expect(calWord(locale, `mode_${mode}`)).not.toBe(`mode_${mode}`);
+    }
+  });
+
+  it('offers every database mode exactly once, in chooser order', () => {
+    const choices = Object.values(TRANSPORT_GROUPS).flat();
+    expect(choices).toEqual(['car', 'van', 'bus', 'taxi', 'train', 'metro', 'tram', 'plane', 'ferry', 'bicycle', 'walk', 'other']);
+    expect(choices.toSorted()).toEqual(TRANSPORT_MODES.toSorted());
   });
 });
 
@@ -127,7 +142,11 @@ describe('StageInputSchema', () => {
     expect(v.safeParse(StageInputSchema, { ...base, arrive_at: at('07:00') }).success).toBe(false);
   });
 
-  it('refuses a mode outside the nine', () => {
+  it.each(['van', 'tram', 'bicycle'])('passes %s through validation to the RPC', (mode) => {
+    expect(stageRpcArgs(v.parse(StageInputSchema, { ...base, mode })).p_mode).toBe(mode);
+  });
+
+  it('refuses a mode outside the catalog', () => {
     expect(v.safeParse(StageInputSchema, { ...base, mode: 'rocket' }).success).toBe(false);
   });
 });
@@ -338,6 +357,9 @@ describe('primaryTripMode (review B3)', () => {
   it('a plane beats a train, a van is a car, nothing is null', () => {
     expect(primaryTripMode([{ mode: 'train' }, { mode: 'plane' }])).toBe('plane');
     expect(primaryTripMode([{ mode: 'car' }, { mode: 'walk' }])).toBe('car');
+    expect(primaryTripMode([{ mode: 'tram' }, { mode: 'van' }])).toBe('van');
+    expect(primaryTripMode([{ mode: 'bicycle' }, { mode: 'tram' }])).toBe('tram');
+    expect(primaryTripMode([{ mode: 'walk' }, { mode: 'bicycle' }])).toBe('bicycle');
     expect(primaryTripMode([])).toBeNull();
   });
 });

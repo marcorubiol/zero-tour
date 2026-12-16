@@ -1,12 +1,4 @@
-/**
- * El Mes en tira (ADR-332 § 3 y § 6, tarea 219): sobre el carril de cada
- * semana, una ficha por ciudad que abarca sus días con la hora de cada día
- * en su columna; la gira como bandeja hundida que sigue de una semana a la
- * otra; la compañía cerrada rayada siempre. «Quién falta» enciende las
- * ausencias (barra con la cara y el nombre entre los números y el carril, dos
- * por semana y «+N más», «?» si no es firme, en rojo si tenía función). El
- * choque se dice siempre, en la ficha: la hora con su señal y la frase.
- */
+/** Monthly cards, continuous tours, clashes, closures and absences. */
 import { QueryClient } from '@tanstack/svelte-query';
 import { render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
@@ -89,6 +81,7 @@ const absences = [
 
 function mount(over: Record<string, unknown> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  client.setQueryData(['workspaces'], { items: [{ id: 'w1', name: 'MüK Cia' }] });
   return render(MonthGrid, {
     props: {
       rows: monthSpanWeeks({ year: 2026, month: 11 }, { year: 2026, month: 11 }),
@@ -119,35 +112,41 @@ describe('MonthGrid — el Mes en tira', () => {
     expect(container.querySelector('.slip, .cal__run, .cal__mark, [data-testid="month-more"]')).toBeNull();
   });
 
-  it('a ficha per city over its days, the hour of each day in its column', () => {
-    const { container } = mount();
+  it('keeps the company and show beside each hour, even with one project', () => {
+    const { container } = mount({ performances: tour.performances });
     const wk = weekOf(container, '2026-11-02');
-    const stops = [...wk.querySelectorAll<HTMLElement>('[data-testid="month-stop"]')];
-    expect(stops.map((s) => [s.querySelector('.cal__stop-city')?.textContent, col(s)])).toEqual([
-      ['Girona', '6/span2'],
-    ]);
-    const days = [...stops[0].querySelectorAll<HTMLElement>('.cal__stop-day')];
-    expect(days.map((d) => [d.dataset.day, d.textContent?.trim()])).toEqual([
-      ['2026-11-07', '20h'],
-      ['2026-11-08', '20h'],
-    ]);
+    expect(texts(wk, '.cal__stop-city')).toEqual(['Girona', 'Girona']);
+    expect(texts(wk, '.cal__stop-venue')).toEqual(['Teatre Girona', 'Teatre Girona']);
+    expect(texts(wk, '.cal__company')).toEqual(['MüK Cia', 'MüK Cia']);
+    expect(texts(wk, '.cal__stop-head .cal__hh')).toEqual(['20h', '20h']);
+    expect(wk.querySelectorAll('.cal__stop-head .mark')).toHaveLength(2);
   });
 
-  it('a tour is a tray, cut open by Sunday and by Monday where it goes on; the trip an arrow in its day', () => {
+  it('keeps a tour continuous from Sunday into Monday, including destinations', () => {
     const { container } = mount();
     const first = weekOf(container, '2026-11-02').querySelector<HTMLElement>('[data-testid="month-tray"]')!;
     const next = weekOf(container, '2026-11-09').querySelector<HTMLElement>('[data-testid="month-tray"]')!;
     expect([col(first), first.classList.contains('cal__tray--cutr')]).toEqual(['5/span3', true]);
     expect([col(next), next.classList.contains('cal__tray--cutl')]).toEqual(['1/span2', true]);
     const legs = [...container.querySelectorAll<HTMLElement>('[data-testid="month-leg"]')];
-    // The trips are arrows in their day; the way back leans with its «?».
-    expect(legs.map((l) => [col(l), l.textContent?.replace(/\s+/g, ' ').trim()])).toEqual([
-      ['5/span1', '→'],
-      ['2/span1', '→?'],
+    expect(legs.map((l) => [col(l.parentElement!), l.querySelector('.cal__leg-to')?.textContent])).toEqual([
+      ['5/span1', 'Girona'], ['2/span1', 'Barcelona'],
     ]);
-    // «gira» is said once, on the head of the week it starts in, not where it goes on.
-    expect(texts(weekOf(container, '2026-11-02'), '[data-testid="month-tray-word"]')).toEqual(['gira']);
-    expect(weekOf(container, '2026-11-09').querySelector('[data-testid="month-tray-word"]')).toBeNull();
+    expect(legs[0].querySelector('[data-icon="other"]')).not.toBeNull();
+    expect(texts(container, '[data-testid="month-tray-word"]')).toEqual(['gira', 'gira']);
+    expect(container.querySelectorAll('.cal__cut')).toHaveLength(2);
+    expect(container.querySelector('.cal__continues')?.textContent).toContain('9');
+  });
+
+  it('keeps a trip and a rehearsal at a show stop without creating another show', () => {
+    const show = gig('2026-11-12', 'Vic');
+    const ride = trip('2026-11-12', 'Vic', { line_id: null, stages: [{ mode: 'van' }] as DateEvent['stages'] });
+    const setup = { ...ride, id: 'setup', kind: 'rehearsal', stages: [], title: 'Muntatge', performance_id: show.id };
+    const { container } = mount({ performances: [show], dates: [ride, setup], travelDays: true });
+    expect(container.querySelectorAll('.cal__stop')).toHaveLength(1);
+    expect(texts(container, '.cal__stop .cal__setup')).toEqual(['Muntatge']);
+    expect(container.querySelector('.cal__grid--travel .cal__leg [data-icon="van"]')).not.toBeNull();
+    expect(container.querySelector('.cal__leg .cal__trace')).not.toBeNull();
   });
 
   it('a tour that opens with a ficha says «gira» too, and its fichas stand in from the tray', () => {
@@ -160,12 +159,12 @@ describe('MonthGrid — el Mes en tira', () => {
     const wk = weekOf(container, '2026-11-30');
     expect(texts(wk, '[data-testid="month-tray-word"]')).toEqual(['gira']);
     const stops = [...wk.querySelectorAll<HTMLElement>('[data-testid="month-stop"]')];
-    expect(stops.map((s) => s.classList.contains('cal__stop--tour'))).toEqual([true, true]);
+    expect(stops.map((s) => s.parentElement!.classList.contains('cal__stack--tour'))).toEqual([true, true]);
     // The head row comes first: the fichas go on the lane's second row.
-    expect(stops.map((s) => s.style.gridRow.trim())).toEqual(['2', '2']);
+    expect(stops.map((s) => s.parentElement!.style.gridRow.trim())).toEqual(['2', '2']);
   });
 
-  it('an option leans with its «?», kept outside the fade; «opción» and its hour carry theirs (rule 18)', () => {
+  it('gives each option grain and a word, with or without a time', () => {
     const { container } = mount({
       performances: [
         gig('2026-11-12', 'Manresa', { status: 'hold_1' }),
@@ -174,13 +173,15 @@ describe('MonthGrid — el Mes en tira', () => {
       ],
       dates: [],
     });
-    const [manresa, vic] = [...container.querySelectorAll<HTMLElement>('[data-testid="month-stop"]')];
-    expect(manresa.querySelector('.cal__name-q')?.textContent).toBe('?');
-    expect(manresa.querySelector('.cal__name-t')?.textContent).toBe('Manresa');
-    expect(texts(manresa, '.cal__hh')).toEqual(['20h?']);
-    // A ficha that is not all option: the city stands, the option's word leans with its «?».
-    expect(vic.querySelector('.cal__stop-city .cal__name-q')).toBeNull();
-    expect(texts(vic, '.cal__hh')).toEqual(['20h', expect.stringMatching(/^\p{L}+\?$/u)]);
+    const options = [...container.querySelectorAll<HTMLElement>('.cal__stop--hold.grain')];
+    expect(options).toHaveLength(2);
+    expect(texts(options[0], '.cal__hh')).toEqual(['20h']);
+    expect(texts(options[1], '.cal__hh')).toEqual([]);
+    for (const card of options) {
+      expect(card.querySelector('em')?.textContent).toBeTruthy();
+      expect(card.textContent).not.toContain('?');
+      expect(card.querySelector('.mark')).not.toBeNull();
+    }
   });
 
   it('the option whose «decide by» passed holds the screen\'s one amber: the ring and «vence»', () => {
@@ -218,14 +219,14 @@ describe('MonthGrid — el Mes en tira', () => {
     expect(meeting.querySelector('.cal__stop-venue')?.textContent).toBe('Reunió de producció');
   });
 
-  it('a loose date is a ficha with no tray; two shows in one city one day are one ficha with both marks', () => {
+  it('a loose date is a ficha with no tray; two shows in one city each get a header', () => {
     const { container } = mount();
     const wk = weekOf(container, '2026-11-16');
     expect(wk.querySelector('[data-testid="month-tray"]')).toBeNull();
     const stops = [...wk.querySelectorAll<HTMLElement>('[data-testid="month-stop"]')];
-    expect(stops.map((s) => s.querySelector('.cal__stop-city')?.textContent)).toEqual(['Manresa', 'Vic']);
-    expect(stops[1].querySelectorAll('.mark').length).toBe(2);
-    expect(texts(stops[1], '.cal__hh')).toEqual(['11h', '20h']);
+    expect(stops.map((s) => s.querySelector('.cal__stop-city')?.textContent)).toEqual(['Manresa', 'Vic', 'Vic']);
+    expect(stops[1].querySelectorAll('.mark').length).toBe(1);
+    expect(texts(stops[1].parentElement!, '.cal__hh')).toEqual(['11h', '20h']);
   });
 
   it('the company closure is hatched and named, always', () => {
@@ -261,7 +262,7 @@ describe('MonthGrid — el Mes en tira', () => {
     expect(lane.style.gridRow.replace(/\s/g, '')).toBe('4');
   });
 
-  it('the clash is said always, «Quién falta» off: the hour in its signal and the sentence', () => {
+  it('one warning above both cities, keeping the hours plain', () => {
     const clash = (severity: ClashVM['severity'], ids: string[]): ClashVM => ({
       severity,
       event_ids: ids,
@@ -271,16 +272,19 @@ describe('MonthGrid — el Mes en tira', () => {
       who: 'Pau Serra',
     });
     const { container } = mount({
+      performances: [loose, gig('2026-11-16', 'Vic', { id: 'second', project: other })],
       clashesByDay: new Map([
-        ['2026-11-16', [clash('blackout', [loose.id])]],
+        ['2026-11-16', [clash('people', [loose.id, 'second'])]],
         // An option or a maybe is the decisions queue's, not this.
         ['2026-11-19', [clash('possible', [both[0].id])]],
       ]),
     });
     const said = [...container.querySelectorAll<HTMLElement>('[data-testid="month-clash"]')];
     expect(said).toHaveLength(1);
-    expect(said[0].textContent).toMatch(/^lun · .*Pau Serra/);
-    const hour = said[0].closest('[data-testid="month-stop"]')!.querySelector<HTMLElement>('.cal__hh--clash')!;
-    expect(hour.textContent).toBe('20h');
+    expect(said[0].textContent).toContain('Pau Serra');
+    expect(said[0].querySelector('[data-icon="clash"]')).not.toBeNull();
+    expect(said[0].parentElement!.firstElementChild).toBe(said[0]);
+    expect(texts(said[0].parentElement!, '.cal__hh')).toEqual(['20h', '20h']);
+    expect(container.querySelector('.cal__hh--clash')).toBeNull();
   });
 });

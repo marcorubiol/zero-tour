@@ -46,6 +46,9 @@ describe('small words', () => {
   });
   it('legTakesTicket', () => {
     expect(legTakesTicket('train')).toBe(true);
+    expect(legTakesTicket('tram')).toBe(true);
+    expect(legTakesTicket('van')).toBe(false);
+    expect(legTakesTicket('bicycle')).toBe(false);
     expect(legTakesTicket('taxi')).toBe(false);
   });
   it('firstName', () => {

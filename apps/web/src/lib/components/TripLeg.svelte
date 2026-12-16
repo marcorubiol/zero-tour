@@ -13,6 +13,7 @@
    * `--leg-faint` (the host's faint ink: a dark piece passes its own). A host
    * with its own hour column (Hoy, the trip's list) passes `time={false}`.
    */
+  import TransportIcon from '$lib/components/TransportIcon.svelte';
   import { dualTime, hourMark } from '$lib/datetime';
   import { t, type Locale } from '$lib/i18n';
   import { arrivesDaysLater, legRoute, type TravelStageRow } from '$lib/travel-stage';
@@ -48,7 +49,7 @@
 </script>
 
 <span class="leg" data-mode={leg.mode} data-testid="trip-leg"
-  >{#if time && departs}<span class="leg__at">{departs}</span>{/if}<span class="leg__mode">{t(`planner.mode_${leg.mode}`, locale)}</span
+  >{#if time && departs}<span class="leg__at">{departs}</span>{/if}<span class="leg__mode"><TransportIcon mode={leg.mode} />{t(`planner.mode_${leg.mode}`, locale)}</span
   >{#if route}<span class="leg__route">{route}</span>{/if}{#if arrives}<span class="leg__arr">{arrives}{#if later > 0}<sup class="leg__plus" title={t('planner.ro_next_day', locale)}>+{later}</sup>{/if}</span>{/if}</span
 >
 
@@ -66,6 +67,10 @@
     }
     /* The mode is a word of the house register, the list's (`.hours__k`). */
     .leg__mode {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      vertical-align: middle;
       font-weight: 500;
       font-size: var(--text-xs);
       color: var(--leg-faint, var(--text-faint));
