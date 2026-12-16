@@ -125,28 +125,12 @@
     const holds = list.filter((p) => p.status.startsWith('hold')).length;
     return { confirmed, holds };
   }
-  /** Per-line one-liner from its performances. Real data only — a line with
-   *  no dates gets no stat (never fabricate a funnel we don't track). */
-  function lineStatLabel(line: NavLine): string {
-    const st = statOf(perfsForLine(line.id));
+  /** Upcoming activity on the project and its lines, omitting zero counts. */
+  function activityLabel(list: Performance[], workspaceId: string): string {
+    const st = statOf(list);
     const parts: string[] = [];
-    if (st.confirmed) parts.push(t('hall.stat_confirmed_n', locale, { n: st.confirmed }));
-    if (st.holds)
-      parts.push(
-        st.holds === 1 ? t('hall.stat_hold_one', locale) : t('hall.stat_hold_many', locale, { n: st.holds }),
-      );
-    return parts.join(' · ');
-  }
-  /** Card stat: confirmed/holds (upcoming performances). Zeros are
-   *  omitted, never fabricated. */
-  function projectStatLabel(project: NavProject): string {
-    const parts: string[] = [];
-    const st = statOf(perfsForProject(project.id));
-    if (st.confirmed) parts.push(t('hall.stat_confirmed_n', locale, { n: st.confirmed }));
-    if (st.holds)
-      parts.push(
-        st.holds === 1 ? t('hall.stat_hold_one', locale) : t('hall.stat_hold_many', locale, { n: st.holds }),
-      );
+    if (st.confirmed) parts.push(t(st.confirmed === 1 ? 'project.facts_functions_one' : 'hall.stat_confirmed_n', locale, { n: st.confirmed }, tradeFor(workspaceId)));
+    if (st.holds) parts.push(st.holds === 1 ? t('hall.stat_hold_one', locale) : t('hall.stat_hold_many', locale, { n: st.holds }));
     return parts.join(' · ');
   }
 
@@ -246,14 +230,14 @@
               /><span class="visually-hidden">{unit.name}</span>
             </a>
             <p class="pcard__meta">
-              <span>{projectStatLabel(unit) || t('hall.no_activity', locale)}</span>
+              <span>{activityLabel(perfsForProject(unit.id), unit.workspaceId) || t('hall.no_activity', locale)}</span>
               {#if raw?.outdoor}<span>{t('sun.outdoor', locale)}</span>{/if}
             </p>
             {#if dateRange}<p class="pcard__dates">{dateRange}</p>{/if}
           </div>
           <div class="pcard__lines">
             {#each linesOfProject(unit.id) as line (line.id)}
-              {@const stat = lineStatLabel(line)}
+              {@const stat = activityLabel(perfsForLine(line.id), line.workspaceId)}
               <a class="pcard__line" href={lineUrl(line)}>
                 <span class="pcard__g" aria-hidden="true">{@render lineKindSvg(line.kind)()}</span>
                 <span class="pcard__ln">

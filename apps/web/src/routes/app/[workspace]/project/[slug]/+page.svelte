@@ -36,7 +36,6 @@
   import { accentVarFor } from '$lib/utils/accent';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
-  import { spaceCrumb } from '$lib/record-crumbs';
   import CastPanel from '$lib/components/CastPanel.svelte';
   import { scrollWhenNamed } from '$lib/thread-reading.svelte';
   import ProjectIdentityPopover from '$lib/components/ProjectIdentityPopover.svelte';
@@ -49,7 +48,7 @@
   import StateBadge from '$lib/components/StateBadge.svelte';
   import YNotes from '$lib/components/YNotes.svelte';
   import { dayMonthYear, localDayISO, localeDayMonth, localeWeekdayShort, formatDay } from '$lib/datetime';
-  import { LOCALE_TAG, appLocale, t, tradeFor } from '$lib/i18n';
+  import { LOCALE_TAG, appLocale, t } from '$lib/i18n';
   import { fetchJSON, mutateJSON } from '$lib/api';
   import { projectBolosQueryOptions } from '$lib/bolo-queries';
   import { booksHref } from '$lib/bolo-pick';
@@ -105,16 +104,6 @@
   );
 
   let displayName = $derived(project?.name ?? projectSlug);
-
-  // Address (ADR-349, block 3): the quick way back to Hoy, then Space ›
-  // Shows › this one. The shows of a space are listed on its portada.
-  let company = $derived(spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug));
-  let crumbs = $derived([
-    { label: t('lens.desk', locale), href: '/app/today' },
-    company,
-    { label: t('hall.projects', locale), href: '/app/projects' },
-    { label: displayName },
-  ]);
 
   // 217 (ADR-328): «al aire libre», the show's; its performances follow unless they say otherwise.
   const queryClient = useQueryClient();
@@ -378,21 +367,12 @@
 
 {#snippet resumen()}
   {#if project}
-    <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="hero">
-      <div class="project__cover">
-        <span class="project__cover-kicker space-name">{company.label}</span>
-        <p class="project__cover-title">{t('hall.project_tag', locale, undefined, tradeFor(project.workspace_id))}</p>
-        {#if project.description}
-          <p class="project__about" data-testid="project-description">{project.description}</p>
-        {/if}
-        {#if openLines.length > 0 || boloCount > 0}
-          <p class="project__cover-meta">
-            {#if boloCount > 0}<a href={tabHref('bolos')}>{boloCount === 1 ? t('books.pm_bolos_one', locale) : t('books.pm_bolos_many', locale, { n: boloCount })}</a>{/if}
-            {#if openLines.length > 0}<a href={tabHref('lineas')}>{openLines.length === 1 ? t('projects.lines_one', locale) : t('projects.lines_many', locale, { n: openLines.length })}</a>{/if}
-          </p>
-        {/if}
-      </div>
-    </ShowBanner>
+    <div class="project__cover">
+      <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="strip" />
+      {#if project.description?.trim()}
+        <p class="project__about" data-testid="project-description">{project.description}</p>
+      {/if}
+    </div>
   {/if}
 
   {#if salaRows.length > 0}
@@ -400,7 +380,7 @@
     <section class="project__block" aria-label={t('project.next_bolos', locale)} data-testid="project-next-bolos">
       <BlockHead title={t('project.next_bolos', locale)}>
         <a class="block-head__act" href={tabHref('bolos')} data-testid="project-bolos-all"
-          >{t('project.bolos_all', locale, { n: boloCount })}</a
+          >{boloCount === 1 ? t('thread.open_bolo', locale) : t('project.bolos_all', locale, { n: boloCount })}</a
         >
       </BlockHead>
       {#if nextRows.length > 0}
@@ -539,7 +519,7 @@
 {/snippet}
 
 <article class="record project" aria-busy={projectLoading}>
-  <RecordHead {crumbs} title={projectLoading ? '…' : displayName} tools={headTools}>
+  <RecordHead crumbs={[]} title={projectLoading ? '…' : displayName} tools={headTools}>
     {#snippet mark()}
       {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
     {/snippet}
@@ -590,58 +570,22 @@
       gap: var(--space-m);
     }
 
-    .project__cover {
-      display: grid;
-      gap: var(--space-xs);
-      max-inline-size: min(38ch, 65%);
-    }
-    .project__cover-kicker {
-      font-family: var(--font-sans);
-      font-size: var(--text-xs);
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-    .project__cover-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: var(--text-xxl);
-      font-weight: 600;
-      overflow-wrap: anywhere;
-      letter-spacing: var(--tracking-display);
-      line-height: 1.08;
-      color: var(--heading-color);
+    .project__cover :global(.show-banner) {
+      border-radius: var(--radius-m);
     }
     .project__about {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: var(--text-s);
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-      color: var(--text-color);
-    }
-    .project__cover-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs) var(--space-m);
       margin: var(--space-s) 0 0;
-      font-size: var(--text-xs);
-      font-weight: 500;
-      color: var(--text-muted);
+      max-inline-size: var(--calm-measure);
+      font-size: var(--text-s);
+      line-height: var(--text-line-height);
+      overflow-wrap: anywhere;
+      white-space: pre-line;
     }
 
-    .project__cover-meta a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--control-size-xs);
-      padding-inline: var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-m);
-      background: var(--bg-ultra-light);
-      color: var(--text-color);
-      text-decoration: none;
-    }
-    .project__cover-meta a:hover {
-      border-color: var(--text-muted);
+    /* Without an event or follow-up, ChatRow puts the relationship in
+       the preview. Keep the context instead, including any nearest bolo. */
+    .project__block :global(.rel-stub .chat:not(:has(.chat__when, .chat__lead)) .chat__last) {
+      display: none;
     }
 
     /* Both columns start under the tabs. On a phone the shortcuts follow the panel. */

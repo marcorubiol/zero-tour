@@ -1572,7 +1572,7 @@
     <FirstVisitCard
       section="books"
       steps={['books-figs', 'books-att', 'books-ledger']}
-      note={[t('help.card.books_fiscal', locale), $lensesAdminQuery.data ? t('help.card.books_admin', locale) : null]}
+      note={$lensesAdminQuery.data ? t('help.card.books_admin', locale) : null}
     />
   {/if}
 
@@ -2134,6 +2134,11 @@
       flex-direction: column;
       gap: var(--space-m);
       container: books / inline-size;
+    }
+    /* While the notice offers the next step, the bar only identifies the company and tax status. */
+    .mny:has(> .fiscal-notice) :global(.cbar__row > .verb),
+    .mny:has(> .fiscal-notice) :global(.cbar__admin) {
+      display: none;
     }
     /* The company bar remains pinned. The tax ID belongs below its own name. */
     .mny :global(.cbar__co) {

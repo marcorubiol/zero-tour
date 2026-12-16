@@ -1014,7 +1014,7 @@
                 {#if clash}<span class="ag-clash" data-testid="agenda-clash">{clash}</span>{/if}
               </span>
               <span class="ag-row__hh" class:guess={held(row.slip)}
-                >{#if hh}{hh}{:else if miss?.noTime}<span class="missing-word">{noHourWord}</span>{/if}</span
+                >{#if hh}{hh}{:else if miss?.noTime}<span class="ag-row__no-hour">{noHourWord}</span>{/if}</span
               >
             </button>
             {#if isOption(row)}{@render decide(row, Boolean(miss?.words.some((w) => w.urgent && urgent.holds)))}{/if}
@@ -1411,6 +1411,23 @@
       color: var(--text-muted);
     }
 
+    .ag__past,
+    .ag__end,
+    .ag__month-yr,
+    .ag-now__eye,
+    .ag-now__steps,
+    .ag-tray__span,
+    .ag-row__day,
+    .ag-row__no-hour,
+    .ag-line__date,
+    .ag-line__away,
+    .ag-quiet,
+    .ag-route-now__at {
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* The months before: the line's own height, empty or not (no shift). */
     .ag__past {
       box-sizing: content-box;
@@ -1418,26 +1435,18 @@
       margin: 0 0 calc(-1 * var(--space-s));
       padding-block: var(--space-2xs);
       text-align: center;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
       color: var(--text-faint);
     }
     .ag__end {
       margin: 0;
       padding-block: var(--space-s);
       text-align: center;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
       color: var(--text-faint);
     }
     .ag__beyond {
       font: inherit;
-      letter-spacing: inherit;
-      text-transform: inherit;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
       color: var(--text-color);
       background: none;
       border: 0;
@@ -1470,9 +1479,6 @@
       color: var(--text-color);
     }
     .ag__month-yr {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-l);
       color: var(--text-muted);
     }
 
@@ -1520,14 +1526,11 @@
       justify-content: space-between;
       align-items: center;
       gap: var(--space-2xs) var(--space-s);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
       color: var(--text-muted);
     }
-    .ag-now--hollow .ag-now__eye {
-      color: var(--text-faint);
+    .ag-now__eye,
+    .ag-now__steps {
+      font-weight: 500;
     }
     .ag-now__who {
       display: inline-flex;
@@ -1538,9 +1541,6 @@
     .ag-now__rel--now {
       color: var(--text-color);
       font-weight: var(--today-weight);
-    }
-    .ag-now__rest {
-      font-variant-numeric: tabular-nums;
     }
     /* The phrase and its hour, one size (rule 6): the screen's one headline. */
     .ag-now__lead {
@@ -1578,10 +1578,6 @@
     }
     .ag-now__steps {
       margin-block-start: var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
       color: var(--heading-color);
     }
 
@@ -1636,8 +1632,6 @@
     }
     .ag-tray__span {
       flex: none;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
       color: var(--text-muted);
     }
 
@@ -1720,7 +1714,7 @@
     }
     .ag-row__door {
       display: grid;
-      grid-template-columns: 3.5rem minmax(0, 1fr) auto; /* the day's column: «dom 13» in mono */
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
       column-gap: var(--space-s);
       align-items: baseline;
       inline-size: 100%;
@@ -1733,9 +1727,11 @@
       color: inherit;
       cursor: pointer;
     }
+    .ag-row__no-hour {
+      font-weight: 400;
+      color: var(--text-muted);
+    }
     .ag-row__day {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -1904,8 +1900,6 @@
       color: var(--text-muted);
     }
     .ag-line__date {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -1949,8 +1943,6 @@
       font-size: var(--text-s);
     }
     .ag-line__away {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .ag-line__end {
@@ -1968,9 +1960,6 @@
     .ag-quiet {
       margin: 0;
       padding-block: var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-m);
       color: var(--text-faint);
     }
     .ag-away {
@@ -2001,10 +1990,7 @@
     .ag-route-now__at {
       flex: none;
       margin-inline-start: auto;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       font-weight: var(--today-weight);
-      font-variant-numeric: tabular-nums;
     }
 
     @media (max-width: 47.999rem) {

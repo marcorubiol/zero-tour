@@ -115,9 +115,14 @@
       color: var(--text-muted);
     }
 
+    .mirror__day,
+    .mirror__amount {
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
     .mirror__day {
-      font-family: var(--font-mono);
-      letter-spacing: var(--tracking-s);
       min-inline-size: var(--record-label-inline);
     }
 
@@ -132,8 +137,6 @@
     }
 
     .mirror__amount {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
       color: var(--text-color);
     }
   }

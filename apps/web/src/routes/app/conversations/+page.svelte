@@ -441,6 +441,8 @@
   //    is a quiet tab apart: they are not salas. ──
   type ListChip = 'stage' | 'equipo';
   let listChip = $derived<ListChip>(chip === TEAM ? 'equipo' : 'stage');
+  const teamView = $derived(!envios && listChip === 'equipo');
+  const pageTitle = $derived(t(teamView ? 'conversations.view_team' : 'lens.conversations', locale));
   // The season (and a line of it) is a set the tabs can split: a tab taken
   // from «Ver las 54» stays in those 54, and its figure says so (`stageFigures`).
   let inSeasonTabs = $derived(Boolean(listFilter.temporada && !listFilter.relacion));
@@ -1008,18 +1010,11 @@
 </script>
 
 <svelte:head>
-  <title>{docTitle(t('lens.conversations', locale))}</title>
+  <title>{docTitle(pageTitle)}</title>
 </svelte:head>
 
-<section class="conversations" class:conversations--calm={calm.on && !noAccess && !envios} aria-busy={busy}>
-  <LensHeader heard help={envios ? undefined : listChip === 'equipo' ? 'team' : 'conversations'}>
-    {#snippet title()}<LensTitle text={t('lens.conversations', locale)} />{/snippet}
-  </LensHeader>
-  <div class="inbox-head">
-    <nav class="inbox-views" aria-label={t('chat.views_label', locale)}>
-      <a href={viewHref('conversations')} aria-current={envios ? undefined : 'page'} data-view="conversations">{t('lens.conversations', locale)}</a>
-      <a href={viewHref('envios')} aria-current={envios ? 'page' : undefined} data-view="envios">{t('envios.view', locale)}</a>
-    </nav>
+<section class="conversations" class:conversations--calm={calm.on && !noAccess && !envios && !teamView} aria-busy={busy}>
+  {#snippet inboxTools()}
     <div class="inbox-tools">
       {#if envios && canNewMailout}
         <Button size="s" variant="secondary" onclick={() => void goto(conversationsHref('seleccionar=1'))} label={t('envios.new', locale)}
@@ -1044,7 +1039,20 @@
         </Menu>
       {/if}
     </div>
-  </div>
+  {/snippet}
+
+  <LensHeader heard={!teamView} help={envios ? undefined : teamView ? 'team' : 'conversations'} tools={teamView ? inboxTools : undefined}>
+    {#snippet title()}<LensTitle text={pageTitle} />{/snippet}
+  </LensHeader>
+  {#if !teamView}
+    <div class="inbox-head">
+      <nav class="inbox-views" aria-label={t('chat.views_label', locale)}>
+        <a href={viewHref('conversations')} aria-current={envios ? undefined : 'page'} data-view="conversations">{t('lens.conversations', locale)}</a>
+        <a href={viewHref('envios')} aria-current={envios ? 'page' : undefined} data-view="envios">{t('envios.view', locale)}</a>
+      </nav>
+      {@render inboxTools()}
+    </div>
+  {/if}
 
   {#if envios}
     <!-- Envíos has no first-visit card of its own yet. -->
@@ -1073,7 +1081,7 @@
     {:else}
       <p class="conversations__none">{t('envios.no_access', locale)}</p>
     {/if}
-  {:else if !noAccess && !shows('conversations', 'list', calm.on)}
+  {:else if !teamView && !noAccess && !shows('conversations', 'list', calm.on)}
     <!-- Calm (ADR-139 § 5): what is yours to answer, and the rest in one line that leaves calm. -->
     <!-- All that is ours across the stages (Neon B4): the stage on screen would hide most of it. -->
     <div class="conversations__calm">
@@ -1269,7 +1277,9 @@
           {:else if !shown && !group}
             <!-- Nothing open: what waits, said calmly, and the one that waits longest one click away. -->
             <div class="conversations__rest" data-testid="pane-summary">
-              {#if dueCount !== null && dueCount > 0}
+              {#if teamView}
+                <p class="conversations__rest-sub">{t('chat.pick_one', locale)}</p>
+              {:else if dueCount !== null && dueCount > 0}
                 <p class="conversations__rest-big">{t(dueCount === 1 ? 'chat.pane_due_one' : 'chat.pane_due', locale, { n: dueCount })}</p>
                 {#if oldestDue}
                   <p class="conversations__rest-sub">
@@ -1283,6 +1293,9 @@
                 {#if dueCount === 0}<p class="conversations__rest-big">{t('chat.pane_calm', locale)}</p>{/if}
                 <p class="conversations__rest-sub">{t('chat.pick_one', locale)}</p>
               {/if}
+            </div>
+            <div class="conversations__rest conversations__rest--empty">
+              <p class="conversations__rest-sub">{t(teamView ? 'chat.team_note' : 'picker.no_match', locale)}</p>
             </div>
           {/if}
         </section>
@@ -1746,7 +1759,13 @@
       place-items: center;
     }
     .conversations__rest {
+      display: none;
       max-inline-size: var(--chat-rest-measure);
+    }
+    /* Use the actual rows of the feed or table, including local option and search filters. */
+    .conversations__list:has(:global(.chat)) + .conversations__pane .conversations__rest:not(.conversations__rest--empty),
+    .conversations__list:has(:global(.empty-line:not([aria-busy]))) + .conversations__pane .conversations__rest--empty {
+      display: block;
     }
     .conversations__rest p {
       margin: 0;
