@@ -121,7 +121,20 @@ describe('El Tablero: rutas en paralelo (ADR-336)', () => {
     expect(fp10!.querySelector('[data-testid="route-seg"]')).not.toBeNull();
     // The words are the whole Ruta's, once per row; no one line drawn beside the lines.
     expect(row(container, '2026-12-05').textContent).toContain('València');
+    expect(row(container, '2026-12-06').querySelector('.rt__where')?.textContent).toBe('València · Teatre València');
     expect(row(container, '2026-12-05').querySelectorAll('.rt__rail')).toHaveLength(2);
+  });
+
+  it('por persona: cada día de la barra conserva su sala, incluso sin hora y con «vence»', () => {
+    const due = '2026-12-06';
+    const { container, unmount } = mount('person', {
+      performances: performances.map((p) => p.performed_at === due ? { ...p, start_at: null, venue_name: 'Sala Nova' } : p),
+      missingOf: (p: PerformanceEvent) => ({ noTime: !p.start_at, words: p.performed_at === due ? [{ text: 'vence', urgent: true }] : [] }),
+    });
+    expect(q(row(container, due), 'route-due')).toHaveLength(1);
+    expect(row(container, due).querySelector('.rt__where')?.textContent).toBe('València · Sala Nova');
+    expect(row(container, '2026-12-20').querySelector('.rt__where')?.textContent).toBe('Balma · Teatre Balma');
+    unmount();
   });
 
   it('la gira es el fondo hundido de su línea, no de la fila', () => {

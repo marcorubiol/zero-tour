@@ -621,7 +621,7 @@
     };
   });
   const rowsOn = (marks: readonly TourMark[], day: string) => rowsByDay(marks).find((d) => d.day === day)?.rows ?? [];
-  /** The route's words for a stop where its run starts, of that day's main thing: «València · Teatre El Musical», «Barcelona · ensayo». */
+  /** The day's main thing at a stop: «València · Teatre El Musical», «Barcelona · ensayo». */
   function routeSay(stop: TourStop, main: Row | null, dayRows: readonly Row[]): RouteRowVM['say'] {
     if (!main) return stop.city ? { text: stop.city, lean: false, quiet: false } : null;
     if (dayRows.every((r) => r.kind === 'date' && r.date.kind === 'day_off')) {
@@ -668,7 +668,7 @@
     return { cell, m, dayRows, off, lm, main, ids, held_, segOf };
   }
 
-  /** What a mark says where its run starts: the stop's words, or where a trip goes. */
+  /** What a mark says: the stop's words, or where a trip goes. */
   function sayOf(m: RouteMark, main: Row | null, dayRows: readonly Row[], lm: ReturnType<typeof legMode> | null, lean: boolean): RouteRowVM['say'] {
     if (m.t === 'stop') return routeSay(m.stop, main, dayRows);
     const to = legDest(m.leg, m.tour);
@@ -788,7 +788,9 @@
       const { cell, m, dayRows, off, lm, main, ids, held_, segOf } = markAt(line, i, f);
       const clash = m?.t === 'stop' ? clashOn(f.day, ids) : null;
       const opens = m ? markOpens(m) : null;
-      let say: RouteRowVM['say'] = cell?.head && m ? sayOf(m, main, dayRows, lm, held_) : null;
+      // The folded route names a run once. On the Board each occupied day needs its own label beside the hour or deadline.
+      const labelDay = cell?.head || (board && dayRows.length > 0);
+      let say: RouteRowVM['say'] = labelDay && m ? sayOf(m, main, dayRows, lm, held_) : null;
       /* A DAY WITH A CLASH SAYS WHERE, THEN THE CLASH (revisión 228, H10): its
          city, never crushed out by it, and the clash after, fading if it must. */
       if (clash && m?.t === 'stop') say = { text: cityOf(m.stop, rowsByDay(m.stop.marks).flatMap((d) => d.rows)), lean: false, quiet: false };
@@ -1388,6 +1390,10 @@
     }
     .ag > * {
       max-inline-size: var(--agenda-measure);
+    }
+    .ag :global(.rt--board :is(.rt__wd, .rt__n)) {
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
     }
     /* The open day keeps the column's measure: it is the ficha of a day (ADR-342 § 5). */
     .ag__open {

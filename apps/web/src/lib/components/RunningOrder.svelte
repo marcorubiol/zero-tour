@@ -139,8 +139,7 @@
         «en N min», and «+ Añadir» goes to the foot. Now and next are the
         agenda's (`$lib/ficha-now`), the same answer as Hoy's rail. */
     today?: boolean;
-    /** `stops`: keep «+ Añadir» at the foot of the plan, beside «+ Añadir
-        vuelta» (ADR-344 § 7, ADR-348: always on in the performance sheet). */
+    /** `stops`: keep the add action after the last stop, before the travel controls. */
     footAdd?: boolean;
     /** `today`: whether the screen's amber is this order's «en N min». Given
         by Hoy's card when the ficha is that card (its amber moves here);
@@ -870,7 +869,7 @@
         aria-label={t('pass.add_moment', locale).replace(/^\+\s*/, '')}
         title={t('pass.add_moment', locale).replace(/^\+\s*/, '')}
         disabled={waiting}
-        onclick={openAdd}>+ {t('prep.add', locale)}</button
+        onclick={openAdd}>{foot ? t('pass.add_moment', locale) : `+ ${t('prep.add', locale)}`}</button
       >
     </span>
   {/if}
@@ -1314,13 +1313,8 @@
         {/each}
       {/if}
     </ol>
-    {#if addAtFoot && canEdit && !adding}
-      <!-- ADR-344 § 7 + ADR-348: «+ Añadir» at the foot of the plan, beside «+ Añadir vuelta». -->
-      <div class="ro__foot">
-        {#if bookendBottom}<div class="ro__bookend">{@render bookendBottom()}</div>{/if}
-        {@render quietAdd(true)}
-      </div>
-    {:else if bookendBottom}
+    {@render quietAdd(true)}
+    {#if bookendBottom}
       <div class="ro__bookend ro__bookend--bottom">{@render bookendBottom()}</div>
     {/if}
     {#if aBad}<p class="hours__hint" role="status">{t('planner.ro_bad_clock', locale)}</p>{/if}
@@ -1536,6 +1530,8 @@
     .ro__add {
       display: inline-flex;
       margin: 0;
+    }
+    .ro__bar .ro__add {
       margin-inline-start: auto;
     }
     .ro__add-open {
@@ -1812,17 +1808,6 @@
     .ro--focus .ro__soon .hours__line > .hours__body::before {
       border: var(--line) solid var(--surface-focus-ink);
       background: var(--surface-focus);
-    }
-    /* «+ Añadir» at the foot, at the end of the line of «+ Añadir vuelta». */
-    .ro__foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-xs) var(--space-s);
-      margin-block-start: var(--space-xs);
-      padding-block-start: var(--space-xs);
-      border-block-start: var(--line-hairline) solid color-mix(in oklch, var(--surface-focus-ink) 8%, transparent);
     }
     /* A broken rail distinguishes the proposed schedule. */
     .ro--focus .ro__ghost::before {

@@ -190,9 +190,8 @@
       display: flex;
       align-items: baseline;
       gap: var(--space-xs);
-      font-family: var(--font-mono);
+      font-family: var(--font-sans);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-s);
       color: var(--text-faint);
     }
 
