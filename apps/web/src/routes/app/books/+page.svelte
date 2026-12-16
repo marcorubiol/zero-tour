@@ -2221,8 +2221,13 @@
     .card[data-card='owed'] .card__summary {
       background: color-mix(in oklch, var(--brand) 9%, var(--bg-light));
     }
-    .card__summary:has(.card__jump:hover, .card__jump:focus-visible) {
+    .card__summary:has(.card__jump:focus-visible) {
       border-color: var(--text-muted);
+    }
+    @media (hover: hover) {
+      .card__summary:has(.card__jump:hover) {
+        border-color: var(--text-muted);
+      }
     }
     .card__summary :global(.block-head) {
       min-block-size: var(--control-size-xs);

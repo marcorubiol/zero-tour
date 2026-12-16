@@ -207,53 +207,55 @@
 </dialog>
 
 <style>
-  .mde {
-    inline-size: 100vw;
-    block-size: 100dvh;
-    max-inline-size: none;
-    max-block-size: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: var(--bg);
-    color: var(--text-color);
-    display: flex;
-    flex-direction: column;
-  }
-  .mde:not([open]) {
-    display: none;
-  }
-  .mde::backdrop {
-    background: var(--bg);
-  }
-  .mde__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-xs) var(--space-m);
-    padding: var(--space-s) var(--space-m);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-  }
-  .mde__bar .block-title {
-    margin: 0;
-  }
-  .mde__hint {
-    margin: 0;
-    flex: 1 1 20rem;
-    color: var(--text-muted);
-    font-size: var(--text-s);
-  }
-  .mde__acts {
-    display: flex;
-    gap: var(--space-xs);
-  }
-  .mde__msg {
-    margin: 0;
-    padding: var(--space-m);
-    color: var(--text-muted);
-  }
-  .mde__host {
-    flex: 1;
-    min-block-size: 0;
+  @layer components {
+    .mde {
+      inline-size: 100vw;
+      block-size: 100dvh;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: var(--bg);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+    }
+    .mde:not([open]) {
+      display: none;
+    }
+    .mde::backdrop {
+      background: var(--bg);
+    }
+    .mde__bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs) var(--space-m);
+      padding: var(--space-s) var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+    }
+    .mde__bar .block-title {
+      margin: 0;
+    }
+    .mde__hint {
+      margin: 0;
+      flex: 1 1 20rem;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+    }
+    .mde__acts {
+      display: flex;
+      gap: var(--space-xs);
+    }
+    .mde__msg {
+      margin: 0;
+      padding: var(--space-m);
+      color: var(--text-muted);
+    }
+    .mde__host {
+      flex: 1;
+      min-block-size: 0;
+    }
   }
 </style>

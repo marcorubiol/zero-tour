@@ -77,113 +77,115 @@
 </Menu>
 
 <style>
-  :global(.menu:has(> .menu-header)) {
-    inline-size: min(19rem, 100vw - 2 * var(--shell-gutter));
-    min-inline-size: 0;
-    max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-s);
-    border-color: var(--dialog-edge);
-    border-radius: var(--radius-xl);
-    background: var(--dialog-paper);
-    box-shadow: var(--box-shadow-3);
-  }
-  :global(.menu:has(> .menu-header) :is(.menu__item, .theme-row)) {
-    min-block-size: max(var(--control-size-m), var(--touch-target));
-    border-radius: var(--radius-m);
-    font-weight: 500;
-  }
-  @media (hover: hover) {
-    :global(.menu:has(> .menu-header) .menu__item:hover) {
-      background: var(--bg-light);
+  @layer components.overrides {
+    :global(.menu:has(> .menu-header)) {
+      inline-size: min(19rem, 100vw - 2 * var(--shell-gutter));
+      min-inline-size: 0;
+      max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: var(--space-s);
+      border-color: var(--dialog-edge);
+      border-radius: var(--radius-xl);
+      background: var(--dialog-paper);
+      box-shadow: var(--box-shadow-3);
     }
-  }
-  /* YOUR FACE (ADR-306, tarea 227): your monogram fills a --control-size-xs
-     circle at the field's end; the dot is cut out of the field's paper.
-     Open, it turns over like the chip at the island's other end. */
-  :global(.kebab.account) {
-    inline-size: var(--control-size-xs);
-    block-size: var(--control-size-xs);
-  }
-  /* The house ring's slot takes the field's paper, which the face sits on
-     (the page's would draw a halo of another tone round it). */
-  /* THE RAIL'S FOOT (ADR-349): your face and your name, one row the rail's
-     width, the box's paper under a pointer and while open. */
-  :global(.account-row) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: max(2.5rem, var(--touch-target));
-    padding-inline: var(--space-s);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: none;
-    color: var(--text-color);
-    font: inherit;
-    font-size: var(--text-s);
-    text-align: start;
-    cursor: pointer;
-    transition: background var(--transition);
-  }
-  @media (hover: hover) {
-    :global(.account-row:hover) {
-      background: var(--bg-hover);
+    :global(.menu:has(> .menu-header) :is(.menu__item, .theme-row)) {
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      border-radius: var(--radius-m);
+      font-weight: 500;
     }
-  }
-  :global(.account-row[aria-expanded='true']) {
-    background: var(--bg-box);
-  }
-  :global(.account-row:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: calc(-1 * var(--focus-width));
-  }
-  .account-row__name {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 500;
-    color: var(--heading-color);
-  }
-  .account-row__dots {
-    flex: none;
-    color: var(--text-faint);
-    display: flex;
-  }
-  :global(:is(.kebab.account, .account-row) .avatar) {
-    --avatar-size: var(--control-size-xs);
-    --avatar-bg: var(--bg-light);
-    --avatar-color: var(--text-muted);
-    --avatar-paper: var(--bg-ultra-light);
-  }
-  :global(:is(.kebab.account, .account-row) .avatar-signal) {
-    --avatar-signal-ring: var(--bg-ultra-light);
-  }
-  @media (max-width: 47.999rem) {
+    @media (hover: hover) {
+      :global(.menu:has(> .menu-header) .menu__item:hover) {
+        background: var(--bg-light);
+      }
+    }
+    /* YOUR FACE (ADR-306, tarea 227): your monogram fills a --control-size-xs
+       circle at the field's end; the dot is cut out of the field's paper.
+       Open, it turns over like the chip at the island's other end. */
     :global(.kebab.account) {
-      inline-size: var(--shell-field-size, var(--control-size-s));
-      block-size: var(--shell-field-size, var(--control-size-s));
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
     }
-    :global(.kebab.account .avatar) {
-      --avatar-size: var(--shell-field-size, var(--control-size-s));
+    /* The house ring's slot takes the field's paper, which the face sits on
+       (the page's would draw a halo of another tone round it). */
+    /* THE RAIL'S FOOT (ADR-349): your face and your name, one row the rail's
+       width, the box's paper under a pointer and while open. */
+    :global(.account-row) {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: max(2.5rem, var(--touch-target));
+      padding-inline: var(--space-s);
+      border: 0;
+      border-radius: var(--radius-m);
+      background: none;
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-s);
+      text-align: start;
+      cursor: pointer;
+      transition: background var(--transition);
     }
-    :global(.kebab.account .avatar--home) {
-      box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);
+    @media (hover: hover) {
+      :global(.account-row:hover) {
+        background: var(--bg-hover);
+      }
     }
-  }
-  :global(.kebab.account[aria-expanded='true'] .avatar) {
-    --avatar-bg: var(--heading-color);
-    --avatar-color: var(--bg);
-  }
-  /* Open, the ring turns to a fine ring of title ink: seen with a photo
-     too, which the turned-over face alone is not. */
-  :global(.kebab.account[aria-expanded='true'] .avatar--home) {
-    box-shadow:
-      0 0 0 var(--_gap) var(--avatar-paper),
-      0 0 0 calc(var(--_gap) + var(--line-thin)) var(--heading-color);
+    :global(.account-row[aria-expanded='true']) {
+      background: var(--bg-box);
+    }
+    :global(.account-row:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+    .account-row__name {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: var(--heading-color);
+    }
+    .account-row__dots {
+      flex: none;
+      color: var(--text-faint);
+      display: flex;
+    }
+    :global(:is(.kebab.account, .account-row) .avatar) {
+      --avatar-size: var(--control-size-xs);
+      --avatar-bg: var(--bg-light);
+      --avatar-color: var(--text-muted);
+      --avatar-paper: var(--bg-ultra-light);
+    }
+    :global(:is(.kebab.account, .account-row) .avatar-signal) {
+      --avatar-signal-ring: var(--bg-ultra-light);
+    }
+    @media (max-width: 47.999rem) {
+      :global(.kebab.account) {
+        inline-size: var(--shell-field-size, var(--control-size-s));
+        block-size: var(--shell-field-size, var(--control-size-s));
+      }
+      :global(.kebab.account .avatar) {
+        --avatar-size: var(--shell-field-size, var(--control-size-s));
+      }
+      :global(.kebab.account .avatar--home) {
+        box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);
+      }
+    }
+    :global(.kebab.account[aria-expanded='true'] .avatar) {
+      --avatar-bg: var(--heading-color);
+      --avatar-color: var(--bg);
+    }
+    /* Open, the ring turns to a fine ring of title ink: seen with a photo
+       too, which the turned-over face alone is not. */
+    :global(.kebab.account[aria-expanded='true'] .avatar--home) {
+      box-shadow:
+        0 0 0 var(--_gap) var(--avatar-paper),
+        0 0 0 calc(var(--_gap) + var(--line-thin)) var(--heading-color);
+    }
   }
 </style>

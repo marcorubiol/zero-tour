@@ -257,9 +257,11 @@
       border-radius: var(--radius-m);
       cursor: pointer;
     }
-    .team-chat__close:hover {
-      color: var(--heading-color);
-      background: var(--bg-box-hover);
+    @media (hover: hover) {
+      .team-chat__close:hover {
+        color: var(--heading-color);
+        background: var(--bg-box-hover);
+      }
     }
     .team-chat__close svg {
       inline-size: 60%;

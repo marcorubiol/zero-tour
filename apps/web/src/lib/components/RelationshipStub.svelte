@@ -112,13 +112,15 @@
 </section>
 
 <style>
-  .rel-stub {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-s);
-  }
+  @layer components {
+    .rel-stub {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+    }
 
-  .rel-stub__footer {
-    padding-block-start: var(--space-xs);
+    .rel-stub__footer {
+      padding-block-start: var(--space-xs);
+    }
   }
 </style>

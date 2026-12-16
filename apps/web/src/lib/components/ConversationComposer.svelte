@@ -790,10 +790,16 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .composer__target:hover, .composer__log-toggle:hover,
     .composer__log-toggle[aria-expanded='true'] {
       background: var(--bg-hover);
       color: var(--heading-color);
+    }
+    @media (hover: hover) {
+      .composer__target:hover,
+      .composer__log-toggle:hover {
+        background: var(--bg-hover);
+        color: var(--heading-color);
+      }
     }
     .composer__mail, .composer__log {
       display: grid;

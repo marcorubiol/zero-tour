@@ -223,9 +223,11 @@
       text-decoration: none;
       transition: background var(--transition), color var(--transition);
     }
-    .set-nav__item:hover {
-      background: var(--bg-hover);
-      color: var(--text-color);
+    @media (hover: hover) {
+      .set-nav__item:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
     }
     .set-nav__item.is-active {
       background: var(--bg-active);

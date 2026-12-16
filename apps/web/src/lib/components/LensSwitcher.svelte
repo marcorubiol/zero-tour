@@ -149,164 +149,166 @@
 </nav>
 
 <style>
-  .snav__list {
-    display: flex;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .snav__cell {
-    display: flex;
-    min-inline-size: 0;
-  }
-  .is-reserved {
-    visibility: hidden;
-  }
-  .snav__item {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-inline-size: 0;
-    font-family: var(--font-sans);
-    color: var(--text-muted);
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  .snav__word {
-    position: relative;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .snav__glyph {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-  }
-  .snav__item:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: calc(-1 * var(--focus-width));
-  }
+  @layer components {
+    .snav__list {
+      display: flex;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .snav__cell {
+      display: flex;
+      min-inline-size: 0;
+    }
+    .is-reserved {
+      visibility: hidden;
+    }
+    .snav__item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-inline-size: 0;
+      font-family: var(--font-sans);
+      color: var(--text-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    .snav__word {
+      position: relative;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .snav__glyph {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+    }
+    .snav__item:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
 
-  /* ── THE RAIL (desktop): one row per section, the mark and its word, the
-     current section on raised paper in title ink. ── */
-  .snav--rail .snav__list {
-    flex-direction: column;
-    gap: var(--space-2xs);
-  }
-  .snav--rail .snav__item {
-    flex: 1;
-    gap: var(--space-s);
-    min-block-size: max(2.35rem, var(--touch-target));
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-m);
-    font-size: var(--text-s);
-  }
-  @media (hover: hover) {
-    .snav--rail .snav__item:hover {
-      background: var(--bg-hover);
-      color: var(--text-color);
+    /* ── THE RAIL (desktop): one row per section, the mark and its word, the
+       current section on raised paper in title ink. ── */
+    .snav--rail .snav__list {
+      flex-direction: column;
+      gap: var(--space-2xs);
     }
-  }
-  .snav--rail .snav__item.is-on {
-    background: var(--bg-ultra-light);
-    box-shadow: var(--box-shadow-1);
-    color: var(--heading-color);
-    font-weight: 600;
-  }
+    .snav--rail .snav__item {
+      flex: 1;
+      gap: var(--space-s);
+      min-block-size: max(2.35rem, var(--touch-target));
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      font-size: var(--text-s);
+    }
+    @media (hover: hover) {
+      .snav--rail .snav__item:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
+    }
+    .snav--rail .snav__item.is-on {
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
+      color: var(--heading-color);
+      font-weight: 600;
+    }
 
-  /* ── THE BAR (phone): the one bar at the foot of the screen, a hairline
-     over it, each cell a mark over its word, the finger's 48 at least. ── */
-  .snav--bar {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: var(--z-sticky);
-    padding-block-end: var(--lensbar-foot);
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    background: transparent;
-  }
-  .snav--bar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in oklch, var(--bg) 95%, transparent);
-    backdrop-filter: blur(18px);
-  }
-  /* An open conversation is a chat at full screen (punto 110): the bar
-     steps out, and the conversation's own head leads back to the list. */
-  :global(:root:has([data-chat-open])) .snav--bar {
-    display: none;
-  }
-  .snav--bar .snav__list {
-    block-size: var(--lensbar-height);
-  }
-  .snav--bar .snav__cell {
-    flex: 1 1 0;
-  }
-  .snav--bar .snav__item {
-    --sicon-size: 1.25rem;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-2xs);
-    min-block-size: max(3rem, var(--touch-target));
-    min-inline-size: max(3rem, var(--touch-target));
-    padding-inline: var(--space-2xs);
-    font-size: var(--text-xs);
-    line-height: 1.2;
-  }
-  .snav--bar .snav__glyph {
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-m);
-    border-radius: var(--radius-circle);
-    transition: background var(--transition);
-  }
-  .snav--bar .snav__item.is-on {
-    color: var(--heading-color);
-    font-weight: 600;
-  }
-  .snav--bar .snav__item.is-on .snav__glyph {
-    background: color-mix(in oklch, var(--text-color) 9%, transparent);
-  }
+    /* ── THE BAR (phone): the one bar at the foot of the screen, a hairline
+       over it, each cell a mark over its word, the finger's 48 at least. ── */
+    .snav--bar {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: var(--z-sticky);
+      padding-block-end: var(--lensbar-foot);
+      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      background: transparent;
+    }
+    .snav--bar::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: color-mix(in oklch, var(--bg) 95%, transparent);
+      backdrop-filter: blur(18px);
+    }
+    /* An open conversation is a chat at full screen (punto 110): the bar
+       steps out, and the conversation's own head leads back to the list. */
+    :global(:root:has([data-chat-open])) .snav--bar {
+      display: none;
+    }
+    .snav--bar .snav__list {
+      block-size: var(--lensbar-height);
+    }
+    .snav--bar .snav__cell {
+      flex: 1 1 0;
+    }
+    .snav--bar .snav__item {
+      --sicon-size: 1.25rem;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-2xs);
+      min-block-size: max(3rem, var(--touch-target));
+      min-inline-size: max(3rem, var(--touch-target));
+      padding-inline: var(--space-2xs);
+      font-size: var(--text-xs);
+      line-height: 1.2;
+    }
+    .snav--bar .snav__glyph {
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-m);
+      border-radius: var(--radius-circle);
+      transition: background var(--transition);
+    }
+    .snav--bar .snav__item.is-on {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .snav--bar .snav__item.is-on .snav__glyph {
+      background: color-mix(in oklch, var(--text-color) 9%, transparent);
+    }
 
-  /* THE REFRESH'S MARK (ADR-340 § 2): while the section touched asks again,
-     a line runs under its word, in the word's own ink. It sits in the rail
-     or the bar, so no header of a page covers it. */
-  [data-refreshing] .snav__word::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: var(--line);
-    background: linear-gradient(currentColor, currentColor) no-repeat;
-    background-size: var(--refresh-run) 100%;
-    animation: lens-refresh var(--duration-spin) var(--ease-gentle) infinite alternate;
-  }
-  @keyframes lens-refresh {
-    from {
-      background-position: 0 0;
-    }
-    to {
-      background-position: 100% 0;
-    }
-  }
-  /* Reduced motion: the whole line, breathing, instead of running. */
-  @keyframes lens-refresh-still {
-    to {
-      opacity: 0.3;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
+    /* THE REFRESH'S MARK (ADR-340 § 2): while the section touched asks again,
+       a line runs under its word, in the word's own ink. It sits in the rail
+       or the bar, so no header of a page covers it. */
     [data-refreshing] .snav__word::after {
-      background-size: 100% 100%;
-      animation-name: lens-refresh-still;
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      block-size: var(--line);
+      background: linear-gradient(currentColor, currentColor) no-repeat;
+      background-size: var(--refresh-run) 100%;
+      animation: lens-refresh var(--duration-spin) var(--ease-gentle) infinite alternate;
+    }
+    @keyframes lens-refresh {
+      from {
+        background-position: 0 0;
+      }
+      to {
+        background-position: 100% 0;
+      }
+    }
+    /* Reduced motion: the whole line, breathing, instead of running. */
+    @keyframes lens-refresh-still {
+      to {
+        opacity: 0.3;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-refreshing] .snav__word::after {
+        background-size: 100% 100%;
+        animation-name: lens-refresh-still;
+      }
     }
   }
 </style>

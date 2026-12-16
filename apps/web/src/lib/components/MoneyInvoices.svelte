@@ -644,8 +644,10 @@
       transition: background-color var(--duration-fast) var(--transition-timing);
     }
 
-    .mny__invoices > li:hover {
-      background: var(--bg-box);
+    @media (hover: hover) {
+      .mny__invoices > li:hover {
+        background: var(--bg-box);
+      }
     }
 
     .mny__invoices > li.expanded {

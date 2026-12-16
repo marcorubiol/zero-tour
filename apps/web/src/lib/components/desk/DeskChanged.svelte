@@ -194,77 +194,83 @@
 </section>
 
 <style>
-  .feed {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-2xs);
-  }
-  .feed li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 0.5rem 1fr;
-    gap: var(--space-s);
-    align-items: baseline;
-    padding: var(--space-xs);
-    margin-inline: calc(-1 * var(--space-xs));
-    border-radius: var(--radius-m);
-    font-size: var(--text-s);
-    transition: background var(--transition);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .feed li:has(> .feed__body > a):hover {
-      background: color-mix(in oklch, var(--text-color) 4%, transparent);
+  @layer components {
+    .feed {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-2xs);
     }
-    .feed li:has(> .feed__body > a):active {
-      background: color-mix(in oklch, var(--text-color) 7%, transparent);
+    .feed li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 0.5rem 1fr;
+      gap: var(--space-s);
+      align-items: baseline;
+      padding: var(--space-xs);
+      margin-inline: calc(-1 * var(--space-xs));
+      border-radius: var(--radius-m);
+      font-size: var(--text-s);
+      transition: background var(--transition);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .feed li:has(> .feed__body > a):hover {
+        background: color-mix(in oklch, var(--text-color) 4%, transparent);
+      }
+      .feed li:has(> .feed__body > a):active {
+        background: color-mix(in oklch, var(--text-color) 7%, transparent);
+      }
+    }
+    .feed__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      color: var(--text-color);
+    }
+    .feed__body > a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .feed__body > a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+    .feed__body > a:focus-visible {
+      color: var(--heading-color);
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .feed__body > a:hover {
+        color: var(--heading-color);
+        text-decoration: none;
+      }
+    }
+    .feed__body > a:focus-visible {
+      outline: none;
+    }
+    .feed__body > a:focus-visible::after {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .feed small {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: var(--mono-letter-spacing);
+      color: var(--text-faint);
+    }
+    .feed__dot {
+      inline-size: 0.4rem;
+      block-size: 0.4rem;
+      border-radius: var(--radius-circle);
+      background: var(--text-color);
+      transform: translateY(-0.1em);
+    }
+    .feed__dot--quiet {
+      background: var(--text-faint);
     }
   }
-  .feed__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
-    min-inline-size: 0;
-    color: var(--text-color);
-  }
-  .feed__body > a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .feed__body > a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-  .feed__body > a:hover,
-  .feed__body > a:focus-visible {
-    color: var(--heading-color);
-    text-decoration: none;
-  }
-  .feed__body > a:focus-visible {
-    outline: none;
-  }
-  .feed__body > a:focus-visible::after {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  .feed small {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing);
-    color: var(--text-faint);
-  }
-  .feed__dot {
-    inline-size: 0.4rem;
-    block-size: 0.4rem;
-    border-radius: var(--radius-circle);
-    background: var(--text-color);
-    transform: translateY(-0.1em);
-  }
-  .feed__dot--quiet {
-    background: var(--text-faint);
-  }
-
 </style>

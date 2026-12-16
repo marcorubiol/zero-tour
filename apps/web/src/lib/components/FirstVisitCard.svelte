@@ -132,8 +132,10 @@
       font-size: var(--text-xs);
       cursor: pointer;
     }
-    .welcome__terms summary:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .welcome__terms summary:hover {
+        color: var(--text-color);
+      }
     }
     .welcome__terms dl {
       display: grid;

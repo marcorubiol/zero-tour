@@ -82,7 +82,7 @@
   import { activeProjectsQueryOptions, allLinesQueryOptions, teamQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
   import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
-  import { importSpaces, settingsWorkspace, spaceWriteWorkspaces, taskWorkspaces } from '$lib/workspace-role';
+  import { importSpaces, SETTINGS_SPACE_KEY, settingsWorkspace, spaceWriteWorkspaces, taskWorkspaces } from '$lib/workspace-role';
   import type { NetworkPresenceStore, RealtimeHandle } from '$lib/realtime';
   import { fetchJSON } from '$lib/api';
   import { hydrateFromBootstrap } from '$lib/bootstrap-client';
@@ -300,13 +300,12 @@
   let companyIds = $derived(new Set(companySpaces(wsItems, projectIndex).map((w) => w.id)));
   // Settings without a space in the URL (neon M6): the space in scope, else
   // the company space last worked in, never one they are a guest of.
-  const LAST_TEAM = 'zerotour.settings.space';
   let lastTeamId = $state<string | null>(null);
   $effect(() => {
     const one = onScreen.length === 1 && companyIds.has(onScreen[0].id) ? onScreen[0].id : null;
     try {
-      if (one) localStorage.setItem(LAST_TEAM, one);
-      lastTeamId = one ?? localStorage.getItem(LAST_TEAM);
+      if (one) localStorage.setItem(SETTINGS_SPACE_KEY, one);
+      lastTeamId = one ?? localStorage.getItem(SETTINGS_SPACE_KEY);
     } catch {
       lastTeamId = one;
     }
@@ -1251,317 +1250,325 @@
 
 
 <style>
-  .shell__skip {
-    position: absolute;
-    inset-block-start: var(--space-xs);
-    inset-inline-start: var(--space-xs);
-    z-index: calc(var(--z-sticky) + 10);
-    padding: var(--space-2xs) var(--space-s);
-    background: var(--bg);
-    color: var(--text-color);
-    border: var(--line-hairline) solid var(--text-color);
-    border-radius: var(--radius);
-    transform: translateY(-200%);
-  }
-  .shell__skip:focus-visible {
-    transform: none;
-  }
-  .shell__main:focus {
-    outline: none;
-  }
-  .shell__queue {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s);
-    margin-block-end: var(--space-s);
-    padding: var(--space-xs) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-light);
-    border-radius: var(--radius-m);
-    background: var(--bg-ultra-light);
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-  }
-  .shell__queue-btn {
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--text-color);
-    font-size: var(--text-xs);
-    cursor: pointer;
-  }
-  .shell {
-    /* The top bar's height, true by construction (min-block-size below).
-       Sticky offsets and anchor scroll-margins consume this instead of
-       hardcoding approximations. */
-    --header-height: 3.5rem;
-    /* The page's side gutter, ONE value for every band that has to land on
-       the same left edge: the top bar and the content. A phone redeclares
-       it (below); nobody else does. */
-    --shell-gutter: var(--space-l);
-    /* The bar's controls: the field, the «+», the selector. */
-    --shell-field-size: var(--control-size-m);
-
-    /* The rail owns the full block axis; the top bar covers only the
-       remaining columns. The header is a sibling of the aside (not nested in
-       <main>), so grid can place both freely. */
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto 1fr;
-    min-block-size: 100vh;
-    background: var(--bg);
-  }
-  /* Wide, the rail's cut (64rem, $lib/breakpoints). Settings mode slots its
-     own rail between the scopes rail and main, from 1024 up. Under it the
-     sections become a dropdown at the top of the page instead
-     (SettingsSectionSelect), and the shell keeps its two columns. */
-  @media (min-width: 64rem) {
-    .shell--settings {
-      grid-template-columns: auto auto 1fr;
+  @layer components {
+    .shell__skip {
+      position: absolute;
+      inset-block-start: var(--space-xs);
+      inset-inline-start: var(--space-xs);
+      z-index: calc(var(--z-sticky) + 10);
+      padding: var(--space-2xs) var(--space-s);
+      background: var(--bg);
+      color: var(--text-color);
+      border: var(--line-hairline) solid var(--text-color);
+      border-radius: var(--radius);
+      transform: translateY(-200%);
     }
-  }
-  /* Wide, the other side of the rule above. */
-  @media (max-width: 63.999rem) {
-    .shell__settings-nav {
-      display: none;
+    .shell__skip:focus-visible {
+      transform: none;
     }
-  }
-
-  .shell__settings-nav {
-    inline-size: var(--sidebar-width);
-    border-inline-end: var(--line-hairline) solid var(--border-color-dark);
-    position: sticky;
-    inset-block-start: var(--header-height);
-    block-size: calc(100vh - var(--header-height));
-    align-self: start;
-    overflow-y: auto;
-    padding-block: var(--space-s);
-  }
-
-  .shell__main {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  /* THE TOP BAR (ADR-349 § 1): one row, where you are on its left and the
-     tools on its right; on a phone, what you see on its left. */
-  .shell__top {
-    grid-column: 2 / -1;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-sticky);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-m);
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    min-block-size: var(--header-height);
-    padding-inline: var(--shell-gutter);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-  }
-  /* The bar's frosted paper lives on a layer of its own: a backdrop-filter
-     on the bar itself would make it the box `position: fixed` measures from. */
-  .shell__top::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in oklch, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px); /* material */
-  }
-  /* A page that pins an opaque head flush under the bar (`data-pinned-head`:
-     the Planner's title strip) gets solid paper here (Marco, 17-11). */
-  .shell:has(:global([data-pinned-head])) .shell__top::before {
-    background: var(--bg);
-    backdrop-filter: none;
-  }
-
-  /* Where you are: crisp breadcrumb `All › Today` on the left of the top bar. */
-  .shell__context {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex: 0 1 auto;
-    min-inline-size: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .shell__crumb-scope {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .shell__crumb-sep {
-    color: var(--text-faint);
-  }
-  .shell__crumb-here {
-    color: var(--heading-color);
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .shell__tools {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    flex: 0 1 auto;
-    min-inline-size: 0;
-    margin-inline-start: auto;
-  }
-  .shell__search {
-    display: grid;
-    inline-size: 13rem;
-    max-inline-size: 100%;
-    flex: 0 1 13rem;
-    min-inline-size: 0;
-  }
-  .shell__calm {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    --calm-size: var(--shell-field-size);
-    --hint-reach: var(--shell-field-size);
-  }
-  .shell__calm :global(.hint) {
-    margin: 0;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
-  .shell__calm :global(.hint:is(:hover, [aria-expanded='true'])) {
-    background: var(--bg-box);
-    color: var(--heading-color);
-  }
-  /* The frame's primary action keeps its name beside the plus on a desktop. */
-  .shell__add {
-    position: relative;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    block-size: var(--shell-field-size);
-    padding-inline: var(--space-m);
-    border: 0;
-    border-radius: var(--radius-l);
-    font-size: var(--text-s);
-    font-weight: 500;
-    background: var(--heading-color);
-    color: var(--bg);
-    cursor: pointer;
-    transition: background var(--transition);
-  }
-  .shell__add svg,
-  .shell__find svg {
-    inline-size: 0.875rem;
-    block-size: 0.875rem;
-  }
-  @media (hover: hover) {
-    .shell__add:hover {
-      background: var(--fill-ink-hover);
+    .shell__main:focus {
+      outline: none;
     }
-  }
-  .shell__add:focus-visible,
-  .shell__find:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet beside the
-     rail: the field gives way first so 768px and stress never overflow. */
-  @media (min-width: 48rem) and (max-width: 63.999rem) {
-    .shell__top {
-      gap: var(--space-s);
-    }
-    .shell__tools {
-      gap: var(--space-xs);
-    }
-    .shell__search {
-      inline-size: auto;
-      flex: 0 1 9rem;
-      min-inline-size: 5.5rem;
-    }
-    .shell__add {
-      padding-inline: var(--space-s);
-      white-space: nowrap;
-    }
-  }
-
-  .shell__content {
-    flex: 1;
-    color: var(--text-color);
-    /* One shared header→content distance for every route. At the foot, what
-       the frame takes there too (the phone's bar of sections), so the last
-       line is never under it. */
-    padding-block: var(--space-l) calc(var(--space-xxl) + var(--shell-foot));
-    padding-inline: var(--shell-gutter);
-    /* Left-anchored comfortable measure beside the rail (no huge dead void). */
-    inline-size: 100%;
-    max-inline-size: calc(var(--page-width) + var(--shell-gutter) * 2);
-    margin-inline: 0 auto;
-  }
-
-  /* Print: the cap is a screen-reading concern. Documents meant for paper
-     (roadsheet) take the full sheet. */
-  @media print {
-    .shell__content {
-      max-inline-size: none;
-    }
-  }
-
-  @media (max-width: 47.999rem) {
-    /* One column, and no rail: on a phone the frame is this bar at the top
-       and the one bar of sections at the foot (ADR-349 § 1). The gutter
-       stays the desktop's --space-l, fluid down to 20px (Marco, 24-10). */
-    .shell {
-      --shell-field-size: var(--control-size-s);
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* Installed to the home screen with viewport-fit=cover, the status
-       bar's inset is the bar's own, above its row. */
-    .shell__top {
-      grid-column: 1 / -1;
-      gap: var(--space-s);
-      min-block-size: calc(var(--header-height) + env(safe-area-inset-top));
-      padding-block-start: env(safe-area-inset-top);
-      padding-inline: max(var(--shell-gutter), env(safe-area-inset-left)) max(var(--shell-gutter), env(safe-area-inset-right));
-    }
-    .shell__pick {
+    .shell__queue {
       display: flex;
-      flex: 0 1 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      margin-block-end: var(--space-s);
+      padding: var(--space-xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+    .shell__queue-btn {
+      border: 0;
+      background: none;
+      padding: 0;
+      color: var(--text-color);
+      font-size: var(--text-xs);
+      cursor: pointer;
+    }
+    .shell {
+      /* The top bar's height, true by construction (min-block-size below).
+         Sticky offsets and anchor scroll-margins consume this instead of
+         hardcoding approximations. */
+      --header-height: 3.5rem;
+      /* The page's side gutter, ONE value for every band that has to land on
+         the same left edge: the top bar and the content. A phone redeclares
+         it (below); nobody else does. */
+      --shell-gutter: var(--space-l);
+      /* The bar's controls: the field, the «+», the selector. */
+      --shell-field-size: var(--control-size-m);
+
+      /* The rail owns the full block axis; the top bar covers only the
+         remaining columns. The header is a sibling of the aside (not nested in
+         <main>), so grid can place both freely. */
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto 1fr;
+      min-block-size: 100vh;
+      background: var(--bg);
+    }
+    /* Wide, the rail's cut (64rem, $lib/breakpoints). Settings mode slots its
+       own rail between the scopes rail and main, from 1024 up. Under it the
+       sections become a dropdown at the top of the page instead
+       (SettingsSectionSelect), and the shell keeps its two columns. */
+    @media (min-width: 64rem) {
+      .shell--settings {
+        grid-template-columns: auto auto 1fr;
+      }
+    }
+    /* Wide, the other side of the rule above. */
+    @media (max-width: 63.999rem) {
+      .shell__settings-nav {
+        display: none;
+      }
+    }
+
+    .shell__settings-nav {
+      inline-size: var(--sidebar-width);
+      border-inline-end: var(--line-hairline) solid var(--border-color-dark);
+      position: sticky;
+      inset-block-start: var(--header-height);
+      block-size: calc(100vh - var(--header-height));
+      align-self: start;
+      overflow-y: auto;
+      padding-block: var(--space-s);
+    }
+
+    .shell__main {
+      display: flex;
+      flex-direction: column;
       min-inline-size: 0;
     }
-    .shell__pick :global(.menu-wrapper) {
+
+    /* THE TOP BAR (ADR-349 § 1): one row, where you are on its left and the
+       tools on its right; on a phone, what you see on its left. */
+    .shell__top {
+      grid-column: 2 / -1;
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-sticky);
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-m);
       min-inline-size: 0;
       max-inline-size: 100%;
+      min-block-size: var(--header-height);
+      padding-inline: var(--shell-gutter);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+    }
+    /* The bar's frosted paper lives on a layer of its own: a backdrop-filter
+       on the bar itself would make it the box `position: fixed` measures from. */
+    .shell__top::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: color-mix(in oklch, var(--bg) 88%, transparent);
+      backdrop-filter: blur(8px); /* material */
+    }
+    /* A page that pins an opaque head flush under the bar (`data-pinned-head`:
+       the Planner's title strip) gets solid paper here (Marco, 17-11). */
+    .shell:has(:global([data-pinned-head])) .shell__top::before {
+      background: var(--bg);
+      backdrop-filter: none;
+    }
+
+    /* Where you are: crisp breadcrumb `All › Today` on the left of the top bar. */
+    .shell__context {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      margin: 0;
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .shell__crumb-scope {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .shell__crumb-sep {
+      color: var(--text-faint);
+    }
+    .shell__crumb-here {
+      color: var(--heading-color);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .shell__tools {
-      flex: none;
-      gap: var(--space-m);
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      margin-inline-start: auto;
     }
+    .shell__search {
+      display: grid;
+      inline-size: 13rem;
+      max-inline-size: 100%;
+      flex: 0 1 13rem;
+      min-inline-size: 0;
+    }
+    .shell__calm {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      --calm-size: var(--shell-field-size);
+      --hint-reach: var(--shell-field-size);
+    }
+    .shell__calm :global(.hint) {
+      margin: 0;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+    .shell__calm :global(.hint[aria-expanded='true']) {
+      background: var(--bg-box);
+      color: var(--heading-color);
+    }
+    @media (hover: hover) {
+      .shell__calm :global(.hint:hover) {
+        background: var(--bg-box);
+        color: var(--heading-color);
+      }
+    }
+    /* The frame's primary action keeps its name beside the plus on a desktop. */
     .shell__add {
-      inline-size: var(--shell-field-size);
-      padding: 0;
-      border-radius: var(--radius-circle);
-    }
-    /* Search: the lupa alone, drawn at the bar's control size; the finger's
-       44 is `.hit`'s reach. */
-    .shell__find {
+      position: relative;
       flex: none;
-      display: inline-grid;
-      place-items: center;
-      inline-size: var(--shell-field-size);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
       block-size: var(--shell-field-size);
-      padding: 0;
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-circle);
-      background: var(--bg-ultra-light);
-      color: var(--text-color);
+      padding-inline: var(--space-m);
+      border: 0;
+      border-radius: var(--radius-l);
+      font-size: var(--text-s);
+      font-weight: 500;
+      background: var(--heading-color);
+      color: var(--bg);
       cursor: pointer;
+      transition: background var(--transition);
+    }
+    .shell__add svg,
+    .shell__find svg {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+    @media (hover: hover) {
+      .shell__add:hover {
+        background: var(--fill-ink-hover);
+      }
+    }
+    .shell__add:focus-visible,
+    .shell__find:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    /* Wide, the rail's cut (64rem, $lib/breakpoints). A tablet beside the
+       rail: the field gives way first so 768px and stress never overflow. */
+    @media (min-width: 48rem) and (max-width: 63.999rem) {
+      .shell__top {
+        gap: var(--space-s);
+      }
+      .shell__tools {
+        gap: var(--space-xs);
+      }
+      .shell__search {
+        inline-size: auto;
+        flex: 0 1 9rem;
+        min-inline-size: 5.5rem;
+      }
+      .shell__add {
+        padding-inline: var(--space-s);
+        white-space: nowrap;
+      }
+    }
+
+    .shell__content {
+      flex: 1;
+      color: var(--text-color);
+      /* One shared header→content distance for every route. At the foot, what
+         the frame takes there too (the phone's bar of sections), so the last
+         line is never under it. */
+      padding-block: var(--space-l) calc(var(--space-xxl) + var(--shell-foot));
+      padding-inline: var(--shell-gutter);
+      /* Left-anchored comfortable measure beside the rail (no huge dead void). */
+      inline-size: 100%;
+      max-inline-size: calc(var(--page-width) + var(--shell-gutter) * 2);
+      margin-inline: 0 auto;
+    }
+
+    /* Print: the cap is a screen-reading concern. Documents meant for paper
+       (roadsheet) take the full sheet. */
+    @media print {
+      .shell__content {
+        max-inline-size: none;
+      }
+    }
+
+    @media (max-width: 47.999rem) {
+      /* One column, and no rail: on a phone the frame is this bar at the top
+         and the one bar of sections at the foot (ADR-349 § 1). The gutter
+         stays the desktop's --space-l, fluid down to 20px (Marco, 24-10). */
+      .shell {
+        --shell-field-size: var(--control-size-s);
+        grid-template-columns: minmax(0, 1fr);
+      }
+      /* Installed to the home screen with viewport-fit=cover, the status
+         bar's inset is the bar's own, above its row. */
+      .shell__top {
+        grid-column: 1 / -1;
+        gap: var(--space-s);
+        min-block-size: calc(var(--header-height) + env(safe-area-inset-top));
+        padding-block-start: env(safe-area-inset-top);
+        padding-inline: max(var(--shell-gutter), env(safe-area-inset-left)) max(var(--shell-gutter), env(safe-area-inset-right));
+      }
+      .shell__pick {
+        display: flex;
+        flex: 0 1 auto;
+        min-inline-size: 0;
+      }
+      .shell__pick :global(.menu-wrapper) {
+        display: flex;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+      .shell__tools {
+        flex: none;
+        gap: var(--space-m);
+      }
+      .shell__add {
+        inline-size: var(--shell-field-size);
+        padding: 0;
+        border-radius: var(--radius-circle);
+      }
+      /* Search: the lupa alone, drawn at the bar's control size; the finger's
+         44 is `.hit`'s reach. */
+      .shell__find {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        inline-size: var(--shell-field-size);
+        block-size: var(--shell-field-size);
+        padding: 0;
+        border: var(--line-hairline) solid var(--border-color-dark);
+        border-radius: var(--radius-circle);
+        background: var(--bg-ultra-light);
+        color: var(--text-color);
+        cursor: pointer;
+      }
     }
   }
 </style>

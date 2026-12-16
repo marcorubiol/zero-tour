@@ -1099,9 +1099,13 @@
   .waits__foot .more {
     margin-block-start: 0;
   }
-  .waits__lens,
-  .waits__lens:hover {
+  .waits__lens {
     text-decoration: none;
+  }
+  @media (hover: hover) {
+    .waits__lens:hover {
+      text-decoration: none;
+    }
   }
 
   /* THE FILTER IS WORDS on the head's line (Marco, 23-11-2026), «3

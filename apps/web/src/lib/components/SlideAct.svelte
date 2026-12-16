@@ -179,8 +179,10 @@
       cursor: grab;
       transition: border-color var(--transition);
     }
-    .slide:hover:not(.slide--disabled) {
-      border-color: var(--slide-edge-hover, var(--surface-focus-muted));
+    @media (hover: hover) {
+      .slide:hover:not(.slide--disabled) {
+        border-color: var(--slide-edge-hover, var(--surface-focus-muted));
+      }
     }
     .slide:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);

@@ -401,8 +401,10 @@
       text-decoration: none;
     }
 
-    .lmm__bolo:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .lmm__bolo:hover {
+        opacity: 0.75;
+      }
     }
 
     .lmm__left {

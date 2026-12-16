@@ -460,10 +460,14 @@
       opacity: 0;
       transition: opacity var(--duration-fast) var(--ease-smooth);
     }
-    .msg--bubble:hover :global(.kebab),
     .msg--bubble:focus-within :global(.kebab),
     .msg--bubble :global(.kebab[aria-expanded='true']) {
       opacity: 1;
+    }
+    @media (hover: hover) {
+      .msg--bubble:hover :global(.kebab) {
+        opacity: 1;
+      }
     }
     @media (hover: none) {
       .msg--bubble :global(.kebab) {

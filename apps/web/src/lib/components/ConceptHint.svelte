@@ -123,9 +123,13 @@
       cursor: pointer;
       transition: color var(--transition);
     }
-    .hint:hover,
     .hint[aria-expanded='true'] {
       color: var(--text-color);
+    }
+    @media (hover: hover) {
+      .hint:hover {
+        color: var(--text-color);
+      }
     }
     .hint:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
@@ -198,8 +202,10 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .hint__toggle:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .hint__toggle:hover {
+        color: var(--text-color);
+      }
     }
     .hint__title {
       display: block;

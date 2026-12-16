@@ -133,10 +133,12 @@
       color: var(--text-muted);
     }
 
-    .theme-toggle:hover {
-      background: var(--toggle-bg-hover);
-      color: var(--text-color);
-      border-color: var(--toggle-border-hover);
+    @media (hover: hover) {
+      .theme-toggle:hover {
+        background: var(--toggle-bg-hover);
+        color: var(--text-color);
+        border-color: var(--toggle-border-hover);
+      }
     }
 
     .theme-toggle:focus-visible {

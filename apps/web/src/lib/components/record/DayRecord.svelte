@@ -617,8 +617,10 @@
       color: var(--text-muted);
       text-decoration: none;
     }
-    .day-record__open:hover {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .day-record__open:hover {
+        color: var(--heading-color);
+      }
     }
     .day-record__fact {
       margin: 0;

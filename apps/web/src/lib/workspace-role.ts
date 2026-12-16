@@ -67,6 +67,9 @@ export function homeWorkspace<T extends WithRole>(workspaces: readonly T[]): T |
   return workspaces.find((w) => !isGuestIn(w)) ?? workspaces[0];
 }
 
+/** LocalStorage key for the last company space worked in (used by the shell and Office Settings link). */
+export const SETTINGS_SPACE_KEY = 'zerotour.settings.space';
+
 /**
  * Where «Todos los ajustes» goes with no space in the URL (neon M6): the one
  * space in scope, else the company space last worked in, else the first

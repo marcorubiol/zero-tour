@@ -1370,8 +1370,10 @@
       font-size: var(--text-s);
       cursor: pointer;
     }
-    .mo__chip:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .mo__chip:hover {
+        color: var(--text-color);
+      }
     }
     .mo__saved {
       margin-inline-start: auto;
@@ -1564,8 +1566,10 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .rcp__name:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .rcp__name:hover {
+        opacity: 0.75;
+      }
     }
     .rcp__addr {
       color: var(--text-faint);
@@ -1602,8 +1606,10 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .rcp__act:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .rcp__act:hover {
+        color: var(--text-color);
+      }
     }
     @media (pointer: coarse) {
       .rcp__act {

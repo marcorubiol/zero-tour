@@ -393,8 +393,10 @@
       text-align: start;
       cursor: pointer;
     }
-    .call__row:hover:not(.call__row--team) {
-      background: var(--bg-light);
+    @media (hover: hover) {
+      .call__row:hover:not(.call__row--team) {
+        background: var(--bg-light);
+      }
     }
     /* Del equipo: sale, para que nadie lo busque en vano, pero no se elige. */
     .call__row--team {

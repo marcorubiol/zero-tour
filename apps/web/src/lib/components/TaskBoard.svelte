@@ -257,9 +257,11 @@
       text-decoration: none;
       transition: color var(--transition), border-color var(--transition);
     }
-    .taskboard__more:hover {
-      color: var(--text-color);
-      border-color: var(--text-muted);
+    @media (hover: hover) {
+      .taskboard__more:hover {
+        color: var(--text-color);
+        border-color: var(--text-muted);
+      }
     }
 
     @media (max-width: 47.999rem) {

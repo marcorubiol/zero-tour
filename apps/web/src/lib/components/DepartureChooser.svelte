@@ -241,8 +241,10 @@
         box-shadow var(--transition);
     }
 
-    .dch__row:hover {
-      border-block-end-color: var(--field-line-hover);
+    @media (hover: hover) {
+      .dch__row:hover {
+        border-block-end-color: var(--field-line-hover);
+      }
     }
 
     .dch__row:focus-within {
@@ -287,10 +289,17 @@
       line-height: 1.15;
     }
 
-    .dch__time:is(:hover, :focus, :focus-visible) {
+    .dch__time:is(:focus, :focus-visible) {
       border: 0;
       outline: none;
       background: transparent;
+    }
+    @media (hover: hover) {
+      .dch__time:hover {
+        border: 0;
+        outline: none;
+        background: transparent;
+      }
     }
 
     /* Confirm button: transparent & quiet when empty (no dark hole in dark mode),
@@ -321,8 +330,10 @@
         padding var(--transition);
     }
 
-    .dch__submit:hover:not(:disabled) {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .dch__submit:hover:not(:disabled) {
+        color: var(--text-muted);
+      }
     }
 
     .dch__submit--ready {
@@ -331,9 +342,11 @@
       color: var(--bg);
     }
 
-    .dch__submit--ready:hover:not(:disabled) {
-      background: var(--fill-ink-hover);
-      color: var(--bg);
+    @media (hover: hover) {
+      .dch__submit--ready:hover:not(:disabled) {
+        background: var(--fill-ink-hover);
+        color: var(--bg);
+      }
     }
 
     .dch__submit:focus-visible {

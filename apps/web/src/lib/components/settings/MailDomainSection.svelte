@@ -536,8 +536,10 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .md-copy:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .md-copy:hover {
+        color: var(--text-color);
+      }
     }
     .md-actions {
       display: flex;

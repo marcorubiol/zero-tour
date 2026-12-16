@@ -68,9 +68,11 @@
       line-height: 1;
       cursor: pointer;
     }
-    .cal__arw:hover {
-      color: var(--text-color);
-      border-color: var(--text-muted);
+    @media (hover: hover) {
+      .cal__arw:hover {
+        color: var(--text-color);
+        border-color: var(--text-muted);
+      }
     }
     @media (pointer: coarse) {
       .cal__arw {

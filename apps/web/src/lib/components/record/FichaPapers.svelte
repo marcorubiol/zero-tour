@@ -676,8 +676,10 @@
       line-height: 1;
       cursor: pointer;
     }
-    .papers__rm:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .papers__rm:hover {
+        color: var(--text-color);
+      }
     }
     .papers__empty {
       font-size: var(--text-s);

@@ -251,8 +251,10 @@
       line-height: 1.35;
       transition: color var(--transition);
     }
-    .ready-band__act:hover:not(:disabled) {
-      color: var(--brand);
+    @media (hover: hover) {
+      .ready-band__act:hover:not(:disabled) {
+        color: var(--brand);
+      }
     }
     .ready-band__act:disabled {
       opacity: 0.5;
@@ -335,8 +337,10 @@
       color: inherit;
       cursor: pointer;
     }
-    .ready-band__reopen:hover:not(:disabled) {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ready-band__reopen:hover:not(:disabled) {
+        color: var(--text-color);
+      }
     }
   }
 </style>

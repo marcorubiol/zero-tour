@@ -88,8 +88,12 @@
     text-decoration: none;
   }
 
-  .merged-line__undo:hover,
   .merged-line__undo:focus-visible {
     color: var(--text-color);
+  }
+  @media (hover: hover) {
+    .merged-line__undo:hover {
+      color: var(--text-color);
+    }
   }
 }

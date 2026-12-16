@@ -746,8 +746,10 @@
     .rt__lane-door {
       margin-inline: calc(-1 * var(--space-xs) / 2);
     }
-    .rt__door:hover {
-      background: color-mix(in oklch, var(--text-color) 8%, transparent);
+    @media (hover: hover) {
+      .rt__door:hover {
+        background: color-mix(in oklch, var(--text-color) 8%, transparent);
+      }
     }
     /* What is open is marked once: the door touched (revisión 228, H4). */
     .rt__door--on,

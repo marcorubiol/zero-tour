@@ -107,8 +107,10 @@
       overflow-wrap: anywhere;
       text-wrap: pretty;
     }
-    a.steps__a:hover .steps__s {
-      text-decoration: none;
+    @media (hover: hover) {
+      a.steps__a:hover .steps__s {
+        text-decoration: none;
+      }
     }
   }
 </style>

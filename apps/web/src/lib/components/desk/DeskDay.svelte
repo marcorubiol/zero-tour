@@ -2083,1273 +2083,1283 @@
 {/if}
 
 <style>
-  .quiet {
-    container-type: inline-size;
-    overflow-wrap: anywhere;
-    color: var(--heading-color);
-  }
-  .quiet p, .quiet h1 {
-    margin: 0;
-  }
-  .quiet .eyebrow {
-    --eyebrow-color: var(--text-muted);
-    margin-block-end: var(--space-xl);
-    text-wrap: balance;
-  }
-  .quiet__when {
-    display: block;
-    font: 600 min(max(var(--display-wall-clock), var(--display-pass) * 1.3), 27cqi) / 1.08 var(--font-sans) /* headline: the clock replaces the normal poster in calm */;
-    letter-spacing: var(--tracking-display);
-    color: color-mix(in oklch, var(--c, var(--heading-color)) 80%, var(--heading-color));
-    margin-block-end: var(--space-s);
-  }
-  .quiet__when--date {
-    font-size: min(var(--display-wall-clock), 14cqi) /* headline: a date instead of the clock */;
-    text-wrap: balance;
-  }
-  .quiet h1:not(.eyebrow) {
-    font: 650 var(--display-piece-hero) / var(--display-line-height) var(--font-sans) /* headline: title of the single calm appointment */;
-    letter-spacing: var(--tracking-display);
-    text-wrap: balance;
-  }
-  .quiet .quiet__place {
-    margin-block-start: var(--space-s);
-    font-size: var(--text-l);
-  }
-  .quiet .quiet__byline, .quiet__clash {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-size: var(--text-s);
-    color: var(--text-muted);
-    margin-block-start: var(--space-s);
-  }
-  .quiet__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-s);
-    margin-block-start: var(--space-l);
-  }
-  .quiet :global(a) {
-    min-block-size: var(--piece-control);
-  }
-  .quiet__clash {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    inline-size: fit-content;
-  }
-  .quiet h1 + a {
-    display: inline-flex;
-    margin-block-start: var(--space-l);
-  }
+  @layer components.overrides {
+    .quiet {
+      container-type: inline-size;
+      overflow-wrap: anywhere;
+      color: var(--heading-color);
+    }
+    .quiet p, .quiet h1 {
+      margin: 0;
+    }
+    .quiet .eyebrow {
+      --eyebrow-color: var(--text-muted);
+      margin-block-end: var(--space-xl);
+      text-wrap: balance;
+    }
+    .quiet__when {
+      display: block;
+      font: 600 min(max(var(--display-wall-clock), var(--display-pass) * 1.3), 27cqi) / 1.08 var(--font-sans) /* headline: the clock replaces the normal poster in calm */;
+      letter-spacing: var(--tracking-display);
+      color: color-mix(in oklch, var(--c, var(--heading-color)) 80%, var(--heading-color));
+      margin-block-end: var(--space-s);
+    }
+    .quiet__when--date {
+      font-size: min(var(--display-wall-clock), 14cqi) /* headline: a date instead of the clock */;
+      text-wrap: balance;
+    }
+    .quiet h1:not(.eyebrow) {
+      font: 650 var(--display-piece-hero) / var(--display-line-height) var(--font-sans) /* headline: title of the single calm appointment */;
+      letter-spacing: var(--tracking-display);
+      text-wrap: balance;
+    }
+    .quiet .quiet__place {
+      margin-block-start: var(--space-s);
+      font-size: var(--text-l);
+    }
+    .quiet .quiet__byline, .quiet__clash {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: var(--text-s);
+      color: var(--text-muted);
+      margin-block-start: var(--space-s);
+    }
+    .quiet__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-s);
+      margin-block-start: var(--space-l);
+    }
+    .quiet :global(a) {
+      min-block-size: var(--piece-control);
+    }
+    .quiet__clash {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      inline-size: fit-content;
+    }
+    .quiet h1 + a {
+      display: inline-flex;
+      margin-block-start: var(--space-l);
+    }
 
-  .day {
-    display: grid;
-    gap: var(--space-s);
-  }
+    .day {
+      display: grid;
+      gap: var(--space-s);
+    }
 
-  /* THE FILLED PIECE (design-system rules 1 and 2): the one surface of the
-     screen with a fill, its own ink; what sits on it reads that ink. */
-  /* Its fill, ink and the contracts of what sits on it: `.on-focus`
-     (base.css), shared with the head of the ficha it grows into. */
-  /* Three breathing blocks inside the piece (header · schedule · actions)
-     separated by `--space-m`; header internals stay tight (`--space-2xs`). */
-  .piece {
-    position: relative;
-    display: grid;
-    gap: var(--space-m);
-    padding: var(--space-m);
-    border-radius: var(--radius-xl);
-  }
-  /* The existing strip paints only the first grid track, under the type.
-     It takes no space and keeps the full-card link's containing block. */
-  .piece--road {
-    isolation: isolate;
-    grid-template-rows: auto;
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-s);
-  }
-  .road {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(min-content, 1.3fr) repeat(3, minmax(min-content, 1fr));
-    gap: var(--space-2xs);
-  }
-  .road :global(.road__act),
-  .piece__earlier {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2xs);
-    border: 0;
-    border-radius: var(--radius-m);
-    font-family: var(--font-sans);
-    font-size: var(--text-s);
-    line-height: 1.2;
-    color: inherit;
-    cursor: pointer;
-  }
-  .road :global(.road__act) {
-    flex-direction: column;
-    justify-content: flex-start;
-    min-inline-size: max(2.75rem, var(--touch-target));
-    min-block-size: max(2.75rem, var(--touch-target));
-    padding: var(--space-xs) 0;
-    background: var(--surface-focus-act);
-    text-align: center;
-    overflow-wrap: normal;
-  }
-  .road__thread {
-    display: flex;
-    gap: var(--space-2xs);
-    align-items: baseline;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .road__thread strong {
-    padding-inline: var(--space-2xs);
-    border-radius: var(--radius-circle);
-    color: var(--surface-focus);
-    background: var(--surface-focus-ink);
-  }
-  .road .piece__icon {
-    inline-size: var(--text-l);
-    block-size: var(--text-l);
-  }
-  .road button:disabled {
-    color: var(--surface-focus-faint);
-    background: transparent;
-    cursor: default;
-  }
-  .road :global(.road__act:hover:not(:disabled)),
-  .piece__earlier:hover {
-    background: var(--surface-focus-act-hover);
-    text-decoration: none;
-  }
-  .piece__day-wrap:has(.piece__call) {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .piece__call {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-xs);
-    margin: 0;
-    padding: var(--space-xs) var(--space-s);
-    border-radius: var(--radius-m);
-    background: var(--surface-focus-act);
-    font-family: var(--font-sans);
-    font-size: var(--text-s);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .piece__call strong,
-  .piece__call time {
-    flex: none;
-    font-weight: var(--today-weight);
-  }
-  .piece__call time {
-    margin-inline-start: auto;
-  }
-  .piece__earlier {
-    position: relative;
-    z-index: 1;
-    min-block-size: max(var(--control-size-s), var(--touch-target));
-    padding-inline: var(--space-xs);
-    background: transparent;
-    color: var(--surface-focus-muted);
-  }
-  .piece__call + .piece__day {
-    margin-block-start: var(--space-s);
-  }
-  /* Eyebrow → title uses 2× the gap of title → subline (Opus + Marco, 30-11). */
-  .piece__head {
-    display: grid;
-    gap: var(--space-xs);
-  }
-  .piece--door {
-    cursor: pointer;
-  }
-  /* An option leans and wears the house doubt material: fading dots (`.grain`)
-     and a dashed edge, matching Planner slips (Marco, 30-11). */
-  .piece--hold {
-    border: var(--line-hairline) dashed var(--surface-focus-muted);
-  }
-  /* NO WASH OVER THE WHOLE CARD (Marco, 29 and 30-11): under the pointer the
-     card keeps its colour; each thing that can be touched says so on its
-     own, quietly (the title, a row, an act). */
-  .piece a:not(.piece__act):not(.piece__chat):not(.piece__wx-src):not(.piece__cta-btn) {
-    color: inherit;
-    text-decoration: none;
-  }
-  .piece a:hover {
-    text-decoration: none;
-  }
-  /* Editorial poster hero (gig day & quiet day): ShowBanner owns the canvas,
-     layered artwork, warm ground and border; text sits cleanly over the left scrim. */
-  .piece--poster {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    --_c: var(--c, var(--accent-1));
-    --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
-    --surface-focus: var(--bg-light);
-    --surface-focus-ink: var(--heading-color);
-    --surface-focus-muted: var(--text-muted);
-    --surface-focus-faint: var(--text-faint);
-    --surface-focus-rule: var(--border-color-light);
-    --surface-focus-act: var(--bg-ultra-light);
-    --surface-focus-act-hover: var(--bg-hover);
-  }
-  .piece__poster-body {
-    display: grid;
-    gap: var(--space-s);
-    max-inline-size: min(32rem, 68%);
-  }
-  @media (max-width: 47.999rem) {
-    .piece__poster-body {
-      max-inline-size: 100%;
+    /* THE FILLED PIECE (design-system rules 1 and 2): the one surface of the
+       screen with a fill, its own ink; what sits on it reads that ink. */
+    /* Its fill, ink and the contracts of what sits on it: `.on-focus`
+       (base.css), shared with the head of the ficha it grows into. */
+    /* Three breathing blocks inside the piece (header · schedule · actions)
+       separated by `--space-m`; header internals stay tight (`--space-2xs`). */
+    .piece {
+      position: relative;
+      display: grid;
+      gap: var(--space-m);
+      padding: var(--space-m);
+      border-radius: var(--radius-xl);
     }
-  }
-  .piece__dot {
-    display: inline-block;
-    flex: none;
-    inline-size: var(--dot-m);
-    block-size: var(--dot-m);
-    border-radius: var(--radius-circle);
-    background: var(--_fg, var(--heading-color));
-  }
-  .piece--poster .piece__eye {
-    margin-block-end: 0;
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--text-muted);
-  }
-  .piece--poster .piece__lead {
-    color: var(--_fg, var(--heading-color));
-    font-family: var(--font-sans);
-    font-size: var(--display-piece-hero) /* headline: poster hero city */;
-    font-weight: 700;
-    letter-spacing: var(--tracking-display);
-    line-height: 1.06;
-  }
-  .piece__poster-meta {
-    display: grid;
-    gap: var(--space-2xs);
-  }
-  .piece__poster-venue {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: var(--text-m);
-    color: var(--text-color);
-    line-height: 1.3;
-  }
-  .piece__poster-time {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-xs);
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: var(--text-s);
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .piece__poster-time strong {
-    font-weight: 600;
-    color: var(--heading-color);
-  }
-  .piece__eye-project {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    text-transform: none;
-    letter-spacing: 0;
-    color: var(--heading-color);
-  }
-  .piece__cta-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    min-block-size: var(--control-size-s);
-    padding-inline: var(--space-m);
-    border-radius: var(--radius-l);
-    background: var(--_fg, var(--heading-color));
-    color: var(--bg-ultra-light);
-    font-family: var(--font-sans);
-    font-size: var(--text-s);
-    font-weight: 500;
-    text-decoration: none;
-    transition: opacity var(--transition);
-  }
-  @media (max-width: 47.999rem) {
-    .piece__cta-btn {
-      min-block-size: var(--control-size-m);
-      font-weight: 600;
+    /* The existing strip paints only the first grid track, under the type.
+       It takes no space and keeps the full-card link's containing block. */
+    .piece--road {
+      isolation: isolate;
+      grid-template-rows: auto;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-s);
     }
-  }
-  @media (hover: hover) {
-    .piece__cta-btn:hover {
-      opacity: 0.9;
-      text-decoration: none;
+    .road {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(min-content, 1.3fr) repeat(3, minmax(min-content, 1fr));
+      gap: var(--space-2xs);
     }
-  }
-  /* White-paper Escaleta & road controls directly below the gig poster card. */
-  .day__sheet {
-    display: grid;
-    gap: var(--space-m);
-    --_c: var(--c, var(--accent-1));
-    --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
-    --surface-focus: var(--bg);
-    --surface-focus-ink: var(--heading-color);
-    --surface-focus-muted: var(--text-muted);
-    --surface-focus-faint: var(--text-faint);
-    --surface-focus-rule: var(--border-color-light);
-    --surface-focus-act: var(--bg-light);
-    --surface-focus-act-hover: var(--bg-hover);
-  }
-  .day__sheet .piece__day-wrap {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .day__sheet-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-s);
-    margin-block-end: var(--space-s);
-  }
-  .day__sheet-title {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: var(--text-m);
-    font-weight: 600;
-    color: var(--heading-color);
-  }
-  .day__sheet-now {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-    color: var(--_fg, var(--text-muted));
-  }
-  .day__sheet .piece__row--on .piece__h,
-  .day__sheet .piece__row--on .piece__row-main {
-    color: var(--_fg, var(--heading-color));
-    font-weight: 600;
-  }
-  .day__sheet .piece__row--on .piece__rail::after {
-    background: var(--_fg, var(--heading-color));
-    box-shadow:
-      0 0 0 var(--line-thin) var(--bg),
-      0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--_fg, var(--heading-color));
-  }
-  .day__sheet .piece__act,
-  .day__sheet .piece__chat {
-    border: var(--line-hairline) solid var(--border-color-light);
-    background: var(--bg-ultra-light);
-    color: var(--heading-color);
-  }
-  .day__sheet .piece__act:hover,
-  .day__sheet .piece__chat:hover {
-    border-color: var(--border-color-dark);
-    background: var(--bg-hover);
-  }
-  .day__sheet .piece__call {
-    margin-block-end: var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-light);
-    background: var(--bg-light);
-    color: var(--heading-color);
-  }
-  .piece--wait {
-    color: var(--text-faint);
-  }
-  .piece__mark {
-    display: inline-flex;
-    flex: none;
-    vertical-align: baseline;
-    margin-inline-end: var(--space-xs);
-  }
-  .piece__eye {
-    display: flex;
-    flex-wrap: wrap; /* the ordinal and a countdown can outgrow a phone (tarea 212) */
-    align-items: center;
-    gap: var(--space-2xs) var(--space-xs);
-    margin-block-end: var(--space-xs);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--surface-focus-muted);
-  }
-  .piece__eye .piece__mark {
-    margin-inline-end: 0;
-  }
-  /* «Ahora» says so with a step of weight and the full ink, never by colour alone. */
-  .piece__rel--now {
-    color: var(--text-color);
-    font-weight: var(--today-weight);
-  }
-  /* The screen's hurry (ADR-319): amber and a step of weight, never colour alone. */
-  .piece__rel--urgent {
-    color: var(--signal-urgent);
-    font-weight: var(--signal-urgent-weight);
-  }
-  .piece--hollow .piece__eye {
-    color: var(--text-faint);
-  }
-  /* The phrase and its hour, one size (rule 6, ADR-310): the one headline
-     of the card. The gap of a missing hour goes under it, at text size. */
-  .piece__lead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-xs) var(--space-s);
-    font-family: var(--font-sans);
-    font-size: var(--display-piece);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.12;
-  }
-  .piece__lead--long {
-    font-size: var(--display-piece-long) /* headline: long phrase scales calmly on narrow mobile */;
-  }
-  .piece__what {
-    flex: 1 1 10rem; /* the phrase's least before its hour drops under it */
-    min-inline-size: 0;
-    text-wrap: balance;
-  }
-  /* The whole piece is a door (desktop and mobile): clicking/tapping anywhere
-     on the card opens the headline's pase; nested links and action buttons sit
-     above this overlay so their own targets still win. */
-  a.piece__what {
-    text-decoration: none;
-  }
-  a.piece__what::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-  }
-  a.piece__what:focus-visible {
-    text-decoration: none;
-  }
-  /* The whole card opens (revisión 30-11): the title is the one control and
-     the card its area (`::after`); under the pointer neither underlines nor
-     washes. Only the buttons and the rows, above it, have their own door. */
-  a.piece__what:focus-visible {
-    outline: none;
-  }
-  a.piece__what:focus-visible::after {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: calc(-1 * var(--focus-width));
-  }
-  .piece__home {
-    margin: 0;
-    text-align: end;
-    font-size: var(--text-s);
-    font-variant-numeric: tabular-nums;
-    color: var(--surface-focus-muted);
-  }
-  .piece__before-door {
-    position: relative;
-    z-index: 1;
-    color: inherit;
-  }
-  .piece__zone {
-    margin: 0;
-  }
-  /* 216: the weather's line, in the sub's grey; its credit a link inside the
-     sentence (review 4), fainter, never amber, above the card's door. */
-  .piece__wx {
-    margin: 0;
-    font-size: var(--text-s);
-    line-height: 1.4;
-    color: var(--surface-focus-muted);
-  }
-  .piece--hollow .piece__wx {
-    color: var(--text-muted);
-  }
-  .piece__wx--urgent,
-  .piece--hollow .piece__wx--urgent {
-    color: var(--signal-urgent);
-    font-weight: var(--signal-urgent-weight);
-  }
-  .piece .piece__wx-src {
-    position: relative;
-    z-index: 1;
-    font-weight: normal;
-    color: var(--surface-focus-faint);
-  }
-  .piece--hollow .piece__wx-src {
-    color: var(--text-faint);
-  }
-  @media (hover: hover) {
-    .piece .piece__wx-src:hover {
+    .road :global(.road__act),
+    .piece__earlier {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-m);
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      line-height: 1.2;
+      color: inherit;
+      cursor: pointer;
+    }
+    .road :global(.road__act) {
+      flex-direction: column;
+      justify-content: flex-start;
+      min-inline-size: max(2.75rem, var(--touch-target));
+      min-block-size: max(2.75rem, var(--touch-target));
+      padding: var(--space-xs) 0;
+      background: var(--surface-focus-act);
+      text-align: center;
+      overflow-wrap: normal;
+    }
+    .road__thread {
+      display: flex;
+      gap: var(--space-2xs);
+      align-items: baseline;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .road__thread strong {
+      padding-inline: var(--space-2xs);
+      border-radius: var(--radius-circle);
+      color: var(--surface-focus);
+      background: var(--surface-focus-ink);
+    }
+    .road .piece__icon {
+      inline-size: var(--text-l);
+      block-size: var(--text-l);
+    }
+    .road button:disabled {
+      color: var(--surface-focus-faint);
+      background: transparent;
+      cursor: default;
+    }
+    @media (hover: hover) {
+      .road :global(.road__act:hover:not(:disabled)),
+      .piece__earlier:hover {
+        background: var(--surface-focus-act-hover);
+        text-decoration: none;
+      }
+    }
+    .piece__day-wrap:has(.piece__call) {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .piece__call {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: var(--space-xs) var(--space-s);
+      border-radius: var(--radius-m);
+      background: var(--surface-focus-act);
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .piece__call strong,
+    .piece__call time {
+      flex: none;
+      font-weight: var(--today-weight);
+    }
+    .piece__call time {
+      margin-inline-start: auto;
+    }
+    .piece__earlier {
+      position: relative;
+      z-index: 1;
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      padding-inline: var(--space-xs);
+      background: transparent;
       color: var(--surface-focus-muted);
     }
-    .piece--hollow .piece__wx-src:hover {
+    .piece__call + .piece__day {
+      margin-block-start: var(--space-s);
+    }
+    /* Eyebrow → title uses 2× the gap of title → subline (Opus + Marco, 30-11). */
+    .piece__head {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .piece--door {
+      cursor: pointer;
+    }
+    /* An option leans and wears the house doubt material: fading dots (`.grain`)
+       and a dashed edge, matching Planner slips (Marco, 30-11). */
+    .piece--hold {
+      border: var(--line-hairline) dashed var(--surface-focus-muted);
+    }
+    /* NO WASH OVER THE WHOLE CARD (Marco, 29 and 30-11): under the pointer the
+       card keeps its colour; each thing that can be touched says so on its
+       own, quietly (the title, a row, an act). */
+    .piece a:not(.piece__act):not(.piece__chat):not(.piece__wx-src):not(.piece__cta-btn) {
+      color: inherit;
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .piece a:hover {
+        text-decoration: none;
+      }
+    }
+    /* Editorial poster hero (gig day & quiet day): ShowBanner owns the canvas,
+       layered artwork, warm ground and border; text sits cleanly over the left scrim. */
+    .piece--poster {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      --_c: var(--c, var(--accent-1));
+      --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
+      --surface-focus: var(--bg-light);
+      --surface-focus-ink: var(--heading-color);
+      --surface-focus-muted: var(--text-muted);
+      --surface-focus-faint: var(--text-faint);
+      --surface-focus-rule: var(--border-color-light);
+      --surface-focus-act: var(--bg-ultra-light);
+      --surface-focus-act-hover: var(--bg-hover);
+    }
+    .piece__poster-body {
+      display: grid;
+      gap: var(--space-s);
+      max-inline-size: min(32rem, 68%);
+    }
+    @media (max-width: 47.999rem) {
+      .piece__poster-body {
+        max-inline-size: 100%;
+      }
+    }
+    .piece__dot {
+      display: inline-block;
+      flex: none;
+      inline-size: var(--dot-m);
+      block-size: var(--dot-m);
+      border-radius: var(--radius-circle);
+      background: var(--_fg, var(--heading-color));
+    }
+    .piece--poster .piece__eye {
+      margin-block-end: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
       color: var(--text-muted);
     }
-  }
-  /* The ordinal is a word of its own, before the monogram (tarea 212,
-     review of 02-12): never glued to «Estás a las» by a dot. */
-  .piece__ordinal {
-    margin-inline-end: var(--space-xs);
-  }
-  .piece__before {
-    margin: 0;
-    padding-inline-start: calc(var(--dot-s) + var(--space-xs));
-    text-indent: calc(-1 * (var(--dot-s) + var(--space-xs)));
-    font-size: var(--text-s);
-    line-height: 1.4;
-    color: var(--text-muted);
-    text-wrap: pretty;
-  }
-  /* The screen's one amber (`$lib/signal`): amber, a step of weight and the ring. */
-  .piece__before--urgent {
-    color: var(--signal-urgent);
-    font-weight: var(--signal-urgent-weight);
-  }
-  .piece--poster :is(.piece__before--urgent, .piece__rel--urgent, .piece__wx--urgent) {
-    color: var(--signal-urgent-strong);
-  }
-  .piece__before .missing-dot {
-    margin-inline-end: var(--space-xs);
-  }
-  .piece__tomorrow {
-    display: grid;
-    gap: var(--space-2xs);
-    padding-block-start: var(--space-s);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-  }
-  .piece__tomorrow-eye {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  /* Tomorrow's rows hang from its eyebrow, no rule of their own. */
-  .piece__tomorrow .piece__day--tomorrow {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .piece--hollow .piece__tomorrow {
-    border-block-start-color: var(--surface-hollow-edge);
-  }
-  .piece--hollow .piece__tomorrow-eye,
-  .piece--hollow .piece__h {
-    color: var(--text-faint);
-  }
-  .piece--hollow .piece__rowwhat {
-    color: var(--text-color);
-  }
-  .piece__sub {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-s);
-    font-size: var(--text-s);
-    line-height: 1.4;
-    color: var(--surface-focus-muted);
-  }
-  .piece--hollow .piece__sub {
-    color: var(--text-muted);
-  }
-  .piece__left {
-    margin-inline-start: auto;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: var(--mono-letter-spacing);
-    white-space: nowrap;
-  }
-  .piece__next {
-    padding: var(--space-2xs) var(--space-xs);
-    margin-block: calc(-1 * var(--space-2xs));
-    margin-inline: calc(-1 * var(--space-xs));
-    border-radius: var(--radius-m);
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  @media (hover: hover) {
-    .piece__next:hover {
-      background: color-mix(in oklch, var(--text-color) 4%, transparent);
-      color: var(--heading-color);
-      text-decoration: none;
+    .piece--poster .piece__lead {
+      color: var(--_fg, var(--heading-color));
+      font-family: var(--font-sans);
+      font-size: var(--display-piece-hero) /* headline: poster hero city */;
+      font-weight: 700;
+      letter-spacing: var(--tracking-display);
+      line-height: 1.06;
     }
-  }
-  /* The parts that also sit on the paper (the apron, the hollow piece) read
-     the general tokens: `.on-focus` repoints them to the piece's ink. */
-  .piece__fresh {
-    font-size: var(--text-xs);
-    color: var(--text-faint);
-  }
-  /* THE NOTE OF THE MOMENT (task 197): a quiet mono tag and the note, in the
-     piece's ink, no box nor rule; two lines each at most. */
-  .piece__notes {
-    display: grid;
-    gap: var(--space-xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .piece__note {
-    display: grid;
-    gap: var(--space-2xs);
-    min-width: 0;
-  }
-  .piece__note-tag {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .piece__note-text {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    font-size: var(--text-s);
-    line-height: var(--text-line-height);
-    color: var(--text-color);
-    overflow-wrap: anywhere;
-  }
-  .piece__notes--hollow .piece__note-tag {
-    color: var(--text-faint);
-  }
-  .piece__notes--hollow .piece__note-text {
-    color: var(--heading-color);
-  }
-  /* A leg's tickets (G4), under its line in the day's column, in the piece's ink. */
-  /* Over the piece's door and the row's link (Neon B1): a tap on a ticket
-     opens the ticket, on a desktop too. */
-  .piece__tickets {
-    position: relative;
-    z-index: 3;
-    grid-column: 3;
-    --tk-ink: var(--surface-focus-ink);
-    --tk-faint: var(--surface-focus-muted);
-    --stop-ink: var(--surface-focus-ink);
-    --stop-faint: var(--surface-focus-muted);
-  }
-  .piece__tickets--lead {
-    grid-column: auto;
-  }
-
-  /* THE DAY inside the piece: timeline rail · start hour · what. */
-  .piece__day-wrap {
-    padding-block-start: var(--space-m);
-    border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
-  }
-  .piece__day,
-  .piece__facts {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-xs) var(--space-s);
-    margin: 0;
-    padding: var(--space-m) 0 0;
-    list-style: none;
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    font-size: var(--piece-text);
-  }
-  /* SCROLLABLE VERTICAL TIMELINE (Marco, 30-11):
-     - Sits inside `.piece__day-wrap` so the hairline separator never scrolls or fades.
-     - Scroll-driven edge mask fades only the end(s) that have more content off-screen;
-       when content fits (<= 5 rows), the scroll timeline is inactive and there is no fade.
-     - Standard `scrollbar-width` / `scrollbar-color` with a `@supports not` WebKit fallback. */
-  .piece__day--timeline {
-    position: relative;
-    z-index: 1;
-    /* The rail's column fits its widest mark (the done stop's ring); the
-       rows breathe a step more than a list's (Marco, 15-12) and five of
-       them still fit `--piece-day-max` unscrolled. The marks sit on the
-       centre of a row's first line, so a leg with its tickets under it
-       keeps its stop on its words. */
-    --rail-mark: calc(var(--dot-l) + var(--dot-s));
-    --rail-air: calc(var(--space-xs) + var(--space-2xs));
-    --rail-y: calc(var(--piece-text) * var(--text-line-height) / 2);
-    grid-template-columns: var(--rail-mark) auto minmax(0, 1fr);
-    row-gap: var(--rail-air);
-    align-content: start;
-    padding: 0;
-    border-block-start: 0;
-    margin-inline: calc(-1 * var(--space-xs));
-    max-block-size: var(--piece-day-max);
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
-    --fade-size: var(--space-l);
-    scroll-padding-block: var(--fade-size);
-    --scrollbar-thumb: var(--surface-focus-muted);
-    --scrollbar-track: transparent;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
-      linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--fade-end) no-repeat no-clip;
-    animation:
-      reveal-fade-start linear both,
-      hide-fade-end linear both;
-    animation-timeline: scroll(self block);
-    animation-range:
-      0 var(--fade-size),
-      calc(100% - var(--fade-size)) 100%;
-  }
-  @keyframes reveal-fade-start {
-    to {
-      --fade-start: var(--fade-size);
+    .piece__poster-meta {
+      display: grid;
+      gap: var(--space-2xs);
     }
-  }
-  @keyframes hide-fade-end {
-    from {
-      --fade-end: var(--fade-size);
-    }
-  }
-  @supports not (animation-timeline: scroll()) {
-    .piece__day--timeline {
-      transition:
-        --fade-start var(--duration-fast) var(--transition-timing),
-        --fade-end var(--duration-fast) var(--transition-timing);
-    }
-    .piece__day--timeline:global(.more-start) {
-      --fade-start: var(--fade-size);
-    }
-    .piece__day--timeline:global(.more-end) {
-      --fade-end: var(--fade-size);
-    }
-  }
-  @supports not (scrollbar-color: auto) {
-    .piece__day--timeline {
-      scrollbar-width: auto;
-    }
-    .piece__day--timeline::-webkit-scrollbar {
-      width: var(--space-xs);
-      height: var(--space-xs);
-    }
-    .piece__day--timeline::-webkit-scrollbar-thumb {
-      background: var(--scrollbar-thumb);
-      border-radius: var(--radius-s);
-    }
-    .piece__day--timeline::-webkit-scrollbar-track {
-      background: var(--scrollbar-track);
-    }
-  }
-  .piece__day--timeline .piece__row {
-    margin-inline: 0;
-  }
-  /* THE RAIL (Marco, 15-12): one hairline thread from the first stop's mark
-     to the last one's, never past them. Each row draws its piece of it, to
-     the middle of the gap on either side, so the pieces meet without
-     overlapping (the rule is translucent: an overlap would darken). On it,
-     one mark per stop, each cutting the thread with the piece's ground:
-     done, a small ring with its tick in the faint ink; the stop of now, a
-     sharp dot in the piece's ink inside a gap and a light ring (the one
-     «ahora», rule 23); to come, a clean hollow ring. «Libre» is bare
-     thread. */
-  .piece__rail {
-    position: relative;
-    grid-row: 1 / span 2;
-    align-self: stretch;
-    --rail-reach: calc(var(--space-2xs) + var(--rail-air) / 2);
-  }
-  .piece__rail::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 50%;
-    inset-block: calc(-1 * var(--rail-reach));
-    inline-size: var(--line-hairline);
-    background: var(--surface-focus-rule);
-    transform: translateX(-50%);
-  }
-  .piece__row:first-child .piece__rail::before {
-    inset-block-start: var(--rail-y);
-  }
-  .piece__row:last-child .piece__rail::before {
-    inset-block-end: calc(100% - var(--rail-y));
-  }
-  .piece__row:only-child .piece__rail::before {
-    display: none;
-  }
-  .piece__rail::after {
-    content: '';
-  }
-  .piece__rail::after, .piece__check {
-    position: absolute;
-    inset-inline-start: 50%;
-    inset-block-start: var(--rail-y);
-    box-sizing: border-box;
-    inline-size: var(--dot-l);
-    block-size: var(--dot-l);
-    border: var(--line-hairline) solid var(--surface-focus-muted);
-    border-radius: var(--radius-50);
-    background: var(--surface-focus);
-    transform: translate(-50%, -50%);
-  }
-  .piece__row--past:not(.piece__row--on) .piece__rail::after,
-  .piece__row--on .piece__check {
-    display: none;
-  }
-  .piece__check {
-    inline-size: calc(var(--dot-l) + var(--dot-xs));
-    block-size: calc(var(--dot-l) + var(--dot-xs));
-    border-color: var(--surface-focus-faint);
-    color: var(--surface-focus-faint);
-  }
-  .piece__row--on .piece__rail::after {
-    inline-size: var(--dot-m);
-    block-size: var(--dot-m);
-    border: 0;
-    background: var(--surface-focus-ink);
-    box-shadow:
-      0 0 0 var(--line-thin) var(--surface-focus),
-      0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--surface-focus-muted);
-  }
-  .piece__row--free .piece__rail::after {
-    display: none;
-  }
-  /* Quiet gap row («15h15 Libre») between real written end and next start. */
-  .piece__row--free {
-    color: var(--surface-focus-faint);
-  }
-  .piece__row--free .piece__h {
-    color: var(--surface-focus-faint);
-  }
-  .piece__row {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: baseline;
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-xs);
-    margin-inline: calc(-1 * var(--space-xs));
-    border-radius: var(--radius-s);
-    transition: background var(--transition);
-  }
-  .piece__row {
-    --leg-faint: var(--text-muted);
-  }
-  /* THE LINE OF NOW (tarea 210, review of 02-12): a short mark of ink on
-     the rail, never across the words. In the row you are in it goes down
-     from its mark to the row's foot in proportion to the time gone; free
-     between two rows, in the middle of the gap above the next one. No new
-     colour; it jumps with the minute (the token's transition, none with
-     reduced motion). */
-  .piece__now {
-    position: absolute;
-    z-index: 1;
-    inset-inline-start: 50%;
-    inset-block-start: calc(var(--rail-y) + (100% - var(--rail-y)) * var(--now-at, 0));
-    inline-size: var(--dot-l);
-    block-size: var(--line-thin);
-    background: var(--surface-focus-ink);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    transition: inset-block-start var(--transition);
-  }
-  .piece__now--ahead {
-    inset-block-start: calc(-1 * var(--rail-reach));
-  }
-  .piece__row--past {
-    color: var(--surface-focus-faint);
-    --leg-faint: var(--surface-focus-faint);
-  }
-  .piece__row--past .piece__h {
-    color: var(--surface-focus-faint);
-  }
-  /* THREE-STEP INK SCALE, NO DOT, NO BAR, NO FILL (Marco + Opus, 30-11):
-     When a schedule has an active/next row (`--on`), that row carries full
-     100 % ink (`--surface-focus-ink`), other upcoming rows step down to muted
-     72 % (`--surface-focus-muted`), and past / Libre rows sit at faint 55 %. */
-  .piece__day:has(.piece__row--on) .piece__row:not(.piece__row--on):not(.piece__row--past):not(.piece__row--free) {
-    color: var(--surface-focus-muted);
-  }
-  .piece__day:has(.piece__row--on) .piece__row:not(.piece__row--on) .piece__row-sub {
-    color: var(--surface-focus-faint);
-  }
-  .piece__row--on,
-  .piece__row--on .piece__h {
-    color: var(--surface-focus-ink);
-  }
-  .piece__h,
-  .piece__facts dt {
-    font-family: var(--font-mono);
-    font-size: var(--text-s);
-    letter-spacing: var(--mono-letter-spacing);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
-  }
-  .piece__facts dt {
-    text-transform: uppercase;
-  }
-  .piece--hollow .piece__facts {
-    border-block-start-color: var(--surface-hollow-edge);
-  }
-  .piece--hollow .piece__facts dt {
-    color: var(--text-faint);
-  }
-  /* A grid item's least is its content's: a long hotel name under «Cómo
-     llegar» beside the tune and the chat widened the whole piece past a
-     phone. The row may shrink and never breaks (review of 02-12): the small
-     line of an act («Hotel Ilunion Aqua 4») ends in an ellipsis, its verb
-     is never cut, and the pair keeps the right edge. */
-  .piece__acts {
-    min-inline-size: 0;
-  }
-  /* The verb is never cut: an act shrinks down to its icon and verb, and
-     only its small line gives way (an ellipsis). */
-  .piece__acts--card :global(.piece__act) {
-    min-inline-size: min-content;
-  }
-  .piece__acts--card :global(.piece__act-stack) {
-    display: grid;
-    justify-items: start;
-  }
-  .piece__acts--card :global(.piece__act-sub) {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-  .piece--hollow .piece__acts :global(.piece__act) {
-    color: var(--text-muted);
-  }
-  @media (hover: hover) {
-    .piece--hollow .piece__acts :global(.piece__act:hover) {
-      background: var(--bg-hover);
-      color: var(--heading-color);
-    }
-  }
-  /* The right end of the acts row: «qué enseña» and the team chat as a pair.
-     The gap is what each 44px hit area overhangs its 32px icon, so the two
-     touch targets meet edge to edge without overlapping; on a desk
-     (no touch target) a micro-gap. */
-  .piece__end {
-    flex: none;
-    margin-inline-start: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: max(var(--space-2xs), calc(var(--touch-target) - var(--control-size-s)));
-  }
-  .piece__end :global(.piece__chat) {
-    margin-inline-start: 0;
-  }
-  /* «Qué enseña esta tarjeta» (task 183): the quietest thing on the card, an
-     icon at the right of the acts row, before the team chat; 44px to touch. */
-  .piece__tune {
-    position: relative;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--control-size-s);
-    block-size: var(--control-size-s);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-circle);
-    background: transparent;
-    color: var(--surface-focus-faint);
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  .piece__tune::after {
-    content: '';
-    position: absolute;
-    /* Centred, never smaller than the touch target (each axis against its
-       own side of the box: a wide unread capsule keeps its width). */
-    inset: min(0px, calc((100% - var(--touch-target)) / 2));
-  }
-  @media (hover: hover) {
-    .piece__tune:hover {
-      background: var(--surface-focus-act);
-      color: var(--surface-focus-ink);
-    }
-  }
-  .piece__facts dd {
-    margin: 0;
-    min-inline-size: 0;
-  }
-  /* The hotel with an address opens the map (ADR-256): a link, so it says so. */
-  .piece__facts :global(.piece__factlink) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
-    position: relative;
-    z-index: 2;
-    color: inherit;
-    text-decoration: none;
-  }
-  .piece__facts :global(.piece__factlink:hover) {
-    color: inherit;
-  }
-  /* «hasta 19h»: the stop you are in says until when (amended rule 6). */
-  .piece__until {
-    margin-inline-start: var(--space-xs);
-    font-size: var(--text-s);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
-  }
-  /* In the day's column the stop and its «hasta» share a line: the words
-     at the left, «hasta 19h» at the right edge, under the card's hour. */
-  .piece__day--timeline .piece__rowwhat {
-    display: flex;
-    align-items: baseline;
-  }
-  .piece__day--timeline .piece__rowwhat > :global(*) {
-    min-inline-size: 0;
-  }
-  .piece__day--timeline .piece__until {
-    flex: none;
-    margin-inline-start: auto;
-    padding-inline-start: var(--space-s);
-    white-space: nowrap;
-  }
-  .piece__rowwhat {
-    min-inline-size: 0;
-    text-decoration: none;
-  }
-  button.piece__rowwhat--btn {
-    appearance: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-  /* Schedule row hierarchy (matching «Llamar a Julien · Régie»): the what
-     stands in medium weight, the place/detail steps back in muted regular. */
-  .piece__row-main {
-    font-weight: var(--piece-act-weight);
-  }
-  .piece__row-sub {
-    font-weight: 400;
-    color: var(--text-muted);
-  }
-  .piece__row--past .piece__row-sub {
-    color: inherit;
-  }
-  /* Only a row with its own door stands over the card's: a row that opens
-     nothing lets the touch through to the card (revisión 30-11). The row
-     itself is the containing block so the rail and hour are clickable too. */
-  .piece__row:has(a.piece__rowwhat),
-  .piece__row:has(button.piece__rowwhat) {
-    position: relative;
-    z-index: 2;
-  }
-  /* A row that opens the map (tomorrow's hotel) is MapLink's own anchor: it
-     takes the piece's ink, never the page's link blue on the dark surface,
-     and stands above the card's ::after even though Svelte scopes `:has()`. */
-  .piece__day :global(a.piece__factlink) {
-    position: relative;
-    z-index: 2;
-    color: inherit;
-  }
-  /* 44 px to the thumb without spacing the day out (review M8): the row's
-     link reaches up and down to the touch target and across the whole row. */
-  a.piece__rowwhat::after,
-  button.piece__rowwhat::after {
-    content: '';
-    position: absolute;
-    inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
-    inset-inline: 0;
-  }
-  /* A row opens its own ficha: the whole row lights quietly, as before
-     ADR-307 § 8 (Marco, 30-11); its words never underline. */
-  @media (hover: hover) and (pointer: fine) {
-    .piece__row:has(a.piece__rowwhat:hover),
-    .piece__row:has(button.piece__rowwhat:hover) {
-      background: var(--bg-hover);
-    }
-  }
-  .piece__left-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-xs) var(--space-m);
-    margin: 0;
-    padding-block-start: var(--space-s);
-    border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
-    font-size: var(--text-s);
-  }
-  .piece__left-head a {
-    position: relative;
-    z-index: 2;
-    padding: var(--space-2xs) var(--space-xs);
-    margin-block: calc(-1 * var(--space-2xs));
-    margin-inline: calc(-1 * var(--space-xs));
-    border-radius: var(--radius-m);
-    color: var(--surface-focus-muted);
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  @media (hover: hover) {
-    .piece__left-head a:hover {
-      background: var(--surface-focus-act);
-      color: var(--surface-focus-ink);
-      text-decoration: none;
-    }
-  }
-  .piece__left-head + .piece__day-wrap {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .piece__late {
-    position: relative;
-    z-index: 2;
-    display: grid;
-  }
-  /* THE APRON (Marco, 15-12): the reading parts of the day, on the paper
-     under the filled piece, its words on the piece's left edge; no box and
-     no fill (rules 1 and 2). Its blocks are parted by a hairline, each a
-     step quieter than the piece. */
-  .day__apron {
-    display: grid;
-    gap: var(--space-s);
-    padding-inline: var(--space-m);
-  }
-  .day__apron > :first-child {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .day__apron > :not(:first-child) {
-    padding-block-start: var(--space-s);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-  }
-  .day__apron .piece__facts,
-  .day__apron .piece__day {
-    font-size: var(--text-s);
-  }
-  .day__apron .piece__fresh {
-    margin: 0;
-  }
-  /* A row that opens its ficha keeps the ink, as on the piece: never the
-     page's link blue. */
-  .day__apron .piece__rowwhat {
-    color: var(--text-color);
-  }
-  /* The location's question: a quiet line under the card (revisión 30-11). */
-  .day__loc {
-    display: grid;
-    gap: var(--space-2xs);
-    margin-block-start: var(--space-xs);
-    font-size: var(--text-s);
-  }
-  .day__loc-q {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2xs) var(--space-s);
-    margin: 0;
-    color: var(--text-color);
-  }
-  .day__loc-act {
-    appearance: none;
-    padding: var(--space-2xs) var(--space-xs);
-    margin-block: calc(-1 * var(--space-2xs));
-    margin-inline: calc(-1 * var(--space-xs));
-    border: 0;
-    border-radius: var(--btn-border-radius);
-    background: none;
-    color: var(--heading-color);
-    font: inherit;
-    font-weight: 500;
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  @media (hover: hover) {
-    .day__loc-act:hover {
-      background: var(--bg-hover);
-      color: var(--heading-color);
-      text-decoration: none;
-    }
-  }
-  .day__loc-why {
-    margin: 0;
-    color: var(--text-muted);
-  }
-  .day__liked {
-    display: grid;
-    gap: var(--space-xs);
-    padding: var(--space-s) var(--space-m);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius);
-  }
-  .day__liked-q {
-    margin: 0;
-    font-weight: 500;
-    color: var(--heading-color);
-  }
-  .day__liked-acts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--piece-act-min)), 1fr));
-    gap: var(--space-xs);
-  }
-  .day__liked-btn {
-    min-block-size: var(--field-size);
-    padding-inline: var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--btn-border-radius);
-    background: none;
-    color: var(--heading-color);
-    font: inherit;
-    font-size: var(--text-s);
-    cursor: pointer;
-  }
-  .day__liked-btn:first-child {
-    border-color: var(--heading-color);
-    font-weight: 500;
-  }
-  .day__liked-btn:disabled {
-    opacity: 0.5;
-  }
-  .day__outside {
-    margin: 0;
-    padding-inline: var(--space-xs);
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
-  /* A door that reads as the line it was: the muted text, underlined on
-     hover, as `.link-arrow` does. */
-  .day__outside-door {
-    padding: var(--space-2xs) var(--space-xs);
-    margin-block: calc(-1 * var(--space-2xs));
-    margin-inline: calc(-1 * var(--space-xs));
-    border: 0;
-    border-radius: var(--btn-border-radius);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  @media (hover: hover) {
-    .day__outside-door:hover {
-      background: color-mix(in oklch, var(--text-color) 4%, transparent);
+    .piece__poster-venue {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-m);
       color: var(--text-color);
+      line-height: 1.3;
+    }
+    .piece__poster-time {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-xs);
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .piece__poster-time strong {
+      font-weight: 600;
+      color: var(--heading-color);
+    }
+    .piece__eye-project {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--heading-color);
+    }
+    .piece__cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-m);
+      border-radius: var(--radius-l);
+      background: var(--_fg, var(--heading-color));
+      color: var(--bg-ultra-light);
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-weight: 500;
       text-decoration: none;
+      transition: opacity var(--transition);
+    }
+    @media (max-width: 47.999rem) {
+      .piece__cta-btn {
+        min-block-size: var(--control-size-m);
+        font-weight: 600;
+      }
+    }
+    @media (hover: hover) {
+      .piece__cta-btn:hover {
+        opacity: 0.9;
+        text-decoration: none;
+      }
+    }
+    /* White-paper Escaleta & road controls directly below the gig poster card. */
+    .day__sheet {
+      display: grid;
+      gap: var(--space-m);
+      --_c: var(--c, var(--accent-1));
+      --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
+      --surface-focus: var(--bg);
+      --surface-focus-ink: var(--heading-color);
+      --surface-focus-muted: var(--text-muted);
+      --surface-focus-faint: var(--text-faint);
+      --surface-focus-rule: var(--border-color-light);
+      --surface-focus-act: var(--bg-light);
+      --surface-focus-act-hover: var(--bg-hover);
+    }
+    .day__sheet .piece__day-wrap {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .day__sheet-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-s);
+      margin-block-end: var(--space-s);
+    }
+    .day__sheet-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-m);
+      font-weight: 600;
+      color: var(--heading-color);
+    }
+    .day__sheet-now {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+      color: var(--_fg, var(--text-muted));
+    }
+    .day__sheet .piece__row--on .piece__h,
+    .day__sheet .piece__row--on .piece__row-main {
+      color: var(--_fg, var(--heading-color));
+      font-weight: 600;
+    }
+    .day__sheet .piece__row--on .piece__rail::after {
+      background: var(--_fg, var(--heading-color));
+      box-shadow:
+        0 0 0 var(--line-thin) var(--bg),
+        0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--_fg, var(--heading-color));
+    }
+    .day__sheet .piece__act,
+    .day__sheet .piece__chat {
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
+    }
+    @media (hover: hover) {
+      .day__sheet .piece__act:hover,
+      .day__sheet .piece__chat:hover {
+        border-color: var(--border-color-dark);
+        background: var(--bg-hover);
+      }
+    }
+    .day__sheet .piece__call {
+      margin-block-end: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+      color: var(--heading-color);
+    }
+    .piece--wait {
+      color: var(--text-faint);
+    }
+    .piece__mark {
+      display: inline-flex;
+      flex: none;
+      vertical-align: baseline;
+      margin-inline-end: var(--space-xs);
+    }
+    .piece__eye {
+      display: flex;
+      flex-wrap: wrap; /* the ordinal and a countdown can outgrow a phone (tarea 212) */
+      align-items: center;
+      gap: var(--space-2xs) var(--space-xs);
+      margin-block-end: var(--space-xs);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: var(--mono-letter-spacing-loose);
+      text-transform: uppercase;
+      color: var(--surface-focus-muted);
+    }
+    .piece__eye .piece__mark {
+      margin-inline-end: 0;
+    }
+    /* «Ahora» says so with a step of weight and the full ink, never by colour alone. */
+    .piece__rel--now {
+      color: var(--text-color);
+      font-weight: var(--today-weight);
+    }
+    /* The screen's hurry (ADR-319): amber and a step of weight, never colour alone. */
+    .piece__rel--urgent {
+      color: var(--signal-urgent);
+      font-weight: var(--signal-urgent-weight);
+    }
+    .piece--hollow .piece__eye {
+      color: var(--text-faint);
+    }
+    /* The phrase and its hour, one size (rule 6, ADR-310): the one headline
+       of the card. The gap of a missing hour goes under it, at text size. */
+    .piece__lead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-xs) var(--space-s);
+      font-family: var(--font-sans);
+      font-size: var(--display-piece);
+      font-weight: 600;
+      letter-spacing: var(--tracking-tight);
+      line-height: 1.12;
+    }
+    .piece__lead--long {
+      font-size: var(--display-piece-long) /* headline: long phrase scales calmly on narrow mobile */;
+    }
+    .piece__what {
+      flex: 1 1 10rem; /* the phrase's least before its hour drops under it */
+      min-inline-size: 0;
+      text-wrap: balance;
+    }
+    /* The whole piece is a door (desktop and mobile): clicking/tapping anywhere
+       on the card opens the headline's pase; nested links and action buttons sit
+       above this overlay so their own targets still win. */
+    a.piece__what {
+      text-decoration: none;
+    }
+    a.piece__what::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: inherit;
+    }
+    a.piece__what:focus-visible {
+      text-decoration: none;
+    }
+    /* The whole card opens (revisión 30-11): the title is the one control and
+       the card its area (`::after`); under the pointer neither underlines nor
+       washes. Only the buttons and the rows, above it, have their own door. */
+    a.piece__what:focus-visible {
+      outline: none;
+    }
+    a.piece__what:focus-visible::after {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+    .piece__home {
+      margin: 0;
+      text-align: end;
+      font-size: var(--text-s);
+      font-variant-numeric: tabular-nums;
+      color: var(--surface-focus-muted);
+    }
+    .piece__before-door {
+      position: relative;
+      z-index: 1;
+      color: inherit;
+    }
+    .piece__zone {
+      margin: 0;
+    }
+    /* 216: the weather's line, in the sub's grey; its credit a link inside the
+       sentence (review 4), fainter, never amber, above the card's door. */
+    .piece__wx {
+      margin: 0;
+      font-size: var(--text-s);
+      line-height: 1.4;
+      color: var(--surface-focus-muted);
+    }
+    .piece--hollow .piece__wx {
+      color: var(--text-muted);
+    }
+    .piece__wx--urgent,
+    .piece--hollow .piece__wx--urgent {
+      color: var(--signal-urgent);
+      font-weight: var(--signal-urgent-weight);
+    }
+    .piece .piece__wx-src {
+      position: relative;
+      z-index: 1;
+      font-weight: normal;
+      color: var(--surface-focus-faint);
+    }
+    .piece--hollow .piece__wx-src {
+      color: var(--text-faint);
+    }
+    @media (hover: hover) {
+      .piece .piece__wx-src:hover {
+        color: var(--surface-focus-muted);
+      }
+      .piece--hollow .piece__wx-src:hover {
+        color: var(--text-muted);
+      }
+    }
+    /* The ordinal is a word of its own, before the monogram (tarea 212,
+       review of 02-12): never glued to «Estás a las» by a dot. */
+    .piece__ordinal {
+      margin-inline-end: var(--space-xs);
+    }
+    .piece__before {
+      margin: 0;
+      padding-inline-start: calc(var(--dot-s) + var(--space-xs));
+      text-indent: calc(-1 * (var(--dot-s) + var(--space-xs)));
+      font-size: var(--text-s);
+      line-height: 1.4;
+      color: var(--text-muted);
+      text-wrap: pretty;
+    }
+    /* The screen's one amber (`$lib/signal`): amber, a step of weight and the ring. */
+    .piece__before--urgent {
+      color: var(--signal-urgent);
+      font-weight: var(--signal-urgent-weight);
+    }
+    .piece--poster :is(.piece__before--urgent, .piece__rel--urgent, .piece__wx--urgent) {
+      color: var(--signal-urgent-strong);
+    }
+    .piece__before .missing-dot {
+      margin-inline-end: var(--space-xs);
+    }
+    .piece__tomorrow {
+      display: grid;
+      gap: var(--space-2xs);
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .piece__tomorrow-eye {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: var(--mono-letter-spacing-loose);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    /* Tomorrow's rows hang from its eyebrow, no rule of their own. */
+    .piece__tomorrow .piece__day--tomorrow {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .piece--hollow .piece__tomorrow {
+      border-block-start-color: var(--surface-hollow-edge);
+    }
+    .piece--hollow .piece__tomorrow-eye,
+    .piece--hollow .piece__h {
+      color: var(--text-faint);
+    }
+    .piece--hollow .piece__rowwhat {
+      color: var(--text-color);
+    }
+    .piece__sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-s);
+      font-size: var(--text-s);
+      line-height: 1.4;
+      color: var(--surface-focus-muted);
+    }
+    .piece--hollow .piece__sub {
+      color: var(--text-muted);
+    }
+    .piece__left {
+      margin-inline-start: auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--mono-letter-spacing);
+      white-space: nowrap;
+    }
+    .piece__next {
+      padding: var(--space-2xs) var(--space-xs);
+      margin-block: calc(-1 * var(--space-2xs));
+      margin-inline: calc(-1 * var(--space-xs));
+      border-radius: var(--radius-m);
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    @media (hover: hover) {
+      .piece__next:hover {
+        background: color-mix(in oklch, var(--text-color) 4%, transparent);
+        color: var(--heading-color);
+        text-decoration: none;
+      }
+    }
+    /* The parts that also sit on the paper (the apron, the hollow piece) read
+       the general tokens: `.on-focus` repoints them to the piece's ink. */
+    .piece__fresh {
+      font-size: var(--text-xs);
+      color: var(--text-faint);
+    }
+    /* THE NOTE OF THE MOMENT (task 197): a quiet mono tag and the note, in the
+       piece's ink, no box nor rule; two lines each at most. */
+    .piece__notes {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .piece__note {
+      display: grid;
+      gap: var(--space-2xs);
+      min-width: 0;
+    }
+    .piece__note-tag {
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      letter-spacing: var(--mono-letter-spacing-loose);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .piece__note-text {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      font-size: var(--text-s);
+      line-height: var(--text-line-height);
+      color: var(--text-color);
+      overflow-wrap: anywhere;
+    }
+    .piece__notes--hollow .piece__note-tag {
+      color: var(--text-faint);
+    }
+    .piece__notes--hollow .piece__note-text {
+      color: var(--heading-color);
+    }
+    /* A leg's tickets (G4), under its line in the day's column, in the piece's ink. */
+    /* Over the piece's door and the row's link (Neon B1): a tap on a ticket
+       opens the ticket, on a desktop too. */
+    .piece__tickets {
+      position: relative;
+      z-index: 3;
+      grid-column: 3;
+      --tk-ink: var(--surface-focus-ink);
+      --tk-faint: var(--surface-focus-muted);
+      --stop-ink: var(--surface-focus-ink);
+      --stop-faint: var(--surface-focus-muted);
+    }
+    .piece__tickets--lead {
+      grid-column: auto;
+    }
+
+    /* THE DAY inside the piece: timeline rail · start hour · what. */
+    .piece__day-wrap {
+      padding-block-start: var(--space-m);
+      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+    }
+    .piece__day,
+    .piece__facts {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-s);
+      margin: 0;
+      padding: var(--space-m) 0 0;
+      list-style: none;
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      font-size: var(--piece-text);
+    }
+    /* SCROLLABLE VERTICAL TIMELINE (Marco, 30-11):
+       - Sits inside `.piece__day-wrap` so the hairline separator never scrolls or fades.
+       - Scroll-driven edge mask fades only the end(s) that have more content off-screen;
+         when content fits (<= 5 rows), the scroll timeline is inactive and there is no fade.
+       - Standard `scrollbar-width` / `scrollbar-color` with a `@supports not` WebKit fallback. */
+    .piece__day--timeline {
+      position: relative;
+      z-index: 1;
+      /* The rail's column fits its widest mark (the done stop's ring); the
+         rows breathe a step more than a list's (Marco, 15-12) and five of
+         them still fit `--piece-day-max` unscrolled. The marks sit on the
+         centre of a row's first line, so a leg with its tickets under it
+         keeps its stop on its words. */
+      --rail-mark: calc(var(--dot-l) + var(--dot-s));
+      --rail-air: calc(var(--space-xs) + var(--space-2xs));
+      --rail-y: calc(var(--piece-text) * var(--text-line-height) / 2);
+      grid-template-columns: var(--rail-mark) auto minmax(0, 1fr);
+      row-gap: var(--rail-air);
+      align-content: start;
+      padding: 0;
+      border-block-start: 0;
+      margin-inline: calc(-1 * var(--space-xs));
+      max-block-size: var(--piece-day-max);
+      overflow-y: auto;
+      overscroll-behavior-y: auto;
+      --fade-size: var(--space-l);
+      scroll-padding-block: var(--fade-size);
+      --scrollbar-thumb: var(--surface-focus-muted);
+      --scrollbar-track: transparent;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
+        linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--fade-end) no-repeat no-clip;
+      animation:
+        reveal-fade-start linear both,
+        hide-fade-end linear both;
+      animation-timeline: scroll(self block);
+      animation-range:
+        0 var(--fade-size),
+        calc(100% - var(--fade-size)) 100%;
+    }
+    @keyframes reveal-fade-start {
+      to {
+        --fade-start: var(--fade-size);
+      }
+    }
+    @keyframes hide-fade-end {
+      from {
+        --fade-end: var(--fade-size);
+      }
+    }
+    @supports not (animation-timeline: scroll()) {
+      .piece__day--timeline {
+        transition:
+          --fade-start var(--duration-fast) var(--transition-timing),
+          --fade-end var(--duration-fast) var(--transition-timing);
+      }
+      .piece__day--timeline:global(.more-start) {
+        --fade-start: var(--fade-size);
+      }
+      .piece__day--timeline:global(.more-end) {
+        --fade-end: var(--fade-size);
+      }
+    }
+    @supports not (scrollbar-color: auto) {
+      .piece__day--timeline {
+        scrollbar-width: auto;
+      }
+      .piece__day--timeline::-webkit-scrollbar {
+        width: var(--space-xs);
+        height: var(--space-xs);
+      }
+      .piece__day--timeline::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: var(--radius-s);
+      }
+      .piece__day--timeline::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+      }
+    }
+    .piece__day--timeline .piece__row {
+      margin-inline: 0;
+    }
+    /* THE RAIL (Marco, 15-12): one hairline thread from the first stop's mark
+       to the last one's, never past them. Each row draws its piece of it, to
+       the middle of the gap on either side, so the pieces meet without
+       overlapping (the rule is translucent: an overlap would darken). On it,
+       one mark per stop, each cutting the thread with the piece's ground:
+       done, a small ring with its tick in the faint ink; the stop of now, a
+       sharp dot in the piece's ink inside a gap and a light ring (the one
+       «ahora», rule 23); to come, a clean hollow ring. «Libre» is bare
+       thread. */
+    .piece__rail {
+      position: relative;
+      grid-row: 1 / span 2;
+      align-self: stretch;
+      --rail-reach: calc(var(--space-2xs) + var(--rail-air) / 2);
+    }
+    .piece__rail::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block: calc(-1 * var(--rail-reach));
+      inline-size: var(--line-hairline);
+      background: var(--surface-focus-rule);
+      transform: translateX(-50%);
+    }
+    .piece__row:first-child .piece__rail::before {
+      inset-block-start: var(--rail-y);
+    }
+    .piece__row:last-child .piece__rail::before {
+      inset-block-end: calc(100% - var(--rail-y));
+    }
+    .piece__row:only-child .piece__rail::before {
+      display: none;
+    }
+    .piece__rail::after {
+      content: '';
+    }
+    .piece__rail::after, .piece__check {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: var(--rail-y);
+      box-sizing: border-box;
+      inline-size: var(--dot-l);
+      block-size: var(--dot-l);
+      border: var(--line-hairline) solid var(--surface-focus-muted);
+      border-radius: var(--radius-50);
+      background: var(--surface-focus);
+      transform: translate(-50%, -50%);
+    }
+    .piece__row--past:not(.piece__row--on) .piece__rail::after,
+    .piece__row--on .piece__check {
+      display: none;
+    }
+    .piece__check {
+      inline-size: calc(var(--dot-l) + var(--dot-xs));
+      block-size: calc(var(--dot-l) + var(--dot-xs));
+      border-color: var(--surface-focus-faint);
+      color: var(--surface-focus-faint);
+    }
+    .piece__row--on .piece__rail::after {
+      inline-size: var(--dot-m);
+      block-size: var(--dot-m);
+      border: 0;
+      background: var(--surface-focus-ink);
+      box-shadow:
+        0 0 0 var(--line-thin) var(--surface-focus),
+        0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--surface-focus-muted);
+    }
+    .piece__row--free .piece__rail::after {
+      display: none;
+    }
+    /* Quiet gap row («15h15 Libre») between real written end and next start. */
+    .piece__row--free {
+      color: var(--surface-focus-faint);
+    }
+    .piece__row--free .piece__h {
+      color: var(--surface-focus-faint);
+    }
+    .piece__row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: baseline;
+      padding-block: var(--space-2xs);
+      padding-inline: var(--space-xs);
+      margin-inline: calc(-1 * var(--space-xs));
+      border-radius: var(--radius-s);
+      transition: background var(--transition);
+    }
+    .piece__row {
+      --leg-faint: var(--text-muted);
+    }
+    /* THE LINE OF NOW (tarea 210, review of 02-12): a short mark of ink on
+       the rail, never across the words. In the row you are in it goes down
+       from its mark to the row's foot in proportion to the time gone; free
+       between two rows, in the middle of the gap above the next one. No new
+       colour; it jumps with the minute (the token's transition, none with
+       reduced motion). */
+    .piece__now {
+      position: absolute;
+      z-index: 1;
+      inset-inline-start: 50%;
+      inset-block-start: calc(var(--rail-y) + (100% - var(--rail-y)) * var(--now-at, 0));
+      inline-size: var(--dot-l);
+      block-size: var(--line-thin);
+      background: var(--surface-focus-ink);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: inset-block-start var(--transition);
+    }
+    .piece__now--ahead {
+      inset-block-start: calc(-1 * var(--rail-reach));
+    }
+    .piece__row--past {
+      color: var(--surface-focus-faint);
+      --leg-faint: var(--surface-focus-faint);
+    }
+    .piece__row--past .piece__h {
+      color: var(--surface-focus-faint);
+    }
+    /* THREE-STEP INK SCALE, NO DOT, NO BAR, NO FILL (Marco + Opus, 30-11):
+       When a schedule has an active/next row (`--on`), that row carries full
+       100 % ink (`--surface-focus-ink`), other upcoming rows step down to muted
+       72 % (`--surface-focus-muted`), and past / Libre rows sit at faint 55 %. */
+    .piece__day:has(.piece__row--on) .piece__row:not(.piece__row--on):not(.piece__row--past):not(.piece__row--free) {
+      color: var(--surface-focus-muted);
+    }
+    .piece__day:has(.piece__row--on) .piece__row:not(.piece__row--on) .piece__row-sub {
+      color: var(--surface-focus-faint);
+    }
+    .piece__row--on,
+    .piece__row--on .piece__h {
+      color: var(--surface-focus-ink);
+    }
+    .piece__h,
+    .piece__facts dt {
+      font-family: var(--font-mono);
+      font-size: var(--text-s);
+      letter-spacing: var(--mono-letter-spacing);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .piece__facts dt {
+      text-transform: uppercase;
+    }
+    .piece--hollow .piece__facts {
+      border-block-start-color: var(--surface-hollow-edge);
+    }
+    .piece--hollow .piece__facts dt {
+      color: var(--text-faint);
+    }
+    /* A grid item's least is its content's: a long hotel name under «Cómo
+       llegar» beside the tune and the chat widened the whole piece past a
+       phone. The row may shrink and never breaks (review of 02-12): the small
+       line of an act («Hotel Ilunion Aqua 4») ends in an ellipsis, its verb
+       is never cut, and the pair keeps the right edge. */
+    .piece__acts {
+      min-inline-size: 0;
+    }
+    /* The verb is never cut: an act shrinks down to its icon and verb, and
+       only its small line gives way (an ellipsis). */
+    .piece__acts--card :global(.piece__act) {
+      min-inline-size: min-content;
+    }
+    .piece__acts--card :global(.piece__act-stack) {
+      display: grid;
+      justify-items: start;
+    }
+    .piece__acts--card :global(.piece__act-sub) {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    .piece--hollow .piece__acts :global(.piece__act) {
+      color: var(--text-muted);
+    }
+    @media (hover: hover) {
+      .piece--hollow .piece__acts :global(.piece__act:hover) {
+        background: var(--bg-hover);
+        color: var(--heading-color);
+      }
+    }
+    /* The right end of the acts row: «qué enseña» and the team chat as a pair.
+       The gap is what each 44px hit area overhangs its 32px icon, so the two
+       touch targets meet edge to edge without overlapping; on a desk
+       (no touch target) a micro-gap. */
+    .piece__end {
+      flex: none;
+      margin-inline-start: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: max(var(--space-2xs), calc(var(--touch-target) - var(--control-size-s)));
+    }
+    .piece__end :global(.piece__chat) {
+      margin-inline-start: 0;
+    }
+    /* «Qué enseña esta tarjeta» (task 183): the quietest thing on the card, an
+       icon at the right of the acts row, before the team chat; 44px to touch. */
+    .piece__tune {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-circle);
+      background: transparent;
+      color: var(--surface-focus-faint);
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    .piece__tune::after {
+      content: '';
+      position: absolute;
+      /* Centred, never smaller than the touch target (each axis against its
+         own side of the box: a wide unread capsule keeps its width). */
+      inset: min(0px, calc((100% - var(--touch-target)) / 2));
+    }
+    @media (hover: hover) {
+      .piece__tune:hover {
+        background: var(--surface-focus-act);
+        color: var(--surface-focus-ink);
+      }
+    }
+    .piece__facts dd {
+      margin: 0;
+      min-inline-size: 0;
+    }
+    /* The hotel with an address opens the map (ADR-256): a link, so it says so. */
+    .piece__facts :global(.piece__factlink) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      position: relative;
+      z-index: 2;
+      color: inherit;
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .piece__facts :global(.piece__factlink:hover) {
+        color: inherit;
+      }
+    }
+    /* «hasta 19h»: the stop you are in says until when (amended rule 6). */
+    .piece__until {
+      margin-inline-start: var(--space-xs);
+      font-size: var(--text-s);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    /* In the day's column the stop and its «hasta» share a line: the words
+       at the left, «hasta 19h» at the right edge, under the card's hour. */
+    .piece__day--timeline .piece__rowwhat {
+      display: flex;
+      align-items: baseline;
+    }
+    .piece__day--timeline .piece__rowwhat > :global(*) {
+      min-inline-size: 0;
+    }
+    .piece__day--timeline .piece__until {
+      flex: none;
+      margin-inline-start: auto;
+      padding-inline-start: var(--space-s);
+      white-space: nowrap;
+    }
+    .piece__rowwhat {
+      min-inline-size: 0;
+      text-decoration: none;
+    }
+    button.piece__rowwhat--btn {
+      appearance: none;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    /* Schedule row hierarchy (matching «Llamar a Julien · Régie»): the what
+       stands in medium weight, the place/detail steps back in muted regular. */
+    .piece__row-main {
+      font-weight: var(--piece-act-weight);
+    }
+    .piece__row-sub {
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .piece__row--past .piece__row-sub {
+      color: inherit;
+    }
+    /* Only a row with its own door stands over the card's: a row that opens
+       nothing lets the touch through to the card (revisión 30-11). The row
+       itself is the containing block so the rail and hour are clickable too. */
+    .piece__row:has(a.piece__rowwhat),
+    .piece__row:has(button.piece__rowwhat) {
+      position: relative;
+      z-index: 2;
+    }
+    /* A row that opens the map (tomorrow's hotel) is MapLink's own anchor: it
+       takes the piece's ink, never the page's link blue on the dark surface,
+       and stands above the card's ::after even though Svelte scopes `:has()`. */
+    .piece__day :global(a.piece__factlink) {
+      position: relative;
+      z-index: 2;
+      color: inherit;
+    }
+    /* 44 px to the thumb without spacing the day out (review M8): the row's
+       link reaches up and down to the touch target and across the whole row. */
+    a.piece__rowwhat::after,
+    button.piece__rowwhat::after {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, calc((100% - var(--touch-target)) / 2));
+      inset-inline: 0;
+    }
+    /* A row opens its own ficha: the whole row lights quietly, as before
+       ADR-307 § 8 (Marco, 30-11); its words never underline. */
+    @media (hover: hover) and (pointer: fine) {
+      .piece__row:has(a.piece__rowwhat:hover),
+      .piece__row:has(button.piece__rowwhat:hover) {
+        background: var(--bg-hover);
+      }
+    }
+    .piece__left-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-xs) var(--space-m);
+      margin: 0;
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      font-size: var(--text-s);
+    }
+    .piece__left-head a {
+      position: relative;
+      z-index: 2;
+      padding: var(--space-2xs) var(--space-xs);
+      margin-block: calc(-1 * var(--space-2xs));
+      margin-inline: calc(-1 * var(--space-xs));
+      border-radius: var(--radius-m);
+      color: var(--surface-focus-muted);
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    @media (hover: hover) {
+      .piece__left-head a:hover {
+        background: var(--surface-focus-act);
+        color: var(--surface-focus-ink);
+        text-decoration: none;
+      }
+    }
+    .piece__left-head + .piece__day-wrap {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .piece__late {
+      position: relative;
+      z-index: 2;
+      display: grid;
+    }
+    /* THE APRON (Marco, 15-12): the reading parts of the day, on the paper
+       under the filled piece, its words on the piece's left edge; no box and
+       no fill (rules 1 and 2). Its blocks are parted by a hairline, each a
+       step quieter than the piece. */
+    .day__apron {
+      display: grid;
+      gap: var(--space-s);
+      padding-inline: var(--space-m);
+    }
+    .day__apron > :first-child {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .day__apron > :not(:first-child) {
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .day__apron .piece__facts,
+    .day__apron .piece__day {
+      font-size: var(--text-s);
+    }
+    .day__apron .piece__fresh {
+      margin: 0;
+    }
+    /* A row that opens its ficha keeps the ink, as on the piece: never the
+       page's link blue. */
+    .day__apron .piece__rowwhat {
+      color: var(--text-color);
+    }
+    /* The location's question: a quiet line under the card (revisión 30-11). */
+    .day__loc {
+      display: grid;
+      gap: var(--space-2xs);
+      margin-block-start: var(--space-xs);
+      font-size: var(--text-s);
+    }
+    .day__loc-q {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2xs) var(--space-s);
+      margin: 0;
+      color: var(--text-color);
+    }
+    .day__loc-act {
+      appearance: none;
+      padding: var(--space-2xs) var(--space-xs);
+      margin-block: calc(-1 * var(--space-2xs));
+      margin-inline: calc(-1 * var(--space-xs));
+      border: 0;
+      border-radius: var(--btn-border-radius);
+      background: none;
+      color: var(--heading-color);
+      font: inherit;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    @media (hover: hover) {
+      .day__loc-act:hover {
+        background: var(--bg-hover);
+        color: var(--heading-color);
+        text-decoration: none;
+      }
+    }
+    .day__loc-why {
+      margin: 0;
+      color: var(--text-muted);
+    }
+    .day__liked {
+      display: grid;
+      gap: var(--space-xs);
+      padding: var(--space-s) var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius);
+    }
+    .day__liked-q {
+      margin: 0;
+      font-weight: 500;
+      color: var(--heading-color);
+    }
+    .day__liked-acts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--piece-act-min)), 1fr));
+      gap: var(--space-xs);
+    }
+    .day__liked-btn {
+      min-block-size: var(--field-size);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--btn-border-radius);
+      background: none;
+      color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-s);
+      cursor: pointer;
+    }
+    .day__liked-btn:first-child {
+      border-color: var(--heading-color);
+      font-weight: 500;
+    }
+    .day__liked-btn:disabled {
+      opacity: 0.5;
+    }
+    .day__outside {
+      margin: 0;
+      padding-inline: var(--space-xs);
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
+    /* A door that reads as the line it was: the muted text, underlined on
+       hover, as `.link-arrow` does. */
+    .day__outside-door {
+      padding: var(--space-2xs) var(--space-xs);
+      margin-block: calc(-1 * var(--space-2xs));
+      margin-inline: calc(-1 * var(--space-xs));
+      border: 0;
+      border-radius: var(--btn-border-radius);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    @media (hover: hover) {
+      .day__outside-door:hover {
+        background: color-mix(in oklch, var(--text-color) 4%, transparent);
+        color: var(--text-color);
+        text-decoration: none;
+      }
     }
   }
 </style>

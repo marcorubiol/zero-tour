@@ -575,8 +575,10 @@
       cursor: pointer;
       transition: background var(--transition);
     }
-    .tdep__opt:hover {
-      background: var(--tdep-act-hover, var(--bg-hover));
+    @media (hover: hover) {
+      .tdep__opt:hover {
+        background: var(--tdep-act-hover, var(--bg-hover));
+      }
     }
     .tdep__opt--on {
       border-color: currentColor;

@@ -99,8 +99,10 @@
       color: var(--text-muted);
       transition: color var(--transition);
     }
-    .ltm__done-toggle:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ltm__done-toggle:hover {
+        color: var(--text-color);
+      }
     }
   }
 </style>

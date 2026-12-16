@@ -346,8 +346,10 @@
       line-height: 1;
       cursor: pointer;
     }
-    .fvenue__rm:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .fvenue__rm:hover {
+        color: var(--text-color);
+      }
     }
     .fvenue__form {
       display: grid;
@@ -404,8 +406,10 @@
       font-size: var(--text-xs);
       cursor: pointer;
     }
-    .fvenue__cancel:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .fvenue__cancel:hover {
+        color: var(--text-color);
+      }
     }
   }
 </style>

@@ -35,11 +35,13 @@
 </p>
 
 <style>
-  /* A line under a block, or under another such line: a step of air, as a row. */
-  .calm-line {
-    margin-block-start: var(--space-xs);
-  }
-  .calm-line__lead {
-    color: var(--signal-urgent-strong);
+  @layer components {
+    /* A line under a block, or under another such line: a step of air, as a row. */
+    .calm-line {
+      margin-block-start: var(--space-xs);
+    }
+    .calm-line__lead {
+      color: var(--signal-urgent-strong);
+    }
   }
 </style>

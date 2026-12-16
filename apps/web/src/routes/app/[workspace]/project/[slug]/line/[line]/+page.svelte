@@ -492,9 +492,11 @@
       text-decoration: none;
       transition: border-color var(--transition), color var(--transition);
     }
-    .line-detail__sib:hover {
-      border-color: var(--border-color-dark);
-      color: var(--text-color);
+    @media (hover: hover) {
+      .line-detail__sib:hover {
+        border-color: var(--border-color-dark);
+        color: var(--text-color);
+      }
     }
     .line-detail__sib--on {
       border-color: var(--text-color);

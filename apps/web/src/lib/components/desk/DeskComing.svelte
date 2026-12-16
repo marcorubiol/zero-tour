@@ -738,10 +738,12 @@
       background var(--transition),
       color var(--transition);
   }
-  .coming__far:hover {
-    background: color-mix(in oklch, var(--text-color) 4%, transparent);
-    color: var(--text-color);
-    text-decoration: none;
+  @media (hover: hover) {
+    .coming__far:hover {
+      background: color-mix(in oklch, var(--text-color) 4%, transparent);
+      color: var(--text-color);
+      text-decoration: none;
+    }
   }
 
   .coming__head-door {

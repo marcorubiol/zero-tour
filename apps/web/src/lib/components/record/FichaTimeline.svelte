@@ -352,9 +352,11 @@
       font-size: var(--text-s);
       cursor: pointer;
     }
-    .ftl__add:hover {
-      background: var(--surface-focus-row-hover);
-      color: var(--surface-focus-ink);
+    @media (hover: hover) {
+      .ftl__add:hover {
+        background: var(--surface-focus-row-hover);
+        color: var(--surface-focus-ink);
+      }
     }
   }
 </style>

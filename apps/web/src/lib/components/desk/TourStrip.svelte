@@ -331,359 +331,361 @@
 {/if}
 
 <style>
-  /* 213b · closed tour: one quiet dismissible line on the page background. */
-  .tour-closed {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-s);
-    min-inline-size: 0;
-  }
-  .tour-closed__line {
-    margin: 0;
-    min-inline-size: 0;
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    line-height: 1.4;
-  }
-  .tour-closed__door {
-    color: var(--text-color);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .tour-closed__dismiss {
-    flex: none;
-    padding: 0 var(--space-2xs);
-    border: 0;
-    background: none;
-    color: var(--text-faint);
-    font: inherit;
-    font-size: var(--text-m);
-    line-height: 1;
-    cursor: pointer;
-    transition: color var(--transition);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tour-closed__door:hover {
-      color: var(--heading-color);
+  @layer components {
+    /* 213b · closed tour: one quiet dismissible line on the page background. */
+    .tour-closed {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-s);
+      min-inline-size: 0;
     }
-    .tour-closed__dismiss:hover {
+    .tour-closed__line {
+      margin: 0;
+      min-inline-size: 0;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      line-height: 1.4;
+    }
+    .tour-closed__door {
       color: var(--text-color);
+      font-weight: 500;
+      text-decoration: none;
     }
-  }
-  .tour-closed__door:focus-visible,
-  .tour-closed__dismiss:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  .tour {
-    /* Shared cell max width (measured geometry) so .trace matches short strips' pills. */
-    --tour-cell-max: 6rem;
-    display: grid;
-    /* One column that may shrink: a long count never widens the page (390 px). */
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xs);
-    min-inline-size: 0;
-  }
-  .tour__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s);
-    min-block-size: var(--touch-target);
-  }
-  .tour__count {
-    margin: 0;
-    min-inline-size: 0;
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tour__name {
-    color: var(--heading-color);
-    font-weight: 500;
-  }
-  .tour__back {
-    flex: none;
-    /* A drawn control with a mouse too: --touch-target alone is 0 there. */
-    min-block-size: max(var(--control-size-s), var(--touch-target));
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius-circle);
-    background: var(--bg-ultra-light);
-    color: var(--heading-color);
-    font: inherit;
-    font-size: var(--text-s);
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      border-color var(--transition);
-  }
-  /* 213 · THE LINE. The box holds the stops at their share of its width and
-     height; a geographic tour gets a box TRACE_ASPECT times wider than tall
-     ($lib/tour-strip), a straight one is just the line. Room above and below
-     for the names. */
-  .trace {
-    /* Bound the trace to the pills' own maximum width so a 2- or 3-day tour never stretches across the whole column. */
-    inline-size: 100%;
-    max-inline-size: calc(var(--tour-days) * var(--tour-cell-max) + (var(--tour-days) - 1) * var(--space-2xs));
-    padding: calc(var(--text-2xs) * 1.6) var(--space-l);
-    box-sizing: border-box;
-  }
-  /* A straight line (a city without a pin) still has room for its stroke. */
-  .trace__box {
-    container-type: inline-size;
-    position: relative;
-    block-size: var(--dot-l);
-  }
-  .trace--geo .trace__box {
-    block-size: auto;
-    aspect-ratio: 6;
-  }
-  .trace__legs {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-  }
-  .trace__leg {
-    fill: none;
-    stroke: var(--text-color);
-    stroke-width: var(--line-thin);
-    stroke-linecap: round;
-  }
-  /* What is left: dotted, quieter. Dots are round caps on zero-long dashes. */
-  .trace__leg--ahead {
-    stroke: var(--text-muted);
-    stroke-dasharray: 0 calc(var(--line-thin) * 3);
-  }
-  .trace__stop {
-    position: absolute;
-    display: grid;
-    justify-items: center;
-    translate: -50% calc(-1 * var(--dot-m) / 2);
-  }
-  .trace__dot {
-    inline-size: var(--dot-m);
-    block-size: var(--dot-m);
-    border-radius: var(--radius-circle);
-    background: var(--text-color);
-  }
-  /* Today: a ring, larger; what comes: a small open ring. Shape, not colour. */
-  .trace__stop[data-state='today'] {
-    translate: -50% calc(-1 * var(--dot-l) / 2 - var(--line-thin));
-  }
-  .trace__stop[data-state='today'] .trace__dot {
-    inline-size: var(--dot-l);
-    block-size: var(--dot-l);
-    border: var(--line-thin) solid var(--heading-color);
-    background: var(--bg);
-    box-sizing: content-box;
-  }
-  .trace__stop[data-state='ahead'] .trace__dot {
-    border: var(--line-thin) solid var(--text-muted);
-    background: var(--bg);
-    box-sizing: border-box;
-  }
-  .trace__name {
-    position: absolute;
-    inset-block-start: 100%;
-    max-inline-size: calc(100cqi / var(--trace-n));
-    font-size: var(--text-2xs);
-    line-height: 1.4;
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .trace__name--up {
-    inset-block: auto 100%;
-  }
-  /* The ends hang inward: the first name starts at its dot, the last ends at it. */
-  .trace__name[data-anchor='start'] {
-    inset-inline-start: 0;
-  }
-  .trace__name[data-anchor='end'] {
-    inset-inline-end: 0;
-  }
-  .trace__stop[data-state='today'] .trace__name {
-    color: var(--heading-color);
-    font-weight: var(--today-weight);
-  }
-  .tour__jump {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--text-s);
-  }
-  /* 213c · the piece's fade: short, by token, no bounce; the two days kept
-     at their own size, top-aligned, while the box settles on the new
-     height. Reduced motion never starts it (TourStrip checks first), and
-     the CSS says so too. */
-  :global(::view-transition-group(tour-piece)) {
-    animation-duration: var(--morph-duration);
-    animation-timing-function: var(--ease-smooth);
-  }
-  :global(::view-transition-old(tour-piece)),
-  :global(::view-transition-new(tour-piece)) {
-    animation-duration: var(--morph-duration);
-    animation-timing-function: var(--ease-smooth);
-    block-size: 100%;
-    object-fit: none;
-    object-position: top;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :global(::view-transition-group(tour-piece)),
+    .tour-closed__dismiss {
+      flex: none;
+      padding: 0 var(--space-2xs);
+      border: 0;
+      background: none;
+      color: var(--text-faint);
+      font: inherit;
+      font-size: var(--text-m);
+      line-height: 1;
+      cursor: pointer;
+      transition: color var(--transition);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .tour-closed__door:hover {
+        color: var(--heading-color);
+      }
+      .tour-closed__dismiss:hover {
+        color: var(--text-color);
+      }
+    }
+    .tour-closed__door:focus-visible,
+    .tour-closed__dismiss:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .tour {
+      /* Shared cell max width (measured geometry) so .trace matches short strips' pills. */
+      --tour-cell-max: 6rem;
+      display: grid;
+      /* One column that may shrink: a long count never widens the page (390 px). */
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      min-inline-size: 0;
+    }
+    .tour__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      min-block-size: var(--touch-target);
+    }
+    .tour__count {
+      margin: 0;
+      min-inline-size: 0;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tour__name {
+      color: var(--heading-color);
+      font-weight: 500;
+    }
+    .tour__back {
+      flex: none;
+      /* A drawn control with a mouse too: --touch-target alone is 0 there. */
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      padding-block: var(--space-2xs);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 500;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        border-color var(--transition);
+    }
+    /* 213 · THE LINE. The box holds the stops at their share of its width and
+       height; a geographic tour gets a box TRACE_ASPECT times wider than tall
+       ($lib/tour-strip), a straight one is just the line. Room above and below
+       for the names. */
+    .trace {
+      /* Bound the trace to the pills' own maximum width so a 2- or 3-day tour never stretches across the whole column. */
+      inline-size: 100%;
+      max-inline-size: calc(var(--tour-days) * var(--tour-cell-max) + (var(--tour-days) - 1) * var(--space-2xs));
+      padding: calc(var(--text-2xs) * 1.6) var(--space-l);
+      box-sizing: border-box;
+    }
+    /* A straight line (a city without a pin) still has room for its stroke. */
+    .trace__box {
+      container-type: inline-size;
+      position: relative;
+      block-size: var(--dot-l);
+    }
+    .trace--geo .trace__box {
+      block-size: auto;
+      aspect-ratio: 6;
+    }
+    .trace__legs {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: visible;
+    }
+    .trace__leg {
+      fill: none;
+      stroke: var(--text-color);
+      stroke-width: var(--line-thin);
+      stroke-linecap: round;
+    }
+    /* What is left: dotted, quieter. Dots are round caps on zero-long dashes. */
+    .trace__leg--ahead {
+      stroke: var(--text-muted);
+      stroke-dasharray: 0 calc(var(--line-thin) * 3);
+    }
+    .trace__stop {
+      position: absolute;
+      display: grid;
+      justify-items: center;
+      translate: -50% calc(-1 * var(--dot-m) / 2);
+    }
+    .trace__dot {
+      inline-size: var(--dot-m);
+      block-size: var(--dot-m);
+      border-radius: var(--radius-circle);
+      background: var(--text-color);
+    }
+    /* Today: a ring, larger; what comes: a small open ring. Shape, not colour. */
+    .trace__stop[data-state='today'] {
+      translate: -50% calc(-1 * var(--dot-l) / 2 - var(--line-thin));
+    }
+    .trace__stop[data-state='today'] .trace__dot {
+      inline-size: var(--dot-l);
+      block-size: var(--dot-l);
+      border: var(--line-thin) solid var(--heading-color);
+      background: var(--bg);
+      box-sizing: content-box;
+    }
+    .trace__stop[data-state='ahead'] .trace__dot {
+      border: var(--line-thin) solid var(--text-muted);
+      background: var(--bg);
+      box-sizing: border-box;
+    }
+    .trace__name {
+      position: absolute;
+      inset-block-start: 100%;
+      max-inline-size: calc(100cqi / var(--trace-n));
+      font-size: var(--text-2xs);
+      line-height: 1.4;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .trace__name--up {
+      inset-block: auto 100%;
+    }
+    /* The ends hang inward: the first name starts at its dot, the last ends at it. */
+    .trace__name[data-anchor='start'] {
+      inset-inline-start: 0;
+    }
+    .trace__name[data-anchor='end'] {
+      inset-inline-end: 0;
+    }
+    .trace__stop[data-state='today'] .trace__name {
+      color: var(--heading-color);
+      font-weight: var(--today-weight);
+    }
+    .tour__jump {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+    }
+    /* 213c · the piece's fade: short, by token, no bounce; the two days kept
+       at their own size, top-aligned, while the box settles on the new
+       height. Reduced motion never starts it (TourStrip checks first), and
+       the CSS says so too. */
+    :global(::view-transition-group(tour-piece)) {
+      animation-duration: var(--morph-duration);
+      animation-timing-function: var(--ease-smooth);
+    }
     :global(::view-transition-old(tour-piece)),
     :global(::view-transition-new(tour-piece)) {
-      animation: none;
+      animation-duration: var(--morph-duration);
+      animation-timing-function: var(--ease-smooth);
+      block-size: 100%;
+      object-fit: none;
+      object-position: top;
     }
-  }
-  .tour__days {
-    display: flex;
-    gap: var(--space-2xs);
-    margin: 0;
-    padding: 0 0 var(--space-2xs);
-    list-style: none;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-  .tour__days::-webkit-scrollbar {
-    display: none;
-  }
-  /* More that way: the edge fades (on a phone the finger finds it; with a
-     mouse a thin bar says it can scroll too). */
-  .tour__days--more-end {
-    mask-image: linear-gradient(to right, black calc(100% - var(--space-l)), transparent);
-  }
-  .tour__days--more-start {
-    mask-image: linear-gradient(to right, transparent, black var(--space-l));
-  }
-  .tour__days--more-start.tour__days--more-end {
-    mask-image: linear-gradient(to right, transparent, black var(--space-l), black calc(100% - var(--space-l)), transparent);
-  }
-  @media (hover: hover) and (pointer: fine) {
+    @media (prefers-reduced-motion: reduce) {
+      :global(::view-transition-group(tour-piece)),
+      :global(::view-transition-old(tour-piece)),
+      :global(::view-transition-new(tour-piece)) {
+        animation: none;
+      }
+    }
     .tour__days {
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-color-dark) transparent;
+      display: flex;
+      gap: var(--space-2xs);
+      margin: 0;
+      padding: 0 0 var(--space-2xs);
+      list-style: none;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
     }
-  }
-  .tour__cell {
-    flex: 1 0 3.25rem;
-    min-inline-size: 3.25rem;
-    max-inline-size: var(--tour-cell-max);
-    scroll-snap-align: center;
-  }
-  /* THE PILL: a column of weekday, number and place; 44 px of touch at least. */
-  .tour__day {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 0;
-    inline-size: 100%;
-    min-block-size: calc(var(--touch-target) + var(--space-m));
-    padding: var(--space-2xs) var(--space-2xs);
-    border: var(--line-hairline) solid var(--border-color-light);
-    border-radius: var(--radius-l);
-    background: var(--bg-ultra-light);
-    color: var(--text-color);
-    font: inherit;
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background var(--transition),
-      border-color var(--transition),
-      color var(--transition);
-  }
-  .tour__wd {
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-  .tour__num {
-    font-size: var(--text-l);
-    font-weight: 600;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-  }
-  .tour__place {
-    display: block;
-    max-inline-size: 100%;
-    min-block-size: 1.2em;
-    font-size: var(--text-2xs);
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The kind, by shape, when a day has no place to say: a ring is a road,
-     a dot a date, a dash a day off. */
-  .tour__mark {
-    display: inline-block;
-    inline-size: 0.4em;
-    block-size: 0.4em;
-    border-radius: var(--radius-circle);
-    background: currentColor;
-    vertical-align: middle;
-  }
-  .tour__mark[data-kind='travel'] {
-    background: none;
-    border: var(--line-thin) solid currentColor;
-  }
-  .tour__mark[data-kind='rest'] {
-    inline-size: 0.8em;
-    block-size: var(--line-thin);
-    border-radius: 0;
-  }
-  /* Today says «hoy» in words and carries weight even when another day is shown. */
-  .tour__day--today .tour__wd {
-    color: var(--heading-color);
-    font-weight: var(--today-weight);
-  }
-  .tour__day--today {
-    border-color: var(--border-color-dark);
-  }
-  .tour__day--past {
-    color: var(--text-faint);
-  }
-  .tour__day--past .tour__wd,
-  .tour__day--past .tour__place {
-    color: var(--text-faint);
-  }
-  /* The day shown: filled ink, the strongest step on the strip, and
-     `aria-current` to the ear. */
-  .tour__day--shown,
-  .tour__day--shown .tour__wd,
-  .tour__day--shown .tour__place {
-    color: var(--bg);
-  }
-  .tour__day--shown {
-    border-color: var(--fill-ink);
-    background: var(--fill-ink);
-    font-weight: var(--today-weight);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tour__day:not(.tour__day--shown):hover,
-    .tour__back:hover {
-      border-color: var(--border-color-hover);
-      background: var(--bg-hover);
+    .tour__days::-webkit-scrollbar {
+      display: none;
     }
-  }
-  .tour__day:focus-visible,
-  .tour__back:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tour__day,
-    .tour__back,
-    .tour-closed__dismiss {
-      transition: none;
+    /* More that way: the edge fades (on a phone the finger finds it; with a
+       mouse a thin bar says it can scroll too). */
+    .tour__days--more-end {
+      mask-image: linear-gradient(to right, black calc(100% - var(--space-l)), transparent);
+    }
+    .tour__days--more-start {
+      mask-image: linear-gradient(to right, transparent, black var(--space-l));
+    }
+    .tour__days--more-start.tour__days--more-end {
+      mask-image: linear-gradient(to right, transparent, black var(--space-l), black calc(100% - var(--space-l)), transparent);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .tour__days {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color-dark) transparent;
+      }
+    }
+    .tour__cell {
+      flex: 1 0 3.25rem;
+      min-inline-size: 3.25rem;
+      max-inline-size: var(--tour-cell-max);
+      scroll-snap-align: center;
+    }
+    /* THE PILL: a column of weekday, number and place; 44 px of touch at least. */
+    .tour__day {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 0;
+      inline-size: 100%;
+      min-block-size: calc(var(--touch-target) + var(--space-m));
+      padding: var(--space-2xs) var(--space-2xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+    }
+    .tour__wd {
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .tour__num {
+      font-size: var(--text-l);
+      font-weight: 600;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .tour__place {
+      display: block;
+      max-inline-size: 100%;
+      min-block-size: 1.2em;
+      font-size: var(--text-2xs);
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The kind, by shape, when a day has no place to say: a ring is a road,
+       a dot a date, a dash a day off. */
+    .tour__mark {
+      display: inline-block;
+      inline-size: 0.4em;
+      block-size: 0.4em;
+      border-radius: var(--radius-circle);
+      background: currentColor;
+      vertical-align: middle;
+    }
+    .tour__mark[data-kind='travel'] {
+      background: none;
+      border: var(--line-thin) solid currentColor;
+    }
+    .tour__mark[data-kind='rest'] {
+      inline-size: 0.8em;
+      block-size: var(--line-thin);
+      border-radius: 0;
+    }
+    /* Today says «hoy» in words and carries weight even when another day is shown. */
+    .tour__day--today .tour__wd {
+      color: var(--heading-color);
+      font-weight: var(--today-weight);
+    }
+    .tour__day--today {
+      border-color: var(--border-color-dark);
+    }
+    .tour__day--past {
+      color: var(--text-faint);
+    }
+    .tour__day--past .tour__wd,
+    .tour__day--past .tour__place {
+      color: var(--text-faint);
+    }
+    /* The day shown: filled ink, the strongest step on the strip, and
+       `aria-current` to the ear. */
+    .tour__day--shown,
+    .tour__day--shown .tour__wd,
+    .tour__day--shown .tour__place {
+      color: var(--bg);
+    }
+    .tour__day--shown {
+      border-color: var(--fill-ink);
+      background: var(--fill-ink);
+      font-weight: var(--today-weight);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .tour__day:not(.tour__day--shown):hover,
+      .tour__back:hover {
+        border-color: var(--border-color-hover);
+        background: var(--bg-hover);
+      }
+    }
+    .tour__day:focus-visible,
+    .tour__back:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tour__day,
+      .tour__back,
+      .tour-closed__dismiss {
+        transition: none;
+      }
     }
   }
 </style>

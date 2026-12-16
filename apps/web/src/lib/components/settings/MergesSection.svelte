@@ -291,11 +291,15 @@
       color: inherit;
       text-decoration: none;
     }
-    .set-merges__name a:hover,
-    a.set-merges__name:hover,
     .set-merges__name a:focus-visible,
     a.set-merges__name:focus-visible {
       text-decoration: none;
+    }
+    @media (hover: hover) {
+      .set-merges__name a:hover,
+      a.set-merges__name:hover {
+        text-decoration: none;
+      }
     }
     .set-merges__meta {
       font-family: var(--font-mono);

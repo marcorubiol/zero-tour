@@ -1611,8 +1611,10 @@
       font-weight: 700;
       letter-spacing: var(--tracking-display);
     }
-    .inbox-views a:hover {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .inbox-views a:hover {
+        color: var(--heading-color);
+      }
     }
     .conversations__chips {
       position: sticky;
@@ -1680,10 +1682,17 @@
       min-inline-size: max(var(--control-size-s), var(--touch-target));
       color: var(--text-muted);
     }
-    :global(.inbox-view:hover), :global(.inbox-view[aria-expanded='true']),
-    .conversations__filter-open:hover, .conversations__filter-open:has(.conversations__filter-n) {
+    :global(.inbox-view[aria-expanded='true']),
+    .conversations__filter-open:has(.conversations__filter-n) {
       background: var(--bg-light);
       color: var(--heading-color);
+    }
+    @media (hover: hover) {
+      :global(.inbox-view:hover),
+      .conversations__filter-open:hover {
+        background: var(--bg-light);
+        color: var(--heading-color);
+      }
     }
     .conversations__search {
       flex: 1;
@@ -1778,8 +1787,10 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .conversations__rest-open:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .conversations__rest-open:hover {
+        opacity: 0.75;
+      }
     }
     @media (pointer: coarse) {
       .conversations__filter-open {

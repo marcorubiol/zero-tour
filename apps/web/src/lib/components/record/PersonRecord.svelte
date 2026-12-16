@@ -922,9 +922,13 @@
       text-decoration: none;
     }
 
-    .person__row-link:hover,
     .person__row-link:focus-visible {
       opacity: 0.75;
+    }
+    @media (hover: hover) {
+      .person__row-link:hover {
+        opacity: 0.75;
+      }
     }
 
     .person__row-note {
@@ -994,8 +998,10 @@
       cursor: pointer;
       text-decoration: none;
     }
-    .person__note-delete:hover {
-      color: var(--signal-error);
+    @media (hover: hover) {
+      .person__note-delete:hover {
+        color: var(--signal-error);
+      }
     }
 
     .person__note-body {

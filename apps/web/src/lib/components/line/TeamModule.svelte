@@ -295,8 +295,10 @@
       color: var(--text-color);
       text-decoration: none;
     }
-    .ppl__row-main a:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .ppl__row-main a:hover {
+        opacity: 0.75;
+      }
     }
 
     .ppl__row-role {
@@ -319,9 +321,11 @@
       text-decoration: none;
       transition: color var(--transition);
     }
-    .ppl__row-contact a:hover {
-      color: var(--text-color);
-      text-decoration: none;
+    @media (hover: hover) {
+      .ppl__row-contact a:hover {
+        color: var(--text-color);
+        text-decoration: none;
+      }
     }
 
     .ppl__row-perf {
@@ -334,9 +338,11 @@
     a.ppl__row-perf {
       transition: color var(--transition);
     }
-    a.ppl__row-perf:hover {
-      color: var(--text-color);
-      text-decoration: none;
+    @media (hover: hover) {
+      a.ppl__row-perf:hover {
+        color: var(--text-color);
+        text-decoration: none;
+      }
     }
 
     .ppl__venue {

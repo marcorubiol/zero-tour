@@ -94,9 +94,13 @@
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
 
-    .mirror__day a:hover,
     .mirror__day a:focus-visible {
       opacity: 0.75;
+    }
+    @media (hover: hover) {
+      .mirror__day a:hover {
+        opacity: 0.75;
+      }
     }
 
     /* The bolos hang under the name, aligned with it (past the chat row's mark). */

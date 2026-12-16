@@ -3236,8 +3236,10 @@
       cursor: pointer;
       transition: color var(--transition);
     }
-    .perf__bookend-btn:hover:not(:disabled) {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .perf__bookend-btn:hover:not(:disabled) {
+        color: var(--heading-color);
+      }
     }
     .perf__bookend-btn:disabled {
       opacity: 0.45;
@@ -3397,8 +3399,10 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .perf__attn-chip:hover {
-      background: var(--bg-box-hover);
+    @media (hover: hover) {
+      .perf__attn-chip:hover {
+        background: var(--bg-box-hover);
+      }
     }
     @media (max-width: 47.999rem) {
       .perf :global(.hours__line) {
@@ -3540,8 +3544,10 @@
     .perf__trip-link span {
       text-align: end;
     }
-    .perf__trip-link:hover {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .perf__trip-link:hover {
+        color: var(--heading-color);
+      }
     }
     @media (max-width: 47.999rem) {
       .perf__trip-link {

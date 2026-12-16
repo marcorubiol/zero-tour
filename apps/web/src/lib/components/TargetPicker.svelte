@@ -397,152 +397,154 @@
 </div>
 
 <style>
-  .tp {
-    --glyph: 1.5rem; /* same tile as the scope picker */
-    --mark-name-ink: currentColor;
-    --mark-name-gap: var(--space-s);
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-xs));
-    inset-inline-start: 0;
-    z-index: var(--z-dropdown);
-    inline-size: min(24rem, 100vw - 2 * var(--shell-gutter));
-    background: var(--dialog-paper);
-    color: var(--text-color);
-    border: var(--line-hairline) solid var(--dialog-edge);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--box-shadow-3);
-    overflow: clip;
-    font-size: var(--text-s);
-  }
-  /* A modal clips absolutely positioned panels. Let the chooser expand
-     its flex item instead, with only the options scrolling. */
-  :global(.dialog__body) :global(*):has(> .tp) {
-    flex-basis: 100%;
-    min-inline-size: 0;
-  }
-  :global(.dialog__body) .tp {
-    position: static;
-    inline-size: 100%;
-    margin-block-start: var(--space-s);
-    box-shadow: var(--box-shadow-1);
-  }
-  .tp__search, .tp__crumb, .tp__foot, .tp__row, .tp__main {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-  }
-  .tp__search {
-    padding: var(--space-xs) var(--space-m);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-    color: var(--text-muted);
-  }
-  .tp__search:focus-within {
-    border-color: var(--border-color-dark);
-  }
-  .tp__search input {
-    flex: 1;
-    min-inline-size: 0;
-    border: 0;
-    outline: none;
-    box-shadow: none;
-    background: transparent;
-    padding: 0;
-    font: inherit;
-    min-block-size: var(--pick-row);
-    color: var(--heading-color);
-  }
-  .tp__search input::placeholder {
-    color: var(--text-muted);
-  }
-  svg {
-    inline-size: 1.25em;
-    block-size: 1.25em;
-  }
-  .tp__group, .tp__crumb, .tp__foot {
-    margin: 0;
-    padding: var(--space-xs) var(--space-s);
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    flex-wrap: wrap;
-  }
-  .tp__group {
-    font-weight: 600;
-  }
-  .tp__list {
-    max-block-size: min(32dvh, 16rem);
-    padding: var(--space-xs);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .tp__row, .tp__main, .tp__chev, .tp__crumb-link {
-    border-radius: var(--radius-m);
-  }
-  .tp__row--on {
-    background: var(--bg-light);
-  }
-  .tp__main, .tp__chev, .tp__crumb-link {
-    padding: 0 var(--space-s);
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-weight: 500;
-    min-block-size: var(--pick-row);
-    cursor: pointer;
-    overflow-wrap: anywhere;
-  }
-  .tp__main {
-    flex: 1;
-    min-inline-size: 0;
-    text-align: start;
-    color: var(--heading-color);
-  }
-  /* The line cell matches the shared [class*="chip--"] rule. Keep the
-     project icon at its natural size and the two halves together. */
-  .tp :global(.mark__chip--line) {
-    padding: 0;
-  }
-  .tp :global(.mark:has(> .mark__kind)) {
-    gap: 0;
-  }
-  .tp__main :global(.sg) {
-    min-inline-size: 0;
-  }
-  .tp__path {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    font-weight: 400;
-  }
-  .tp__chev {
-    display: grid;
-    place-items: center;
-    min-inline-size: var(--touch-target);
-  }
-  @media (hover: hover) {
-    .tp__chev:hover, .tp__crumb-link:hover {
-      background: var(--bg-box-hover);
+  @layer components.overrides {
+    .tp {
+      --glyph: 1.5rem; /* same tile as the scope picker */
+      --mark-name-ink: currentColor;
+      --mark-name-gap: var(--space-s);
+      position: absolute;
+      inset-block-start: calc(100% + var(--space-xs));
+      inset-inline-start: 0;
+      z-index: var(--z-dropdown);
+      inline-size: min(24rem, 100vw - 2 * var(--shell-gutter));
+      background: var(--dialog-paper);
+      color: var(--text-color);
+      border: var(--line-hairline) solid var(--dialog-edge);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--box-shadow-3);
+      overflow: clip;
+      font-size: var(--text-s);
+    }
+    /* A modal clips absolutely positioned panels. Let the chooser expand
+       its flex item instead, with only the options scrolling. */
+    :global(.dialog__body) :global(*):has(> .tp) {
+      flex-basis: 100%;
+      min-inline-size: 0;
+    }
+    :global(.dialog__body) .tp {
+      position: static;
+      inline-size: 100%;
+      margin-block-start: var(--space-s);
+      box-shadow: var(--box-shadow-1);
+    }
+    .tp__search, .tp__crumb, .tp__foot, .tp__row, .tp__main {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .tp__search {
+      padding: var(--space-xs) var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      color: var(--text-muted);
+    }
+    .tp__search:focus-within {
+      border-color: var(--border-color-dark);
+    }
+    .tp__search input {
+      flex: 1;
+      min-inline-size: 0;
+      border: 0;
+      outline: none;
+      box-shadow: none;
+      background: transparent;
+      padding: 0;
+      font: inherit;
+      min-block-size: var(--pick-row);
       color: var(--heading-color);
     }
-  }
-  .tp__empty {
-    text-align: center;
-    color: var(--text-muted);
-  }
-  .tp__foot {
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    justify-content: space-evenly;
-    padding-block: var(--space-s);
-  }
-  .tp__foot b {
-    color: var(--heading-color);
-    font-weight: 500;
-  }
-  @media (max-width: 47.999rem), (pointer: coarse) {
-    .tp__search input {
-      font-size: max(var(--text-m), var(--text-field-min));
+    .tp__search input::placeholder {
+      color: var(--text-muted);
+    }
+    svg {
+      inline-size: 1.25em;
+      block-size: 1.25em;
+    }
+    .tp__group, .tp__crumb, .tp__foot {
+      margin: 0;
+      padding: var(--space-xs) var(--space-s);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .tp__group {
+      font-weight: 600;
+    }
+    .tp__list {
+      max-block-size: min(32dvh, 16rem);
+      padding: var(--space-xs);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .tp__row, .tp__main, .tp__chev, .tp__crumb-link {
+      border-radius: var(--radius-m);
+    }
+    .tp__row--on {
+      background: var(--bg-light);
+    }
+    .tp__main, .tp__chev, .tp__crumb-link {
+      padding: 0 var(--space-s);
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-weight: 500;
+      min-block-size: var(--pick-row);
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .tp__main {
+      flex: 1;
+      min-inline-size: 0;
+      text-align: start;
+      color: var(--heading-color);
+    }
+    /* The line cell matches the shared [class*="chip--"] rule. Keep the
+       project icon at its natural size and the two halves together. */
+    .tp :global(.mark__chip--line) {
+      padding: 0;
+    }
+    .tp :global(.mark:has(> .mark__kind)) {
+      gap: 0;
+    }
+    .tp__main :global(.sg) {
+      min-inline-size: 0;
+    }
+    .tp__path {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .tp__chev {
+      display: grid;
+      place-items: center;
+      min-inline-size: var(--touch-target);
+    }
+    @media (hover: hover) {
+      .tp__chev:hover, .tp__crumb-link:hover {
+        background: var(--bg-box-hover);
+        color: var(--heading-color);
+      }
+    }
+    .tp__empty {
+      text-align: center;
+      color: var(--text-muted);
     }
     .tp__foot {
-      display: none;
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      justify-content: space-evenly;
+      padding-block: var(--space-s);
+    }
+    .tp__foot b {
+      color: var(--heading-color);
+      font-weight: 500;
+    }
+    @media (max-width: 47.999rem), (pointer: coarse) {
+      .tp__search input {
+        font-size: max(var(--text-m), var(--text-field-min));
+      }
+      .tp__foot {
+        display: none;
+      }
     }
   }
 </style>

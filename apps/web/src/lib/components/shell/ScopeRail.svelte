@@ -4,7 +4,7 @@
    * the screen's whole height, in three parts:
    *   - its head, fixed: what you see (`ScopePicker`, the company and its
    *     shows), the time and the day in one quiet line (the way home, Hoy),
-   *     and the pulse, Ahora / Siguiente (`RailPulse`), which never changes
+   *     the scope switcher, the sections, and the active projects.
    *     height while its answer lands;
    *   - its body, which scrolls: the sections (`LensSwitcher` as `rail`) and,
    *     under them, the active shows of what you see, each with its mark.
@@ -194,268 +194,270 @@
 </aside>
 
 <style>
-  .rail {
-    inline-size: var(--rail-width);
-    display: flex;
-    flex-direction: column;
-    min-block-size: 0;
-  }
-  /* Only where there is room for it: on a phone there is no rail. */
-  @media (max-width: 47.999rem) {
+  @layer components.overrides {
     .rail {
-      display: none;
+      inline-size: var(--rail-width);
+      display: flex;
+      flex-direction: column;
+      min-block-size: 0;
     }
-  }
-  @media (min-width: 48rem) {
-    .rail {
-      grid-column: 1;
-      grid-row: 1 / -1;
-      position: sticky;
-      inset-block-start: 0;
-      align-self: start;
-      z-index: var(--z-sticky);
-      block-size: 100vh;
-      block-size: 100dvh;
-      border-inline-end: var(--line-hairline) solid var(--border-color-light);
-      background: var(--bg-light);
+    /* Only where there is room for it: on a phone there is no rail. */
+    @media (max-width: 47.999rem) {
+      .rail {
+        display: none;
+      }
     }
-  }
+    @media (min-width: 48rem) {
+      .rail {
+        grid-column: 1;
+        grid-row: 1 / -1;
+        position: sticky;
+        inset-block-start: 0;
+        align-self: start;
+        z-index: var(--z-sticky);
+        block-size: 100vh;
+        block-size: 100dvh;
+        border-inline-end: var(--line-hairline) solid var(--border-color-light);
+        background: var(--bg-light);
+      }
+    }
 
-  .rail__head {
-    flex: none;
-    display: grid;
-    gap: var(--space-s);
-    padding: var(--space-m) var(--space-s) var(--space-xs);
-  }
-  .rail__brand {
-    display: flex;
-    align-items: center;
-    padding-inline: var(--space-xs);
-  }
-  /* What you see, at the rail's width: the tour's title gives way first. */
-  .rail__pick {
-    --shell-field-size: var(--control-size-m);
-    --scope-title-max: 8.5rem;
-    display: flex;
-    min-inline-size: 0;
-  }
-  .rail__pick :global(.menu-wrapper) {
-    display: flex;
-    min-inline-size: 0;
-    inline-size: 100%;
-  }
+    .rail__head {
+      flex: none;
+      display: grid;
+      gap: var(--space-s);
+      padding: var(--space-m) var(--space-s) var(--space-xs);
+    }
+    .rail__brand {
+      display: flex;
+      align-items: center;
+      padding-inline: var(--space-xs);
+    }
+    /* What you see, at the rail's width: the tour's title gives way first. */
+    .rail__pick {
+      --shell-field-size: var(--control-size-m);
+      --scope-title-max: 8.5rem;
+      display: flex;
+      min-inline-size: 0;
+    }
+    .rail__pick :global(.menu-wrapper) {
+      display: flex;
+      min-inline-size: 0;
+      inline-size: 100%;
+    }
 
-  .rail__body {
-    flex: 1 1 auto;
-    min-block-size: 0;
-    min-inline-size: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: var(--space-l);
-    padding-block: var(--space-s) var(--space-m);
-    padding-inline: var(--space-s);
-  }
+    .rail__body {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      min-inline-size: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--space-l);
+      padding-block: var(--space-s) var(--space-m);
+      padding-inline: var(--space-s);
+    }
 
-  .rail__shows {
-    --mark: 1.5rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-inline-size: 0;
-    gap: var(--space-2xs);
-  }
-  .rail__h {
-    margin: 0;
-    padding-inline: var(--space-s);
-    padding-block-end: var(--space-xs);
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: var(--tracking-l);
-    line-height: 1.4;
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .rail__list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-inline-size: 0;
-    gap: var(--space-2xs);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .rail__show {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    min-inline-size: 0;
-    min-block-size: max(2.5rem, var(--touch-target));
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-m);
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  .rail__show :global(.mark) {
-    flex: none;
-  }
-  .rail__show-name {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .rail__show.is-on,
-  .rail__twig.is-on {
-    background: var(--bg-box-hover);
-    color: var(--heading-color);
-    font-weight: 600;
-  }
-  /* The way down to where you are: named, not filled. One row is filled, the
-     page itself. */
-  .rail__show.is-open,
-  .rail__twig.is-open {
-    color: var(--heading-color);
-    font-weight: 500;
-  }
+    .rail__shows {
+      --mark: 1.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
+      gap: var(--space-2xs);
+    }
+    .rail__h {
+      margin: 0;
+      padding-inline: var(--space-s);
+      padding-block-end: var(--space-xs);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      letter-spacing: var(--tracking-l);
+      line-height: 1.4;
+      text-transform: uppercase;
+      color: var(--text-faint);
+    }
+    .rail__list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
+      gap: var(--space-2xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .rail__show {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+      min-block-size: max(2.5rem, var(--touch-target));
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    .rail__show :global(.mark) {
+      flex: none;
+    }
+    .rail__show-name {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rail__show.is-on,
+    .rail__twig.is-on {
+      background: var(--bg-box-hover);
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    /* The way down to where you are: named, not filled. One row is filled, the
+       page itself. */
+    .rail__show.is-open,
+    .rail__twig.is-open {
+      color: var(--heading-color);
+      font-weight: 500;
+    }
 
-  /* Centre the branch on the square mark and align its labels with the show. */
-  .rail__branch {
-    --_half-mark: calc(var(--mark) / 2);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-inline-size: 0;
-    gap: var(--line-hairline);
-    margin: 0;
-    margin-block: var(--space-2xs) var(--space-xs);
-    margin-inline-start: calc(var(--space-s) + var(--_half-mark));
-    padding: 0;
-    padding-inline-start: calc(var(--_half-mark) - var(--line-hairline));
-    border-inline-start: var(--line-hairline) solid var(--border-color-light);
-    list-style: none;
-  }
-  /* The performance, under its line: one step further in. */
-  .rail__branch--in {
-    margin-block: var(--line-hairline) 0;
-    margin-inline-start: var(--space-s);
-    padding-inline-start: var(--space-xs);
-  }
-  .rail__twig {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-xs);
-    min-inline-size: 0;
-    min-block-size: max(1.75rem, var(--touch-target));
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-m);
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    line-height: 1.3;
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  .rail__twig-name,
-  .rail__twig-detail {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The city keeps its room; the venue gives way first. */
-  .rail__twig-name {
-    flex: 0 1 auto;
-  }
-  .rail__twig-detail {
-    flex: 1 100 0;
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    font-weight: 400;
-  }
-  .rail__branch .rail__all {
-    display: block;
-  }
-  .rail__all {
-    justify-self: start;
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-s);
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    .rail__show:hover,
-    .rail__twig:hover,
-    .rail__notes:hover {
-      background: var(--bg-hover);
+    /* Centre the branch on the square mark and align its labels with the show. */
+    .rail__branch {
+      --_half-mark: calc(var(--mark) / 2);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
+      gap: var(--line-hairline);
+      margin: 0;
+      margin-block: var(--space-2xs) var(--space-xs);
+      margin-inline-start: calc(var(--space-s) + var(--_half-mark));
+      padding: 0;
+      padding-inline-start: calc(var(--_half-mark) - var(--line-hairline));
+      border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      list-style: none;
+    }
+    /* The performance, under its line: one step further in. */
+    .rail__branch--in {
+      margin-block: var(--line-hairline) 0;
+      margin-inline-start: var(--space-s);
+      padding-inline-start: var(--space-xs);
+    }
+    .rail__twig {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+      min-inline-size: 0;
+      min-block-size: max(1.75rem, var(--touch-target));
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      line-height: 1.3;
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    .rail__twig-name,
+    .rail__twig-detail {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The city keeps its room; the venue gives way first. */
+    .rail__twig-name {
+      flex: 0 1 auto;
+    }
+    .rail__twig-detail {
+      flex: 1 100 0;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      font-weight: 400;
+    }
+    .rail__branch .rail__all {
+      display: block;
+    }
+    .rail__all {
+      justify-self: start;
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-s);
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .rail__show:hover,
+      .rail__twig:hover,
+      .rail__notes:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
+      .rail__all:hover {
+        color: var(--text-color);
+      }
+    }
+
+    .rail__foot {
+      flex: none;
+      display: grid;
+      gap: var(--space-2xs);
+      padding-block: var(--space-s);
+      padding-inline: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .rail__foot :global(.menu-wrapper) {
+      display: flex;
+      min-inline-size: 0;
+    }
+    .rail__notes {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-block-size: max(2.25rem, var(--touch-target));
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      text-decoration: none;
+      transition:
+        background var(--transition),
+        color var(--transition);
+    }
+    .rail__notes.is-on {
+      background: var(--bg-box);
+      color: var(--heading-color);
+      font-weight: 500;
+    }
+    .rail__notes-word {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .rail__count {
+      flex: none;
+      min-inline-size: 1.25rem;
+      padding-inline: var(--space-xs);
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
       color: var(--text-color);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.6;
+      text-align: center;
     }
-    .rail__all:hover {
-      color: var(--text-color);
+    .rail__show:focus-visible,
+    .rail__twig:focus-visible,
+    .rail__notes:focus-visible,
+    .rail__all:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: calc(-1 * var(--focus-width));
     }
-  }
-
-  .rail__foot {
-    flex: none;
-    display: grid;
-    gap: var(--space-2xs);
-    padding-block: var(--space-s);
-    padding-inline: var(--space-s);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-  }
-  .rail__foot :global(.menu-wrapper) {
-    display: flex;
-    min-inline-size: 0;
-  }
-  .rail__notes {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    min-block-size: max(2.25rem, var(--touch-target));
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-m);
-    color: var(--text-muted);
-    font-size: var(--text-s);
-    text-decoration: none;
-    transition:
-      background var(--transition),
-      color var(--transition);
-  }
-  .rail__notes.is-on {
-    background: var(--bg-box);
-    color: var(--heading-color);
-    font-weight: 500;
-  }
-  .rail__notes-word {
-    flex: 1;
-    min-inline-size: 0;
-  }
-  .rail__count {
-    flex: none;
-    min-inline-size: 1.25rem;
-    padding-inline: var(--space-xs);
-    border-radius: var(--radius-circle);
-    background: var(--bg-box);
-    color: var(--text-color);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.6;
-    text-align: center;
-  }
-  .rail__show:focus-visible,
-  .rail__twig:focus-visible,
-  .rail__notes:focus-visible,
-  .rail__all:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: calc(-1 * var(--focus-width));
   }
 </style>

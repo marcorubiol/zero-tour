@@ -214,7 +214,7 @@
 {/snippet}
 
 <article
-  class="ficha"
+  class="ficha on-paper"
   style:--ficha-accent={project ? accentVarFor(project) : undefined}
   class:ficha--in-peek={Boolean(chrome)}
   class:ficha--focus-only={!hasPaper}
@@ -280,20 +280,6 @@
       flex-direction: column;
       gap: 0;
       min-inline-size: 0;
-      /* Ficha sits on light/paper surfaces, so child blocks that still read
-         --surface-focus-* (HoldDecide, TripDeparture, TravelStages, StayBlock,
-         RunningOrder, FichaDossier) inherit legible paper inks automatically. */
-      --surface-focus: var(--bg-light);
-      --surface-focus-ink: var(--heading-color);
-      --surface-focus-muted: var(--text-muted);
-      --surface-focus-faint: var(--text-muted);
-      --surface-focus-rule: var(--border-color-light);
-      --surface-focus-act: var(--bg-ultra-light);
-      --surface-focus-act-hover: var(--bg-box-hover);
-      --surface-focus-row-hover: var(--bg-hover);
-      --surface-focus-act-commit: var(--heading-color);
-      --surface-focus-act-commit-ink: var(--bg-ultra-light);
-      --surface-focus-scheme: normal;
     }
 
     .ficha__card {

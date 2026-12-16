@@ -477,7 +477,7 @@
        `--slip-name-lines`; the treatment (box, clamp, ellipsis) stays here so
        there is one truncation in the app and not one per caller. The rail is
        the first to need it: at 13.25rem a venue name wraps, and ADR-096 says
-       that block may not change height. See `RailPulse.svelte`. */
+       that block may not change height. */
     .slip__n {
       display: -webkit-box;
       -webkit-box-orient: vertical;

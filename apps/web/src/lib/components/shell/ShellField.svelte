@@ -41,77 +41,79 @@
 </search>
 
 <style>
-  /* The field's frame: a soft capsule. Its height
-     is the frame's (`--shell-field-size`, the /app layout), its width the
-     cell's. One line, always: what does not fit ellipsizes. */
-  .field {
-    --field-glass: 0.875rem;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    min-inline-size: 0;
-    block-size: var(--shell-field-size, auto);
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-m) var(--space-s);
-    border: var(--line-hairline) solid transparent;
-    border-radius: var(--radius-circle);
-    background: var(--bg-box);
-    color: var(--text-muted);
-    white-space: nowrap;
-    transition: border-color var(--transition);
-  }
-  @media (hover: hover) {
-    .field:hover {
-      border-color: var(--border-color-dark);
+  @layer components.overrides {
+    /* The field's frame: a soft capsule. Its height
+       is the frame's (`--shell-field-size`, the /app layout), its width the
+       cell's. One line, always: what does not fit ellipsizes. */
+    .field {
+      --field-glass: 0.875rem;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+      block-size: var(--shell-field-size, auto);
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-m) var(--space-s);
+      border: var(--line-hairline) solid transparent;
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: border-color var(--transition);
     }
-  }
-  /* The ring of the field's button is the field's. */
-  .field:has(.field__open:focus-visible) {
-    border-color: var(--border-color-dark);
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  .field__glass {
-    flex: none;
-    inline-size: var(--field-glass);
-    block-size: var(--field-glass);
-  }
-  .field__open {
-    display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    gap: var(--space-s);
-    min-inline-size: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: text;
-  }
-  .field__open:focus-visible {
-    outline: none;
-  }
-  /* Every press on the field is this button's. */
-  .field__open::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-  .field__label {
-    flex: 1;
-    min-inline-size: 0;
-    padding-block: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
-  /* ⌘K is a keyboard's promise. */
-  .field__kbd {
-    flex: none;
+    @media (hover: hover) {
+      .field:hover {
+        border-color: var(--border-color-dark);
+      }
+    }
+    /* The ring of the field's button is the field's. */
+    .field:has(.field__open:focus-visible) {
+      border-color: var(--border-color-dark);
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .field__glass {
+      flex: none;
+      inline-size: var(--field-glass);
+      block-size: var(--field-glass);
+    }
+    .field__open {
+      display: flex;
+      flex: 1 1 0;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: text;
+    }
+    .field__open:focus-visible {
+      outline: none;
+    }
+    /* Every press on the field is this button's. */
+    .field__open::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+    .field__label {
+      flex: 1;
+      min-inline-size: 0;
+      padding-block: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
+    /* ⌘K is a keyboard's promise. */
+    .field__kbd {
+      flex: none;
+    }
   }
 </style>

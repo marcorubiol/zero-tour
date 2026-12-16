@@ -67,41 +67,45 @@
 {/if}
 
 <style>
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    color: var(--text-color);
-    text-decoration: none;
-    font-family: var(--font-brand);
-    font-style: normal;
-    font-weight: 400;
-    letter-spacing: 0;
-    line-height: 1;
-  }
+  @layer components {
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      color: var(--text-color);
+      text-decoration: none;
+      font-family: var(--font-brand);
+      font-style: normal;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1;
+    }
 
-  .brand__slash,
-  :global(.brand__glyph) {
-    color: var(--brand);
-    flex: none;
-  }
+    .brand__slash,
+    :global(.brand__glyph) {
+      color: var(--brand);
+      flex: none;
+    }
 
-  .brand--s {
-    font-size: var(--text-l);
-  }
-  .brand--m {
-    font-size: var(--text-xl);
-  }
-  .brand--l {
-    font-size: var(--text-xxl) /* headline: a size of the mark, one per use */;
-  }
+    .brand--s {
+      font-size: var(--text-l);
+    }
+    .brand--m {
+      font-size: var(--text-xl);
+    }
+    .brand--l {
+      font-size: var(--text-xxl) /* headline: a size of the mark, one per use */;
+    }
 
-  a.brand:hover {
-    color: var(--text-muted);
-  }
-  a.brand:focus-visible {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: 4px;
-    border-radius: var(--radius-xs);
+    @media (hover: hover) {
+      a.brand:hover {
+        color: var(--text-muted);
+      }
+    }
+    a.brand:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 4px;
+      border-radius: var(--radius-xs);
+    }
   }
 </style>

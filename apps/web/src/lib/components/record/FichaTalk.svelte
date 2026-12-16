@@ -329,9 +329,11 @@
       cursor: pointer;
       transition: background var(--transition);
     }
-    .talk__row:hover {
-      background: var(--bg-box);
-      text-decoration: none;
+    @media (hover: hover) {
+      .talk__row:hover {
+        background: var(--bg-box);
+        text-decoration: none;
+      }
     }
     .talk__body {
       display: grid;

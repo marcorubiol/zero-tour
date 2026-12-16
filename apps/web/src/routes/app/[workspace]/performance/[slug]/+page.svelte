@@ -69,28 +69,30 @@
 {/if}
 
 <style>
-  /* Match the unlayered shell layout. The wall also leaves the navigation
-     out of the tab order instead of covering it with a fixed panel. */
-  :global(.shell:has(.sheet-output--wall) > :not(main)),
-  :global(.shell__content:has(.sheet-output--wall) > :not(.sheet-output)) {
-    display: none;
-  }
-  :global(.shell:has(.sheet-output--wall)),
-  :global(.shell__content:has(.sheet-output--wall)) {
-    display: block;
-    padding: 0;
-    max-inline-size: none;
-  }
-  @media print {
-    :global(.shell:has(.sheet-output) > :not(main)),
-    :global(.shell__content:has(.sheet-output) > :not(.sheet-output)) {
+  @layer components.overrides {
+    /* Match the unlayered shell layout. The wall also leaves the navigation
+       out of the tab order instead of covering it with a fixed panel. */
+    :global(.shell:has(.sheet-output--wall) > :not(main)),
+    :global(.shell__content:has(.sheet-output--wall) > :not(.sheet-output)) {
       display: none;
     }
-    :global(.shell:has(.sheet-output)),
-    :global(.shell__content:has(.sheet-output)) {
+    :global(.shell:has(.sheet-output--wall)),
+    :global(.shell__content:has(.sheet-output--wall)) {
       display: block;
       padding: 0;
-      min-block-size: 0;
+      max-inline-size: none;
+    }
+    @media print {
+      :global(.shell:has(.sheet-output) > :not(main)),
+      :global(.shell__content:has(.sheet-output) > :not(.sheet-output)) {
+        display: none;
+      }
+      :global(.shell:has(.sheet-output)),
+      :global(.shell__content:has(.sheet-output)) {
+        display: block;
+        padding: 0;
+        min-block-size: 0;
+      }
     }
   }
 </style>

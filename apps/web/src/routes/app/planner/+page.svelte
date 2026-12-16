@@ -73,6 +73,7 @@
   import { routeStart } from '$lib/route-line';
   import { readPreparation } from '$lib/preparation';
   import { isUrgentMissing, isUrgentThing, manualOpenSoon, missingSoon } from '$lib/record-missing';
+  import { buildProductionRows, countProductionOpen, performanceOpenItems } from '$lib/production-board';
   import { agendaWords, daysTo, firstDue } from '$lib/agenda-missing';
   import { dayFiltersShown, dayFilterRows, hourOfClock, type DayFilter } from '$lib/day-lines';
   import { noteFallback as noteFallbackOf, noteFallbackBody } from '$lib/note';
@@ -2161,22 +2162,13 @@
   /** What a performance has open, each with its hurry and the day it falls due. */
   function agendaOpen(p: PerformanceEvent, days?: number) {
     const list = p.project?.id ? preparationByProject.get(p.project.id) : undefined;
-    const day = p.performed_at.slice(0, 10);
-    const open = missingSoon(p, todayIso, list, days);
-    return {
-      noTime: open.some((m) => m.kind === 'no_time'),
-      items: [
-        ...open
-          .filter((m) => m.kind !== 'no_time')
-          .map((m) => ({
-            text: t(MISSING_WORD[m.kind as keyof typeof MISSING_WORD], locale),
-            urgent: isUrgentMissing(m, { day, today: todayIso, list }),
-            due: m.kind === 'hold_deadline' ? m.day : day,
-          })),
-        // The project's own things, by their name (ADR-221).
-        ...manualOpenSoon(p, todayIso, list, days).map((m) => ({ text: m.name, urgent: isUrgentThing(m.id, day, todayIso, list), due: day })),
-      ],
-    };
+    return performanceOpenItems(
+      p,
+      todayIso,
+      list,
+      (kind) => t(MISSING_WORD[kind], locale),
+      days,
+    );
   }
 
   // ── Cross-company «Por cerrar» production view (inside Agenda, zero new screen) ──
@@ -2198,54 +2190,50 @@
     todoDays = days;
     syncUrl('replace');
   }
-  let todoCount = $derived.by(() => {
-    const horizon = todoMode ? todoDays : 14;
-    let n = 0;
-    const limit = addDaysIso(todayIso, horizon);
-    for (const p of shownPerfs) {
-      if (p.status === 'cancelled') continue;
-      const day = perfDayKey(p);
-      if (day < todayIso || day > limit) continue;
-      const open = agendaOpen(p, horizon);
-      if (open.noTime || open.items.length > 0) n++;
-    }
-    return n;
-  });
+  const prodPreparationOf = (projectId: string | undefined) => (projectId ? preparationByProject.get(projectId) : undefined);
+  const prodMissingWord = (kind: keyof typeof MISSING_WORD) => t(MISSING_WORD[kind], locale);
+  let todoCount = $derived(
+    countProductionOpen(shownPerfs, {
+      todayIso,
+      horizonDays: todoMode ? todoDays : 14,
+      preparationOf: prodPreparationOf,
+      missingWord: prodMissingWord,
+      dayKeyOf: (p) => perfDayKey(p as PerformanceEvent),
+    }),
+  );
   let productionRows = $derived.by<ProductionRowVM[]>(() => {
     if (view !== 'agenda' || !todoMode) return [];
-    const limit = addDaysIso(todayIso, todoDays);
-    const out: ProductionRowVM[] = [];
-    for (const p of shownPerfs) {
-      if (p.status === 'cancelled') continue;
-      const day = perfDayKey(p);
-      if (day < todayIso || day > limit) continue;
-      const open = agendaOpen(p, todoDays);
-      if (!open.noTime && open.items.length === 0) continue;
-      const wsId = perfWorkspaceId(p);
-      const wsSlug = wsId ? workspaceSlugById.get(wsId) : undefined;
-      const wsName = wsId ? workspaceNameById.get(wsId) : undefined;
-      const sl = performanceSlip(p, slipCtxPage);
-      const missing = [
-        ...(open.noTime ? [{ text: t('planner.no_hour', locale), urgent: false }] : []),
-        ...open.items.map((it) => ({ text: it.text, urgent: it.urgent })),
-      ];
-      const hasUrgent = missing.some((m) => m.urgent);
-      out.push({
-        id: p.id,
-        day,
-        dayLabel: localeDayMonth(day, localeTag),
-        whenLabel: dueWhen(day),
-        href: p.slug && wsSlug ? `/app/${wsSlug}/performance/${p.slug}` : null,
-        project: p.project,
-        spaceName: wsName ? spaceName(wsName) : null,
-        city: sl.city ?? sl.name,
-        venue: sl.city && sl.name !== sl.city ? sl.name : '',
-        time: p.start_at ? hourMark(dualTime(p.start_at, p.venue?.timezone ?? (wsId ? workspaceTzById.get(wsId) : undefined) ?? viewerTz, viewerTz).primary) : null,
-        missing,
-        hasUrgent,
-      });
-    }
-    return out.sort((a, b) => Number(b.hasUrgent) - Number(a.hasUrgent) || a.day.localeCompare(b.day));
+    return buildProductionRows(shownPerfs, {
+      todayIso,
+      horizonDays: todoDays,
+      preparationOf: prodPreparationOf,
+      missingWord: prodMissingWord,
+      noHourWord: t('planner.no_hour', locale),
+      dayKeyOf: (p) => perfDayKey(p as PerformanceEvent),
+      dayLabelOf: (day) => localeDayMonth(day, localeTag),
+      whenLabelOf: dueWhen,
+      hrefOf: (p) => {
+        const wsId = perfWorkspaceId(p as PerformanceEvent);
+        const wsSlug = wsId ? workspaceSlugById.get(wsId) : undefined;
+        return p.slug && wsSlug ? `/app/${wsSlug}/performance/${p.slug}` : null;
+      },
+      spaceNameOf: (p) => {
+        const wsId = perfWorkspaceId(p as PerformanceEvent);
+        const wsName = wsId ? workspaceNameById.get(wsId) : undefined;
+        return wsName ? spaceName(wsName) : null;
+      },
+      placeOf: (p) => {
+        const sl = performanceSlip(p as PerformanceEvent, slipCtxPage);
+        return { city: sl.city ?? sl.name, venue: sl.city && sl.name !== sl.city ? sl.name : '' };
+      },
+      timeOf: (p) => {
+        const pe = p as PerformanceEvent;
+        const wsId = perfWorkspaceId(pe);
+        return pe.start_at
+          ? hourMark(dualTime(pe.start_at, pe.venue?.timezone ?? (wsId ? workspaceTzById.get(wsId) : undefined) ?? viewerTz, viewerTz).primary)
+          : null;
+      },
+    });
   });
   let productionMultiCompany = $derived(
     new Set(productionRows.map((r) => r.spaceName).filter(Boolean)).size > 1,
@@ -4391,8 +4379,10 @@
     text-decoration: none;
     transition: opacity var(--duration-fast);
   }
-  .cal__daytitle:hover {
-    opacity: 0.72;
+  @media (hover: hover) {
+    .cal__daytitle:hover {
+      opacity: 0.72;
+    }
   }
   .cal__daytitle:focus-visible {
     outline: var(--focus-width) solid var(--focus-color);
@@ -4560,9 +4550,11 @@
       border-block-end: var(--line-hairline) solid color-mix(in oklch, var(--signal-urgent) 40%, transparent);
       transition: color var(--transition), border-color var(--transition);
     }
-    .cal__stat--decide:hover {
-      color: var(--signal-urgent-strong);
-      border-color: var(--signal-urgent);
+    @media (hover: hover) {
+      .cal__stat--decide:hover {
+        color: var(--signal-urgent-strong);
+        border-color: var(--signal-urgent);
+      }
     }
 
     /* The absence's line is `.away-line` (styles/absence.css) and its
@@ -4615,9 +4607,11 @@
       cursor: pointer;
       transition: background var(--transition), color var(--transition);
     }
-    .cal__away-door:hover {
-      background: var(--bg-hover);
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .cal__away-door:hover {
+        background: var(--bg-hover);
+        color: var(--heading-color);
+      }
     }
     /* Red is conflict, and only conflict. */
     .cal__clashline {

@@ -284,8 +284,10 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .mrow__subject:hover {
-      color: var(--text-muted);
+    @media (hover: hover) {
+      .mrow__subject:hover {
+        color: var(--text-muted);
+      }
     }
     .mrow__when {
       grid-area: when;
@@ -314,8 +316,10 @@
       color: inherit;
       text-decoration: none;
     }
-    .mrow__meta a:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .mrow__meta a:hover {
+        color: var(--text-color);
+      }
     }
     @container (width < 32rem) {
       .mrow {

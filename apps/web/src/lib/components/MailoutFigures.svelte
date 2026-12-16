@@ -74,8 +74,10 @@
       color: inherit;
       text-decoration: none;
     }
-    a:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      a:hover {
+        color: var(--text-color);
+      }
     }
     .is-warn b {
       color: var(--signal-urgent-strong);

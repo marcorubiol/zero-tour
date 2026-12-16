@@ -431,7 +431,7 @@
       <!-- THE PIECE'S ACTS, FIXED AT THE FOOT (ADR-319): the same three as the
            card, in the same order, under the thumb while the detail scrolls.
            A dock (ADR-344 § 8) rides above them in the same plinth, one rule. -->
-      <div class="peek__foot" data-testid="peek-foot">
+      <div class="peek__foot on-paper" data-testid="peek-foot">
         {#if chrome.dock}{@render chrome.dock()}{/if}
         {#if chrome.foot}{@render chrome.foot()}{/if}
       </div>
@@ -713,9 +713,6 @@
     .peek__sheet--sticky .peek__foot {
       padding-inline: var(--sheet-pad);
       background: var(--bg-ultra-light);
-      --surface-focus-ink: var(--text-color);
-      --surface-focus-muted: var(--text-color);
-      --surface-focus-faint: var(--text-muted);
       --surface-focus-act: var(--bg-box);
     }
     .peek__sheet--sticky .peek__content {

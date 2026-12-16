@@ -970,8 +970,10 @@
     text-decoration: none;
     transition: background var(--transition);
   }
-  .cal-open:hover {
-    background: var(--bg-light);
+  @media (hover: hover) {
+    .cal-open:hover {
+      background: var(--bg-light);
+    }
   }
 
   .cal-share {

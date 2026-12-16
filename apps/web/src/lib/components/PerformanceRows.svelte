@@ -72,9 +72,13 @@
       color: inherit;
       text-decoration: none;
     }
-    .perf-rows__link:hover,
     .perf-rows__link:focus-visible {
       opacity: 0.75;
+    }
+    @media (hover: hover) {
+      .perf-rows__link:hover {
+        opacity: 0.75;
+      }
     }
 
     .perf-rows__note {

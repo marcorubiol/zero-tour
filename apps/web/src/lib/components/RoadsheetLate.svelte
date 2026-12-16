@@ -307,8 +307,10 @@
       cursor: pointer;
     }
 
-    .late__go:hover {
-      border-color: currentColor;
+    @media (hover: hover) {
+      .late__go:hover {
+        border-color: currentColor;
+      }
     }
 
     /* The minutes at the thumb in the van (44 px on a touch screen). */
@@ -334,9 +336,11 @@
       color: var(--text-color);
       text-decoration: none;
     }
-    .late__out:hover {
-      background: var(--bg-hover);
-      text-decoration: none;
+    @media (hover: hover) {
+      .late__out:hover {
+        background: var(--bg-hover);
+        text-decoration: none;
+      }
     }
 
     .late__form,

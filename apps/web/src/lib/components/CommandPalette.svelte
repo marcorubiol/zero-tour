@@ -1225,463 +1225,465 @@
 {/if}
 
 <style>
-  .cmdk__icon {
-    --chat-mono: var(--glyph);
-    flex: none;
-    display: grid;
-    place-items: center;
-    inline-size: var(--glyph);
-    color: var(--text-muted);
-  }
-  .cmdk__icon > :global(svg), .cmdk__check, .cmdk__aside svg, .cmdk__chev svg, .cmdk__foot-new svg, .cmdk__close svg {
-    inline-size: 1.25em;
-    block-size: 1.25em;
-  }
-  /* A found row of the search before this one: in place, quieter, out of play. */
-  .cmdk__row--stale {
-    opacity: var(--disabled-opacity);
-  }
-  .cmdk__jot-failed {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-    margin: 0;
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-m);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    font-size: var(--text-s);
-    color: var(--signal-error);
-  }
-  .cmdk__jot-failed > span {
-    margin-inline-end: auto;
-  }
-  .cmdk__jot {
-    gap: var(--space-2xs);
-    padding-block: var(--line-hairline);
-    padding-inline: var(--space-xs);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--btn-border-radius);
-    background: none;
-    color: var(--text-color);
-    font: inherit;
-    cursor: pointer;
-  }
-  @media (hover: hover) {
-    .cmdk__jot:hover {
-      background: var(--bg-hover);
+  @layer components.overrides {
+    .cmdk__icon {
+      --chat-mono: var(--glyph);
+      flex: none;
+      display: grid;
+      place-items: center;
+      inline-size: var(--glyph);
+      color: var(--text-muted);
     }
-  }
-  .cmdk__jot:disabled {
-    color: var(--text-faint);
-    cursor: progress;
-  }
+    .cmdk__icon > :global(svg), .cmdk__check, .cmdk__aside svg, .cmdk__chev svg, .cmdk__foot-new svg, .cmdk__close svg {
+      inline-size: 1.25em;
+      block-size: 1.25em;
+    }
+    /* A found row of the search before this one: in place, quieter, out of play. */
+    .cmdk__row--stale {
+      opacity: var(--disabled-opacity);
+    }
+    .cmdk__jot-failed {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin: 0;
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-m);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      font-size: var(--text-s);
+      color: var(--signal-error);
+    }
+    .cmdk__jot-failed > span {
+      margin-inline-end: auto;
+    }
+    .cmdk__jot {
+      gap: var(--space-2xs);
+      padding-block: var(--line-hairline);
+      padding-inline: var(--space-xs);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--btn-border-radius);
+      background: none;
+      color: var(--text-color);
+      font: inherit;
+      cursor: pointer;
+    }
+    @media (hover: hover) {
+      .cmdk__jot:hover {
+        background: var(--bg-hover);
+      }
+    }
+    .cmdk__jot:disabled {
+      color: var(--text-faint);
+      cursor: progress;
+    }
 
-  /* The top layer's box, and nothing of its own: the scrim draws. */
-  .cmdk__layer {
-    position: fixed;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    max-inline-size: none;
-    max-block-size: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    overflow: visible;
-  }
-  .cmdk__layer::backdrop {
-    background: transparent;
-  }
-  .cmdk__scrim {
-    position: fixed;
-    inset: 0;
-    background: var(--peek-backdrop);
-    backdrop-filter: blur(var(--space-2xs));
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-block: min(14dvh, var(--space-xxl) * 2) var(--dialog-gutter);
-  }
-  .cmdk {
-    --glyph: 1.5rem; /* same tile as the scope picker */
-    --mark-name-ink: currentColor;
-    --mark-name-gap: var(--space-s);
-    display: flex;
-    flex-direction: column;
-    inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter) * 2);
-    max-block-size: 100%;
-    background: var(--dialog-paper);
-    border: var(--line-hairline) solid var(--dialog-edge);
-    border-radius: var(--sheet-radius);
-    box-shadow: var(--box-shadow-4);
-    overflow: clip;
-    color: var(--text-color);
-    font-size: var(--text-s);
-  }
-  .cmdk__head {
-    margin: 0;
-    padding: var(--space-m) var(--space-m) 0;
-    color: var(--heading-color);
-    font-size: var(--text-l);
-    font-weight: 600;
-    letter-spacing: var(--heading-letter-spacing);
-  }
-  .cmdk__search, .cmdk__field {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    color: var(--text-muted);
-  }
-  .cmdk__search {
-    padding: var(--space-s) var(--space-m);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-  }
-  .cmdk__field {
-    flex: 1;
-    min-inline-size: 0;
-  }
-  .cmdk__search:has(input:focus-visible) {
-    border-color: var(--border-color-dark);
-  }
-  .cmdk__field svg {
-    flex: none;
-    inline-size: var(--text-l);
-    block-size: var(--text-l);
-  }
-  .cmdk__search input {
-    flex: 1;
-    min-inline-size: 0;
-    padding: 0;
-    block-size: var(--control-size-m);
-    border: 0;
-    outline: none;
-    box-shadow: none;
-    background: none;
-    font: inherit;
-    font-size: max(var(--text-m), var(--text-field-min));
-    color: var(--heading-color);
-  }
-  .cmdk__search input::placeholder {
-    color: var(--text-muted);
-    opacity: 1;
-  }
-  .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__crumb-link, .cmdk__foot-new button, .cmdk__tok-x {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    padding: 0 var(--space-xs);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-    min-block-size: max(var(--touch-target), var(--control-size-xs));
-  }
-  @media (pointer: coarse) {
-    .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__tok-x {
-      min-inline-size: var(--touch-target);
+    /* The top layer's box, and nothing of its own: the scrim draws. */
+    .cmdk__layer {
+      position: fixed;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      overflow: visible;
     }
-  }
-  .cmdk__close {
-    font-size: var(--text-xs);
-    border: var(--line-hairline) solid var(--dialog-edge);
-    background: var(--bg-light);
-    padding-inline: var(--space-s);
-  }
-  .cmdk__close svg {
-    display: none;
-  }
-  kbd, .cmdk__foot b {
-    font: inherit;
-    font-weight: 500;
-  }
-  .cmdk__list {
-    max-block-size: min(72dvh, 40rem);
-    min-block-size: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-s) var(--space-s) var(--space-m);
-    scroll-padding-block-end: var(--space-m);
-    /* The paper scrolls over the shadow at the end of the list. */
-    background:
-      linear-gradient(transparent, var(--dialog-paper) 60%) bottom / 100% var(--space-l) no-repeat local,
-      linear-gradient(transparent, color-mix(in oklch, var(--text-color) 9%, transparent)) bottom / 100% var(--space-m) no-repeat scroll;
-  }
-  .cmdk__crumb, .cmdk__group {
-    margin: 0;
-    padding: var(--space-xs) var(--space-s);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-  .cmdk__crumb {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-weight: 400;
-    overflow-wrap: anywhere;
-  }
-  .cmdk__crumb-link {
-    padding: 0;
-    font-weight: 500;
-    flex-shrink: 1;
-  }
-  .cmdk__row + .cmdk__group {
-    margin-block-start: var(--space-s);
-  }
-  .cmdk__row, .cmdk__main {
-    display: flex;
-    align-items: center;
-    border-radius: var(--radius-m);
-  }
-  .cmdk__row--on, .cmdk__row:focus-within {
-    background: var(--bg-light);
-  }
-  .cmdk__main {
-    flex: 1;
-    min-inline-size: 0;
-    gap: var(--space-s);
-    min-block-size: max(var(--control-size-m), var(--touch-target));
-    padding: var(--space-xs) var(--space-s);
-    border: 0;
-    background: transparent;
-    text-align: start;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 500;
-    color: var(--heading-color);
-  }
-  /* The line cell matches the shared [class*="chip--"] rule. Keep the
-     project icon at its natural size and the two halves together. */
-  .cmdk :global(.mark__chip--line) {
-    padding: 0;
-  }
-  .cmdk :global(.mark:has(> .mark__kind)) {
-    gap: 0;
-  }
-  .cmdk__main :global(.sg) {
-    min-inline-size: var(--glyph);
-  }
-  .cmdk__name {
-    flex: 1;
-    min-inline-size: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    overflow-wrap: anywhere;
-  }
-  .cmdk__name.space-name {
-    font-size: var(--text-m);
-    font-weight: 600;
-    letter-spacing: var(--heading-letter-spacing);
-  }
-  .cmdk__path {
-    font-weight: 400;
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-inline-size: 52%;
-  }
-  .cmdk__aside {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    margin-inline-end: var(--space-xs);
-    font-size: var(--text-xs);
-    font-weight: 500;
-  }
-  .cmdk__chev, .cmdk__tok-x {
-    inline-size: max(var(--control-size-m), var(--touch-target));
-    align-self: stretch;
-  }
-  .cmdk__empty, .cmdk__note {
-    margin: 0;
-    padding: var(--space-s);
-    color: var(--text-muted);
-  }
-  .cmdk__empty {
-    padding: var(--space-l);
-    text-align: center;
-  }
-  .cmdk__staged, .cmdk__foot {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    padding: var(--space-s) var(--space-m);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    color: var(--text-muted);
-  }
-  .cmdk__selection {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    flex: 1;
-    min-inline-size: 0;
-    max-block-size: 16dvh;
-    overflow-y: auto;
-    gap: var(--space-xs);
-    padding: var(--space-2xs);
-  }
-  .cmdk__tok {
-    --glyph: 1rem; /* compact mark inside the chip */
-    display: inline-flex;
-    align-items: center;
-    max-inline-size: 100%;
-    gap: var(--space-xs);
-    padding-inline-start: var(--space-s);
-    border-radius: var(--radius-l);
-    background: var(--bg-light);
-    font-weight: 500;
-    color: var(--heading-color);
-  }
-  .cmdk__tok-label {
-    overflow-wrap: anywhere;
-  }
-  .cmdk__tok-x {
-    inline-size: max(var(--control-size-xs), var(--touch-target));
-    font-size: var(--text-m);
-  }
-  .cmdk__apply {
-    border-radius: var(--radius-m);
-    flex: none;
-    max-inline-size: 58%;
-    white-space: normal;
-    min-block-size: max(var(--control-size-s), var(--touch-target));
-  }
-  .cmdk__apply kbd {
-    font-size: var(--text-xs);
-  }
-  .cmdk__foot {
-    flex: none;
-    gap: var(--space-xs) var(--space-m);
-    flex-wrap: wrap;
-    font-size: var(--text-xs);
-    background: color-mix(in oklch, var(--bg-light) 55%, var(--dialog-paper));
-  }
-  .cmdk__foot .keys, .keys b, .cmdk__jot {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    white-space: nowrap;
-  }
-  .cmdk__foot b {
-    color: var(--heading-color);
-    margin-inline-end: var(--space-2xs);
-  }
-  .cmdk__foot-new {
-    margin-inline-start: auto;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    font-weight: 500;
-    color: var(--heading-color);
-  }
-  .cmdk__foot-new button {
-    color: inherit;
-    min-inline-size: var(--touch-target);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .cmdk__row:not(.cmdk__row--on, :hover, :focus-within) .cmdk__aside {
-      opacity: 0;
-      pointer-events: none;
+    .cmdk__layer::backdrop {
+      background: transparent;
     }
-    .cmdk__row:hover {
-      background: var(--bg-light);
-    }
-    .cmdk__aside:hover, .cmdk__chev:hover, .cmdk__foot-new button:hover,
-    .cmdk__tok-x:hover, .cmdk__close:hover, .cmdk__crumb-link:hover {
-      color: var(--heading-color);
-      background: var(--bg-box-hover);
-    }
-  }
-  @media (max-width: 47.999rem), (pointer: coarse) {
-    .cmdk .keys, .cmdk__key, .cmdk__close kbd {
-      display: none;
-    }
-    .cmdk__row .cmdk__aside {
-      justify-content: center;
-      min-inline-size: var(--touch-target);
-    }
-    .cmdk__open-word {
-      position: absolute;
-      clip-path: inset(50%);
-    }
-    .cmdk__close {
-      inline-size: var(--sheet-close);
-      block-size: var(--sheet-close);
-      border-radius: var(--radius-circle);
-    }
-    .cmdk__close svg {
-      display: block;
-    }
-  }
-  /* The search field rests over the phone keyboard (ADR-305). */
-  @media (max-width: 47.999rem) {
     .cmdk__scrim {
-      --bottom: max(var(--keyboard-inset, 0px), var(--lensbar-block));
-      align-items: flex-end;
-      padding: var(--space-s) 0 var(--bottom);
+      position: fixed;
+      inset: 0;
+      background: var(--peek-backdrop);
+      backdrop-filter: blur(var(--space-2xs));
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-block: min(14dvh, var(--space-xxl) * 2) var(--dialog-gutter);
     }
     .cmdk {
-      inline-size: 100%;
-      max-block-size: calc(100dvh - var(--bottom) - var(--space-s));
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
+      --glyph: 1.5rem; /* same tile as the scope picker */
+      --mark-name-ink: currentColor;
+      --mark-name-gap: var(--space-s);
+      display: flex;
+      flex-direction: column;
+      inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter) * 2);
+      max-block-size: 100%;
+      background: var(--dialog-paper);
+      border: var(--line-hairline) solid var(--dialog-edge);
+      border-radius: var(--sheet-radius);
+      box-shadow: var(--box-shadow-4);
+      overflow: clip;
+      color: var(--text-color);
+      font-size: var(--text-s);
     }
-    .cmdk__list {
-      max-block-size: none;
+    .cmdk__head {
+      margin: 0;
+      padding: var(--space-m) var(--space-m) 0;
+      color: var(--heading-color);
+      font-size: var(--text-l);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+    }
+    .cmdk__search, .cmdk__field {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      color: var(--text-muted);
     }
     .cmdk__search {
-      order: 1;
-      border: 0;
-      padding-block: var(--space-xs) var(--space-s);
-      background: var(--dialog-paper);
+      padding: var(--space-s) var(--space-m);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .cmdk__field {
-      border-radius: var(--radius-circle);
-      padding-inline: var(--space-m);
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .cmdk__search:has(input:focus-visible) {
+      border-color: var(--border-color-dark);
+    }
+    .cmdk__field svg {
+      flex: none;
+      inline-size: var(--text-l);
+      block-size: var(--text-l);
+    }
+    .cmdk__search input {
+      flex: 1;
+      min-inline-size: 0;
+      padding: 0;
+      block-size: var(--control-size-m);
+      border: 0;
+      outline: none;
+      box-shadow: none;
+      background: none;
+      font: inherit;
+      font-size: max(var(--text-m), var(--text-field-min));
+      color: var(--heading-color);
+    }
+    .cmdk__search input::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+    .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__crumb-link, .cmdk__foot-new button, .cmdk__tok-x {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      padding: 0 var(--space-xs);
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      cursor: pointer;
+      min-block-size: max(var(--touch-target), var(--control-size-xs));
+    }
+    @media (pointer: coarse) {
+      .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__tok-x {
+        min-inline-size: var(--touch-target);
+      }
+    }
+    .cmdk__close {
+      font-size: var(--text-xs);
+      border: var(--line-hairline) solid var(--dialog-edge);
       background: var(--bg-light);
-      border: var(--line-hairline) solid var(--border-color-dark);
-    }
-    .cmdk__field:focus-within {
-      border-color: var(--text-muted);
-    }
-    .cmdk__name:not(.space-name) {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: var(--space-2xs);
-    }
-    .cmdk__name :global(.mark), .cmdk__path {
-      max-inline-size: 100%;
-    }
-    .cmdk__foot {
-      padding-block: var(--space-2xs);
-      background: var(--dialog-paper);
-      justify-content: center;
-    }
-    .cmdk__foot-new {
-      margin-inline: auto;
-    }
-    .cmdk__foot-new button {
-      font-size: var(--text-s);
       padding-inline: var(--space-s);
     }
-  }
-  @media (max-width: 47.999rem) and (prefers-reduced-motion: no-preference) {
-    .cmdk {
-      animation: cmdk-rise var(--morph-duration) var(--ease-snappy);
+    .cmdk__close svg {
+      display: none;
     }
-  }
-  @keyframes cmdk-rise {
-    from {
-      transform: translateY(var(--sheet-slide));
-      opacity: 0;
+    kbd, .cmdk__foot b {
+      font: inherit;
+      font-weight: 500;
+    }
+    .cmdk__list {
+      max-block-size: min(72dvh, 40rem);
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: var(--space-s) var(--space-s) var(--space-m);
+      scroll-padding-block-end: var(--space-m);
+      /* The paper scrolls over the shadow at the end of the list. */
+      background:
+        linear-gradient(transparent, var(--dialog-paper) 60%) bottom / 100% var(--space-l) no-repeat local,
+        linear-gradient(transparent, color-mix(in oklch, var(--text-color) 9%, transparent)) bottom / 100% var(--space-m) no-repeat scroll;
+    }
+    .cmdk__crumb, .cmdk__group {
+      margin: 0;
+      padding: var(--space-xs) var(--space-s);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .cmdk__crumb {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-weight: 400;
+      overflow-wrap: anywhere;
+    }
+    .cmdk__crumb-link {
+      padding: 0;
+      font-weight: 500;
+      flex-shrink: 1;
+    }
+    .cmdk__row + .cmdk__group {
+      margin-block-start: var(--space-s);
+    }
+    .cmdk__row, .cmdk__main {
+      display: flex;
+      align-items: center;
+      border-radius: var(--radius-m);
+    }
+    .cmdk__row--on, .cmdk__row:focus-within {
+      background: var(--bg-light);
+    }
+    .cmdk__main {
+      flex: 1;
+      min-inline-size: 0;
+      gap: var(--space-s);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding: var(--space-xs) var(--space-s);
+      border: 0;
+      background: transparent;
+      text-align: start;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 500;
+      color: var(--heading-color);
+    }
+    /* The line cell matches the shared [class*="chip--"] rule. Keep the
+       project icon at its natural size and the two halves together. */
+    .cmdk :global(.mark__chip--line) {
+      padding: 0;
+    }
+    .cmdk :global(.mark:has(> .mark__kind)) {
+      gap: 0;
+    }
+    .cmdk__main :global(.sg) {
+      min-inline-size: var(--glyph);
+    }
+    .cmdk__name {
+      flex: 1;
+      min-inline-size: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      overflow-wrap: anywhere;
+    }
+    .cmdk__name.space-name {
+      font-size: var(--text-m);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+    }
+    .cmdk__path {
+      font-weight: 400;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-inline-size: 52%;
+    }
+    .cmdk__aside {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      margin-inline-end: var(--space-xs);
+      font-size: var(--text-xs);
+      font-weight: 500;
+    }
+    .cmdk__chev, .cmdk__tok-x {
+      inline-size: max(var(--control-size-m), var(--touch-target));
+      align-self: stretch;
+    }
+    .cmdk__empty, .cmdk__note {
+      margin: 0;
+      padding: var(--space-s);
+      color: var(--text-muted);
+    }
+    .cmdk__empty {
+      padding: var(--space-l);
+      text-align: center;
+    }
+    .cmdk__staged, .cmdk__foot {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      padding: var(--space-s) var(--space-m);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      color: var(--text-muted);
+    }
+    .cmdk__selection {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: 1;
+      min-inline-size: 0;
+      max-block-size: 16dvh;
+      overflow-y: auto;
+      gap: var(--space-xs);
+      padding: var(--space-2xs);
+    }
+    .cmdk__tok {
+      --glyph: 1rem; /* compact mark inside the chip */
+      display: inline-flex;
+      align-items: center;
+      max-inline-size: 100%;
+      gap: var(--space-xs);
+      padding-inline-start: var(--space-s);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
+      font-weight: 500;
+      color: var(--heading-color);
+    }
+    .cmdk__tok-label {
+      overflow-wrap: anywhere;
+    }
+    .cmdk__tok-x {
+      inline-size: max(var(--control-size-xs), var(--touch-target));
+      font-size: var(--text-m);
+    }
+    .cmdk__apply {
+      border-radius: var(--radius-m);
+      flex: none;
+      max-inline-size: 58%;
+      white-space: normal;
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+    }
+    .cmdk__apply kbd {
+      font-size: var(--text-xs);
+    }
+    .cmdk__foot {
+      flex: none;
+      gap: var(--space-xs) var(--space-m);
+      flex-wrap: wrap;
+      font-size: var(--text-xs);
+      background: color-mix(in oklch, var(--bg-light) 55%, var(--dialog-paper));
+    }
+    .cmdk__foot .keys, .keys b, .cmdk__jot {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      white-space: nowrap;
+    }
+    .cmdk__foot b {
+      color: var(--heading-color);
+      margin-inline-end: var(--space-2xs);
+    }
+    .cmdk__foot-new {
+      margin-inline-start: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      font-weight: 500;
+      color: var(--heading-color);
+    }
+    .cmdk__foot-new button {
+      color: inherit;
+      min-inline-size: var(--touch-target);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .cmdk__row:not(.cmdk__row--on, :hover, :focus-within) .cmdk__aside {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .cmdk__row:hover {
+        background: var(--bg-light);
+      }
+      .cmdk__aside:hover, .cmdk__chev:hover, .cmdk__foot-new button:hover,
+      .cmdk__tok-x:hover, .cmdk__close:hover, .cmdk__crumb-link:hover {
+        color: var(--heading-color);
+        background: var(--bg-box-hover);
+      }
+    }
+    @media (max-width: 47.999rem), (pointer: coarse) {
+      .cmdk .keys, .cmdk__key, .cmdk__close kbd {
+        display: none;
+      }
+      .cmdk__row .cmdk__aside {
+        justify-content: center;
+        min-inline-size: var(--touch-target);
+      }
+      .cmdk__open-word {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+      .cmdk__close {
+        inline-size: var(--sheet-close);
+        block-size: var(--sheet-close);
+        border-radius: var(--radius-circle);
+      }
+      .cmdk__close svg {
+        display: block;
+      }
+    }
+    /* The search field rests over the phone keyboard (ADR-305). */
+    @media (max-width: 47.999rem) {
+      .cmdk__scrim {
+        --bottom: max(var(--keyboard-inset, 0px), var(--lensbar-block));
+        align-items: flex-end;
+        padding: var(--space-s) 0 var(--bottom);
+      }
+      .cmdk {
+        inline-size: 100%;
+        max-block-size: calc(100dvh - var(--bottom) - var(--space-s));
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+      .cmdk__list {
+        max-block-size: none;
+      }
+      .cmdk__search {
+        order: 1;
+        border: 0;
+        padding-block: var(--space-xs) var(--space-s);
+        background: var(--dialog-paper);
+      }
+      .cmdk__field {
+        border-radius: var(--radius-circle);
+        padding-inline: var(--space-m);
+        background: var(--bg-light);
+        border: var(--line-hairline) solid var(--border-color-dark);
+      }
+      .cmdk__field:focus-within {
+        border-color: var(--text-muted);
+      }
+      .cmdk__name:not(.space-name) {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--space-2xs);
+      }
+      .cmdk__name :global(.mark), .cmdk__path {
+        max-inline-size: 100%;
+      }
+      .cmdk__foot {
+        padding-block: var(--space-2xs);
+        background: var(--dialog-paper);
+        justify-content: center;
+      }
+      .cmdk__foot-new {
+        margin-inline: auto;
+      }
+      .cmdk__foot-new button {
+        font-size: var(--text-s);
+        padding-inline: var(--space-s);
+      }
+    }
+    @media (max-width: 47.999rem) and (prefers-reduced-motion: no-preference) {
+      .cmdk {
+        animation: cmdk-rise var(--morph-duration) var(--ease-snappy);
+      }
+    }
+    @keyframes cmdk-rise {
+      from {
+        transform: translateY(var(--sheet-slide));
+        opacity: 0;
+      }
     }
   }
 </style>

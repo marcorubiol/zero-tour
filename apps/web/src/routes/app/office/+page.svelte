@@ -20,7 +20,7 @@
   import { activeProjectsQueryOptions, allLinesQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
   import { usePins } from '$lib/stores/pins.svelte';
   import { companySpaces } from '$lib/scope-picker';
-  import { settingsWorkspace } from '$lib/workspace-role';
+  import { SETTINGS_SPACE_KEY, settingsWorkspace } from '$lib/workspace-role';
   import { TEAM_HREF, type ShellSection } from '$lib/shell-nav';
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
@@ -48,7 +48,7 @@
     const companies = new Set(companySpaces(workspaces, projects).map((w) => w.id));
     let lastTeamId: string | null = null;
     try {
-      lastTeamId = localStorage.getItem('zerotour.settings.space');
+      lastTeamId = localStorage.getItem(SETTINGS_SPACE_KEY);
     } catch {
       lastTeamId = null;
     }

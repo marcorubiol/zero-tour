@@ -106,8 +106,10 @@
       color: inherit;
       text-decoration: none;
     }
-    a.dbox:hover {
-      border-color: var(--text-muted);
+    @media (hover: hover) {
+      a.dbox:hover {
+        border-color: var(--text-muted);
+      }
     }
     .dbox--show {
       border-color: var(--surface-focus);

@@ -98,8 +98,10 @@
     .hold-decide__act--on {
       border-color: currentColor;
     }
-    .hold-decide__act:hover:not(:disabled) {
-      background: var(--hold-act-hover, var(--bg-hover));
+    @media (hover: hover) {
+      .hold-decide__act:hover:not(:disabled) {
+        background: var(--hold-act-hover, var(--bg-hover));
+      }
     }
     .hold-decide__act:disabled {
       opacity: var(--disabled-opacity);

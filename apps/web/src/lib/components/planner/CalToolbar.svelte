@@ -305,9 +305,15 @@
       border-block-end: var(--line) solid transparent;
       cursor: pointer;
     }
-    .cal__dial-v--on, .cal__dial-v:hover {
+    .cal__dial-v--on {
       color: var(--heading-color);
       border-color: currentColor;
+    }
+    @media (hover: hover) {
+      .cal__dial-v:hover {
+        color: var(--heading-color);
+        border-color: currentColor;
+      }
     }
     .cal__dial-v--on { font-weight: 600; }
     /* Toolbar: ‹ month › · today · [projection] · [lanes] · + · ⋯ */

@@ -1697,8 +1697,10 @@
       color: var(--text-muted);
       cursor: pointer;
     }
-    .ag-stop__notes:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ag-stop__notes:hover {
+        color: var(--text-color);
+      }
     }
     .ag-stop__where {
       display: grid;
@@ -2005,8 +2007,10 @@
     .ag-away.away-line--tent {
       border-block-start-style: dashed;
     }
-    .ag-away:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ag-away:hover {
+        color: var(--text-color);
+      }
     }
 
     /* LA RUTA: today's row says Hoy's phrase and hour; the whole row is its door (`AgendaRoute`). */

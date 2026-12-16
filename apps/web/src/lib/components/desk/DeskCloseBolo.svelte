@@ -80,12 +80,16 @@
       font-size: var(--text-s);
       cursor: pointer;
     }
-    .close__later:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .close__later:hover {
+        color: var(--text-color);
+      }
     }
-    .close__act:hover {
-      text-decoration: none;
-      background: var(--text-color);
+    @media (hover: hover) {
+      .close__act:hover {
+        text-decoration: none;
+        background: var(--text-color);
+      }
     }
   }
 </style>

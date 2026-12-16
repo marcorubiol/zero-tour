@@ -188,145 +188,147 @@
 </Menu>
 
 <style>
-  :global(.pick) {
-    --mark-name-ink: currentColor;
-    --mark-name-max: var(--scope-title-max);
-    --mark-name-gap: var(--space-s);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-s);
-    max-inline-size: 100%;
-    min-inline-size: 0;
-    inline-size: 100%;
-    min-block-size: max(var(--touch-target), var(--space-xl));
-    padding-inline: var(--space-m) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-light);
-    border-radius: var(--radius-l);
-    background: var(--bg-ultra-light);
-    box-shadow: var(--box-shadow-1);
-    color: var(--heading-color);
-    font: inherit;
-    font-size: var(--text-s);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--transition), border-color var(--transition);
-  }
-  :global(.pick.pick--compact) {
-    inline-size: auto;
-    min-block-size: var(--control-size-s);
-    padding-inline: var(--space-xs);
-    gap: var(--space-2xs);
-  }
-  @media (max-width: 47.999rem) {
-    :global(.pick.pick--compact) {
-      min-block-size: var(--shell-field-size, var(--control-size-s));
-      padding-inline: var(--space-s) var(--space-xs);
-      gap: var(--space-2xs);
-      border-color: var(--border-color-dark);
-      border-radius: var(--radius-circle);
-      box-shadow: none;
+  @layer components.overrides {
+    :global(.pick) {
+      --mark-name-ink: currentColor;
+      --mark-name-max: var(--scope-title-max);
+      --mark-name-gap: var(--space-s);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-s);
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      inline-size: 100%;
+      min-block-size: max(var(--touch-target), var(--space-xl));
+      padding-inline: var(--space-m) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--box-shadow-1);
+      color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
     }
-  }
-  :global(.pick--compact) .pick__icon {
-    display: none;
-  }
-  :global(.pick[aria-expanded='true']) {
-    border-color: var(--border-color-dark);
-  }
-  :global(.pick:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: var(--focus-offset);
-  }
-  .pick__what, .pick__name {
-    text-align: start;
-    min-inline-size: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .pick__name, .pick__name :global(.mark) {
-    max-inline-size: 100%;
-  }
-  .pick__row--on .pick__name, .pick__row--on :global(.mark__name) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  svg {
-    flex: none;
-    inline-size: 1.25em;
-    block-size: 1.25em;
-  }
-  .pick__route {
-    display: grid;
-    flex: none;
-    font-size: 1.25em;
-  }
-  .pick__icon {
-    inline-size: 1.4em;
-    block-size: 1.4em;
-  }
-  :global(.pick[aria-expanded='true'] > .pick__caret) {
-    transform: rotate(180deg);
-  }
-  .pick__caret, .pick__check {
-    margin-inline-start: auto;
-  }
-  .pick__caret, .pick__route, .pick__group {
-    color: var(--text-muted);
-  }
-  .pick__group {
-    padding: var(--space-xs) var(--space-s);
-    font-size: var(--text-xs);
-  }
-  :global(.menu:has(.pick__row)) {
-    --pick-icon: 1.5rem; /* project glyph in the switcher */
-    --mark-name-gap: var(--space-s);
-    --mark-name-ink: currentColor;
-    gap: 0;
-    padding: var(--space-s);
-    inline-size: min(21rem, 100vw - 2 * var(--shell-gutter));
-    max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--radius-xl);
-    background: var(--bg-ultra-light);
-    border-color: var(--border-color-light);
-    box-shadow: var(--box-shadow-3);
-  }
-  .pick__row {
-    gap: var(--space-s);
-    min-block-size: max(var(--control-size-m), var(--touch-target));
-    padding: var(--space-xs) var(--space-s);
-    font-weight: 500;
-    border-radius: var(--radius-m);
-  }
-  .pick__row--space, .pick__row--all {
-    font-size: var(--text-m);
-    font-weight: 600;
-    letter-spacing: var(--heading-letter-spacing);
-    color: var(--heading-color);
-  }
-  .pick__row--2 {
-    padding-inline-start: calc(2 * var(--space-s) + var(--pick-icon));
-    color: var(--text-muted);
-    font-weight: 400;
-    min-block-size: var(--pick-row);
-  }
-  :global(.menu) .pick__sep {
-    margin: var(--space-s) var(--space-s) var(--space-xs);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-  }
-  .pick__more {
-    min-block-size: max(var(--touch-target), var(--control-size-m));
-  }
-  .pick__row--on, .pick__row--on:focus-visible {
-    color: var(--heading-color);
-    background: var(--bg-light);
-    font-weight: 600;
-  }
-  @media (hover: hover) {
-    :global(.pick:hover), .pick__row:hover {
-      background: var(--bg-box-hover);
+    :global(.pick.pick--compact) {
+      inline-size: auto;
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-xs);
+      gap: var(--space-2xs);
+    }
+    @media (max-width: 47.999rem) {
+      :global(.pick.pick--compact) {
+        min-block-size: var(--shell-field-size, var(--control-size-s));
+        padding-inline: var(--space-s) var(--space-xs);
+        gap: var(--space-2xs);
+        border-color: var(--border-color-dark);
+        border-radius: var(--radius-circle);
+        box-shadow: none;
+      }
+    }
+    :global(.pick--compact) .pick__icon {
+      display: none;
+    }
+    :global(.pick[aria-expanded='true']) {
+      border-color: var(--border-color-dark);
+    }
+    :global(.pick:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .pick__what, .pick__name {
+      text-align: start;
+      min-inline-size: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__name, .pick__name :global(.mark) {
+      max-inline-size: 100%;
+    }
+    .pick__row--on .pick__name, .pick__row--on :global(.mark__name) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    svg {
+      flex: none;
+      inline-size: 1.25em;
+      block-size: 1.25em;
+    }
+    .pick__route {
+      display: grid;
+      flex: none;
+      font-size: 1.25em;
+    }
+    .pick__icon {
+      inline-size: 1.4em;
+      block-size: 1.4em;
+    }
+    :global(.pick[aria-expanded='true'] > .pick__caret) {
+      transform: rotate(180deg);
+    }
+    .pick__caret, .pick__check {
+      margin-inline-start: auto;
+    }
+    .pick__caret, .pick__route, .pick__group {
+      color: var(--text-muted);
+    }
+    .pick__group {
+      padding: var(--space-xs) var(--space-s);
+      font-size: var(--text-xs);
+    }
+    :global(.menu:has(.pick__row)) {
+      --pick-icon: 1.5rem; /* project glyph in the switcher */
+      --mark-name-gap: var(--space-s);
+      --mark-name-ink: currentColor;
+      gap: 0;
+      padding: var(--space-s);
+      inline-size: min(21rem, 100vw - 2 * var(--shell-gutter));
+      max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
+      border-color: var(--border-color-light);
+      box-shadow: var(--box-shadow-3);
+    }
+    .pick__row {
+      gap: var(--space-s);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding: var(--space-xs) var(--space-s);
+      font-weight: 500;
+      border-radius: var(--radius-m);
+    }
+    .pick__row--space, .pick__row--all {
+      font-size: var(--text-m);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+      color: var(--heading-color);
+    }
+    .pick__row--2 {
+      padding-inline-start: calc(2 * var(--space-s) + var(--pick-icon));
+      color: var(--text-muted);
+      font-weight: 400;
+      min-block-size: var(--pick-row);
+    }
+    :global(.menu) .pick__sep {
+      margin: var(--space-s) var(--space-s) var(--space-xs);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .pick__more {
+      min-block-size: max(var(--touch-target), var(--control-size-m));
+    }
+    .pick__row--on, .pick__row--on:focus-visible {
+      color: var(--heading-color);
+      background: var(--bg-light);
+      font-weight: 600;
+    }
+    @media (hover: hover) {
+      :global(.pick:hover), .pick__row:hover {
+        background: var(--bg-box-hover);
+      }
     }
   }
 </style>

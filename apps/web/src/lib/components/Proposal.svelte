@@ -68,9 +68,11 @@
         background var(--transition),
         border-color var(--transition);
     }
-    .proposal:hover:not(:disabled) {
-      background: color-mix(in oklch, var(--suggest-wash), var(--suggest-ink) 7%);
-      border-color: color-mix(in oklch, var(--suggest-ink) 45%, var(--border-color-light));
+    @media (hover: hover) {
+      .proposal:hover:not(:disabled) {
+        background: color-mix(in oklch, var(--suggest-wash), var(--suggest-ink) 7%);
+        border-color: color-mix(in oklch, var(--suggest-ink) 45%, var(--border-color-light));
+      }
     }
     .proposal:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
@@ -109,9 +111,11 @@
       background: var(--suggest-on-focus);
       color: var(--surface-focus-ink);
     }
-    .proposal--focus:hover:not(:disabled) {
-      background: color-mix(in oklch, var(--info) 48%, var(--surface-focus));
-      border-color: color-mix(in oklch, var(--info) 72%, var(--surface-focus-rule));
+    @media (hover: hover) {
+      .proposal--focus:hover:not(:disabled) {
+        background: color-mix(in oklch, var(--info) 48%, var(--surface-focus));
+        border-color: color-mix(in oklch, var(--info) 72%, var(--surface-focus-rule));
+      }
     }
   }
 </style>

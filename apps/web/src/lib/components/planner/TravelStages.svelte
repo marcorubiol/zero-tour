@@ -933,8 +933,10 @@
       text-align: start;
       cursor: pointer;
     }
-    .ts__add-open:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .ts__add-open:hover {
+        color: var(--text-color);
+      }
     }
     /* A leg's tickets (G4), under its words, in the moment's column. */
     .ts__tickets {
@@ -1020,7 +1022,9 @@
       cursor: pointer;
     }
     .ts__chooser button:only-of-type { grid-column: 1 / -1; flex-direction: row; }
-    .ts__chooser button:hover { border-color: currentColor; }
+    @media (hover: hover) {
+      .ts__chooser button:hover { border-color: currentColor; }
+    }
     .ts__chooser button[aria-pressed='true'] { background: var(--text-color); color: var(--bg); }
     .ts__chooser button span::first-letter { text-transform: uppercase; }
     .ts__driver {
@@ -1093,9 +1097,11 @@
     .ts--focus .hours__add-btn {
       color: var(--surface-focus-muted);
     }
-    .ts--focus .hours__line:hover {
-      background: var(--surface-focus-row-hover);
-      border-radius: var(--btn-border-radius);
+    @media (hover: hover) {
+      .ts--focus .hours__line:hover {
+        background: var(--surface-focus-row-hover);
+        border-radius: var(--btn-border-radius);
+      }
     }
     .ts--focus .ts__row--idle {
       display: block;
@@ -1106,8 +1112,10 @@
     .ts--focus .ts__add-open {
       color: var(--surface-focus-muted);
     }
-    .ts--focus .ts__add-open:hover {
-      color: var(--surface-focus-ink);
+    @media (hover: hover) {
+      .ts--focus .ts__add-open:hover {
+        color: var(--surface-focus-ink);
+      }
     }
     .ts--focus .hours__row--edit,
     .ts--focus .hours__row--add:not(.ts__row--idle) {

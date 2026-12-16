@@ -727,8 +727,10 @@
       color: inherit;
       text-decoration: none;
     }
-    .bolo-history__row a:hover {
-      opacity: 0.75;
+    @media (hover: hover) {
+      .bolo-history__row a:hover {
+        opacity: 0.75;
+      }
     }
     .bolo-history__today {
       display: grid;

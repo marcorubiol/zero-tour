@@ -282,8 +282,10 @@
       transition: border-color var(--transition), background var(--transition);
     }
 
-    .cln__template:hover:not(:disabled) {
-      background: var(--bg-hover);
+    @media (hover: hover) {
+      .cln__template:hover:not(:disabled) {
+        background: var(--bg-hover);
+      }
     }
 
     .cln__template:focus-visible {

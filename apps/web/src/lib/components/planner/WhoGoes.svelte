@@ -472,8 +472,10 @@
       letter-spacing: var(--mono-letter-spacing-loose);
       color: var(--text-muted);
     }
-    .who__btn:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .who__btn:hover {
+        color: var(--text-color);
+      }
     }
     .who__btn:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
@@ -505,8 +507,10 @@
       color: var(--text-muted);
       cursor: pointer;
     }
-    .who__stack-btn:hover {
-      color: var(--heading-color);
+    @media (hover: hover) {
+      .who__stack-btn:hover {
+        color: var(--heading-color);
+      }
     }
     .who__stack-names {
       font-size: var(--text-xs);

@@ -2506,6 +2506,23 @@
     color-scheme: normal;
   }
 
+  /* Paper remapping for surfaces that host child components still reading
+     --surface-focus-* (Ficha, Peek foot, RecordPass): one single contract so
+     light and dark modes never diverge across components. */
+  .on-paper {
+    --surface-focus: var(--bg-light);
+    --surface-focus-ink: var(--heading-color);
+    --surface-focus-muted: var(--text-muted);
+    --surface-focus-faint: var(--text-muted);
+    --surface-focus-rule: var(--border-color-light);
+    --surface-focus-act: var(--bg-ultra-light);
+    --surface-focus-act-hover: var(--bg-box-hover);
+    --surface-focus-row-hover: var(--bg-hover);
+    --surface-focus-act-commit: var(--heading-color);
+    --surface-focus-act-commit-ink: var(--bg-ultra-light);
+    --surface-focus-scheme: normal;
+  }
+
   /* Record — a record's page (ADR-139 § 4): its blocks in one column from
      the lens's own left edge and at the lens's width (both are
      .shell__content's), one rhythm between blocks. A record that keeps two

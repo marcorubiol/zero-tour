@@ -259,9 +259,11 @@
       color: var(--text-faint);
       cursor: pointer;
     }
-    .venue-edit__contact-remove:hover {
-      color: var(--signal-error);
-      border-color: var(--signal-error);
+    @media (hover: hover) {
+      .venue-edit__contact-remove:hover {
+        color: var(--signal-error);
+        border-color: var(--signal-error);
+      }
     }
 
     @media (max-width: 47.999rem) {

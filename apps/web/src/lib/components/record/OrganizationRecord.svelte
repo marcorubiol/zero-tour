@@ -640,9 +640,13 @@
       color: var(--text-color);
     }
 
-    .organization__row-name:hover,
     .organization__row-name:focus-visible {
       opacity: 0.75;
+    }
+    @media (hover: hover) {
+      .organization__row-name:hover {
+        opacity: 0.75;
+      }
     }
 
     .organization__row-meta {

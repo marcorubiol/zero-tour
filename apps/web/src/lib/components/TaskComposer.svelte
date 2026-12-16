@@ -396,8 +396,10 @@
     .tc__target:disabled {
       cursor: default;
     }
-    .tc__target:not(:disabled):hover {
-      border-color: var(--text-muted);
+    @media (hover: hover) {
+      .tc__target:not(:disabled):hover {
+        border-color: var(--text-muted);
+      }
     }
     .tc__leaf {
       flex: none;

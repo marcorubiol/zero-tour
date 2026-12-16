@@ -148,87 +148,91 @@
 </li>
 
 <style>
-  /* :global because these rows render inside a host <Menu>'s snippet. */
+  @layer components.overrides {
+    /* :global because these rows render inside a host <Menu>'s snippet. */
 
-  :global(.menu-header) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    padding-block: var(--space-s);
-    padding-inline-start: var(--space-s);
-    padding-inline-end: 0;
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-    margin-block-end: var(--space-xs);
-  }
-  :global(.menu-header__identity) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-    flex: 1;
-    min-inline-size: 0;
-  }
-  :global(.menu-header__id) {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-  :global(.menu-header__name) {
-    font-size: var(--text-s);
-    color: var(--text-color);
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :global(.menu-header__email) {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :global(.menu-header__logout) {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    /* A finger's 44 px on a touch screen (rule 21): the box itself, it sits
-       alone at the header's end. */
-    inline-size: max(var(--control-size-s), var(--touch-target));
-    block-size: max(var(--control-size-s), var(--touch-target));
-    background: transparent;
-    border: 0;
-    border-radius: var(--btn-border-radius);
-    color: var(--text-faint);
-    cursor: pointer;
-    transition: background var(--transition), color var(--transition);
-  }
-  :global(.menu-header__logout:hover) {
-    background: var(--signal-error-wash);
-    color: var(--signal-error);
-  }
-  :global(.menu-header__logout:focus-visible) {
-    outline: var(--focus-width) solid var(--focus-color);
-    outline-offset: -1px;
-  }
+    :global(.menu-header) {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      padding-block: var(--space-s);
+      padding-inline-start: var(--space-s);
+      padding-inline-end: 0;
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      margin-block-end: var(--space-xs);
+    }
+    :global(.menu-header__identity) {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      flex: 1;
+      min-inline-size: 0;
+    }
+    :global(.menu-header__id) {
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+    }
+    :global(.menu-header__name) {
+      font-size: var(--text-s);
+      color: var(--text-color);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    :global(.menu-header__email) {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    :global(.menu-header__logout) {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      /* A finger's 44 px on a touch screen (rule 21): the box itself, it sits
+         alone at the header's end. */
+      inline-size: max(var(--control-size-s), var(--touch-target));
+      block-size: max(var(--control-size-s), var(--touch-target));
+      background: transparent;
+      border: 0;
+      border-radius: var(--btn-border-radius);
+      color: var(--text-faint);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    @media (hover: hover) {
+      :global(.menu-header__logout:hover) {
+        background: var(--signal-error-wash);
+        color: var(--signal-error);
+      }
+    }
+    :global(.menu-header__logout:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: -1px;
+    }
 
-  :global(.menu-presence) {
-    padding-block: var(--space-2xs) var(--space-s);
-    padding-inline: var(--space-s);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
-    margin-block-end: var(--space-xs);
-  }
+    :global(.menu-presence) {
+      padding-block: var(--space-2xs) var(--space-s);
+      padding-inline: var(--space-s);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      margin-block-end: var(--space-xs);
+    }
 
-  :global(.theme-row) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s);
-    padding-inline-start: var(--space-s);
-  }
-  :global(.theme-row__label) {
-    font-size: var(--text-s);
-    color: var(--text-color);
+    :global(.theme-row) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      padding-inline-start: var(--space-s);
+    }
+    :global(.theme-row__label) {
+      font-size: var(--text-s);
+      color: var(--text-color);
+    }
   }
 </style>

@@ -949,9 +949,13 @@
       cursor: pointer;
       transition: color var(--duration-fast);
     }
-    .cal__num[data-hover] button.cal__day-num,
-    button.cal__day-num:hover {
+    .cal__num[data-hover] button.cal__day-num {
       color: var(--text-color);
+    }
+    @media (hover: hover) {
+      button.cal__day-num:hover {
+        color: var(--text-color);
+      }
     }
     button.cal__day-num:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);

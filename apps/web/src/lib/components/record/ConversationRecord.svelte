@@ -1214,8 +1214,10 @@
       color: inherit;
       text-decoration: none;
     }
-    .chat__titlelink:hover {
-      text-decoration: none;
+    @media (hover: hover) {
+      .chat__titlelink:hover {
+        text-decoration: none;
+      }
     }
     /* Who, the project and, while the type is missing, the question of what
        it is, where the answer will go (ADR-177 § 2). */
@@ -1251,9 +1253,15 @@
       inline-size: 1.15em;
       block-size: 1.15em;
     }
-    .chat__tool:hover, .chat__tool[aria-expanded='true'] {
+    .chat__tool[aria-expanded='true'] {
       color: var(--heading-color);
       background: var(--bg-light);
+    }
+    @media (hover: hover) {
+      .chat__tool:hover {
+        color: var(--heading-color);
+        background: var(--bg-light);
+      }
     }
     .chat__status :global(.fact-word) {
       display: inline-flex;
@@ -1300,8 +1308,11 @@
       border: var(--line-hairline) solid var(--border-color-light);
       padding-inline: var(--space-s);
     }
-    .chat__done:hover, .chat__yes:hover {
-      background: var(--bg-light);
+    @media (hover: hover) {
+      .chat__done:hover,
+      .chat__yes:hover {
+        background: var(--bg-light);
+      }
     }
     .chat__fact {
       display: inline-flex;

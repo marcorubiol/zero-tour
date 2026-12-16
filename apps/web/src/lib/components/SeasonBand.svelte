@@ -189,8 +189,10 @@
       color: var(--text-muted);
       text-decoration: none;
     }
-    .season__all:hover {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .season__all:hover {
+        color: var(--text-color);
+      }
     }
 
     /* Una barra apilada en el tono de cada estado (`--status`, base.css, el
@@ -214,9 +216,13 @@
       background: var(--seg);
       cursor: pointer;
     }
-    .season__seg:hover,
     .season__seg:focus-visible {
       filter: brightness(0.92);
+    }
+    @media (hover: hover) {
+      .season__seg:hover {
+        filter: brightness(0.92);
+      }
     }
     .season__legend {
       display: flex;
@@ -252,8 +258,10 @@
       border-radius: var(--radius-xs);
       background: var(--seg);
     }
-    .season__item:hover .season__k {
-      color: var(--text-color);
+    @media (hover: hover) {
+      .season__item:hover .season__k {
+        color: var(--text-color);
+      }
     }
     .season__lines {
       display: flex;
@@ -292,8 +300,10 @@
       text-overflow: ellipsis;
       cursor: pointer;
     }
-    .season__line-name:hover {
-      text-decoration: none;
+    @media (hover: hover) {
+      .season__line-name:hover {
+        text-decoration: none;
+      }
     }
     .season__line-figs {
       flex-shrink: 0;

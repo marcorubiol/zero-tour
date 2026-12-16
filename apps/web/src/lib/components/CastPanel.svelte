@@ -183,60 +183,62 @@
 </div>
 
 <style>
-  .cast {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-s);
-  }
+  @layer components.overrides {
+    .cast {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+    }
 
-  .cast__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
-    margin: 0;
-    padding: 0;
-  }
+    .cast__list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      margin: 0;
+      padding: 0;
+    }
 
-  .cast__row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    padding-block: var(--space-s);
-    border-block-end: var(--divider-light);
-    gap: var(--space-xs) var(--space-s);
-    overflow-wrap: anywhere;
-  }
+    .cast__row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      padding-block: var(--space-s);
+      border-block-end: var(--divider-light);
+      gap: var(--space-xs) var(--space-s);
+      overflow-wrap: anywhere;
+    }
 
-  .cast__name {
-    font-weight: 600;
-    font-size: var(--text-s);
-    color: var(--text-color);
-  }
+    .cast__name {
+      font-weight: 600;
+      font-size: var(--text-s);
+      color: var(--text-color);
+    }
 
-  .cast__role {
-    flex: 1 1 8rem;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
+    .cast__role {
+      flex: 1 1 8rem;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
 
-  .cast__phone {
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-  }
+    .cast__phone {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
 
-  /* Two field rows and the verb under them (ADR-139 p4). */
-  .cast__add {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-m);
-    border-radius: var(--radius-l);
-    background: var(--bg-light);
-  }
-  .cast__add > :global(button) {
-    align-self: flex-end;
-  }
+    /* Two field rows and the verb under them (ADR-139 p4). */
+    .cast__add {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-m);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
+    }
+    .cast__add > :global(button) {
+      align-self: flex-end;
+    }
 
-  /* Both fields are `.field` (base.css), so the person and the role read
-     as one form; here only how they share the row. */
+    /* Both fields are `.field` (base.css), so the person and the role read
+       as one form; here only how they share the row. */
+  }
 </style>
