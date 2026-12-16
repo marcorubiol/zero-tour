@@ -44,7 +44,7 @@
   import Button from '$lib/components/Button.svelte';
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
-  import { commercialRow, type CommercialRow } from '$lib/components/ChatRow.svelte';
+  import { chatProject, type ProjectMark } from '$lib/components/ChatRow.svelte';
   import ConversationTable from '$lib/components/ConversationTable.svelte';
   import MailoutsView from '$lib/components/MailoutsView.svelte';
   import { rememberConversationsList } from '$lib/conversations-return.svelte';
@@ -52,7 +52,7 @@
   import type { MailoutDetail } from '$lib/mailout';
   import Chip from '$lib/components/Chip.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
-  import { setContext, tick, untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { STAGES, STAGE_SLUG, defaultStage, type Stage } from '$lib/conversation-stage';
   import { conversationOverviewQueryOptions } from '$lib/conversation-list-query';
@@ -66,7 +66,6 @@
   import ConversationFeed from '$lib/components/ConversationFeed.svelte';
   import { conversationFeedQueryOptions } from '$lib/conversation-feed-query';
   import WhatsAppImportDialog from '$lib/components/WhatsAppImportDialog.svelte';
-  import { accentVarFor } from '$lib/utils/accent';
   import ChatDoneLine from '$lib/components/ChatDoneLine.svelte';
   import FirstVisitCard from '$lib/components/FirstVisitCard.svelte';
   import Input from '$lib/components/Input.svelte';
@@ -192,15 +191,11 @@
   let projectNameById = $derived(
     new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, p.name ?? p.slug])),
   );
-  // A bolo thread is ours: its row wears its show's IdentityMark (ADR-177 § 3).
   let projectMarkById = $derived(
-    new Map(
-      ($projectsQuery.data?.items ?? []).map((p) => [
-        p.id,
-        { accent: accentVarFor(p), initials: p.initials ?? null, icon: p.icon ?? null, name: p.name ?? p.slug },
-      ]),
-    ),
+    new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, chatProject(p)])),
   );
+  const projectMark: ProjectMark = (id, fallback) =>
+    projectMarkById.get(id) ?? (fallback ? chatProject(fallback) : null);
 
   function personHref(item: ConversationItem): string | null {
     const workspaceSlug = workspaceSlugById.get(item.workspace_id);
@@ -209,27 +204,13 @@
       : null;
   }
 
-  // The shared table resolves a link for every row, even in a single-project
-  // scope. Keep its identity local to this lens and out of the URL and cache.
-  const rowProjects = new Map<string, Pick<ConversationItem, 'project_id' | 'project'>>();
-  setContext<CommercialRow>(commercialRow, (href) => {
-    const row = rowProjects.get(href);
-    if (!row) return;
-    const project = row.project;
-    return {
-      project: projectMarkById.get(row.project_id) ?? (project && { accent: accentVarFor(project), name: project.name ?? project.slug }),
-    };
-  });
-
   /** ADR-102: the file of a conversation, also one without a person. */
   function conversationHref(item: ConversationItem): string | null {
     const workspaceSlug = workspaceSlugById.get(item.workspace_id);
     // What is new is only the team's: the conversation opens on its team thread.
     const team = (item.thread_unread ?? 0) > 0 && (item.event_unread ?? 0) === 0 ? '#team' : '';
     if (!workspaceSlug) return null;
-    const href = `/app/${workspaceSlug}/conversation/${item.id}${team}`;
-    rowProjects.set(href, { project_id: item.project_id, project: item.project });
-    return href;
+    return `/app/${workspaceSlug}/conversation/${item.id}${team}`;
   }
 
   // ── Pins → scope (Adaptive Digest) ────────────────────────────────────
@@ -1093,6 +1074,7 @@
       stages
       {personHref}
       {conversationHref}
+      {projectMark}
       editable={canEdit}
       {tagNames}
       counted
@@ -1214,7 +1196,7 @@
             {locale}
             importEmptyState={canEdit}
             editable={canEdit}
-            projectMark={(id) => projectMarkById.get(id) ?? null}
+            {projectMark}
             onchange={refreshLists}
             activeId={wide ? (shown?.id ?? null) : null}
             onopen={openFeedRow}
@@ -1227,6 +1209,7 @@
             {filters}
             {personHref}
             {conversationHref}
+            {projectMark}
             importEmptyState={canEdit}
             lineName={scopeLines.length > 1 ? (id) => lineNameById.get(id) ?? null : undefined}
             editable={canEdit}

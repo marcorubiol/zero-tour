@@ -23,7 +23,7 @@
   import { isHoldStatus } from '$lib/performance';
   import { boloLabel, nearestBolo } from '$lib/conversation-row';
   import { compareOrder } from '$lib/conversation-order';
-  import ChatRow from '$lib/components/ChatRow.svelte';
+  import ChatRow, { type ProjectMark } from '$lib/components/ChatRow.svelte';
   import ChatDone from '$lib/components/ChatDone.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import ConversationsImportEmpty from '$lib/components/ConversationsImportEmpty.svelte';
@@ -62,7 +62,7 @@
     /** Who edits conversations: a row that needs a reply offers «Ya está». */
     editable?: boolean;
     /** The identity of a project, for a bolo thread's mark (ADR-177 § 3). */
-    projectMark?: (id: string) => { accent: string; initials?: string | null; name: string } | null;
+    projectMark?: ProjectMark;
     /** After «Ya está» or its undo: the lists read again. */
     onchange?: () => void;
     /** La conversación abierta al lado (escritorio). */
@@ -325,7 +325,7 @@
         {@const { item, at, line, title, hold, due, unread } = row}
         <li data-testid="conversation-row">
           <ChatRow href={href(item)} {title} shape={line.shape} kind={line.kind} words={line.words}
-            details={{ project: projectMark?.(item.project_id), stage: hold ? boloLabel(hold, locale) : t('stage.talking', locale) }}
+            details={{ project: projectMark?.(item.project_id, item.project), stage: hold ? boloLabel(hold, locale) : t('stage.talking', locale) }}
             {at} when={at ? chatWhen(at, locale, tz) : ''} {unread} unreadLabel={unreadLabel(unread)}
             lead={line.lead} last={line.last} due={!!due} dueLabel={t('stage.due', locale)}
             active={activeId === item.id} onopen={onoption ? (e) => onoption(item, e) : undefined}

@@ -1,9 +1,16 @@
 <script module lang="ts">
-  export type ChatProject = { accent: string; initials?: string | null; icon?: string | null; name: string };
+  import type { ProjectLite } from '$lib/conversation';
+  import type { RawProject } from '$lib/nav';
+  import { accentVarFor } from '$lib/utils/accent';
+
+  export type ChatProject = { accent: string; initials?: string | null; icon?: string | null; slug?: string; name: string };
   export type ChatDetails = { project?: ChatProject | null; stage?: string };
-  /** Only the commercial lens supplies extra context to the shared table's links. */
-  export const commercialRow = Symbol('commercialRow');
-  export type CommercialRow = (href: string) => ChatDetails | undefined;
+  export type ProjectMark = (id: string, fallback?: ProjectLite | null) => ReturnType<typeof chatProject> | null;
+
+  // IdentityMark uses the slug when the show has no stored icon, just like the scope picker.
+  export function chatProject(p: Pick<RawProject, 'slug' | 'name' | 'accent' | 'icon' | 'initials'>) {
+    return { accent: accentVarFor(p), initials: p.initials, icon: p.icon ?? null, slug: p.slug, name: p.name ?? p.slug };
+  }
 </script>
 
 <script lang="ts">
@@ -24,7 +31,7 @@
    * que está abierta al lado (escritorio, dos paneles). En modo selección la
    * casilla ocupa la fila.
    */
-  import { getContext, type Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
 
@@ -88,7 +95,7 @@
     kind = null,
     words = [],
     mark = null,
-    details,
+    details: info,
     group = false,
     at = null,
     when = '',
@@ -110,8 +117,6 @@
     flush = false,
   }: Props = $props();
 
-  const resolve = getContext<CommercialRow | undefined>(commercialRow);
-  const info = $derived(details ?? (href && !group ? resolve?.(href) : undefined));
   const summary = $derived([...words, ...context.map((c) => c.text)].join(' · ') || undefined);
 </script>
 
@@ -125,12 +130,12 @@
   class:chat--act={!!act}
   class:chat--due={due}
   class:chat--commercial={!!info}
-  class:chat--inbox={!!resolve && !flush && !group && !mark}
+  class:chat--inbox={!!info && !flush && !group && !mark}
   data-group={group || undefined}
 >
   {#if picking && pick}<span class="chat__pick">{@render pick()}</span>{/if}
   <span class="chat__mono"
-    >{#if mark}<IdentityMark accent={mark.accent} initials={mark.initials} icon={mark.icon} name={mark.name} size="var(--chat-mono)" />{:else}<ChatMonogram
+    >{#if mark}<IdentityMark {...mark} size="var(--chat-mono)" />{:else}<ChatMonogram
         name={title}
         shape={group ? 'person' : shape}
         {kind}
@@ -139,13 +144,13 @@
   >
   <span class="chat__name">
     {#if href}
-      <a class="chat__title" {href} title={resolve && info ? summary : undefined} aria-current={active ? 'true' : undefined} data-peek={onopen ? 'off' : undefined} onclick={onopen}
+      <a class="chat__title" {href} title={info ? summary : undefined} aria-current={active ? 'true' : undefined} data-peek={onopen ? 'off' : undefined} onclick={onopen}
         >{title}</a
       >
     {:else}
       <span class="chat__title">{title}</span>
     {/if}
-    {#if words.length > 0}<span class="chat__words" class:visually-hidden={!!resolve && !!info}>{words.join(' · ')}</span>{/if}
+    {#if words.length > 0}<span class="chat__words" class:visually-hidden={!!info}>{words.join(' · ')}</span>{/if}
   </span>
   {#if next}<span class="chat__when chat__when--next" title={nextLabel ?? undefined}
       ><span aria-hidden="true">{next}</span>{#if nextLabel}<span class="visually-hidden">{nextLabel}</span>{/if}</span
@@ -155,7 +160,7 @@
     <span class="chat__last">
       {#if due}
         <span class="chat__dot" aria-hidden="true">
-          {#if resolve}<svg viewBox="0 0 16 16"><path d="M6 3 2 7l4 4M2 7h7q5 0 5 6" /></svg>{/if}
+          {#if info}<svg viewBox="0 0 16 16"><path d="M6 3 2 7l4 4M2 7h7q5 0 5 6" /></svg>{/if}
         </span>
         {#if dueLabel}<span class="visually-hidden">{dueLabel}: </span>{/if}
       {/if}
@@ -167,7 +172,7 @@
     >{/if}
   {#if info || context.length > 0}
     <span class="chat__ctx" title={summary}>
-      {#if resolve && info && words.length}<span aria-hidden="true">{words.at(-1)}</span>{/if}
+      {#if info && words.length}<span aria-hidden="true">{words.at(-1)}</span>{/if}
       {#if info?.project}
         <span class="chat__project"><IdentityMark mini variant="full" {...info.project} /></span>
       {/if}

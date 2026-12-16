@@ -29,7 +29,7 @@
   import { appLocale, t } from '$lib/i18n';
   import Button from '$lib/components/Button.svelte';
   import Checkbox from '$lib/components/Checkbox.svelte';
-  import ChatRow from '$lib/components/ChatRow.svelte';
+  import ChatRow, { type ProjectMark } from '$lib/components/ChatRow.svelte';
   import ChatDone from '$lib/components/ChatDone.svelte';
   import { chatNextDay, chatWhen, chatWho } from '$lib/chat-row';
   import { dayMonth } from '$lib/datetime';
@@ -62,6 +62,8 @@
     tagNames?: readonly WorkspaceTag[];
     /** A tag the rows do not repeat: the active chip's. */
     hideTag?: string;
+    /** The inbox shows the project even in a single-project scope. */
+    projectMark?: ProjectMark;
     /** The project's name, when the scope has several (the meta line says which). */
     projectName?: (id: string) => string | null;
     /** The line's name, when the scope has several. */
@@ -100,6 +102,7 @@
     editable = true,
     tagNames,
     hideTag,
+    projectMark,
     projectName,
     lineName,
     titleBy = 'organization',
@@ -381,6 +384,7 @@
         shape={who.shape}
         kind={who.kind}
         words={who.words}
+        details={projectMark && { project: projectMark(item.project_id, item.project) }}
         at={r.lastAt}
         when={r.lastAt ? chatWhen(r.lastAt, locale, tz) : ''}
         unread={item.unread_count ?? 0}

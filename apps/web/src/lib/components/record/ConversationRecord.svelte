@@ -617,11 +617,11 @@
         />
       {/if}
       {#each ASKED_KINDS.filter((k) => k !== kindGuess) as k (k)}
-        <button type="button" class="chat__kind-act hit" disabled={$setKind.isPending} onclick={() => $setKind.mutate(k)}
+        <button type="button" class="pill--sm" disabled={$setKind.isPending} onclick={() => $setKind.mutate(k)}
           >{t(`organization.kind_${k}`, locale)}</button
         >
       {/each}
-      <button type="button" class="chat__kind-later hit" onclick={() => (kindHiddenFor = conv!.id)}>{t('chat.kind_later', locale)}</button>
+      <button type="button" class="fact-act" onclick={() => (kindHiddenFor = conv!.id)}>{t('chat.kind_later', locale)}</button>
     </span>
   {/snippet}
 
@@ -707,8 +707,8 @@
           >
         {/if}
         {#if hasStep}
-          <span class="chat__fact" class:chat__fact--due={stepDue}>
-            <span class="chat__fact-label">{t('mail.next_step', locale)}</span>
+          <span class="chat__fact chat__fact--step" class:chat__fact--due={stepDue}>
+            <span class="chat__fact-label">{t('mail.next_step', locale)}<span aria-hidden="true"> ·</span></span>
             {#if conv.can_edit}
               <button type="button" class="fact-act" aria-expanded={stepOpen}
                 aria-label={t('record.step_edit_aria', locale, { step: stepText })}
@@ -1301,6 +1301,17 @@
       white-space: normal;
       text-align: start;
     }
+    .chat__fact--step {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .chat__fact--step .chat__fact-label {
+      font-weight: 400;
+    }
+    .chat__fact--step .fact-act {
+      color: inherit;
+      font-weight: inherit;
+    }
     .chat__fact--ours {
       color: var(--heading-color);
       font-weight: 500;
@@ -1325,26 +1336,11 @@
     .chat__kind {
       display: inline-flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-2xs) var(--space-s);
+      align-items: center;
+      gap: var(--space-xs) var(--space-s);
     }
-    .chat__kind-q,
-    .chat__kind-later {
-      color: var(--text-faint);
-    }
-    .chat__kind-act,
-    .chat__kind-later {
-      padding: 0;
+    .chat__kind-q {
       color: var(--text-muted);
-      background: none;
-      border: 0;
-      font: inherit;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .chat__kind-later {
-      color: var(--text-faint);
-      text-decoration: none;
     }
     .chat__kindline {
       display: none;

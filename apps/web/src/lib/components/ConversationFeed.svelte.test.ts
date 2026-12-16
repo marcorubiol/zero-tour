@@ -2,10 +2,11 @@ import { QueryClient } from '@tanstack/svelte-query';
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { conversationListQueryOptions } from '$lib/conversation-list-query';
-import ChatRow, { commercialRow } from './ChatRow.svelte';
+import ChatRow, { chatProject } from './ChatRow.svelte';
 import ConversationFeed from './ConversationFeed.svelte';
+import ConversationTable from './ConversationTable.svelte';
 
-const project = { name: 'Vol Ras', initials: 'VR', accent: 'var(--accent-7)' };
+const project = chatProject({ name: 'Vol Ras', slug: 'vol-ras', initials: 'VR', accent: '7', icon: 'rings' });
 const href = '/app/cia/conversation/a';
 
 describe('Conversaciones (ADR-349)', () => {
@@ -14,8 +15,8 @@ describe('Conversaciones (ADR-349)', () => {
       props: {
         href, title: 'Teatre', words: ['sala', 'Girona'], at: '2026-11-03T19:00:00Z', when: '3 nov',
         next: 'mar', nextLabel: 'Volver el martes', due: true, last: '¿El domingo?',
+        details: { project, stage: 'Hablando' },
       },
-      context: new Map([[commercialRow, (url: string) => url === href ? { project, stage: 'Hablando' } : undefined]]),
     });
     expect(container.querySelector('.chat__words')?.textContent).toBe('sala · Girona');
     expect(container.querySelector('.mark--mini .mark__name')?.textContent).toBe('Vol Ras');
@@ -23,6 +24,23 @@ describe('Conversaciones (ADR-349)', () => {
     expect(container.querySelector('time')?.textContent).toBe('3 nov');
     expect(container.querySelector('.chat__when--next')?.textContent).toContain('mar');
     expect(container.querySelector('.chat__dot')).toBeTruthy();
+  });
+
+  it('uses the same automatic icon as the scope picker in conversations and gig threads', () => {
+    const show = { id: 'p', name: 'ZZZ Difusión Fixture', slug: 'zzz-difusion', status: 'active' };
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    const filters = { projectIds: [show.id], workspaceIds: [], enabled: true };
+    client.setQueryData(conversationListQueryOptions(filters, 0).queryKey, {
+      total: 1, items: [{ id: 'a', project_id: show.id, project: show, organization: { name: 'Teatre' }, tags: [], relation: 'talking' }],
+    });
+    const table = render(ConversationTable, {
+      props: { filters, conversationHref: () => href, projectMark: (_, fallback) => fallback ? chatProject(fallback) : null },
+      context: new Map([['$$_queryClient', client]]),
+    });
+    const thread = render(ChatRow, { href, title: 'Teatre', group: true, mark: chatProject(show) });
+    for (const { container } of [table, thread]) {
+      expect(container.querySelector('.mark__chip')?.getAttribute('data-icon')).toBe('stage');
+    }
   });
 
   it('combines open holds and active talks, skipping firm, expired and dormant deals across pages', async () => {
@@ -48,6 +66,7 @@ describe('Conversaciones (ADR-349)', () => {
     });
     const titles = () => [...container.querySelectorAll('.chat__title')].map((e) => e.textContent);
     expect(titles()).toEqual(['a', 'talk']);
+    expect(container.querySelectorAll('.mark__chip[data-icon="rings"]')).toHaveLength(2);
     await fireEvent.click(getByText('a'));
     expect(onoption).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), expect.anything());
     await fireEvent.click(getByText('Ver más'));

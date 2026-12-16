@@ -26,7 +26,7 @@
   import { CONVERSATIONS_WHOLE } from '$lib/conversation';
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
-  import { goto } from '$app/navigation';
+  import BlockHead from '$lib/components/BlockHead.svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON, mutateJSON } from '$lib/api';
   import StateBadge from '$lib/components/StateBadge.svelte';
@@ -38,10 +38,10 @@
   import { stepsDueBand, type StepsDueRow } from '$lib/steps-due-band';
   import { countConversationsByBolo, type BoloCounts, type ConversationBolo } from '$lib/conversation-relation';
   import { stepsDue } from '$lib/record-missing';
-  import { spaceCrumb, type Crumb } from '$lib/record-crumbs';
+  import { scrollWhenNamed } from '$lib/thread-reading.svelte';
   import { fmtMoneyCompact } from '$lib/money';
   import { dayMonth, dayMonthYear, localDayISO } from '$lib/datetime';
-  import { moduleLabel, modulesForKind, type ModuleKey } from '$lib/line-templates';
+  import { MODULE_KEYS, moduleLabel, modulesForKind, type ModuleKey } from '$lib/line-templates';
   import { blockDrawn } from '$lib/dashboard-blocks';
   import { appLocale, t } from '$lib/i18n';
   import { workspacesQueryOptions, activeProjectsQueryOptions } from '$lib/nav-queries';
@@ -108,12 +108,7 @@
     $linesQuery.data?.items.find((l) => l.slug === lineParam || l.id === lineParam) ?? null,
   );
 
-  // Address: Space › Project › Línea (the title names which).
-  let crumbs = $derived<Crumb[]>([
-    spaceCrumb($workspacesQuery.data?.items.find((w) => w.slug === workspaceSlug)?.name, workspaceSlug),
-    { label: activeProject?.name ?? projectSlug, href: `/app/${workspaceSlug}/project/${projectSlug}/` },
-    { label: t('create.line', locale) },
-  ]);
+  let projectHref = $derived(`/app/${workspaceSlug}/project/${projectSlug}/`);
 
   // ── Module stack (ADR-166: the kind's, fixed) ─────────────────────────
   let kindStack = $derived<ModuleKey[]>(activeLine ? modulesForKind(activeLine.kind) : []);
@@ -223,6 +218,11 @@
     }),
   );
 
+  // These are anchors into a stack. Keep deep links working while the line loads.
+  let activeModule = $derived(stack.find((key) => page.url.hash === `#mod-${key}`) ?? stack[0]);
+  let sections = $state<Partial<Record<ModuleKey, HTMLElement>>>({});
+  for (const key of MODULE_KEYS) scrollWhenNamed(`#mod-${key}`, () => sections[key]);
+
   type LineFee = { fee_amount: number | null; status: string };
   const feeStatsOptions = ownedStore(() => {
     const id = activeLine?.id ?? null;
@@ -315,17 +315,18 @@
   {:else if isError}
     <p class="load-fail" role="alert">{t('line.load_error', locale)}</p>
   {:else if notFound}
-    <RecordHead {crumbs} title={lineParam} />
+    <RecordHead crumbs={[]} title={lineParam} />
     <EmptyLine
       text={activeProject ? t('line.missing_in', locale, { name: activeProject.name }) : t('line.missing', locale)}
     >
-      <a class="empty-line__act" href={`/app/${workspaceSlug}/project/${projectSlug}/`}
+      <a class="empty-line__act" href={projectHref}
         >{activeProject ? t('line.back_to', locale, { name: activeProject.name }) : t('line.back_to_project', locale)}</a
       >
     </EmptyLine>
   {:else if activeLine}
-    <RecordHead {crumbs} title={activeLine.name}>
+    <RecordHead crumbs={[]} title={activeLine.name}>
       {#snippet facts()}
+        <a class="lenshead__frag" href={projectHref}>{activeProject?.name ?? projectSlug}</a>
         <span class="line-detail__kind">{@render lineKindSvg(activeLine!.kind)()} {lineKindLabel(activeLine!.kind)}</span>
         <StateBadge label={lineStatusLabel(activeLine!.status)} tone={LINE_STATUS_TONE[activeLine!.status] ?? 'neutral'} />
         {#if formatDateRange(activeLine!.start_date, activeLine!.end_date)}
@@ -397,9 +398,11 @@
     {/if}
 
     {#if stack.length > 1}
-      <nav class="line-detail__chips" aria-label={t('line.modules', locale)}>
+      <nav class="viewtabs line-detail__chips" aria-label={t('line.modules', locale)}>
         {#each stack as key (key)}
-          <a class="line-detail__chip" href={`#mod-${key}`}>{moduleLabel(key, locale)}</a>
+          <a class="viewtabs__tab line-detail__chip" href={`#mod-${key}`} aria-current={key === activeModule ? 'location' : undefined}>
+            {moduleLabel(key, locale)}
+          </a>
         {/each}
       </nav>
     {/if}
@@ -407,8 +410,16 @@
     <div class="line-detail__stack">
       {#each stack as key (key)}
         {@const Module = REGISTRY[key]}
-        <section class="line-detail__module" id={`mod-${key}`}>
-          <Module line={activeLine} {workspaceSlug} title={moduleLabel(key, locale)} />
+        {@const title = moduleLabel(key, locale)}
+        <section class="line-detail__module" id={`mod-${key}`} bind:this={sections[key]}>
+          {#if key === 'notes' && activeModule !== 'notes'}
+            <!-- Mount the permission check and collaborative socket only when Notes opens. -->
+            <BlockHead {title}>
+              <a class="block-head__act" href="#mod-notes">{t('line.open', locale)}</a>
+            </BlockHead>
+          {:else}
+            <Module line={activeLine} {workspaceSlug} {title} />
+          {/if}
         </section>
       {/each}
     </div>
@@ -513,28 +524,23 @@
       position: sticky;
       inset-block-start: var(--header-height);
       z-index: calc(var(--z-sticky) - 10);
-      display: flex;
-      gap: var(--space-l);
-      overflow-x: auto;
+      overflow: auto hidden;
+      scrollbar-width: none;
       overscroll-behavior-inline: contain;
       background: var(--bg);
-      border-block-end: var(--divider-light);
+      border-block-end: 0;
+      box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0 var(--border-color-light);
     }
     .line-detail__chip {
       flex: none;
       display: inline-flex;
       align-items: center;
       min-block-size: max(var(--touch-target), var(--control-size-m));
-      border-block-end: var(--line) solid transparent;
-      color: var(--text-muted);
-      font-size: var(--text-s);
-      font-weight: 500;
-      text-decoration: none;
+      margin-block-end: 0;
       outline-offset: calc(-1 * var(--focus-width));
     }
-    .line-detail__chip:is(:hover, :focus-visible) {
-      border-color: currentColor;
-      color: var(--heading-color);
+    .line-detail__chip[aria-current] {
+      font-weight: 600;
     }
 
     .line-detail__stack {
