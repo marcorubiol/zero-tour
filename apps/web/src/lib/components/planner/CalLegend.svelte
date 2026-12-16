@@ -14,7 +14,7 @@
    * on every single card.
    *
    * What is left is the grammar the drawing genuinely cannot say on its own —
-   * solid / dashed / `!` — and that grammar is not the month's, it belongs to
+   * solid / tentative / `!` — and that grammar is not the month's, it belongs to
    * all four views. So it leaves the sheet and lives in the Planner's overflow,
    * reachable from every one of them. A legend at the foot of a drawing three
    * screens tall is exactly where nobody who needs teaching will ever arrive;
@@ -39,7 +39,7 @@
     <dd class="marks__word">{confirmedLabel}</dd>
   </div>
   <div class="marks__row">
-    <dt class="marks__swatch marks__swatch--held" aria-hidden="true"></dt>
+    <dt class="marks__swatch marks__swatch--held grain guess" aria-hidden="true">?</dt>
     <dd class="marks__word">{holdLabel}</dd>
   </div>
   <div class="marks__row">
@@ -74,14 +74,12 @@
       background: var(--bg-ultra-light);
       border-color: color-mix(in oklch, var(--text-color) 22%, transparent);
     }
-    /* asked for — the dashed edge has to be READ, the grain is just SEEN */
     .marks__swatch--held {
-      border-style: dashed;
-      background-image: radial-gradient(
-        color-mix(in oklch, var(--text-color) 22%, transparent) 0.75px,
-        transparent 1.4px
-      );
-      background-size: 7px 7px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      line-height: 1;
     }
     /* a call to make. ONE shape and ONE colour: WHICH two collide is the red
        rule on the slips, and WHY is a sentence on the decision card. */
@@ -90,7 +88,7 @@
       align-items: center;
       justify-content: center;
       border: 0;
-      font-family: var(--font-mono);
+      font-weight: 600;
       font-size: var(--text-s);
       color: var(--signal-clash);
     }

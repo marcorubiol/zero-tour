@@ -240,7 +240,7 @@
       flex: none;
       align-items: center;
       gap: var(--space-s);
-      padding: var(--space-s) var(--space-m);
+      padding: var(--space-m);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .team-chat__close {
@@ -254,7 +254,7 @@
       color: var(--text-muted);
       background: none;
       border: 0;
-      border-radius: var(--radius-circle);
+      border-radius: var(--radius-m);
       cursor: pointer;
     }
     .team-chat__close:hover {
@@ -271,9 +271,9 @@
       gap: var(--seg-inset);
       min-inline-size: 0;
       padding: var(--seg-inset);
-      background: var(--seg-track);
-      border: var(--border-size) solid var(--seg-edge);
-      border-radius: var(--radius);
+      background: var(--bg-light);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
     }
     .team-chat__tab {
       appearance: none;
@@ -284,7 +284,7 @@
       min-block-size: max(var(--control-size-m), var(--touch-target));
       padding-inline: var(--space-s);
       border: 0;
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-m);
       background: none;
       color: var(--text-muted);
       font: inherit;
@@ -299,9 +299,9 @@
       white-space: nowrap;
     }
     .team-chat__tab[aria-selected='true'] {
-      background: var(--seg-on);
+      background: var(--dialog-paper);
       color: var(--heading-color);
-      font-weight: 500;
+      font-weight: 600;
       box-shadow: var(--box-shadow-1);
     }
     .team-chat__tab:focus:not(:focus-visible),

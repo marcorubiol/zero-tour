@@ -8,7 +8,7 @@
    *
    * A performance carries a thin dark band on top — dark is «función», as on
    * the strip — with its venue and, when there is one before the curtain,
-   * the hour you have to be there («CARGA 16H»). The project speaks once, by
+   * the hour you have to be there («Carga 16h»). The project speaks once, by
    * its monogram; the state only when it is not closed (never «Confirmada»).
    * A clash is said inside the box it is about.
    */
@@ -101,7 +101,7 @@
       max-inline-size: var(--pass-width);
       overflow: hidden;
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-m);
+      border-radius: var(--radius-l);
       background: var(--bg-ultra-light);
       color: inherit;
       text-decoration: none;
@@ -131,10 +131,8 @@
       padding: var(--space-xs) var(--space-s);
       background: var(--surface-focus);
       color: var(--surface-focus-muted);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-xs);
     }
     .dbox__place {
       min-inline-size: 0;
@@ -169,7 +167,6 @@
       font-size: var(--text-xs);
     }
     .dbox__at {
-      font-family: var(--font-mono);
       font-size: var(--text-s);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -189,7 +186,8 @@
       display: flex;
       align-items: center;
       gap: var(--space-xs);
-      font-family: var(--font-display);
+      font-weight: var(--heading-font-weight);
+      overflow-wrap: anywhere;
       font-size: var(--text-l);
       line-height: 1.15;
     }
@@ -222,7 +220,7 @@
       grid-template-columns: 3.5rem minmax(0, 1fr) auto;
       gap: var(--space-xs);
       padding: var(--space-xs) var(--space-s);
-      min-block-size: 2.5rem;
+      min-block-size: max(var(--touch-target), var(--control-size-m));
     }
     /* «all day» / «todo el día» in place of an hour (25-11): two short lines
        at most, never over the mark beside it. */
@@ -247,7 +245,7 @@
     }
     .dbox--compact .dbox__what {
       display: inline-flex;
-      font-family: inherit;
+      font-weight: 500;
       font-size: var(--text-s);
       line-height: 1.3;
     }

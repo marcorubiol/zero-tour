@@ -578,7 +578,7 @@
           {#if later}
             <section class="bucket">
               <button type="button" class="bucket__head later" aria-expanded={laterOpen} onclick={() => (laterOpen = !laterOpen)}>
-                <span class="bucket__label eyebrow eyebrow--sub">{t('desk.bucket_later', locale)}</span>
+                <span class="bucket__label">{t('desk.bucket_later', locale)}</span>
                 <span class="bucket__date">{laterText(later)}</span>
                 <span class="bucket__count" aria-hidden="true">{laterOpen ? '↑' : '↓'}</span>
               </button>
@@ -588,7 +588,7 @@
         {:else}
           <section class="bucket" class:bucket--today={bucket.sortKey === 0}>
             <header class="bucket__head" class:bucket__head--overdue={bucket.overdue && urgent.holds}>
-              <span class="bucket__label eyebrow eyebrow--sub"
+              <span class="bucket__label"
                 >{bucket.labelKey === 'weekday' ? bucket.weekday : t(`desk.bucket_${bucket.labelKey}`, locale)}</span
               >
               {#if bucket.dateLabel}<span class="bucket__date">{bucket.dateLabel}</span>{/if}
@@ -976,15 +976,13 @@
   .row__remove:hover {
     color: var(--signal-error);
   }
-  /* «Ahora no» (ADR-232): a word in the verb's mono, faint; on a mouse it
+  /* «Ahora no» (ADR-232): a quiet secondary verb; on a mouse it
      shows with the row, like the ×. Its button is the Menu's. */
   .row__acts :global(.row__aside) {
     padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing);
     color: var(--text-faint);
     white-space: nowrap;
     cursor: pointer;
@@ -1042,9 +1040,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing);
     color: var(--text-faint);
     cursor: pointer;
   }
@@ -1145,20 +1141,20 @@
   }
   .bucket__count {
     margin-inline-start: auto;
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
   }
   /* Today is the app's one «today» (tokens.css `--today-*`), never a colour. */
   .bucket--today .bucket__label {
-    --eyebrow-color: var(--today-ink);
+    color: var(--today-ink);
     font-weight: var(--today-weight);
   }
   .bucket__head--overdue .bucket__label {
-    --eyebrow-color: var(--signal-urgent-strong);
+    color: var(--signal-urgent-strong);
   }
   .bucket__date {
-    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-xs);
     color: var(--text-faint);
   }
@@ -1177,16 +1173,13 @@
   }
   .run {
     display: grid;
-    grid-template-columns: 7rem 1fr;
+    grid-template-columns: 7rem minmax(0, 1fr);
     align-items: start;
   }
-  /* The day and the kind in the margin speak in the body face (Hoy,
-     23-11-2026): mono capitals stay for nothing in this block. */
   .bucket__label {
-    font-family: var(--font-sans);
     font-size: var(--text-s);
-    letter-spacing: 0;
-    text-transform: none;
+    font-weight: 500;
+    color: var(--text-muted);
   }
   .run__label {
     font-size: var(--text-s);

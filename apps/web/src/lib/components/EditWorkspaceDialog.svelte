@@ -273,6 +273,11 @@
     }
 
     .ews__address-current {
+      flex-wrap: wrap;
+      padding: var(--space-s);
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
+      overflow-wrap: anywhere;
       display: flex;
       align-items: baseline;
       gap: var(--space-m);
@@ -280,14 +285,13 @@
     }
 
     .ews__address-url {
-      font-family: var(--font-mono);
+      font-weight: 500;
       font-size: var(--text-s);
       color: var(--text-color);
     }
 
     .ews__address-alias,
     .ews__address-pending {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       color: var(--text-muted);
     }
@@ -297,6 +301,7 @@
     }
 
     .ews__address-claim {
+      flex-wrap: wrap;
       display: flex;
       align-items: center;
       gap: var(--space-s);

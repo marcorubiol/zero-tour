@@ -39,15 +39,17 @@
 <style>
   @layer components {
     .bolo-line {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-2xs) var(--space-s);
       margin: 0;
       font-size: var(--text-s);
     }
     .bolo-line__eye {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-weight: 500;
+      color: var(--text-muted);
     }
   }
 </style>

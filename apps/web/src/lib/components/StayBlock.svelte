@@ -911,7 +911,7 @@
       color: var(--text-color);
       font: inherit;
       font-size: var(--text-s);
-      font-weight: 400;
+      font-weight: 500;
       text-align: start;
       overflow-wrap: anywhere;
       cursor: pointer;
@@ -924,7 +924,7 @@
     }
     .stay__name {
       font-size: var(--text-s);
-      font-weight: 400;
+      font-weight: 500;
       color: var(--text-color);
       overflow-wrap: anywhere;
     }
@@ -1057,7 +1057,7 @@
       border-radius: var(--radius-circle);
       background: var(--bg-box);
       color: var(--text-muted);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
     }
 
     /* Hotels Zerø Tour proposes (ADR-326): each one a Proposal; the person's own
@@ -1068,7 +1068,7 @@
     }
     .stay__proposals-head {
       color: var(--text-muted);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       font-weight: 500;
     }
     .stay__proposal-list {
@@ -1179,13 +1179,12 @@
       cursor: pointer;
     }
     .stay__date-kicker {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
     }
     .stay__date-val {
+      font-variant-numeric: tabular-nums;
       font-size: var(--text-s);
       font-weight: 500;
       color: var(--heading-color);
@@ -1287,10 +1286,7 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-s);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .stay__sub-preview {
@@ -1321,7 +1317,7 @@
       color: var(--heading-color);
     }
     .stay__room-hint {
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .stay__room-count {
@@ -1352,7 +1348,7 @@
     }
     .stay__preset--sm {
       padding: var(--line) var(--space-xs);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
     }
     .stay__preset--on {
       background: var(--heading-color);

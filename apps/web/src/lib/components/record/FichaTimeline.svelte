@@ -14,7 +14,7 @@
     tail?: string | null;
     past?: boolean;
     active?: boolean;
-    /** Dotted ring (`○`) — signals something missing in its natural place. */
+    /** Open ring (`○`) — signals something missing in its natural place. */
     missing?: boolean;
     /** Whether tapping this row opens its inline drawer (or triggers `onpick`). */
     interactive?: boolean;
@@ -30,7 +30,7 @@
    * FichaTimeline — the vertical schedule INSIDE the dark grown card.
    *
    * Matches Hoy Cards v4's timeline grammar verbatim (1px rail, 6px dot, 7px
-   * active dot, dotted ring for missing facts, 3-ink scale on `--surface-focus`),
+   * active dot, open ring for missing facts, 3-ink scale on `--surface-focus`),
    * with strict 1-drawer-at-a-time inline editing.
    */
   import type { Snippet } from 'svelte';
@@ -219,7 +219,7 @@
     }
     .ftl__item--missing .ftl__rail::after {
       background: var(--surface-focus);
-      border: var(--line-hairline) dashed var(--surface-focus-muted);
+      border: var(--line-hairline) solid var(--surface-focus-muted);
     }
     .ftl__item--free .ftl__rail::after {
       background: transparent;
@@ -273,8 +273,7 @@
       min-block-size: var(--control-size-s);
     }
     .ftl__h {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--text-s);
       font-variant-numeric: tabular-nums;
       color: var(--surface-focus-muted);
       white-space: nowrap;

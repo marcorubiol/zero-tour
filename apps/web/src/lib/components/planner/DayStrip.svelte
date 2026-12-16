@@ -315,8 +315,8 @@
     }
     .ds__empty {
       padding: var(--space-l) 0;
-      font-family: var(--font-display);
-      color: var(--text-faint);
+      font-size: var(--text-s);
+      color: var(--text-muted);
     }
     .ds__hd {
       display: flex;
@@ -340,11 +340,9 @@
     }
     .ds__l--k {
       display: flex;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
     }
     /* The document this row acts through — a quiet door, far right of the
        kind word. */
@@ -372,9 +370,8 @@
       position: absolute;
       inset-block-start: 0;
       transform: translateX(-50%);
-      font-family: var(--font-mono);
       font-size: var(--text-2xs);
-      color: var(--text-faint);
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
     .ds__rows {
@@ -416,7 +413,6 @@
       inset-inline-start: 0.375rem;
       display: inline-flex;
       overflow: hidden;
-      font-family: var(--font-mono);
       font-size: var(--text-2xs);
       font-weight: 400;
       color: var(--text-muted);
@@ -427,7 +423,11 @@
        into place — its neighbours, keyed unchanged, never move. */
     .ds__nowd {
       font-style: normal;
-      animation: ds-minute var(--duration-fast) ease-out;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ds__nowd {
+        animation: ds-minute var(--duration-fast) ease-out;
+      }
     }
     @keyframes ds-minute {
       from {
@@ -469,8 +469,7 @@
     }
     .ds__r[data-family='hold'] .ds__b,
     .ds__r[data-family='proposed'] .ds__b {
-      border-style: dashed;
-      background: none;
+      background: var(--bg-ultra-light);
     }
     /* The bar's own two hours, OUTSIDE it and on its line. Outside, because a
        9px rule has no room to hold a number without becoming a box; on its
@@ -483,10 +482,9 @@
       position: absolute;
       inset-block-start: 50%;
       transform: translateY(-50%);
-      font-family: var(--font-mono);
       font-size: var(--text-2xs);
       font-weight: 400;
-      color: var(--text-faint);
+      color: var(--text-muted);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
@@ -518,10 +516,9 @@
       inset-block-start: calc(50% + 0.5625rem);
       inset-inline-start: 50%;
       transform: translateX(-50%);
-      font-family: var(--font-mono);
       font-size: var(--text-2xs);
       font-weight: 400;
-      color: var(--text-faint);
+      color: var(--text-muted);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
@@ -535,9 +532,7 @@
       inset-block-start: 0;
       margin-inline-start: var(--space-xs);
       font-style: normal;
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
     /* THE GLOSS FALLS TOWARDS THE MIDDLE, never towards the wall. It always
        hung to the right of its hour, which is free real estate for a load-in
@@ -583,7 +578,7 @@
     }
     /* ── The asked-for dates: the day's ledger of the unplaced ───────── */
     .ds__unp {
-      border-block-start: var(--line-hairline) dotted var(--border-color-light);
+      border-block-start: var(--divider-light);
     }
     .ds__r--unp {
       min-block-size: 0;
@@ -595,11 +590,8 @@
     }
     .ds__nohour {
       font-style: normal;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
     }
 
     /* THE GLOSS FALLS BEFORE THE ASSERTION: on a narrow track the step's NAME

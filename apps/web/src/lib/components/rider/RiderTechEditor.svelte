@@ -85,7 +85,7 @@
         </li>
       {/each}
     </ul>
-    <button type="button" class="rted__add hit" data-testid={`${idPrefix}-backline-add`} onclick={addPiece}>+ {t('rider_tech.add_piece', locale)}</button>
+    <button type="button" class="rted__add verb hit" data-testid={`${idPrefix}-backline-add`} onclick={addPiece}>+ {t('rider_tech.add_piece', locale)}</button>
   </details>
 
   <details class="rted__block" open={open || inputs.length > 0} data-testid={`${idPrefix}-inputs`}>
@@ -104,7 +104,7 @@
         </li>
       {/each}
     </ul>
-    <button type="button" class="rted__add hit" data-testid={`${idPrefix}-inputs-add`} onclick={addChannel}>+ {t('rider_tech.add_channel', locale)}</button>
+    <button type="button" class="rted__add verb hit" data-testid={`${idPrefix}-inputs-add`} onclick={addChannel}>+ {t('rider_tech.add_channel', locale)}</button>
   </details>
 </div>
 
@@ -112,6 +112,8 @@
   @layer components {
     .rted {
       display: grid;
+      container-type: inline-size;
+      font-size: var(--text-s);
       gap: var(--space-s);
     }
     .rted__block {
@@ -131,21 +133,36 @@
     }
     .rted__row {
       display: grid;
-      gap: var(--space-2xs);
+      gap: var(--space-xs);
       align-items: center;
       padding-block-end: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .rted__row--piece {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)) auto;
+      grid-template-columns: 1fr 2fr 1fr 2fr auto;
     }
     .rted__row--channel {
-      grid-template-columns: 4rem repeat(auto-fit, minmax(min(100%, 7rem), 1fr)) auto;
+      grid-template-columns: 4rem repeat(3, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr)) auto;
+    }
+    @container (max-width: 40rem) {
+      .rted__row--piece,
+      .rted__row--channel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .rted__row button {
+        justify-self: end;
+        grid-column: 2;
+      }
+    }
+    .rted__row button {
+      min-inline-size: var(--touch-target);
+      min-block-size: var(--touch-target);
     }
     .rted__in {
       box-sizing: border-box;
       min-inline-size: 0;
-      min-block-size: var(--control-size-s);
+      inline-size: 100%;
+      min-block-size: max(var(--control-size-s), var(--touch-target));
       padding: var(--space-2xs) var(--space-xs);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--btn-border-radius);
@@ -160,16 +177,11 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-2xs);
-      white-space: nowrap;
+      min-block-size: var(--touch-target);
     }
     .rted__add {
       justify-self: start;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--text-muted);
-      font: inherit;
-      cursor: pointer;
+      min-block-size: var(--touch-target);
     }
   }
 </style>

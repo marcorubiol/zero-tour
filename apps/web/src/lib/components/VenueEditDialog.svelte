@@ -244,15 +244,15 @@
 
     .venue-edit__contact-row {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr auto;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
       gap: var(--space-xs);
       align-items: end;
       --field-label-width: 100%;
     }
 
     .venue-edit__contact-remove {
-      inline-size: 2rem;
-      block-size: 2rem;
+      inline-size: var(--pick-row);
+      block-size: var(--pick-row);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--btn-border-radius);
       background: none;
@@ -264,6 +264,18 @@
       border-color: var(--signal-error);
     }
 
+    @media (max-width: 47.999rem) {
+      .venue-edit__contact-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        padding-block: var(--space-s);
+        border-block-start: var(--line-hairline) solid var(--border-color-light);
+      }
+      .venue-edit__contact-remove {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        align-self: center;
+      }
+    }
     .venue-edit__notes {
       margin-block-start: var(--space-m);
     }

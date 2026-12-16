@@ -83,26 +83,9 @@
    * RecordPass — the «pase» of a performance's page (ADR-139 p2; brief
    * `ficha-pase`): the filled piece, with its stub inside.
    *
-   *   [mark] FUNCIÓN · EN 3 DÍAS                        [● Confirmada ▾]
-   *   SÁB 21 NOV                                  Gota
-   *   20h30                                 Teatre Municipal / Girona
-   *   ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ perforación ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-   *   POR CERRAR
-   *   ▬▬ Estado  ▬▬ Horas  ▬▬ Equipo  ┄┄ Hoja
-   *   [ Hoja de ruta, sin compartir                  [Compartir] ]
-   *   [Hablar 3] [Llamar] [Mapa] [Hoja]
-   *
-   * The pass has the size of a phone's and never stretches (380 px; less
-   * only where the screen is less): on a desktop it is a ticket on the
-   * page, not a banner. The piece is the ONE filled surface of the screen
-   * (ADR-209): its own ink, the monogram retinted through IdentityMark's
-   * contract. The figure is the hour (the date above it in mono); the state
-   * is a tag that opens the menu to change it. Without an hour the date
-   * rules («Vie 11», and «Diciembre · sin hora» in amber above it). The stub
-   * is cut from the piece by a perforation and lives on its ink: a segment
-   * per box (open ones dashed, in neutral; amber only for what has hurry), a
-   * row with its verb for each open one. No count and no prize: lo que falta
-   * no es una deuda (lista de preparación).
+   * The hour or day leads, with the show and place alongside it.
+   * A fine rule separates the holder or readiness list from the header.
+   * Open items stay hollow, completed items fill, urgency has its own ink.
    *
    * It draws what it is given and derives nothing: boxes and lines come from
    * `performanceReadiness` / `performanceMissing` (`$lib/record-missing`).
@@ -159,7 +142,7 @@
     /** What was closed by hand, said quietly under the list. */
     closed?: readonly PassClosed[];
     /** READ MODE (ADR-224): the pass of someone with no account. Nothing on the
-        piece is tappable or asks for anything; the stub is `stubLine`, a mono
+        piece is tappable or asks for anything; the stub is `stubLine`, a single
         line that says whose sheet this is, instead of the boxes. */
     read?: boolean;
     stubLine?: string | null;
@@ -211,7 +194,7 @@
 
   let day = $derived(dayParts(dayIso, locale));
   let dayEnd = $derived(dayIsoEnd && dayIsoEnd !== dayIso ? dayParts(dayIsoEnd, locale) : null);
-  /** «sáb 21 nov» (a span: «sáb 21 nov – lun 23 nov»), the mono line over the hour. */
+  /** «sáb 21 nov» (a span: «sáb 21 nov – lun 23 nov»), the line over the hour. */
   let dateLine = $derived(dayEnd ? `${day.short} – ${dayEnd.short}` : day.short);
   /** The room and the city, one line each. */
   let placeLines = $derived(place.split(' · ').filter(Boolean));
@@ -307,8 +290,6 @@
     {/if}
 
     {#if stubLine}
-      <!-- Read mode: the stub is one mono line, cut from the piece like the other. -->
-      <div class="pass__perf" aria-hidden="true"></div>
       <p class="pass__stubline" data-testid={stubTestid}>{stubLine}</p>
     {/if}
 
@@ -323,8 +304,6 @@
       {/if}
     {/if}
     {#if mode !== 'gig' ? shownBoxes.length > 0 : gigOpen && lines.length > 0}
-      <!-- The stub, cut from the piece: the perforation with its two notches. -->
-      <div class="pass__perf" aria-hidden="true"></div>
       <div class="stub" data-testid="pass-stub">
         <p class="stub__head">
           <!-- «Falta» only when something is: a stub with every box done says it is ready. -->
@@ -429,8 +408,7 @@
     }
 
     /* THE FILLED PIECE (design-system rules 1 and 2): the one surface of the
-       screen with a fill, its own ink, the monogram retinted over it. The
-       stub is inside it: one object, cut by a perforation. */
+       screen with a fill, its own ink, the monogram retinted over it. */
     .pass__piece {
       display: grid;
       gap: var(--space-s);
@@ -452,10 +430,7 @@
     .pass__eye {
       display: flex;
       align-items: center;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--surface-focus-muted);
     }
     .pass__mark {
@@ -477,6 +452,9 @@
       color: inherit;
       font: inherit;
       font-size: var(--text-s);
+      font-weight: 500;
+    }
+    .pass__tag-slot :global(button.pass__tag) {
       cursor: pointer;
     }
     .pass__tag-slot :global(button.pass__tag:hover) {
@@ -503,12 +481,10 @@
     }
     .pass__when {
       display: grid;
+      gap: var(--space-2xs);
     }
     .pass__date {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--surface-focus-muted);
     }
     /* «Sin hora» is open, not alarming: the ink of the date, with no amber
@@ -517,7 +493,9 @@
       color: var(--surface-focus-ink);
     }
     .pass__time {
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--display-pass-fit);
       line-height: 1;
       font-variant-numeric: tabular-nums;
@@ -528,10 +506,7 @@
     }
     /* The end of a range, under the figure: the date's voice, in its ink. */
     .pass__until {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--surface-focus-ink);
     }
     .pass__where {
@@ -540,9 +515,12 @@
       gap: var(--space-2xs);
       text-align: end;
       min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
     .pass__show {
-      font-family: var(--font-display);
+      font-family: var(--heading-font-family);
+      font-weight: var(--heading-font-weight);
+      letter-spacing: var(--heading-letter-spacing);
       font-size: var(--display-pass-show) /* headline: the pass's show under its hour (brief ficha-pase) */;
       line-height: 1.05;
       text-wrap: balance;
@@ -614,10 +592,7 @@
 
     .pass__saved {
       margin-inline-end: var(--space-s);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
       color: var(--surface-focus-muted);
     }
     .pass__tag-slot {
@@ -672,37 +647,14 @@
       }
     }
 
-    /* THE PERFORATION: a dashed line across the piece with a notch cut at
-       each edge, in the page's own colour. */
-    .pass__perf {
-      position: relative;
-      margin-inline: calc(-1 * var(--space-m));
-      border-block-start: var(--line-hairline) dashed var(--surface-focus-faint);
+    .pass__stubline,
+    .stub {
+      padding-block-start: var(--space-s);
+      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
     }
-    .pass__perf::before,
-    .pass__perf::after {
-      content: '';
-      position: absolute;
-      inset-block-start: -0.5rem;
-      inline-size: 1rem;
-      block-size: 1rem;
-      border-radius: var(--radius-50);
-      background: var(--bg);
-    }
-    .pass__perf::before {
-      inset-inline-start: -0.5rem;
-    }
-    .pass__perf::after {
-      inset-inline-end: -0.5rem;
-    }
-
-    /* Read mode's stub: whose sheet this is, in mono, on the piece's ink. */
     .pass__stubline {
       margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--surface-focus-muted);
     }
     /* A read piece with a stub line has its acts right under it, no rule. */
@@ -711,9 +663,6 @@
       border-block-start: 0;
     }
 
-    /* THE STUB: «por cerrar», a segment per box with its name under it, and
-       a row for each open one with its verb. Open is neutral (dashed line,
-       the piece's ink, a faint fill); amber only for what has hurry. */
     .stub {
       display: grid;
       gap: var(--space-xs);
@@ -724,10 +673,7 @@
       align-items: baseline;
       gap: var(--space-s);
       margin: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-s);
       color: var(--surface-focus-muted);
     }
     .stub__boxes {
@@ -747,11 +693,10 @@
     }
     .stub__mark {
       block-size: 0.375rem;
-      border: var(--line-hairline) dashed var(--surface-focus-faint);
+      border: var(--line-hairline) solid var(--surface-focus-faint);
       border-radius: var(--radius-xs);
     }
     .stub__box--urgent .stub__mark {
-      border-style: solid;
       border-color: var(--signal-urgent-on-focus);
     }
     .stub__box--done .stub__mark {
@@ -893,9 +838,7 @@
     }
     .stub__meta {
       margin-inline-start: var(--space-s);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
       color: var(--surface-focus-faint);
     }
     .stub__verbs {
@@ -962,7 +905,7 @@
       white-space: normal;
       text-align: center;
     }
-    /* A piece with no stub has no perforation either: the acts need no rule. */
+    /* Actions follow a short header directly. */
     .pass__lead + .pass__acts,
     .pass__place-edit + .pass__acts {
       padding-block-start: 0;
@@ -1030,11 +973,6 @@
         border: var(--line-hairline) solid CanvasText;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
-      }
-      .pass--read .pass__perf::before,
-      .pass--read .pass__perf::after {
-        background: Canvas;
-        border: var(--line-hairline) solid CanvasText;
       }
       .pass--read .pass__acts {
         display: none;

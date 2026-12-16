@@ -340,7 +340,7 @@
           </div>
         </form>
       {:else}
-        <button type="button" class="rider__add hit" data-testid="project-rider-publish" onclick={openPublish}>
+        <button type="button" class="rider__add btn--secondary btn--s" data-testid="project-rider-publish" onclick={openPublish}>
           + {t(latest ? 'rider.publish' : 'rider.publish_first', locale)}
         </button>
       {/if}
@@ -465,13 +465,27 @@
   @layer components {
     .rider {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
       gap: var(--space-m);
     }
     .rider__current,
     .rider__share {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      overflow-wrap: anywhere;
       gap: var(--space-xs);
       justify-items: start;
+    }
+    .rider__current {
+      padding: var(--space-m);
+      background: var(--bg-ultra-light);
+      border: var(--divider-light);
+      border-radius: var(--radius-xl);
+    }
+    .rider__share {
+      padding-block-start: var(--space-m);
+      border-block-start: var(--divider-light);
     }
     .rider__line {
       display: flex;
@@ -481,14 +495,15 @@
       margin: 0;
     }
     .rider__ver {
-      font-family: var(--font-mono);
+      padding: var(--space-2xs) var(--space-xs);
+      background: var(--bg-light);
+      border-radius: var(--radius-s);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
     .rider__title {
-      font-size: var(--text-s);
+      font-size: var(--text-m);
       font-weight: 500;
       color: var(--heading-color);
     }
@@ -506,41 +521,24 @@
       overflow-wrap: anywhere;
     }
     .rider__label {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .rider__share > .rider__label {
+      color: var(--heading-color);
+      font-size: var(--text-m);
+      font-weight: 600;
     }
     .rider__url {
       margin: 0;
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       color: var(--text-color);
       overflow-wrap: anywhere;
       user-select: all;
     }
     .rider__add {
-      appearance: none;
       justify-self: start;
-      min-block-size: var(--control-size-s);
-      padding: 0 var(--space-s);
-      border: var(--line-hairline) dashed var(--border-color-dark);
-      border-radius: var(--radius-circle);
-      background: transparent;
-      color: var(--text-muted);
-      font: inherit;
-      font-size: var(--text-xs);
-      font-weight: 500;
-      cursor: pointer;
-      transition: background var(--transition), border-color var(--transition), color var(--transition);
-    }
-    @media (hover: hover) {
-      .rider__add:hover {
-        border-style: solid;
-        background: var(--bg-box);
-        color: var(--text-color);
-      }
     }
     .rider__confirm {
       display: grid;
@@ -558,9 +556,10 @@
       display: grid;
       gap: var(--space-s);
       justify-self: stretch;
-      padding: var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-m);
+      padding: var(--space-m);
+      border: var(--divider-light);
+      grid-template-columns: minmax(0, 1fr);
+      border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
     }
     .rider__field {
@@ -570,7 +569,7 @@
     .rider__in {
       box-sizing: border-box;
       inline-size: 100%;
-      min-block-size: var(--control-size-s);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
       padding: var(--space-2xs) var(--space-xs);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--btn-border-radius);
@@ -591,22 +590,29 @@
       justify-content: center;
       min-block-size: var(--touch-target);
       padding: var(--space-xs) var(--space-s);
-      border: var(--line-hairline) dashed var(--border-color-dark);
+      border: var(--divider-light);
       border-radius: var(--btn-border-radius);
-      background: var(--bg);
+      background: var(--bg-light);
+      overflow-wrap: anywhere;
       color: var(--text-color);
       font-size: var(--text-s);
       cursor: pointer;
     }
+    .rider__upload:focus-within {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
     .rider__upload input {
       position: absolute;
       inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
       opacity: 0;
       cursor: pointer;
     }
 
     .rider__history-sum {
-      font-size: var(--text-xs);
+      font-size: var(--text-s);
       color: var(--text-muted);
       cursor: pointer;
     }

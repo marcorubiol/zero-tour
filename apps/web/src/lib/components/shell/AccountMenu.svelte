@@ -76,6 +76,28 @@
 </Menu>
 
 <style>
+  :global(.menu:has(> .menu-header)) {
+    inline-size: min(19rem, 100vw - 2 * var(--shell-gutter));
+    min-inline-size: 0;
+    max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-s);
+    border-color: var(--dialog-edge);
+    border-radius: var(--radius-xl);
+    background: var(--dialog-paper);
+    box-shadow: var(--box-shadow-3);
+  }
+  :global(.menu:has(> .menu-header) :is(.menu__item, .theme-row)) {
+    min-block-size: max(var(--control-size-m), var(--touch-target));
+    border-radius: var(--radius-m);
+    font-weight: 500;
+  }
+  @media (hover: hover) {
+    :global(.menu:has(> .menu-header) .menu__item:hover) {
+      background: var(--bg-light);
+    }
+  }
   /* YOUR FACE (ADR-306, tarea 227): your monogram fills a --control-size-xs
      circle at the field's end; the dot is cut out of the field's paper.
      Open, it turns over like the chip at the island's other end. */

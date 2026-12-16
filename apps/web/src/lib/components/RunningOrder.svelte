@@ -1187,7 +1187,7 @@
               <span class="hours__body">
                 {#if liveNow?.current === i}<span class="ro__cue" data-testid="ro-now">{t('ficha.now', locale)}</span
                   >{:else if liveNow?.next === i && liveNow.minutes !== null}<span
-                    class="ro__cue ro__cue--soon"
+                    class="ro__cue"
                     class:ro__cue--urgent={soonAmber}
                     data-testid="ro-soon">{inWords(liveNow.minutes)}</span
                   >{/if}
@@ -1327,9 +1327,9 @@
     /* The list itself (columns, rows, fields, verbs) lives in
        `styles/hours.css`, shared with the travel stages. Only what is the
        running order's own stays here. */
-    /* The show is why the day exists: the serif, the strip's full ink. */
+    /* The show is why the day exists: the strip's full ink. */
     .ro__w--show {
-      font-family: var(--font-display);
+      font-weight: var(--heading-font-weight);
       font-size: var(--text-m);
     }
     /* The reader's own hour, when it is another (D-PRE-10): a gloss under
@@ -1371,9 +1371,7 @@
     }
     .ro__zone {
       margin: var(--space-2xs) 0 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     @container (max-width: 30rem) {
@@ -1435,7 +1433,7 @@
     }
     .ro--stops .hours__at {
       justify-self: end;
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-size: var(--text-xs);
       color: var(--text-muted);
     }
@@ -1494,7 +1492,7 @@
       background: var(--text-color);
     }
     .ro--stops .ro__show .hours__w {
-      font-family: var(--font-display);
+      font-weight: var(--heading-font-weight);
       font-size: var(--text-l);
     }
     /* Top bar of the schedule: label or «Rellenar el día» on the start,
@@ -1507,12 +1505,20 @@
       gap: var(--space-xs) var(--space-s);
       margin-block-end: var(--space-xs);
     }
+    .hours__acts {
+      flex-wrap: wrap;
+    }
+    .hours__act {
+      font-family: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: normal;
+    }
     .ro__kicker {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-weight: 500;
     }
     .ro--focus .ro__kicker {
       color: var(--surface-focus-faint);
@@ -1586,7 +1592,7 @@
     }
     .ro__ask-title {
       margin: 0;
-      font-family: var(--font-display);
+      font-weight: var(--heading-font-weight);
       font-size: var(--text-l);
       line-height: 1.2;
     }
@@ -1725,7 +1731,7 @@
        hour and the dot keep the name's line. */
     .ro--focus .ro__now,
     .ro--focus .ro__soon {
-      --ro-cue: calc(var(--text-2xs) * 1.6 + var(--space-2xs));
+      --ro-cue: calc(var(--text-xs) * 1.6 + var(--space-2xs));
     }
     .ro--focus .ro__now > .hours__line,
     .ro--focus .ro__soon > .hours__line {
@@ -1736,16 +1742,10 @@
       inset-block-end: 100%;
       inset-inline-start: 1.5rem;
       margin-block-end: var(--space-2xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       line-height: 1.6;
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
       white-space: nowrap;
       color: var(--surface-focus-muted);
-    }
-    .ro__cue--soon {
-      letter-spacing: var(--mono-letter-spacing-loose);
     }
     .ro__cue--urgent {
       color: var(--signal-urgent);
@@ -1758,7 +1758,7 @@
     }
     .ro--focus .ro__now .hours__w {
       display: block;
-      font-family: var(--font-display);
+      font-weight: var(--heading-font-weight);
       font-size: var(--display-piece-now);
       line-height: 1.08;
       text-wrap: balance;
@@ -1817,17 +1817,15 @@
       padding-block-start: var(--space-xs);
       border-block-start: var(--line-hairline) solid color-mix(in oklch, var(--surface-focus-ink) 8%, transparent);
     }
-    /* Ghost proposed schedule rows: whisper-quiet, neutral, never loud dashed boxes. */
+    /* A broken rail distinguishes the proposed schedule. */
     .ro--focus .ro__ghost::before {
       background: repeating-linear-gradient(to bottom, var(--surface-focus-rule) 0 2px, transparent 2px 5px);
     }
     .ro--focus .ro__ghost .hours__at,
     .ro--focus .ro__ghost .hours__w {
-      color: var(--surface-focus-faint);
-      opacity: 0.72;
+      color: var(--surface-focus-muted);
     }
     .ro--focus .ro__ghost .hours__line > .hours__body::before {
-      border-style: dotted;
       border-color: var(--surface-focus-faint);
       opacity: 0.65;
     }
@@ -1858,7 +1856,7 @@
       background: transparent;
       color: var(--text-muted);
       font: inherit;
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       cursor: pointer;
       transition: background var(--transition), color var(--transition), border-color var(--transition);
     }

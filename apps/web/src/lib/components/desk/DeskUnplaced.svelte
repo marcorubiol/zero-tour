@@ -160,9 +160,8 @@
     }
 
     .unplaced__meta {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      color: var(--text-faint);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
     }
 
     .unplaced__acts {
@@ -180,19 +179,21 @@
     }
 
     .unplaced__date {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
+      font-size: var(--text-s);
+      font-variant-numeric: tabular-nums;
       color: var(--text-color);
       background: var(--bg);
       border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius);
+      border-radius: var(--btn-border-radius);
       padding: var(--space-2xs) var(--space-xs);
     }
 
     .unplaced__act {
+      min-block-size: max(var(--control-size-s), var(--touch-target));
       padding: var(--space-2xs) var(--space-xs);
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius);
+      border-radius: var(--btn-border-radius);
       background: transparent;
       color: var(--text-muted);
       font-size: var(--text-xs);

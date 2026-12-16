@@ -56,6 +56,7 @@
   import { appLocale, LOCALE_TAG, t, tradeFor } from '$lib/i18n';
   import { spaceName } from '$lib/utils/identity';
   import { lineKindLabel } from '$lib/utils/line-kind';
+  import IdentityMark from './IdentityMark.svelte';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import { conversationAccessQueryOptions } from '$lib/conversation-access';
@@ -297,6 +298,18 @@
     day: 'M2.5 3.5h9v8h-9zM2.5 6h9M5 2v2.5M9 2v2.5',
     create: 'M7 2.5v9M2.5 7h9',
   };
+  const CREATE_ICON: Partial<Record<CreateKind, string>> = {
+    performance: ROW_ICON.performance,
+    date: ROW_ICON.day,
+    conversation: ROW_ICON.conversation,
+    task: 'M11.5 7v3.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h5M5 6.5 7 8.5 12 3',
+    note: 'M3 2h8v6.5L7.5 12H3zM7.5 12V8.5H11M5 5h4',
+    call: 'M2 3Q4 1 5 3l.8 1.8-1 1.4a9 9 0 0 0 3 3l1.4-1 1.8.8q2 1 0 3C6.5 12 2 7.5 2 3Z',
+    person: 'M9.25 4.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0ZM2.5 12a4.5 3.5 0 0 1 9 0',
+    expense: 'M3 2h8v10L9 11l-2 1-2-1-2 1ZM5 5h4M5 8h2',
+    deal: 'M2 5h10v6H2zM5 5V3h4v2M2 7.5h10M7 7.5V9',
+    import: 'M7 2v6M4 5l3 3 3-3M2 8v3h10V8',
+  };
   interface Row {
     token: string;
     kind: Kind;
@@ -311,6 +324,8 @@
     href?: string;
     /** for a found row without a page (a bolo): the vistazo it opens */
     peek?: PeekTarget;
+    symbol?: string | null;
+    project?: (typeof projectIndex)[number];
     /** for a project: its space, whose trade its kind word speaks (tarea 142) */
     workspaceId?: string;
     /** for a saved or recent scope: what it scopes, applied whole */
@@ -329,7 +344,7 @@
     note?: string;
   }
 
-  /** The row's small kind word, in the session's language. A «crear» row
+  /** Screen readers announce the kind even when the heading is out of view. A «crear» row
       has none: its name already says «nueva …». */
   const KIND_KEY: Record<Exclude<Kind, 'create' | 'scope'>, string> = {
     space: 'picker.kind_space',
@@ -359,23 +374,14 @@
    * line borrows its show's), a company by its name, a person by theirs —
    * the team, so with the house ring.
    */
-  function markFor(token: string): { kind: 'space' | 'project' | 'line' | 'person'; accent: string | null; initials: string | null; name: string; lineKind: string } {
+  function markFor(token: string) {
     const { kind, key } = parsePin(token);
-    if (kind === 'project') {
-      const p = projectIndex.find((x) => x.id === key);
-      return { kind, accent: p?.mark?.accent ?? null, initials: p?.mark?.initials ?? null, name: p?.name ?? '', lineKind: '' };
-    }
-    if (kind === 'line') {
-      const l = lineIndex.find((x) => x.id === key);
-      const p = l ? projectIndex.find((x) => x.id === l.projectId) : undefined;
-      return { kind, accent: p?.mark?.accent ?? null, initials: p?.mark?.initials ?? null, name: p?.name ?? l?.projectName ?? '', lineKind: l?.kind ?? '' };
-    }
-    return { kind, accent: null, initials: null, name: labelFor(token), lineKind: '' };
+    const line = kind === 'line' ? lineIndex.find((l) => l.id === key) : null;
+    const projectId = kind === 'project' ? key : line?.projectId;
+    const project = projectId ? projectIndex.find((p) => p.id === projectId) : null;
+    return { kind, line, project };
   }
 
-  // Placeholder examples — pulled per-user from their OWN loaded nav data
-  // (one space · project · line), never hardcoded: in a multi-tenant app a
-  // fixed "muk/mamemi" would leak one tenant's names to everyone.
   /** Lowercased and stripped of diacritics \u2014 "Vill\u00e9" \u2192 "ville". */
   function fold(s: string): string {
     return s
@@ -383,6 +389,8 @@
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
   }
+  // Longer help belongs in the field's tooltip, never in the typing area.
+  // Suggest only names available to this viewer.
   function hintWord(name: string): string {
     return fold(name).match(/[a-z0-9]{2,}/)?.[0] ?? '';
   }
@@ -392,24 +400,29 @@
       .map(hintWord)
       .filter(Boolean),
   );
-  let placeholder = $derived(
-    mode === 'add'
-      ? t('palette.add_placeholder', locale)
-      : mode === 'search'
-      ? examples.length > 0
-        ? t('palette.search_placeholder_try', locale, { examples: examples.map((e) => `“${e}”`).join(', ') })
-        : t('palette.search_placeholder', locale)
-      : examples.length > 0
-        ? t('palette.placeholder_try', locale, { examples: examples.map((e) => `“${e}”`).join(', ') })
-        : t('palette.placeholder', locale),
-  );
+  let searchHelp = $derived.by(() => {
+    if (mode === 'add') return undefined;
+    if (!examples.length) return t(mode === 'filter' ? 'palette.placeholder' : 'palette.search_placeholder', locale);
+    return t(mode === 'filter' ? 'palette.placeholder_try' : 'palette.search_placeholder_try', locale, {
+      examples: examples.map((word) => `“${word}”`).join(', '),
+    });
+  });
+  // The field stays short even in the phone capsule. The accessible name
+  // still names every axis of the filter.
+  const phone = new MediaQuery(MOBILE_QUERY, false);
+  let placeholder = $derived(t(
+    mode === 'add' ? 'palette.add_placeholder'
+      : mode === 'search' ? 'shell.search_everything'
+      : phone.current ? 'shell.search' : 'palette.placeholder',
+    locale,
+  ));
 
   function spaceRow(w: NavWorkspace, canDrill: boolean): Row {
     // Chokepoint: `name` feeds both the row and its "Drill into …" aria-label.
-    return { token: `s:${w.slug}`, kind: 'space', name: spaceName(w.name), path: '', drill: canDrill ? `s:${w.slug}` : null };
+    return { token: `s:${w.slug}`, kind: 'space', name: spaceName(w.name), symbol: w.mark_url, path: '', drill: canDrill ? `s:${w.slug}` : null };
   }
   function projectRow(p: (typeof projectIndex)[number], canDrill: boolean, path: string): Row {
-    return { token: `p:${p.id}`, kind: 'project', name: p.name, path, drill: canDrill ? `p:${p.id}` : null, workspaceId: p.workspaceId };
+    return { token: `p:${p.id}`, kind: 'project', name: p.name, project: p, path, drill: canDrill ? `p:${p.id}` : null, workspaceId: p.workspaceId };
   }
   function lineRow(l: (typeof lineIndex)[number], path: string): Row {
     return { token: `l:${l.id}`, kind: 'line', name: l.name, path, drill: null, lineKind: l.kind };
@@ -602,6 +615,8 @@
   });
   /** The rows the keys and ↵ move through: a stale one is not among them. */
   let flatRows = $derived(groups.flatMap((g) => g.rows).filter((r) => !r.stale));
+  let activeRow = $derived(flatRows[cur]);
+  let pinnable = $derived(activeRow && !GOES.has(activeRow.kind));
   let rowIndex = $derived(new Map(flatRows.map((r, i) => [r, i])));
   const optionId = (i: number) => `${uid}-opt-${i}`;
   /** The highlighted row, always one that exists (none with no rows). */
@@ -686,8 +701,6 @@
   }
 
   // Breadcrumb parts (label + optional up-target for the clickable crumbs).
-  // `space: true` marks the one crumb that is a space name — it opts out of the
-  // trail's uppercase (see .cmdk__crumb--space) so the norm is not fought by CSS.
   let crumb = $derived.by<{ label: string; up: string | null; here: boolean; space?: boolean }[]>(() => {
     if (query.trim())
       return [
@@ -770,7 +783,6 @@
   // the foot, its field where the island was and over the keyboard when it
   // is up (`--keyboard-inset`, the frame's measure), results above it and a
   // × where the «+» was.
-  const phone = new MediaQuery(MOBILE_QUERY, false);
   let panelEl: HTMLDivElement | undefined = $state();
   let layerEl: HTMLDialogElement | undefined = $state();
   // Closed without going anywhere (Esc, the scrim), the focus goes back to
@@ -894,6 +906,25 @@
   }
 </script>
 
+{#snippet scopeMark(token: string, dense = false)}
+  {@const g = markFor(token)}
+  {#if g.kind === 'person'}
+    <ScopeGlyph kind="person" name={labelFor(token)} home {dense} />
+  {:else if g.kind !== 'space'}
+    <IdentityMark
+      accent={g.project?.mark?.accent ?? 'var(--text-faint)'}
+      initials={g.project?.mark?.initials}
+      icon={g.project?.mark?.icon}
+      slug={g.project?.slug}
+      name={g.project?.name ?? g.line?.projectName}
+      kind={g.line?.kind}
+      size="var(--glyph)"
+      mini={dense}
+      decorative
+    />
+  {/if}
+{/snippet}
+
 {#if open}
   <!-- A modal <dialog> in the top layer, so it also opens over the sheet
        (⌘K with a sheet open), which is a modal itself. Esc is the
@@ -917,39 +948,35 @@
         tabindex="-1"
         onmousedown={(e) => e.stopPropagation()}
       >
-        {#if mode === 'filter'}
-          <!-- The pill's door: what it does is narrow, and it says so first. -->
-          <p class="cmdk__head">{t('palette.filter_head', locale)}</p>
-        {:else if mode === 'add'}
-          <!-- The frame's «+» (S5): what it does is make, and it says so first. -->
-          <p class="cmdk__head">{t('palette.add_head', locale)}</p>
+        {#if mode !== 'search'}
+          <p class="cmdk__head">{t(mode === 'filter' ? 'palette.filter_head' : 'palette.add_head', locale)}</p>
         {/if}
         <div class="cmdk__search">
           <span class="cmdk__field">
-          <svg viewBox="0 0 14 14" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-            <circle cx="6.2" cy="6.2" r="4.2" />
-            <path d="M9.4 9.4 12 12" />
-          </svg>
-          <input
-            bind:this={inputEl}
-            bind:value={query}
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-autocomplete="list"
-            aria-controls="{uid}-list"
-            aria-activedescendant={activeId}
-            readonly={jot.state === 'saving'}
-            {placeholder}
-            aria-label={t(mode === 'filter' ? 'palette.filter_aria' : mode === 'add' ? 'palette.add_head' : 'palette.search_aria', locale)}
-            oninput={() => {
-              drill = null;
-              cur = 0;
-              if (jot.state === 'failed') jot = { state: 'idle' };
-            }}
-            onkeydown={onInputKey}
-          />
-          <span class="cmdk__esc keys">{t('palette.esc', locale)}</span>
+            <svg viewBox="0 0 14 14" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <circle cx="6.2" cy="6.2" r="4.2" />
+              <path d="M9.4 9.4 12 12" />
+            </svg>
+            <input
+              bind:this={inputEl}
+              bind:value={query}
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-autocomplete="list"
+              aria-controls="{uid}-list"
+              aria-activedescendant={activeId}
+              readonly={jot.state === 'saving'}
+              {placeholder}
+              title={searchHelp}
+              aria-label={t(mode === 'filter' ? 'palette.filter_aria' : mode === 'add' ? 'palette.add_head' : 'palette.search_aria', locale)}
+              oninput={() => {
+                drill = null;
+                cur = 0;
+                if (jot.state === 'failed') jot = { state: 'idle' };
+              }}
+              onkeydown={onInputKey}
+            />
           </span>
           <!-- A phone's way out, where the island's «+» was (ADR-305). -->
           <button
@@ -959,26 +986,29 @@
               what: t(mode === 'filter' ? 'palette.filter_head' : mode === 'add' ? 'palette.add_head' : 'palette.search_aria', locale),
             })}
             onclick={() => (open = false)}
-            ><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" /></svg></button
+            title={t('palette.esc', locale)}
           >
+            <kbd>Esc</kbd>
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" /></svg>
+          </button>
         </div>
 
         <div class="cmdk__list" id="{uid}-list" role="listbox" aria-label={t('palette.results', locale)} bind:this={listEl}>
-          {#if mode !== 'add'}
-          <p class="cmdk__crumb">
-            {#each crumb as c, i (i)}
-              {#if i > 0}<span class="cmdk__crumb-sep" aria-hidden="true">›</span>{/if}
-              {#if c.here}
-                <span class:cmdk__crumb--space={c.space}>{c.label}</span>
-              {:else if c.up === ''}
-                <button type="button" class="cmdk__crumb-link" class:cmdk__crumb--space={c.space} onclick={goHome}>{c.label}</button>
-              {:else if c.up}
-                <button type="button" class="cmdk__crumb-link" class:cmdk__crumb--space={c.space} onclick={() => c.up && drillTo(c.up)}>{c.label}</button>
-              {:else}
-                <span class:cmdk__crumb--space={c.space}>{c.label}</span>
-              {/if}
-            {/each}
-          </p>
+          {#if mode !== 'add' && crumb.length > 1}
+            <p class="cmdk__crumb">
+              {#each crumb as c, i (i)}
+                {#if i > 0}<span class="cmdk__crumb-sep" aria-hidden="true">›</span>{/if}
+                {#if c.here}
+                  <span class:space-name={c.space}>{c.label}</span>
+                {:else if c.up === ''}
+                  <button type="button" class="cmdk__crumb-link" class:space-name={c.space} onclick={goHome}>{c.label}</button>
+                {:else if c.up}
+                  <button type="button" class="cmdk__crumb-link" class:space-name={c.space} onclick={() => c.up && drillTo(c.up)}>{c.label}</button>
+                {:else}
+                  <span class:space-name={c.space}>{c.label}</span>
+                {/if}
+              {/each}
+            </p>
           {/if}
 
           {#if nothingFound || (flatRows.length === 0 && !groups.some((g) => g.note))}
@@ -1017,45 +1047,48 @@
                   onclick={() => actRow(r)}
                 >
                   {#if r.kind === 'create' || r.kind === 'day' || r.kind === 'conversation' || r.kind === 'performance'}
-                    <!-- No es `ScopeGlyph`: eso dibuja SCOPES, y un día, un
-                         «crear», una conversación o una función no tienen marca
-                         propia (regla 7): su dibujo, en el trazo de las marcas. -->
-                    <span class="cmdk__icon" aria-hidden="true"
-                      ><svg viewBox="0 0 14 14"><path d={ROW_ICON[r.kind]} /></svg></span
-                    >
+                    <span class="cmdk__icon" aria-hidden="true">
+                      <svg viewBox="0 0 14 14"><path d={r.create ? CREATE_ICON[r.create.kind] ?? ROW_ICON.create : ROW_ICON[r.kind]} /></svg>
+                    </span>
                   {:else if r.kind === 'organization' || r.kind === 'venue'}
-                    <!-- Una organización de fuera, y una sala: su cuadrado (ADR-324). -->
-                    <span class="cmdk__mono"><ChatMonogram name={r.name} kind={r.kind === 'venue' ? 'theatre' : null} /></span>
+                    <span class="cmdk__icon"><ChatMonogram name={r.name} kind={r.kind === 'venue' ? 'theatre' : null} /></span>
                   {:else if r.kind === 'bolo'}
-                    <!-- El bolo no tiene marca: lleva la de su espectáculo (regla 7). -->
                     {@const showId = r.peek?.kind === 'bolo' ? r.peek.projectId : null}
                     {@const show = projectIndex.find((x) => x.id === showId)}
-                    <ScopeGlyph kind="project" accent={show?.mark?.accent ?? null} initials={show?.mark?.initials ?? null} name={show?.name ?? r.path} />
+                    <IdentityMark accent={show?.mark?.accent ?? 'var(--text-faint)'} icon={show?.mark?.icon}
+                      slug={show?.slug} name={show?.name ?? r.path} size="var(--glyph)" decorative />
+                  {:else if r.kind === 'contact'}
+                    <ScopeGlyph kind="person" name={r.name} />
                   {:else if r.kind === 'scope'}
-                    <!-- A scope: the glyph of the first thing it scopes. -->
-                    {@const first = r.tokens?.[0] ?? ''}
-                    {@const g = markFor(first)}
-                    <ScopeGlyph kind={g.kind} accent={g.accent} initials={g.initials} name={g.name} lineKind={g.lineKind} home />
-                  {:else}
-                    {#if r.kind === 'contact'}
-                      <!-- A contact from the book: a face from outside, no ring. -->
-                      <ScopeGlyph kind="person" name={r.name} />
-                    {:else}
-                      {@const g = markFor(r.token)}
-                      <ScopeGlyph kind={g.kind} accent={g.accent} initials={g.initials} name={g.name} lineKind={g.lineKind} home />
-                    {/if}
+                    {@render scopeMark(r.tokens?.[0] ?? '')}
+                  {:else if r.kind === 'person' || r.kind === 'line'}
+                    {@render scopeMark(r.token)}
                   {/if}
                   {#if r.kind !== 'create' && r.kind !== 'scope'}
-                    <span class="cmdk__kind">{r.kind === 'line' ? lineKindLabel(r.lineKind ?? '', locale) : t(KIND_KEY[r.kind], locale, undefined, r.workspaceId ? tradeFor(r.workspaceId) : undefined)}</span>
+                    <span class="visually-hidden">{r.kind === 'line' ? lineKindLabel(r.lineKind ?? '', locale) : t(KIND_KEY[r.kind], locale, undefined, r.workspaceId ? tradeFor(r.workspaceId) : undefined)}</span>
                   {/if}
-                  <span class="cmdk__name">
-                    {r.name}{#if r.kind === 'create' && r.path}<span class="cmdk__path">&nbsp;{r.path}</span>{:else if r.path}<span class="cmdk__path">{' · '}{r.path}</span>{/if}
+                  <span class="cmdk__name" class:space-name={r.kind === 'space'}>
+                    {#if r.kind === 'project'}
+                      <IdentityMark variant="full" name={r.name} accent={r.project?.mark?.accent} icon={r.project?.mark?.icon}
+                        slug={r.project?.slug} initials={r.project?.mark?.initials} size="var(--glyph)" decorative />
+                      <span class="visually-hidden">{r.name}</span>
+                    {:else if r.kind === 'space' && r.symbol}
+                      <IdentityMark variant="full" space={{ name: r.name, mark: r.symbol }} name={r.name} size="var(--glyph)" decorative />
+                      <span class="visually-hidden">{r.name}</span>
+                    {:else}
+                      {r.name}
+                    {/if}
+                    {#if r.path}<span class="cmdk__path">{r.path}</span>{/if}
                   </span>
-                  {#if mode === 'filter' && isStaged(r.token)}<span class="cmdk__added">✓ {t('palette.added', locale)}</span>{/if}
+                  {#if mode === 'filter' && isStaged(r.token)}
+                    <svg class="cmdk__check" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
+                    <span class="visually-hidden">{t('palette.added', locale)}</span>
+                  {/if}
                 </button>
                 {#if aside === 'open'}
-                  <button type="button" class="cmdk__aside" onclick={() => openRow(r)}>
-                    {t('palette.open', locale)} <span aria-hidden="true">↗</span>
+                  <button type="button" class="cmdk__aside" aria-keyshortcuts="Meta+Enter Control+Enter" onclick={() => openRow(r)}>
+                    <span class="cmdk__open-word">{t('palette.open', locale)}</span>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9" /></svg>
                   </button>
                 {:else if aside === 'narrow'}
                   <button
@@ -1070,8 +1103,10 @@
                     type="button"
                     class="cmdk__chev"
                     aria-label={t('palette.drill_into', locale, { name: r.name })}
-                    onclick={() => r.drill && drillTo(r.drill)}>›</button
+                    onclick={() => r.drill && drillTo(r.drill)}
                   >
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+                  </button>
                 {/if}
               </div>
             {/each}
@@ -1079,26 +1114,33 @@
         </div>
 
         {#if mode === 'filter'}
-        <div class="cmdk__staged">
-          <span class="cmdk__staged-lead">{t('palette.building', locale)}</span>
-          {#if staged.length === 0}
-            <span class="cmdk__staged-all">{t('palette.everything_none', locale)}</span>
-          {:else}
-            {#each staged as tok (tok)}
-              {@const g = markFor(tok)}
-              <span class="cmdk__tok">
-                <ScopeGlyph kind={g.kind} accent={g.accent} initials={g.initials} name={g.name} lineKind={g.lineKind} home dense />
-                <span class="cmdk__tok-label">{labelFor(tok)}</span>
-                <button type="button" class="cmdk__tok-x hit" aria-label={t('palette.unstage', locale, { name: labelFor(tok) })} onclick={() => toggleStage(tok)}>×</button>
-              </span>
-            {/each}
-          {/if}
-          <button type="button" class="cmdk__apply" onclick={apply}>
-            {staged.length === 0
-              ? t('palette.apply', locale)
-              : t(staged.length > 1 ? 'palette.apply_n_other' : 'palette.apply_n_one', locale, { n: staged.length })}
-          </button>
-        </div>
+          <div class="cmdk__staged">
+            <div class="cmdk__selection" role="group" aria-label={t('palette.building', locale)}>
+              {#if staged.length === 0}
+                <span class="cmdk__staged-all">{t('palette.everything_none', locale)}</span>
+              {:else}
+                {#each staged as tok (tok)}
+                  <span class="cmdk__tok">
+                    {@render scopeMark(tok, true)}
+                    <span class="cmdk__tok-label">{labelFor(tok)}</span>
+                    <button type="button" class="cmdk__tok-x hit" aria-label={t('palette.unstage', locale, { name: labelFor(tok) })} onclick={() => toggleStage(tok)}>×</button>
+                  </span>
+                {/each}
+              {/if}
+            </div>
+            <button
+              type="button"
+              class="cmdk__apply btn--primary btn--s"
+              onclick={apply}
+              aria-keyshortcuts="Shift+Enter"
+              title="{t('palette.hint_apply', locale)} ⇧↵"
+            >
+              {staged.length === 0
+                ? t('palette.apply', locale)
+                : t(staged.length > 1 ? 'palette.apply_n_other' : 'palette.apply_n_one', locale, { n: staged.length })}
+              <kbd class="keys" aria-hidden="true">⇧↵</kbd>
+            </button>
+          </div>
         {/if}
 
         {#if jot.state === 'failed'}
@@ -1112,14 +1154,14 @@
 
         <div class="cmdk__foot">
           <span class="keys"><b>↑↓</b> {t('picker.hint_move', locale)}</span>
-          {#if mode !== 'add'}
+          {#if activeRow?.drill}
             <span class="keys"><b>→</b> {t('palette.hint_drill', locale)}</span>
+          {:else if mode !== 'add' && (drill || query.trim())}
             <span class="keys"><b>←</b> {t('picker.hint_back', locale)}</span>
           {/if}
-          {#if mode === 'filter'}
+          {#if mode === 'filter' && pinnable}
             <span class="keys"><b>↵</b> {t('palette.hint_toggle', locale)}</span>
             <span class="keys"><b>⌘↵</b> {t('palette.open', locale)}</span>
-            <span class="keys"><b>⇧↵</b> {t('palette.hint_apply', locale)}</span>
           {:else if mode === 'add'}
             <span class="keys"><b>↵</b> {t('palette.add_hint', locale)}</span>
             {#if can.note && onJot && query.trim()}
@@ -1137,10 +1179,11 @@
             {/if}
           {:else}
             <span class="keys"><b>↵</b> {t('palette.open', locale)}</span>
-            <span class="keys"><b>⇧↵</b> {t('palette.narrow', locale)}</span>
+            {#if pinnable}<span class="keys"><b>⇧↵</b> {t('palette.narrow', locale)}</span>{/if}
           {/if}
           <span class="cmdk__foot-new">
-            {t('palette.new', locale)}
+            <span class="visually-hidden">{t('palette.new', locale)}</span>
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d={ROW_ICON.create} /></svg>
             <button type="button" onclick={() => onPickAction('new-space')}>{t('picker.kind_space', locale)}</button>
             {#if canProject}<button type="button" onclick={() => onPickAction('new-project')}>{t('picker.kind_project', locale)}</button>{/if}
             {#if canLine}<button type="button" onclick={() => onPickAction('new-line')}>{t('picker.kind_line', locale)}</button>{/if}
@@ -1152,28 +1195,25 @@
 {/if}
 
 <style>
-  /* The drawing of what has no mark (a day, «crear», a conversation, a
-     function) and an organization's square: the column `ScopeGlyph` keeps
-     (a tile and its cell), so every name starts on one vertical. */
-  .cmdk__icon,
-  .cmdk__mono {
+  .cmdk__icon {
+    --chat-mono: var(--glyph);
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    min-inline-size: calc(var(--glyph, 0.9375rem) * 8 / 3);
+    display: grid;
+    place-items: center;
+    inline-size: var(--glyph);
+    color: var(--text-muted);
   }
-  .cmdk__icon svg {
-    inline-size: 0.875rem; /* 14 px: the marks' drawing size */
-    block-size: 0.875rem;
+  .cmdk__icon svg, .cmdk__check, .cmdk__aside svg, .cmdk__chev svg, .cmdk__foot-new svg, .cmdk__close svg {
+    inline-size: 1.25em;
+    block-size: 1.25em;
     fill: none;
-    stroke: var(--text-faint);
-    stroke-width: var(--mark-stroke);
+    stroke: currentColor;
+    stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  /* An organization is a face's equal: never under 20 px (ADR-324). */
-  .cmdk__mono {
-    --chat-mono: 1.25rem; /* 20 px: a face's floor (ADR-324), Avatar's 2xs */
+  .cmdk__icon svg, .cmdk__foot-new svg {
+    stroke-width: 1.2;
   }
   /* A found row of the search before this one: in place, quieter, out of play. */
   .cmdk__row--stale {
@@ -1238,432 +1278,365 @@
   .cmdk__scrim {
     position: fixed;
     inset: 0;
-    z-index: var(--z-modal);
-    background: var(--dialog-backdrop);
-    backdrop-filter: blur(2px);
+    background: var(--peek-backdrop);
+    backdrop-filter: blur(var(--space-2xs));
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding-block-start: 12vh;
+    padding-block: min(14dvh, var(--space-xxl) * 2) var(--dialog-gutter);
   }
-
   .cmdk {
-    inline-size: min(40rem, 94vw);
-    background: var(--bg-ultra-light);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--box-shadow-3);
-    overflow: hidden;
+    --glyph: 1.5rem; /* same tile as the scope picker */
+    --mark-name-ink: currentColor;
+    --mark-name-gap: var(--space-s);
+    display: flex;
+    flex-direction: column;
+    inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter) * 2);
+    max-block-size: 100%;
+    background: var(--dialog-paper);
+    border: var(--line-hairline) solid var(--dialog-edge);
+    border-radius: var(--sheet-radius);
+    box-shadow: var(--box-shadow-4);
+    overflow: clip;
+    color: var(--text-color);
+    font-size: var(--text-s);
   }
-
-  /* «Ver solo…»: the filter's name, in the voice of the scope dialog's
-     «Ámbito» (a label, not a block head). */
   .cmdk__head {
     margin: 0;
-    padding-block: var(--space-s) 0;
-    padding-inline: var(--space-m);
-    font-size: var(--text-xs);
-    color: var(--text-faint);
+    padding: var(--space-m) var(--space-m) 0;
+    color: var(--heading-color);
+    font-size: var(--text-l);
+    font-weight: 600;
+    letter-spacing: var(--heading-letter-spacing);
   }
-
-  .cmdk__search {
+  .cmdk__search, .cmdk__field {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
-    padding-block: var(--space-s);
-    padding-inline: var(--space-m);
-    border-block-end: var(--line-hairline) solid var(--border-color-light);
+    gap: var(--space-s);
     color: var(--text-muted);
+  }
+  .cmdk__search {
+    padding: var(--space-s) var(--space-m);
+    border-block-end: var(--line-hairline) solid var(--border-color-light);
+  }
+  .cmdk__field {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .cmdk__search:has(input:focus-visible) {
+    border-color: var(--border-color-dark);
+  }
+  .cmdk__field svg {
+    flex: none;
+    inline-size: var(--text-l);
+    block-size: var(--text-l);
   }
   .cmdk__search input {
     flex: 1;
     min-inline-size: 0;
+    padding: 0;
+    block-size: var(--control-size-m);
     border: 0;
     outline: none;
+    box-shadow: none;
     background: none;
-    font-family: var(--font-sans);
-    font-size: var(--text-m);
-    color: var(--text-color);
+    font: inherit;
+    font-size: max(var(--text-m), var(--text-field-min));
+    color: var(--heading-color);
   }
   .cmdk__search input::placeholder {
-    font-size: var(--text-s);
-    color: color-mix(in oklch, var(--text-faint) 55%, transparent);
+    color: var(--text-muted);
+    opacity: 1;
   }
-  /* The field's own cell: nothing of its own beside a phone (below). */
-  .cmdk__field {
-    display: contents;
+  .cmdk__close, .cmdk__chev, .cmdk__aside, .cmdk__crumb-link, .cmdk__foot-new button, .cmdk__tok-x {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    padding: 0 var(--space-xs);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+    min-block-size: max(var(--touch-target), var(--control-size-xs));
   }
   .cmdk__close {
+    font-size: var(--text-xs);
+    border: var(--line-hairline) solid var(--dialog-edge);
+    background: var(--bg-light);
+    padding-inline: var(--space-s);
+  }
+  .cmdk__close svg {
     display: none;
   }
-  .cmdk__esc {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-s);
-    color: var(--text-faint);
+  kbd, .cmdk__foot b {
+    font: inherit;
+    font-weight: 500;
   }
-
   .cmdk__list {
-    max-block-size: 52vh;
-    overflow: auto;
-    padding: var(--space-xs);
+    max-block-size: min(58dvh, 31.25rem); /* room for the default add menu */
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-s);
+  }
+  .cmdk__crumb, .cmdk__group {
+    margin: 0;
+    padding: var(--space-xs) var(--space-s);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
   }
   .cmdk__crumb {
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    margin: 0;
-    padding-block: var(--space-s) var(--space-xs);
-    padding-inline: var(--space-s);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-xl);
-    text-transform: uppercase;
-    color: var(--text-faint);
+    font-weight: 400;
+    overflow-wrap: anywhere;
   }
   .cmdk__crumb-link {
-    background: none;
-    border: 0;
     padding: 0;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: var(--text-muted);
-    cursor: pointer;
+    font-weight: 500;
+    flex-shrink: 1;
   }
-  .cmdk__crumb-link:hover {
-    color: var(--text-color);
-    text-decoration: none;
+  .cmdk__row + .cmdk__group {
+    margin-block-start: var(--space-s);
   }
-  /* Only the space crumb drops the trail's uppercase — the rest keeps its caps
-     and every crumb keeps the mono letter-spacing. */
-  .cmdk__crumb--space {
-    text-transform: none;
-  }
-  .cmdk__group {
-    margin: 0;
-    padding-block: var(--space-s) var(--space-2xs);
-    padding-inline: var(--space-s);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-xl);
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .cmdk__row {
+  .cmdk__row, .cmdk__main {
     display: flex;
     align-items: center;
-    border-radius: var(--radius-l);
+    border-radius: var(--radius-m);
   }
-  .cmdk__row--on {
+  .cmdk__row--on, .cmdk__row:focus-within {
     background: var(--bg-light);
   }
   .cmdk__main {
     flex: 1;
     min-inline-size: 0;
-    display: flex;
-    align-items: center;
     gap: var(--space-s);
-    padding-block: var(--space-s);
-    padding-inline: var(--space-s);
+    min-block-size: max(var(--control-size-m), var(--touch-target));
+    padding: var(--space-xs) var(--space-s);
     border: 0;
-    background: none;
+    background: transparent;
     text-align: start;
     cursor: pointer;
-    font-family: inherit;
-    color: var(--text-color);
-  }
-  /* The saved scope on screen: its name in ink's weight, as the tag says it. */
-  .cmdk__main[aria-current='true'] .cmdk__name {
+    font: inherit;
     font-weight: 500;
+    color: var(--heading-color);
   }
-  .cmdk__kind {
-    flex: none;
-    /* «organización» / «organisation» is the longest word the column says. */
-    inline-size: 5.75rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-m);
-    text-transform: uppercase;
-    color: var(--text-faint);
+  /* The line cell matches the shared [class*="chip--"] rule. Keep the
+     project icon at its natural size and the two halves together. */
+  .cmdk :global(.mark__chip--line) {
+    padding: 0;
+  }
+  .cmdk :global(.mark:has(> .mark__kind)) {
+    gap: 0;
+  }
+  .cmdk__main :global(.sg) {
+    min-inline-size: var(--glyph);
   }
   .cmdk__name {
     flex: 1;
     min-inline-size: 0;
-    font-size: var(--text-s);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+    overflow-wrap: anywhere;
+  }
+  .cmdk__name.space-name {
+    font-size: var(--text-m);
+    font-weight: 600;
+    letter-spacing: var(--heading-letter-spacing);
   }
   .cmdk__path {
-    color: var(--text-faint);
-    font-size: var(--text-s);
-  }
-  .cmdk__added {
-    flex: none;
-    font-family: var(--font-mono);
+    font-weight: 400;
     font-size: var(--text-xs);
-    color: var(--signal-done);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-inline-size: 52%;
   }
   .cmdk__aside {
-    flex: none;
-    border: 0;
-    background: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-s);
-    color: var(--text-faint);
-    cursor: pointer;
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-s);
-    border-radius: var(--radius-s);
-    white-space: nowrap;
-  }
-  .cmdk__aside:hover {
-    color: var(--text-color);
-    background: color-mix(in oklch, var(--text-color) 8%, transparent);
-  }
-  .cmdk__chev {
-    flex: none;
-    inline-size: 2rem;
-    align-self: stretch;
-    border: 0;
-    background: none;
-    color: var(--text-faint);
-    font-size: var(--text-l);
-    cursor: pointer;
-    border-radius: var(--radius-l);
-  }
-  .cmdk__chev:hover {
-    background: color-mix(in oklch, var(--text-color) 10%, transparent);
-    color: var(--text-color);
-  }
-  .cmdk__empty {
-    margin: 0;
-    padding: var(--space-l);
-    text-align: center;
-    color: var(--text-muted);
-    font-style: italic;
-    font-family: var(--font-display);
-  }
-  /* A group with nothing to list but something to say. Quieter than a row
-     and quieter than the global empty state: it is a status, not a result. */
-  .cmdk__note {
-    margin: 0;
-    padding: var(--space-2xs) var(--space-m) var(--space-s);
-    color: var(--text-faint);
-    font-size: var(--text-xs);
-    font-style: italic;
-  }
-
-  .cmdk__staged {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-    padding-block: var(--space-s);
-    padding-inline: var(--space-m);
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    background: var(--bg-light);
-  }
-  .cmdk__staged-lead {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--mono-letter-spacing-loose);
-    text-transform: uppercase;
-    color: var(--text-faint);
-  }
-  .cmdk__staged-all {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-  }
-  .cmdk__tok {
-    --glyph: 0.6875rem; /* smaller glyph inside the compact building pills */
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    padding-block: var(--space-2xs);
-    padding-inline: var(--space-xs) var(--space-xs);
-    border-radius: var(--radius-circle);
-    border: var(--line-hairline) solid var(--border-color-dark);
-    background: var(--bg-ultra-light);
-    font-size: var(--text-s);
-    line-height: 1;
+    gap: var(--space-2xs);
+    margin-inline-end: var(--space-xs);
+    font-size: var(--text-xs);
+    font-weight: 500;
   }
-  .cmdk__tok-label {
-    line-height: 1;
+  .cmdk__chev, .cmdk__tok-x {
+    inline-size: max(var(--control-size-m), var(--touch-target));
+    align-self: stretch;
   }
-  .cmdk__tok-x {
-    border: 0;
-    background: none;
-    color: var(--text-faint);
-    cursor: pointer;
-    font-size: var(--text-s);
-    padding: 0;
+  .cmdk__empty, .cmdk__note {
+    margin: 0;
+    padding: var(--space-s);
+    color: var(--text-muted);
   }
-  .cmdk__tok-x:hover {
-    color: var(--text-color);
+  .cmdk__empty {
+    padding: var(--space-l);
+    text-align: center;
   }
-  .cmdk__apply {
-    margin-inline-start: auto;
-    border: 0;
-    border-radius: var(--btn-border-radius);
-    background: var(--text-color);
-    color: var(--bg);
-    padding-block: var(--space-xs);
-    padding-inline: var(--space-m);
-    font-family: var(--font-sans);
-    font-size: var(--text-s);
-    cursor: pointer;
-  }
-  .cmdk__apply:hover {
-    background: var(--fill-ink-hover);
-  }
-
-  .cmdk__foot {
+  .cmdk__staged, .cmdk__foot {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-s);
-    padding-block: var(--space-s);
-    padding-inline: var(--space-m);
+    gap: var(--space-s);
+    padding: var(--space-s) var(--space-m);
     border-block-start: var(--line-hairline) solid var(--border-color-light);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-s);
-    color: var(--text-faint);
+    color: var(--text-muted);
   }
-  .cmdk__foot > span {
+  .cmdk__selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    flex: 1;
+    min-inline-size: 0;
+    max-block-size: 16dvh;
+    overflow-y: auto;
+    gap: var(--space-xs);
+    padding: var(--space-2xs);
+  }
+  .cmdk__tok {
+    --glyph: 1rem; /* compact mark inside the chip */
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    gap: var(--space-xs);
+    padding-inline-start: var(--space-s);
+    border-radius: var(--radius-l);
+    background: var(--bg-light);
+    font-weight: 500;
+    color: var(--heading-color);
+  }
+  .cmdk__tok-label {
+    overflow-wrap: anywhere;
+  }
+  .cmdk__tok-x {
+    inline-size: max(var(--control-size-xs), var(--touch-target));
+    font-size: var(--text-m);
+  }
+  .cmdk__apply {
+    border-radius: var(--radius-m);
+    flex: none;
+    max-inline-size: 58%;
+    white-space: normal;
+    min-block-size: max(var(--control-size-s), var(--touch-target));
+  }
+  .cmdk__apply kbd {
+    font-size: var(--text-xs);
+  }
+  .cmdk__foot {
+    gap: var(--space-xs) var(--space-m);
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    background: color-mix(in oklch, var(--bg-light) 55%, var(--dialog-paper));
+  }
+  .cmdk__foot .keys {
     white-space: nowrap;
   }
   .cmdk__foot b {
-    color: var(--text-muted);
-    font-weight: 500;
+    color: var(--heading-color);
+    margin-inline-end: var(--space-2xs);
   }
   .cmdk__foot-new {
     margin-inline-start: auto;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: var(--space-xs);
+    flex-wrap: wrap;
+    font-weight: 500;
+    color: var(--heading-color);
   }
   .cmdk__foot-new button {
-    border: var(--line-hairline) dashed var(--border-color-dark);
-    border-radius: var(--btn-border-radius);
-    background: none;
-    color: var(--text-faint);
-    font-family: inherit;
-    font-size: var(--text-xs);
-    padding-block: var(--line-hairline);
-    padding-inline: var(--space-xs);
-    cursor: pointer;
+    color: inherit;
+    min-inline-size: var(--touch-target);
   }
-  .cmdk__foot-new button:hover {
-    color: var(--text-color);
-    border-color: var(--text-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .cmdk__row:not(.cmdk__row--on, :hover, :focus-within) .cmdk__aside {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cmdk__row:hover {
+      background: var(--bg-light);
+    }
+    .cmdk__aside:hover, .cmdk__chev:hover, .cmdk__foot-new button:hover,
+    .cmdk__tok-x:hover, .cmdk__close:hover, .cmdk__crumb-link:hover {
+      color: var(--heading-color);
+      background: var(--bg-box-hover);
+    }
   }
-
-  /* ON A PHONE, AT THE FOOT (ADR-305): the island's capsule opens into the
-     field. The panel rests on the keyboard when it is up, else where the
-     island was (over the bar of sections); the field is its last row, a
-     capsule with the × beside it at the island's measures, and the results
-     read upward from it. The keyboard hints go: there are no keys. */
+  @media (max-width: 47.999rem), (pointer: coarse) {
+    .cmdk .keys, .cmdk__key, .cmdk__close kbd {
+      display: none;
+    }
+    .cmdk__row .cmdk__aside {
+      justify-content: center;
+      min-inline-size: var(--touch-target);
+    }
+    .cmdk__open-word {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .cmdk__close {
+      inline-size: var(--sheet-close);
+      block-size: var(--sheet-close);
+      border-radius: var(--radius-circle);
+    }
+    .cmdk__close svg {
+      display: block;
+    }
+  }
+  /* The search field rests over the phone keyboard (ADR-305). */
   @media (max-width: 47.999rem) {
     .cmdk__scrim {
+      --bottom: max(var(--keyboard-inset, 0px), var(--lensbar-block));
       align-items: flex-end;
-      padding: 0;
-      padding-block-end: max(var(--keyboard-inset, 0px), var(--lensbar-block));
+      padding: var(--space-s) 0 var(--bottom);
     }
     .cmdk {
-      display: flex;
-      flex-direction: column;
       inline-size: 100%;
-      max-block-size: calc(100dvh - var(--keyboard-inset, 0px) - var(--sheet-top));
-      border-inline: 0;
-      border-block-end: 0;
+      max-block-size: calc(100dvh - var(--bottom) - var(--space-s));
       border-end-start-radius: 0;
       border-end-end-radius: 0;
     }
     .cmdk__list {
-      order: 1;
-      flex: 1 1 auto;
-      min-block-size: 0;
       max-block-size: none;
     }
-    .cmdk__staged {
-      order: 2;
-    }
-    .cmdk__foot {
-      order: 3;
-    }
-    .cmdk__foot > .keys {
-      display: none;
-    }
     .cmdk__search {
-      order: 4;
-      gap: var(--space-s);
-      block-size: var(--isle-row);
-      box-sizing: content-box;
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-l);
-      border-block-end: 0;
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      order: 1;
+      border: 0;
+      padding-block: var(--space-xs) var(--space-s);
+      background: var(--dialog-paper);
     }
     .cmdk__field {
-      display: flex;
-      flex: 1 1 auto;
-      align-items: center;
-      gap: var(--space-s);
-      min-inline-size: 0;
-      block-size: var(--control-size-m);
+      border-radius: var(--radius-circle);
       padding-inline: var(--space-m);
-      border: var(--line-hairline) solid var(--text-muted);
-      border-radius: var(--radius-circle);
-      background: var(--bg);
-    }
-    /* A field on a touch screen is never under 16 px (Safari zooms in). */
-    .cmdk__search input,
-    .cmdk__search input::placeholder {
-      font-size: var(--text-field-min);
-    }
-    .cmdk__esc {
-      display: none;
-    }
-    .cmdk__close {
-      position: relative;
-      flex: none;
-      display: inline-grid;
-      place-items: center;
-      inline-size: var(--control-size-m);
-      block-size: var(--control-size-m);
-      padding: 0;
+      background: var(--bg-light);
       border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-circle);
-      background: var(--bg);
-      color: var(--heading-color);
-      cursor: pointer;
     }
-    .cmdk__close svg {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: var(--mark-stroke);
-      stroke-linecap: round;
+    .cmdk__field:focus-within {
+      border-color: var(--text-muted);
     }
-    .cmdk__close:focus-visible {
-      outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: var(--focus-offset);
+    .cmdk__name:not(.space-name) {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--space-2xs);
     }
-  }
-  /* A touch screen has no keys to tell: the hints and the ⇧↵ go. */
-  @media (pointer: coarse) {
-    .cmdk__foot > .keys,
-    .cmdk__esc,
-    .cmdk__key {
-      display: none;
+    .cmdk__name :global(.mark), .cmdk__path {
+      max-inline-size: 100%;
+    }
+    .cmdk__foot {
+      padding-block: var(--space-2xs);
+      background: var(--dialog-paper);
+      justify-content: center;
+    }
+    .cmdk__foot-new {
+      margin-inline: auto;
+    }
+    .cmdk__foot-new button {
+      font-size: var(--text-s);
+      padding-inline: var(--space-s);
     }
   }
   @media (max-width: 47.999rem) and (prefers-reduced-motion: no-preference) {

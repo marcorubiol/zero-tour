@@ -112,8 +112,8 @@
       border-radius: var(--radius-circle);
       background: none;
       color: var(--text-faint);
-      font-family: var(--font-display);
-      font-style: italic;
+      font-family: var(--font-sans);
+      font-weight: 600;
       font-size: var(--text-xs);
       line-height: 1;
       letter-spacing: normal;
@@ -161,11 +161,11 @@
       max-inline-size: min(22rem, calc(100vw - 1rem));
       max-block-size: calc(100vh - 1rem);
       overflow-y: auto;
-      padding: var(--space-s) var(--space-m);
-      border: var(--border);
-      border-radius: var(--radius-s);
-      background: var(--bg-light);
-      box-shadow: var(--box-shadow-2);
+      padding: var(--space-m);
+      border: var(--line-hairline) solid var(--dialog-edge);
+      border-radius: var(--radius-xl);
+      background: var(--dialog-paper);
+      box-shadow: var(--box-shadow-3);
       color: var(--text-dark-muted);
       font-family: var(--font-sans);
       font-style: normal;
@@ -190,6 +190,7 @@
     }
     .hint__toggle {
       display: block;
+      min-block-size: max(var(--pointer-target), var(--touch-target));
       margin-block-start: var(--space-xs);
       padding: 0;
       border: 0;

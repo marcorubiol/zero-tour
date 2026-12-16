@@ -50,7 +50,6 @@
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import StateBadge from '$lib/components/StateBadge.svelte';
   import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
-  import { goto } from '$app/navigation';
   import { isGuestIn, writesSpaceIn } from '$lib/workspace-role';
 
   interface Props {
@@ -183,10 +182,6 @@
   let crumbs = $derived(
     currentWorkspace ? [{ label: t('workspace.label', locale), accent: accentVar(currentWorkspace.slug) }] : [],
   );
-
-  function openLine(line: NavLine) {
-    void goto(lineUrl(line));
-  }
 </script>
 
 <svelte:head><title>{docTitle(currentWorkspace ? spaceName(currentWorkspace.name) : null)}</title></svelte:head>
@@ -215,48 +210,58 @@
   {/if}
 
   {#if visibleProjects.length > 0 || projectsSettled}
-    <div class="home__projects-head"><BlockHead  title={t('hall.projects', locale)} /></div>
+    <div class="home__projects-head">
+      <BlockHead title={t('hall.projects', locale)} count={visibleProjects.length}>
+        {#if makesProjects}
+          <button
+            type="button"
+            class="btn--secondary btn--s"
+            onclick={() => creation.openProject(currentWorkspace ? { workspaceId: currentWorkspace.id } : undefined)}
+          >{t('hall.new_project', locale, undefined, tradeFor(currentWorkspace?.id))}</button>
+        {/if}
+      </BlockHead>
+    </div>
     <div class="home__projects">
       {#each visibleProjects as unit (unit.id)}
         {@const raw = rawProjectById.get(unit.id)}
         {@const showAccent = unit.mark?.accent ?? accentVarFor(unit)}
         {@const dateRange = projectDateRange(raw)}
         <article class="pcard" style={`--c: ${showAccent}`}>
-          <ShowBanner variant="card" accent={showAccent} seed={unit.slug || unit.id}>
-            <div class="pcard__cover">
-              <div class="pcard__kicker">
-                <span class="pcard__tag">{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
-                <StateBadge label={projectStatusLabel(unit.status)} tone={unit.status === 'archived' ? 'faint' : 'neutral'} />
-              </div>
-              <a class="pcard__name block-title" href={projectUrl(unit)}>
-                <IdentityMark
-                  variant="full"
-                  accent={showAccent}
-                  initials={unit.mark?.initials}
-                  icon={unit.mark?.icon}
-                  slug={unit.slug}
-                  name={unit.name}
-                  size="var(--scope-mark)"
-                  decorative
-                /><span class="visually-hidden">{unit.name}</span>
-              </a>
-            </div>
-          </ShowBanner>
+          <ShowBanner variant="card" accent={showAccent} seed={unit.slug || unit.id} />
           <div class="pcard__head">
+            <div class="pcard__kicker">
+              <span>{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
+              <StateBadge label={projectStatusLabel(unit.status)} tone={unit.status === 'active' ? 'neutral' : 'faint'} />
+            </div>
+            <a class="pcard__name block-title" href={projectUrl(unit)}>
+              <IdentityMark
+                variant="full"
+                accent={showAccent}
+                initials={unit.mark?.initials}
+                icon={unit.mark?.icon}
+                slug={unit.slug}
+                name={unit.name}
+                size="var(--control-size-xs)"
+                decorative
+              /><span class="visually-hidden">{unit.name}</span>
+            </a>
             <p class="pcard__meta">
               <span>{projectStatLabel(unit) || t('hall.no_activity', locale)}</span>
-              {#if dateRange}<span>{dateRange}</span>{/if}
               {#if raw?.outdoor}<span>{t('sun.outdoor', locale)}</span>{/if}
             </p>
+            {#if dateRange}<p class="pcard__dates">{dateRange}</p>{/if}
           </div>
           <div class="pcard__lines">
             {#each linesOfProject(unit.id) as line (line.id)}
-              <button type="button" class="pcard__line" onclick={() => openLine(line)}>
-                <span class="pcard__g">{lineKindGlyph(line.kind)}</span>
-                <span class="pcard__ln">{line.name}</span>
-                {#if lineStatLabel(line)}<span class="pcard__line-stat">{lineStatLabel(line)}</span>{/if}
-                <span class="pcard__go" aria-hidden="true">→</span>
-              </button>
+              {@const stat = lineStatLabel(line)}
+              <a class="pcard__line" href={lineUrl(line)}>
+                <span class="pcard__g" aria-hidden="true">{lineKindGlyph(line.kind)}</span>
+                <span class="pcard__ln">
+                  {line.name}
+                  {#if stat}<span class="pcard__line-stat">{stat}</span>{/if}
+                </span>
+                <span class="pcard__go" aria-hidden="true">›</span>
+              </a>
             {:else}
               <EmptyLine text={t('hall.no_lines', locale, undefined, tradeFor(unit.workspaceId))} />
             {/each}
@@ -265,7 +270,7 @@
               <div class="pcard__new">
                 <button
                   type="button"
-                  class="creator"
+                  class="btn--quiet btn--s"
                   onclick={() => creation.openLine({ workspaceId: unit.workspaceId, projectId: unit.id })}
                 >{t('hall.new_line', locale)}</button>
               </div>
@@ -273,18 +278,6 @@
           </div>
         </article>
       {/each}
-      {#if makesProjects}
-        <button
-          type="button"
-          class="pcard pcard--ghost"
-          onclick={() =>
-            creation.openProject(
-              currentWorkspace ? { workspaceId: currentWorkspace.id } : undefined,
-            )}
-        >
-          {t('hall.new_project', locale)}
-        </button>
-      {/if}
     </div>
   {/if}
 </div>
@@ -306,180 +299,149 @@
     }
     .home__projects {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
       gap: var(--space-m);
     }
 
     .pcard {
-      border: var(--line-hairline) solid var(--border-color-light);
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      min-inline-size: 0;
+      overflow: hidden;
+      border: var(--divider-light);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
-      overflow: hidden;
-      display: grid;
-      align-content: start;
       transition: border-color var(--transition);
     }
-
-    .pcard__cover {
-      display: grid;
-      gap: var(--space-s);
-      min-inline-size: 0;
-    }
-
     .pcard__head {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
       gap: var(--space-xs);
-      padding-block: var(--space-s);
-      padding-inline: var(--space-m);
-      min-inline-size: 0;
+      padding: var(--space-m);
     }
-
     .pcard__kicker {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-xs);
-    }
-    .pcard__kicker :global(.badge) {
-      --badge-background: color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
-      --badge-border: transparent;
-      backdrop-filter: blur(4px);
-    }
-
-    .pcard__tag {
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
-
-    .pcard__name {
-      display: inline-flex;
-      align-items: center;
-      max-inline-size: 100%;
-      min-inline-size: 0;
-      min-block-size: var(--touch-target);
-      text-decoration: none;
-      justify-self: start;
-      --mark-name-ink: var(--heading-color);
-      --mark-name-gap: var(--space-s);
-      transition: opacity var(--transition);
-    }
-
-    .pcard__meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-2xs) var(--space-xs);
-      margin: 0;
       font-size: var(--text-xs);
       color: var(--text-muted);
     }
-
+    .pcard__kicker :global(.badge) {
+      --badge-background: var(--bg-light);
+      --badge-border: transparent;
+    }
+    /* Extend the project link over its poster, leaving each line independent. */
+    .pcard__name::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .pcard__name {
+      position: static;
+      --mark-name-ink: var(--heading-color);
+      --mark-name-gap: var(--space-s);
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      min-block-size: var(--touch-target);
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      font-size: var(--text-xl);
+      text-decoration: none;
+    }
+    .pcard__name::after {
+      /* The whole poster is already a touch target through ::before. */
+      content: none;
+    }
+    .pcard__dates {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pcard__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2xs) var(--space-xs);
+      margin: 0;
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
     .pcard__meta > :not(:last-child)::after {
       content: '·';
       margin-inline-start: var(--space-xs);
       color: var(--text-faint);
     }
-
     .pcard__lines {
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      padding: var(--space-xs);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      margin-inline: var(--space-m);
+      padding-block: var(--space-xs);
+      border-block-start: var(--divider-light);
     }
     .pcard__line {
       display: flex;
       align-items: center;
       gap: var(--space-s);
-      inline-size: 100%;
-      /* Desktop row height floors at 2.25rem; touch screens expand to 44px (--touch-target). */
-      min-block-size: max(2.25rem, var(--touch-target));
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-s);
-      border: 0;
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding: var(--space-xs);
+      margin-inline: calc(-1 * var(--space-xs));
       border-radius: var(--radius-m);
-      background: none;
-      text-align: start;
-      cursor: pointer;
-      font-family: inherit;
-      transition: background var(--transition);
+      font-size: var(--text-s);
+      color: var(--text-color);
+      text-decoration: none;
     }
     .pcard__g {
-      /* Fixed narrow glyph column so line titles align vertically. */
-      inline-size: 1.1rem;
-      text-align: center;
-      color: oklch(from var(--c, var(--accent-1)) var(--identity-ink-l) c h);
-      font-size: var(--text-s);
+      flex: none;
+      display: grid;
+      place-items: center;
+      inline-size: var(--control-size-xs);
+      aspect-ratio: 1;
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
     }
     .pcard__ln {
       flex: 1;
       min-inline-size: 0;
-      font-size: var(--text-s);
+      overflow-wrap: anywhere;
       font-weight: 500;
-      color: var(--text-color);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .pcard__line-stat {
-      flex: none;
+      display: block;
       font-size: var(--text-xs);
-      color: var(--text-faint);
-      white-space: nowrap;
+      font-weight: 400;
+      color: var(--text-muted);
     }
     .pcard__go {
-      color: var(--text-faint);
-      opacity: 0.4;
-      flex: none;
-      transition: opacity var(--transition);
+      font-size: var(--text-m);
+      color: var(--text-muted);
     }
-
-    /* Creation affordances (ADR-056) — quiet by design. */
     .pcard__new {
-      display: flex;
-      gap: var(--space-s);
-      padding-block-start: var(--space-2xs);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      margin-block-start: var(--space-2xs);
+      margin-block-start: auto;
+      margin-inline-start: calc(-1 * var(--space-2xs));
+      padding-block: var(--space-xs);
     }
-    .pcard__new .creator {
-      min-block-size: var(--touch-target);
+    .pcard:focus-within {
+      border-color: var(--c);
     }
-    /* Creators via the shared .creator class (base.css). */
-    .pcard--ghost {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      /* Empty-slot card height; always clears --touch-target. */
-      min-block-size: max(6rem, var(--touch-target));
-      border-style: dashed;
-      border-color: var(--border-color-dark);
-      background: none;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      color: var(--text-faint);
-      transition: color var(--transition), border-color var(--transition);
-    }
-
     @media (hover: hover) {
       .pcard:hover {
-        border-color: var(--border-color-dark);
+        border-color: var(--c);
       }
       .pcard__name:hover {
         opacity: 0.78;
       }
       .pcard__line:hover {
-        background: var(--bg-light);
-      }
-      .pcard__line:hover .pcard__go {
-        opacity: 1;
-      }
-      .pcard--ghost:hover {
-        color: var(--text-color);
-        border-color: var(--text-muted);
+        background: var(--bg-hover);
+        text-decoration: none;
       }
     }
   }

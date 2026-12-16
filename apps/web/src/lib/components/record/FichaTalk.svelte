@@ -256,8 +256,8 @@
       display: grid;
       gap: var(--space-2xs);
       padding: var(--space-s) var(--space-m);
-      border-inline-start: var(--line) solid var(--border-color-dark);
-      border-radius: var(--radius-s);
+      border: var(--divider-light);
+      border-radius: var(--radius-l);
       background: var(--bg-light);
     }
     .talk-pinned__list {
@@ -271,7 +271,9 @@
       appearance: none;
       display: block;
       inline-size: 100%;
-      padding: 0;
+      min-block-size: var(--touch-target);
+      padding-block: var(--space-xs);
+      padding-inline: 0;
       border: 0;
       background: none;
       font: inherit;
@@ -289,8 +291,7 @@
       overflow-wrap: anywhere;
     }
     .talk-pinned__more {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .talk {
@@ -312,7 +313,7 @@
       min-block-size: var(--touch-target);
       padding: var(--space-xs);
       border: 0;
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-l);
       background: transparent;
       color: var(--text-color);
       font: inherit;
@@ -360,7 +361,7 @@
     .talk__when {
       flex: none;
       font-family: var(--font-sans);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       color: var(--text-faint);
     }
@@ -387,9 +388,9 @@
       /* Unread is new, not hurry (rule 20): the one amber stays the claim's. */
       background: var(--signal-new);
       color: var(--signal-new-ink);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
     .talk__bubble-ico {
       display: inline-grid;

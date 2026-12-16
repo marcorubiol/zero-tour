@@ -601,14 +601,13 @@
       color var(--transition);
   }
   .tour__wd {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-s);
-    text-transform: uppercase;
+    font-size: var(--text-xs);
+    font-weight: 500;
     color: var(--text-muted);
   }
   .tour__num {
-    font-size: var(--text-m);
+    font-size: var(--text-l);
+    font-weight: 600;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }

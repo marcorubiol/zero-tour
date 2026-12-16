@@ -422,9 +422,9 @@
       gap: var(--space-s);
       min-block-size: var(--expense-photo-height);
       padding: var(--space-s);
-      border: var(--line-thin) solid var(--border-color-dark);
+      border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
-      background: var(--bg-ultra-light);
+      background: var(--bg-light);
       color: var(--text-color);
       font-weight: 500;
       cursor: pointer;
@@ -463,18 +463,18 @@
       color: var(--text-muted);
     }
     .expense-cat {
-      min-block-size: var(--expense-cat-height);
+      min-block-size: max(var(--expense-cat-height), var(--touch-target));
       padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--btn-border-radius);
-      background: var(--bg);
+      border-radius: var(--radius-l);
+      background: transparent;
       color: var(--text-color);
-      font-size: var(--text-m);
+      font-size: var(--text-s);
       cursor: pointer;
     }
     .expense-cat[aria-pressed='true'] {
       color: var(--heading-color);
-      font-weight: 500;
+      font-weight: 600;
       background: var(--bg-light);
       border-color: var(--border-color-dark);
       box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);

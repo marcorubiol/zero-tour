@@ -285,12 +285,12 @@
           aria-label={t('composer.note', locale)}
         />
       {:else}
-        <button type="button" class="tc__addnote" onclick={() => (showNote = true)}>
+        <button type="button" class="btn--secondary btn--s" onclick={() => (showNote = true)}>
           + {t('composer.note', locale)}
         </button>
       {/if}
 
-      <button type="submit" class="tc__add" disabled={$addTask.isPending}>
+      <button type="submit" class="tc__add btn--primary btn--s" disabled={$addTask.isPending}>
         {t('composer.add', locale)}
       </button>
     </div>
@@ -300,18 +300,19 @@
 <style>
   @layer components {
     .tc {
+      container-type: inline-size;
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
       padding-block: var(--space-s);
       padding-inline: var(--space-m);
       background: var(--bg-ultra-light);
-      border: var(--line-hairline) solid var(--border-color-dark);
+      border: var(--divider-light);
       border-radius: var(--radius-l);
       transition: border-color var(--transition);
     }
     .tc--expanded {
-      border-color: var(--text-muted);
+      border-color: var(--border-color-dark);
     }
 
     /* ── The one line (collapsed = the whole composer) ── */
@@ -320,42 +321,40 @@
       align-items: center;
       gap: var(--space-s);
     }
-    /* Mono uppercase lead mirroring the scope bar's "SCOPE" — the composer
-       reads as the scope bar's twin. */
     .tc__cap {
       flex: none;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-s);
+      font-weight: 500;
+      color: var(--text-muted);
     }
     .tc__title {
       flex: 1;
       min-inline-size: 0;
-      /* Reset the global text-input skin (base.css gives every text input
-         padding-block: space-s) — otherwise it stacks on .tc's own padding
-         and the collapsed bar reads twice as tall as the scope bar. */
-      padding: 0;
+      padding: var(--space-2xs) var(--space-xs);
       border: 0;
-      outline: none;
+      min-block-size: var(--control-size-xs);
       background: none;
       font-family: var(--font-sans);
-      /* text-s: shares the scale of the scope bar's descriptor (a calm
-         sibling, not the biggest text on the page). */
       font-size: var(--text-s);
       line-height: var(--text-line-height);
       color: var(--text-color);
     }
+    .tc:has(.tc__title:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .tc__title:focus-visible {
+      outline: none;
+    }
     .tc__title::placeholder {
-      color: color-mix(in oklch, var(--text-faint) 70%, transparent);
+      color: var(--text-muted);
     }
     .tc__hint {
-      flex: none;
-      font-family: var(--font-mono);
+      max-inline-size: 45%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      color: var(--text-faint);
+      color: var(--text-muted);
       white-space: nowrap;
     }
     .tc__ret {
@@ -374,6 +373,7 @@
 
     .tc__where {
       position: relative;
+      max-inline-size: 100%;
     }
     .tc__target {
       --glyph: 0.75rem;
@@ -382,13 +382,14 @@
       gap: var(--space-2xs);
       padding-block: var(--space-2xs);
       padding-inline: var(--space-xs);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-circle);
+      border: var(--divider-light);
+      border-radius: var(--btn-border-radius);
       background: var(--bg-light);
       cursor: pointer;
       font-family: inherit;
       color: var(--text-color);
-      max-inline-size: 16rem;
+      max-inline-size: min(100%, 16rem);
+      min-block-size: max(var(--control-size-s), var(--touch-target));
     }
     .tc__target:disabled {
       cursor: default;
@@ -405,11 +406,8 @@
       margin-inline: 0.22rem;
     }
     .tc__target-kind {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
     .tc__target-name {
       font-size: var(--text-s);
@@ -418,23 +416,27 @@
       white-space: nowrap;
     }
     .tc__caret {
-      color: var(--text-faint);
+      color: var(--text-muted);
       line-height: 1;
     }
 
     .tc__field {
       display: inline-flex;
+      max-inline-size: 100%;
       align-items: center;
       gap: var(--space-xs);
     }
     .tc__label {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
-    .tc__field input {
+    .tc__field input,
+    .tc__note {
+      min-inline-size: 0;
+      inline-size: auto;
+      min-block-size: var(--control-size-s);
+      max-inline-size: 100%;
+      font-variant-numeric: tabular-nums;
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-m);
       background: var(--bg-light);
@@ -446,7 +448,7 @@
     }
     .tc__field input:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: -1px;
+      outline-offset: var(--focus-offset);
     }
     .tc__field--lead {
       gap: var(--space-2xs);
@@ -455,78 +457,37 @@
       inline-size: 3.5rem;
     }
     .tc__unit {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
 
     .tc__note {
       flex: 1 1 12rem;
-      min-inline-size: 0;
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-m);
-      background: var(--bg-light);
-      padding-block: var(--space-2xs);
-      padding-inline: var(--space-xs);
-      font-family: var(--font-sans);
-      font-size: var(--text-s);
-      color: var(--text-color);
     }
-    .tc__addnote {
-      border: var(--line-hairline) dashed var(--border-color-dark);
-      border-radius: var(--btn-border-radius);
-      background: transparent;
-      padding-block: var(--space-2xs);
-      padding-inline: var(--space-s);
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      color: var(--text-faint);
-      transition: color var(--transition), border-color var(--transition);
-    }
-    .tc__addnote:hover {
-      color: var(--text-color);
-      border-color: var(--text-muted);
-    }
-
     .tc__add {
       margin-inline-start: auto;
-      border: 0;
-      border-radius: var(--btn-border-radius);
-      background: var(--text-color);
-      color: var(--bg);
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-l);
-      font-family: var(--font-sans);
-      font-size: var(--text-s);
-      cursor: pointer;
-      transition: background var(--transition);
     }
-    .tc__add:hover:not(:disabled) {
-      background: var(--fill-ink-hover);
-    }
-    .tc__add:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
-
-    /* A finger's room (--touch-target is 0 for a mouse): padding, never type. */
     @media (pointer: coarse) {
       .tc__title,
-      .tc__target,
-      .tc__addnote,
-      .tc__add {
+      .tc__field input,
+      .tc__note {
         min-block-size: var(--touch-target);
+        font-size: max(var(--text-field-min), var(--text-s));
       }
     }
 
-    @media (max-width: 47.999rem) {
+    @container (max-width: 34rem) {
       .tc__hint {
         display: none;
       }
-      .tc__add {
-        margin-inline-start: 0;
+      .tc__field {
+        flex-basis: 100%;
+      }
+      .tc__label {
+        flex: 0 0 25%;
+      }
+      .tc__field:not(.tc__field--lead) input {
+        flex: 1;
       }
     }
   }

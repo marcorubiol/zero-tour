@@ -512,7 +512,7 @@
     {#if canInvoice}<a class="ficha-act" href={invoiceHref}>{t('bolo.make_invoice', locale)}</a>{/if}
   </nav>
   <!-- Its own line (review M3): the note is «Ha pagado»'s, not «Recordar»'s. -->
-  {#if canRecordPayment}<p class="bolo-record__onfocus-note" data-testid="bolo-record-payment-note">{t('bolo.record_payment_note', locale)}</p>{/if}
+  {#if canRecordPayment}<p class="bolo-record__payment-note" data-testid="bolo-record-payment-note">{t('bolo.record_payment_note', locale)}</p>{/if}
 {/snippet}
 
 <!-- 3 · Where: the room and its city; who pays. -->
@@ -520,10 +520,10 @@
   {#if bolo}
     <section class="ficha-section" aria-label={t('ficha.where', locale)}>
       <h2 class="block-title block-title--s ficha-section__head">{t('ficha.where', locale)}</h2>
-      {#if bolo.venue_name || bolo.city}<p class="ficha-row"><span class="ficha-row__label">{t('ahora.venue', locale)}</span><span>{[bolo.venue_name, bolo.city].filter(Boolean).join(' · ')}</span></p>{/if}
+      {#if bolo.venue_name || bolo.city}<p class="ficha-row"><span class="bolo-record__label">{t('ahora.venue', locale)}</span><span>{[bolo.venue_name, bolo.city].filter(Boolean).join(' · ')}</span></p>{/if}
       {#if payer}
         <p class="ficha-row">
-          <span class="ficha-row__label">{t('organization.payer', locale)}</span>
+          <span class="bolo-record__label">{t('organization.payer', locale)}</span>
           <a class="hit" href={`/app/${workspaceSlug}/organization/${encodeURIComponent(payer.slug)}`}>{payer.name}</a>
         </p>
       {/if}
@@ -664,10 +664,10 @@
 
 <style>
   @layer components {
-    .bolo-record__onfocus-note {
+    .bolo-record__payment-note {
       margin: 0;
       font-size: var(--text-xs);
-      color: var(--surface-focus-muted);
+      color: var(--text-muted);
     }
     .bolo-record__money {
       display: flex;
@@ -676,74 +676,50 @@
       margin: 0;
     }
     .bolo-record__section {
+      container-type: inline-size;
       display: flex;
       flex-direction: column;
       gap: var(--space-s);
     }
-    .bolo-record__rows {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    .bolo-record__section + .bolo-record__section {
+      border-block-start: var(--divider-light);
+      padding-block-start: var(--space-m);
     }
-    /* The record's row: the mono label column (the day), then what it is,
-       its figure at the end. */
-    /* The day, what it is, its figure: three columns, so a long line wraps in
-       its own column and never pushes the day or the amount to another line
-       (review M3). */
-    .bolo-record__row {
-      display: grid;
-      grid-template-columns: var(--record-label-inline) minmax(0, 1fr) auto;
-      align-items: baseline;
-      gap: var(--space-2xs) var(--space-s);
-      font-size: var(--text-s);
-    }
-    .bolo-record__when {
-      flex: none;
-      min-inline-size: var(--record-label-inline);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      color: var(--text-faint);
-    }
-    .bolo-record__num {
-      font-variant-numeric: tabular-nums;
-    }
-    .bolo-record__row .bolo-record__num {
-      margin-inline-start: auto;
-    }
-    .bolo-record__faint {
-      color: var(--text-faint);
-    }
-    /* The history (tarea 120): one line per thing that happened, the day in
-       the record's mono column; what is coming reads quieter. */
+    .bolo-record__rows,
     .bolo-history {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
       margin: 0;
       padding: 0;
       list-style: none;
     }
+    /* The day, the event and the amount stay aligned across both lists. */
+    .bolo-record__row,
     .bolo-history__row {
       display: grid;
-      grid-template-columns: var(--record-label-inline) minmax(0, 1fr) auto;
+      grid-template-columns: var(--ficha-label-inline) minmax(0, 1fr) auto;
       align-items: baseline;
       gap: var(--space-2xs) var(--space-s);
+      padding-block: var(--space-xs);
       font-size: var(--text-s);
+      overflow-wrap: anywhere;
     }
-    .bolo-history__row.is-ahead {
+    .bolo-record__row + .bolo-record__row,
+    .bolo-history__row + .bolo-history__row {
+      border-block-start: var(--divider-light);
+    }
+    .bolo-record__label,
+    .bolo-record__when,
+    .bolo-history__when {
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
       color: var(--text-muted);
     }
-    .bolo-history__when {
-      flex: none;
-      min-inline-size: var(--record-label-inline);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      color: var(--text-faint);
+    .bolo-record__num {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .bolo-record__faint,
+    .bolo-history__row.is-ahead {
+      color: var(--text-muted);
     }
     /* A function is a line of the history, not a call to action: ink, and
        the underline only under the pointer. */
@@ -754,21 +730,19 @@
     .bolo-history__row a:hover {
       opacity: 0.75;
     }
-    .bolo-history__row .bolo-record__num {
-      margin-inline-start: auto;
-    }
-    /* The line of today: ink at 40%, as the planner's «now» (never blue,
-       never red); the words say where the money stands. */
     .bolo-history__today {
-      display: flex;
+      display: grid;
+      grid-template-columns: calc(var(--ficha-label-inline) - var(--space-xs)) minmax(0, 1fr);
       align-items: baseline;
       gap: var(--space-s);
-      padding-block-start: var(--space-2xs);
-      border-block-start: var(--line-hairline) solid color-mix(in oklch, var(--text-color) 40%, transparent);
+      padding: var(--space-xs);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
       font-size: var(--text-s);
     }
     .bolo-history__today .bolo-history__when {
-      color: var(--text-muted);
+      color: var(--heading-color);
+      font-weight: 600;
     }
     .bolo-history__now {
       color: var(--text-color);
@@ -784,6 +758,16 @@
       gap: var(--space-2xs) var(--space-s);
       margin: 0;
       font-size: var(--text-s);
+    }
+    @container (max-width: 27rem) {
+      .bolo-record__row,
+      .bolo-history__row {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .bolo-record__when,
+      .bolo-history__row .bolo-history__when {
+        grid-column: 1 / -1;
+      }
     }
     .bolo-record__acts {
       display: inline-flex;

@@ -144,7 +144,7 @@
     <div class="ppl">
       {#if people.cast.length > 0}
         <section class="ppl__section" aria-label={t('line.team_own', locale)}>
-          <p class="eyebrow eyebrow--sub ppl__sub">{t('line.team_own', locale)}</p>
+          <p class="block-title block-title--s">{t('line.team_own', locale)}</p>
           {#if people.cast.length > 0}
             <ul class="ppl__rows" role="list">
               {#each people.cast as c (c.id)}
@@ -176,7 +176,7 @@
 
       {#if people.crew.length > 0}
         <section class="ppl__section" aria-label={t('line.team_crew', locale)}>
-          <p class="eyebrow eyebrow--sub ppl__sub">{t('line.team_crew', locale)}</p>
+          <p class="block-title block-title--s">{t('line.team_crew', locale)}</p>
           {#if people.crew.length > 0}
             <ul class="ppl__rows" role="list">
               {#each crewByPerson(people.crew) as c (c.id)}
@@ -226,7 +226,7 @@
 
       {#if venueGroups.length > 0}
         <section class="ppl__section" aria-label={t('line.team_venues', locale)}>
-          <p class="eyebrow eyebrow--sub ppl__sub">{t('line.team_venues', locale)}</p>
+          <p class="block-title block-title--s">{t('line.team_venues', locale)}</p>
           {#if venueGroups.length > 0}
             {#each venueGroups as g (g.venue.id)}
               <div class="ppl__venue">
@@ -274,8 +274,6 @@
       gap: var(--space-s);
     }
 
-    /* Sub-eyebrow typography via base.css .eyebrow--sub. */
-
     .ppl__rows li {
       display: flex;
       flex-wrap: wrap;
@@ -287,7 +285,9 @@
 
     .ppl__row-main {
       flex: 1;
-      min-inline-size: 10rem;
+      min-inline-size: min(100%, 10rem);
+      overflow-wrap: anywhere;
+      font-weight: 500;
       font-size: var(--text-s);
       color: var(--text-color);
     }
@@ -301,6 +301,7 @@
 
     .ppl__row-role {
       margin-inline-start: var(--space-xs);
+      font-weight: 400;
       font-size: var(--text-s);
       color: var(--text-muted);
     }
@@ -308,8 +309,9 @@
     .ppl__row-contact {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-s);
-      font-family: var(--font-mono);
+      gap: var(--space-xs) var(--space-s);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
       font-size: var(--text-xs);
     }
     .ppl__row-contact a {
@@ -323,11 +325,11 @@
     }
 
     .ppl__row-perf {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       color: var(--text-muted);
       text-decoration: none;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
     }
     a.ppl__row-perf {
       transition: color var(--transition);

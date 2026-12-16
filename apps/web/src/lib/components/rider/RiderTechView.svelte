@@ -118,10 +118,18 @@
   @layer components {
     .rtech {
       display: grid;
+      inline-size: 100%;
+      min-inline-size: 0;
+      margin-block-start: var(--space-s);
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--text-s);
       gap: var(--space-m);
     }
     .rtech__block {
       display: grid;
+      min-inline-size: 0;
+      grid-template-columns: minmax(0, 1fr);
+      overflow-wrap: anywhere;
       gap: var(--space-xs);
     }
     .rtech__head {
@@ -137,7 +145,8 @@
       color: var(--text-muted);
       font-size: var(--text-s);
       font-weight: 400;
-      font-style: italic;
+      padding-inline-start: var(--space-xs);
+      border-inline-start: var(--divider-light);
     }
     .rtech__muted {
       margin: 0;
@@ -155,10 +164,11 @@
       flex-wrap: wrap;
       gap: var(--space-2xs) var(--space-s);
       align-items: baseline;
+      justify-content: space-between;
     }
     .rtech__by {
       color: var(--text-muted);
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
     }
     .rtech__note {
       flex-basis: 100%;
@@ -166,6 +176,8 @@
     }
     .rtech__scroll {
       overflow-x: auto;
+      border: var(--divider-light);
+      border-radius: var(--radius-l);
     }
     .rtech__table {
       inline-size: 100%;
@@ -174,14 +186,20 @@
     }
     .rtech__table th,
     .rtech__table td {
-      padding: var(--space-2xs) var(--space-xs);
+      padding: var(--space-xs) var(--space-s);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       text-align: start;
       vertical-align: top;
     }
     .rtech__table th {
       color: var(--text-muted);
-      font-weight: 400;
+      background: var(--bg-light);
+      font-weight: 500;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+    .rtech__table tbody tr:last-child td {
+      border-block-end: 0;
     }
     .rtech__num {
       font-variant-numeric: tabular-nums;

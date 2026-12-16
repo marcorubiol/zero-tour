@@ -91,25 +91,25 @@
 
 <div class="iqp" role="dialog" aria-label={t('project.identity_aria', locale)}>
   <header class="iqp__head">
-    <p class="iqp__name">{project.name}</p>
     <IdentityMark
-      variant="compact"
+      variant="full"
       accent={previewAccent}
       initials={project.initials}
       {icon}
       slug={project.slug}
       name={project.name}
-      size="34px"
+      size="var(--control-size-s)"
     />
+    <button class="iqp__close hit" type="button" aria-label={t('peek.close', locale)} onclick={onclose}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5" /></svg>
+    </button>
   </header>
-  <div class="iqp__identity">
-    <ProjectIconPicker bind:icon autoSeed={project.slug || project.name} accent={previewAccent} disabled={$save.isPending} />
-  </div>
+  <ProjectIconPicker bind:icon autoSeed={project.slug || project.name} accent={previewAccent} disabled={$save.isPending} />
 
   <div class="iqp__color">
-    <AccentSwatchPicker bind:accent autoSlug={project.slug} label={t('project.color', locale)} hideLegend />
+    <AccentSwatchPicker bind:accent autoSlug={project.slug} label={t('project.color', locale)} disabled={$save.isPending} />
     <!-- Space is always reserved so the warning appears without a layout jump. -->
-    <p class="iqp__clash">
+    <p class="iqp__clash" role="status">
       {#if colorClash}{t('ui.color_clash', locale, { name: colorClash })}{/if}
     </p>
   </div>
@@ -117,122 +117,120 @@
   <div class="iqp__actions">
     <button
       type="button"
-      class="iqp__save"
+      class="btn--primary btn--s"
       onclick={() => $save.mutate()}
       disabled={$save.isPending}
     >
       {t('ui.save_identity', locale)}
     </button>
 
-    <hr class="iqp__rule" />
-
-    <button type="button" class="iqp__link" onclick={openFull}>{t('project.edit_title', locale)} →</button>
+    <button type="button" class="btn--quiet btn--s" onclick={openFull}>{t('project.edit_title', locale)} →</button>
   </div>
 </div>
 
 <EditProjectDialog bind:open={fullOpen} {project} {siblings} />
 
 <style>
-  @layer components {
-    .iqp {
-      inline-size: 18.5rem;
-      max-inline-size: min(18.5rem, 92vw);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-l);
-      padding: var(--space-m);
-      background: var(--bg-ultra-light);
-      border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-m);
-      box-shadow: var(--box-shadow-3);
-    }
-
-    .iqp__name {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: var(--text-l);
-      font-weight: 600;
-      letter-spacing: var(--tracking-tight);
-      color: var(--heading-color);
-    }
-
-    .iqp__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-s);
-    }
-
-    /* Eyebrow + monogram input + hint stay a tight group; the larger panel
-       gap gives air between this block, the colour picker and the actions. */
-    .iqp__identity {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
-    }
-
-    .iqp__color {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
-    }
-
-    /* Colour warning — space reserved (one line) so it never shifts layout. */
-    .iqp__clash {
-      margin: 0;
-      min-block-size: 1.2em;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-
-    /* Save · rule · Edit sit tighter than the panel's roomy rhythm above. */
-    .iqp__actions {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-    }
-
-    .iqp__save {
-      font: inherit;
-      font-weight: 600;
-      font-size: var(--text-s);
-      inline-size: 100%;
-      padding: var(--space-xs) var(--space-m);
-      border: 0;
-      border-radius: var(--btn-border-radius);
-      background: var(--heading-color);
-      color: var(--bg-ultra-light);
-      cursor: pointer;
-    }
-    .iqp__save:hover:not(:disabled) {
-      filter: brightness(0.96);
-    }
-    .iqp__save:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .iqp__rule {
-      inline-size: 100%;
-      block-size: 0;
-      border: 0;
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      margin: 0;
-    }
-
-    .iqp__link {
-      align-self: center;
-      background: transparent;
-      border: 0;
-      padding: 0;
-      font: inherit;
-      font-size: var(--text-s);
-      color: var(--text-muted);
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .iqp__link:hover {
-      color: var(--text-color);
+  .iqp {
+    inline-size: min(21rem, 100vw - 2 * var(--shell-gutter));
+    max-block-size: min(70dvh, var(--sheet-block));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-m);
+    padding: var(--space-m);
+    background: var(--dialog-paper);
+    color: var(--text-color);
+    border: var(--line-hairline) solid var(--dialog-edge);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--box-shadow-3);
+    font-size: var(--text-s);
+  }
+  .iqp__head {
+    --mark-name-gap: var(--space-s);
+    --mark-name-ink: var(--heading-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    font-size: var(--text-m);
+    font-weight: 600;
+    letter-spacing: var(--heading-letter-spacing);
+  }
+  .iqp__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--control-size-s);
+    block-size: var(--control-size-s);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .iqp__close svg {
+    inline-size: var(--text-l);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+  .iqp__close:hover {
+    background: var(--bg-box-hover);
+    color: var(--heading-color);
+  }
+  .iqp :global(.eyebrow) {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: var(--text-s);
+    font-weight: 600;
+    color: var(--heading-color);
+  }
+  .iqp :global(.icon-picker__grid) {
+    gap: var(--space-xs);
+  }
+  .iqp :global(.icon-picker__btn) {
+    border-radius: var(--radius-l);
+    min-block-size: var(--touch-target);
+  }
+  .iqp :global(.icon-picker__btn:not([aria-checked='true'])) {
+    border-color: transparent;
+    background: var(--bg-light);
+    color: var(--text-color);
+  }
+  .iqp :global(.icon-picker__btn:hover) {
+    border-color: var(--text-muted);
+  }
+  .iqp :global(.icon-picker__btn[aria-checked='true']) {
+    box-shadow: 0 0 0 var(--line-hairline) var(--dialog-paper), 0 0 0 var(--line-thin) var(--heading-color);
+  }
+  .iqp :global(.picker) {
+    padding-block-end: 0;
+  }
+  .iqp :global(.icon-picker__auto), .iqp :global(.hint-reset) {
+    min-block-size: max(var(--pointer-target), var(--touch-target));
+  }
+  .iqp__clash {
+    margin: 0;
+    min-block-size: 1.25em;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+  .iqp__actions button {
+    inline-size: 100%;
+    border-radius: var(--radius-m);
+  }
+  .iqp__actions {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-block-start: calc(-1 * var(--space-s));
+  }
+  @media (pointer: coarse) {
+    .iqp :global(.icon-picker__grid) {
+      grid-template-columns: repeat(auto-fit, minmax(var(--touch-target), 1fr));
     }
   }
 </style>

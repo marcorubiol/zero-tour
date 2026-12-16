@@ -193,7 +193,7 @@
           {icon}
           slug={project?.slug ?? null}
           name={name || project?.name}
-          size="28px"
+          size="var(--control-size-s)"
         />
       </div>
 
@@ -378,12 +378,20 @@
     }
 
     .epj__preview {
+      --mark-name-gap: var(--space-s);
+      font-weight: 600;
+      font-size: var(--text-m);
+      padding: var(--space-s);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       display: flex;
       align-items: center;
       min-block-size: 2.4em;
     }
 
     .epj__prep {
+      border-block-start: var(--line-hairline) solid var(--dialog-edge);
+      padding-block-start: var(--space-m);
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
@@ -408,6 +416,8 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .epj__thing-name {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
       display: grid;
       font-size: var(--text-m);
     }
@@ -415,10 +425,7 @@
       color: var(--text-muted);
     }
     .epj__thing-name small {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
+      font-size: var(--text-xs);
       color: var(--text-muted);
     }
     .epj__thing-acts {

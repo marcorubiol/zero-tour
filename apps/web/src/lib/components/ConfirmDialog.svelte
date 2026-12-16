@@ -44,6 +44,9 @@
   @layer components {
     .confirm__body {
       margin: 0;
+      line-height: 1.55;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
     }
   }
 </style>

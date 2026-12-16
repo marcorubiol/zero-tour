@@ -176,7 +176,6 @@
       border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-circle);
       background: var(--body-bg-color);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       line-height: 1;
@@ -268,11 +267,11 @@
       max-inline-size: min(22rem, calc(100vw - 1rem));
       max-block-size: calc(100vh - 1rem);
       overflow-y: auto;
-      padding: var(--space-xs);
-      border: var(--border);
-      border-radius: var(--radius-m);
-      background: var(--bg);
-      box-shadow: var(--box-shadow-2);
+      padding: var(--space-s);
+      border: var(--line-hairline) solid var(--dialog-edge);
+      border-radius: var(--radius-xl);
+      background: var(--dialog-paper);
+      box-shadow: var(--box-shadow-3);
       color: var(--text-color);
       font-family: var(--font-sans);
       font-size: var(--text-s);
@@ -282,11 +281,9 @@
     }
     .bgm__title {
       margin: 0;
-      padding: var(--space-2xs) var(--space-s) var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-m);
-      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-s);
+      font-size: var(--text-xs);
+      font-weight: 600;
       color: var(--text-muted);
     }
     /* A row a finger takes whole: the system's 44 on a coarse pointer. */
@@ -311,19 +308,18 @@
     }
     @media (hover: hover) {
       .bgm__row:hover {
-        background: var(--bg-ultra-light);
+        background: var(--bg-light);
       }
     }
     .bgm__name {
       flex: 1;
       min-inline-size: 0;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
+      font-weight: 500;
     }
     .bgm__verb {
       flex: none;
-      padding: var(--space-2xs) var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--btn-border-radius);
+      padding: var(--space-2xs) var(--space-xs);
       font-size: var(--text-xs);
       color: var(--text-muted);
     }

@@ -3,8 +3,7 @@
    * Dialog — the one frame for every add and edit (ADR-139 p4, p7).
    *
    * The paper sits one step above the canvas with a hairline, so it never
-   * melts into a dark page. The title is the lens title one step down, in
-   * the same italic (numbers upright, LensTitle). The body scrolls on its
+   * melts into a dark page. The title is one step below the lens title. The body scrolls on its
    * own and the foot stays put; on a phone the paper is a sheet from below.
    *
    * The foot has two ends: `actions` on the right (a quiet «Cancelar» and
@@ -325,3 +324,108 @@
     {/if}
   </div>
 </dialog>
+
+<style>
+  .dialog {
+    --dialog-radius: var(--sheet-radius);
+    --dialog-padding: clamp(var(--space-m), 4vw, calc(var(--space-m) + var(--space-xs)));
+  }
+  .dialog::backdrop {
+    background: var(--peek-backdrop);
+    backdrop-filter: blur(var(--space-2xs));
+  }
+  .dialog__panel {
+    box-shadow: var(--box-shadow-4);
+    scroll-padding-block-start: var(--sheet-grab);
+  }
+  .dialog__header {
+    gap: var(--space-xs);
+    overflow-wrap: anywhere;
+  }
+  .dialog__title {
+    font-size: var(--text-l);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .dialog__description {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .dialog__body {
+    gap: var(--space-m);
+    min-inline-size: 0;
+  }
+  .dialog__body :global(.eyebrow) {
+    font-size: var(--text-s);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--heading-color);
+  }
+  /* In the task dialog the modal already provides the frame. The inline
+     composer can expand its destination picker without a second outline. */
+  .dialog__body > :global(.tc) {
+    padding: 0;
+    border: 0;
+    gap: var(--space-m);
+  }
+  .dialog__body :global(.tc__title) {
+    font-size: max(var(--text-m), var(--text-field-min));
+  }
+  .dialog__body :global(.tc__title:focus-visible) {
+    box-shadow: 0 var(--line-hairline) 0 var(--field-line-focus);
+  }
+  .dialog__body :global(:is(.tc__cap, .tc__target-kind, .tc__label, .tc__addnote, .tc__unit)) {
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .dialog__body :global(.tc__target .sg:has(.mark--addr)) {
+    display: none;
+  }
+  .dialog__body :global(:is(.tc__target, .tc__addnote, .tc__add)) {
+    min-block-size: var(--pick-row);
+    border-radius: var(--radius-m);
+    border-style: solid;
+    border-color: var(--border-color-light);
+    padding-inline: var(--space-s);
+  }
+  .dialog__body :global(.tc__target) {
+    gap: var(--space-xs);
+  }
+  .dialog__actions {
+    margin-inline: calc(-1 * var(--dialog-padding));
+    padding-inline: var(--dialog-padding);
+    padding-block-start: var(--space-m);
+    gap: var(--space-s);
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
+    flex-wrap: wrap;
+  }
+  .dialog__actions :global(button[class*="btn--"]) {
+    border-radius: var(--radius-m);
+    min-block-size: max(var(--field-size), var(--touch-target));
+  }
+  @media (min-width: 48rem) {
+    .dialog__actions {
+      padding-block-end: var(--space-m);
+    }
+    .dialog__panel {
+      scroll-padding-block-end: var(--dialog-foot-room);
+    }
+  }
+  @media (max-width: 47.999rem) {
+    .dialog__panel {
+      border-inline: 0;
+    }
+    .dialog__grip {
+      background: color-mix(in oklch, var(--text-muted) 40%, var(--dialog-paper));
+    }
+    .dialog__actions > :global(button) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

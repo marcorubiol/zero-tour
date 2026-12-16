@@ -172,13 +172,16 @@
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
-      gap: var(--space-s);
-      padding-block: var(--space-xs);
-      border-block-end: var(--line-hairline) solid color-mix(in oklch, var(--border-color-light) 55%, transparent);
+      gap: var(--space-2xs) var(--space-s);
+      padding-block: var(--space-s);
     }
-    /* The Checkbox primitive owns the box + label; done-state strikes the
-       label through — one targeted :global with a purpose (the primitive
-       has no done concept, the row does). */
+    .taskrow + .taskrow {
+      border-block-start: var(--divider-light);
+    }
+    .taskrow :global(.check) {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
     .taskrow--done :global(.check__label) {
       text-decoration: line-through;
       color: var(--text-faint);
@@ -194,12 +197,13 @@
       font-size: var(--text-xs);
       color: var(--text-muted);
       flex-basis: 100%;
+      padding-inline-start: calc(var(--check-size) + var(--space-s));
       min-inline-size: 0;
       overflow-wrap: anywhere;
       white-space: pre-wrap;
     }
     .taskrow__due {
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       font-size: var(--text-xs);
       color: var(--text-muted);
       white-space: nowrap;
@@ -214,9 +218,7 @@
       color: var(--text-faint);
     }
     .taskrow__ctx {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
       color: var(--text-faint);
       white-space: nowrap;
       overflow: hidden;
@@ -248,7 +250,7 @@
       padding-block: var(--space-xs);
       padding-inline: var(--space-m);
       border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-circle);
+      border-radius: var(--btn-border-radius);
       background: transparent;
       font-size: var(--text-xs);
       color: var(--text-muted);

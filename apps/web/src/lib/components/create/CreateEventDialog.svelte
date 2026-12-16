@@ -1361,18 +1361,20 @@
 
     .qa__chip {
       display: inline-flex;
-      align-items: baseline;
-      gap: var(--space-2xs);
-      min-block-size: var(--touch-target);
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--pick-row);
+      max-inline-size: 100%;
+      overflow-wrap: anywhere;
       padding-block: var(--space-2xs);
       padding-inline: var(--space-s);
       border: var(--border-size) solid var(--border-color-light);
-      border-radius: var(--radius-circle);
+      border-radius: var(--radius-l);
       background: transparent;
       color: var(--text-color);
       font: inherit;
       font-size: var(--text-s);
-      white-space: nowrap;
+      white-space: normal;
       cursor: pointer;
       transition:
         border-color var(--transition),
@@ -1389,7 +1391,7 @@
       }
     }
     .qa__chip[aria-expanded='true'] {
-      background: var(--seg-on);
+      background: var(--bg-light);
       border-color: var(--border-color-dark);
       box-shadow: var(--box-shadow-1);
     }
@@ -1397,7 +1399,6 @@
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
     }
-    /* Nothing said yet: the property's name, faint, on a dashed edge. */
     .qa__chip--empty {
       color: var(--text-faint);
       border-color: var(--border-color-dark);
@@ -1411,16 +1412,15 @@
     .qa__chips :global(.seg) {
       padding: 0;
       gap: 0;
-      border-radius: var(--radius-circle);
+      border-radius: var(--radius-l);
     }
     .qa__chips :global(.seg__opt) {
       padding-block: var(--space-2xs);
-      border-radius: var(--radius-circle);
+      border-radius: var(--radius-l);
     }
 
-    /* The mono key the field rows use, small, before the value. */
     .qa__key {
-      font-family: var(--font-mono);
+      font-weight: 500;
       font-size: var(--text-xs);
       color: var(--text-faint);
     }
@@ -1428,6 +1428,7 @@
     /* The block a chip opens: rows of the skeleton, under the chips. */
     .qa__panel {
       display: flex;
+      margin-block-start: var(--space-xs);
       flex-direction: column;
       gap: var(--field-gap);
       padding-block-start: var(--space-xs);
@@ -1451,9 +1452,9 @@
 
     .qa__kbd {
       margin-inline-start: var(--space-xs);
-      font-family: var(--font-mono);
+      font-family: inherit;
       font-size: var(--text-xs);
-      opacity: var(--disabled-opacity);
+      font-weight: 500;
     }
     /* A phone has no ⌘. */
     @media (pointer: coarse) {

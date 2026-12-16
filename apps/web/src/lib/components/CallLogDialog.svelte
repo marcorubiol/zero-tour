@@ -258,7 +258,7 @@
     </div>
     {#snippet group(label: string, rows: CallTarget[])}
       {#if rows.length > 0}
-        <p class="eyebrow eyebrow--sub call__group">{label}</p>
+        <p class="call__group">{label}</p>
         <ul class="call__rows" role="list">
           {#each rows as row (`${row.kind}:${row.workspace_id}:${row.id}`)}
             {@const w = callTargetWho(row, locale)}
@@ -368,6 +368,9 @@
 <style>
   @layer components {
     .call__group {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-muted);
       margin-block: var(--space-m) var(--space-2xs);
     }
     .call__rows {
@@ -380,10 +383,10 @@
       gap: var(--space-s);
       align-items: center;
       inline-size: 100%;
-      padding: var(--space-xs) var(--space-2xs);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding: var(--space-xs) var(--space-s);
       border: 0;
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
-      border-radius: 0;
+      border-radius: var(--radius-m);
       background: transparent;
       color: inherit;
       font: inherit;
@@ -391,7 +394,7 @@
       cursor: pointer;
     }
     .call__row:hover:not(.call__row--team) {
-      background: var(--bg-hover);
+      background: var(--bg-light);
     }
     /* Del equipo: sale, para que nadie lo busque en vano, pero no se elige. */
     .call__row--team {

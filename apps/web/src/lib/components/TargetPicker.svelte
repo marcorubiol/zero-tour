@@ -28,6 +28,7 @@
   import { parsePin } from '$lib/stores/pins.svelte';
   import { spaceName } from '$lib/utils/identity';
   import { lineKindLabel } from '$lib/utils/line-kind';
+  import IdentityMark from './IdentityMark.svelte';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
   import { t, voiceFor, type Locale } from '$lib/i18n';
   import type { TaskTarget, TaskTargetKind } from '$lib/task';
@@ -174,8 +175,6 @@
   });
 
   // Breadcrumb (All › space › project) — clickable, like ⌘K.
-  // `space: true` marks the one crumb that is a space name — it opts out of the
-  // trail's uppercase (see .tp__crumb--space) so the norm is not fought by CSS.
   let crumb = $derived.by<
     { label: string; up: string | null | ''; here: boolean; space?: boolean }[]
   >(() => {
@@ -206,6 +205,12 @@
     ];
   });
 
+  const uid = $props.id();
+  let activeId = $derived(flat[cur] ? `${uid}-opt-${cur}` : undefined);
+  $effect(() => {
+    const id = activeId;
+    if (id) void tick().then(() => document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' }));
+  });
   $effect(() => {
     tick().then(() => inputEl?.focus());
   });
@@ -251,7 +256,7 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      cur = Math.min(cur + 1, flat.length - 1);
+      cur = Math.max(0, Math.min(cur + 1, flat.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       cur = Math.max(cur - 1, 0);
@@ -277,7 +282,6 @@
     }
   }
 
-  const isGlyph = (k: TaskTargetKind) => k === 'space' || k === 'project' || k === 'line';
   const kindLabel = (r: Row) =>
     r.target.kind === 'line'
       ? lineKindLabel(r.target.lineKind ?? '')
@@ -286,11 +290,19 @@
 
 <div class="tp" role="dialog" aria-label={tr('picker.aria')}>
   <div class="tp__search">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 4.5 4.5" />
+    </svg>
     <input
+      role="combobox"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      aria-controls="{uid}-list"
+      aria-activedescendant={activeId}
       bind:this={inputEl}
       bind:value={query}
       type="text"
-      placeholder={tr('picker.search')}
+      placeholder={tr('shell.search')}
       aria-label={tr('picker.search')}
       oninput={() => {
         drill = null;
@@ -300,22 +312,24 @@
     />
   </div>
 
-  <p class="tp__crumb">
-    {#each crumb as c, i (i)}
-      {#if i > 0}<span class="tp__crumb-sep" aria-hidden="true">›</span>{/if}
-      {#if c.here}
-        <span class:tp__crumb--space={c.space}>{c.label}</span>
-      {:else if c.up === ''}
-        <button type="button" class="tp__crumb-link" class:tp__crumb--space={c.space} onclick={goHome}>{c.label}</button>
-      {:else if c.up}
-        <button type="button" class="tp__crumb-link" class:tp__crumb--space={c.space} onclick={() => c.up && drillTo(c.up)}>{c.label}</button>
-      {:else}
-        <span class:tp__crumb--space={c.space}>{c.label}</span>
-      {/if}
-    {/each}
-  </p>
+  {#if crumb.length > 1}
+    <p class="tp__crumb">
+      {#each crumb as c, i (i)}
+        {#if i > 0}<span class="tp__crumb-sep" aria-hidden="true">›</span>{/if}
+        {#if c.here}
+          <span class:space-name={c.space}>{c.label}</span>
+        {:else if c.up === ''}
+          <button type="button" class="tp__crumb-link" class:space-name={c.space} onclick={goHome}>{c.label}</button>
+        {:else if c.up}
+          <button type="button" class="tp__crumb-link" class:space-name={c.space} onclick={() => c.up && drillTo(c.up)}>{c.label}</button>
+        {:else}
+          <span class:space-name={c.space}>{c.label}</span>
+        {/if}
+      {/each}
+    </p>
+  {/if}
 
-  <div class="tp__list" role="listbox" aria-label={tr('picker.aria')}>
+  <div id="{uid}-list" class="tp__list" role="listbox" aria-label={tr('picker.aria')}>
     {#if flat.length === 0}
       <p class="tp__empty">{tr('picker.no_match')}</p>
     {/if}
@@ -328,33 +342,45 @@
             type="button"
             class="tp__main"
             role="option"
+            id="{uid}-opt-{idx}"
             aria-selected={idx === cur}
             onmouseenter={() => (cur = idx)}
             onclick={() => choose(r)}
           >
-            {#if isGlyph(r.target.kind)}
-              <ScopeGlyph
-                kind={r.target.kind as 'space' | 'project' | 'line'}
-                accent={r.target.accent}
-                initials={r.target.initials}
-                name={r.target.kind === 'space' ? r.target.name : r.target.markName}
-                lineKind={r.target.lineKind ?? ''}
-              />
+            <span class="visually-hidden">{kindLabel(r)}</span>
+            {#if r.target.kind === 'space'}
+              {@const symbol = workspaces.find((w) => w.id === r.target.id)?.mark_url}
+              {#if symbol}
+                <IdentityMark variant="full" space={{ name: r.target.name, mark: symbol }}
+                  name={r.target.name} size="var(--glyph)" decorative />
+                <span class="visually-hidden">{r.target.name}</span>
+              {:else}
+                <span class="space-name">{r.target.name}</span>
+              {/if}
+            {:else if r.target.kind === 'project'}
+              {@const project = projectIndex.find((p) => p.id === r.target.id)}
+              <IdentityMark variant="full" name={r.target.name} accent={r.target.accent}
+                initials={r.target.initials} icon={project?.mark?.icon} slug={project?.slug}
+                size="var(--glyph)" decorative />
+              <span class="visually-hidden">{r.target.name}</span>
             {:else}
-              <span class="tp__leaf" aria-hidden="true"></span>
+              {#if r.target.kind === 'line'}
+                <ScopeGlyph kind="line" accent={r.target.accent} initials={r.target.initials}
+                  name={r.target.markName} lineKind={r.target.lineKind ?? ''} />
+              {/if}
+              <span>{r.target.name}</span>
             {/if}
-            <span class="tp__kind">{kindLabel(r)}</span>
-            <span class="tp__name"
-              >{r.target.name}{#if r.path}<span class="tp__path">{' · '}{r.path}</span>{/if}</span
-            >
+            {#if r.path}<span class="tp__path">{r.path}</span>{/if}
           </button>
           {#if r.drill}
             <button
               type="button"
               class="tp__chev"
               aria-label={tr('create.open_target', { name: r.target.name })}
-              onclick={() => r.drill && drillTo(r.drill)}>›</button
+              onclick={() => r.drill && drillTo(r.drill)}
             >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+            </button>
           {/if}
         </div>
       {/each}
@@ -371,181 +397,157 @@
 </div>
 
 <style>
-  @layer components {
-    .tp {
-      position: absolute;
-      inset-block-start: calc(100% + var(--space-2xs));
-      inset-inline-start: 0;
-      z-index: var(--z-dropdown, 50);
-      inline-size: min(24rem, 92vw);
-      background: var(--bg-ultra-light);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      border-radius: var(--radius-l);
-      box-shadow: var(--box-shadow-3);
-      overflow: hidden;
+  .tp {
+    --glyph: 1.5rem; /* same tile as the scope picker */
+    --mark-name-ink: currentColor;
+    --mark-name-gap: var(--space-s);
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline-start: 0;
+    z-index: var(--z-dropdown);
+    inline-size: min(24rem, 100vw - 2 * var(--shell-gutter));
+    background: var(--dialog-paper);
+    color: var(--text-color);
+    border: var(--line-hairline) solid var(--dialog-edge);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--box-shadow-3);
+    overflow: clip;
+    font-size: var(--text-s);
+  }
+  /* A modal clips absolutely positioned panels. Let the chooser expand
+     its flex item instead, with only the options scrolling. */
+  :global(.dialog__body) :global(*):has(> .tp) {
+    flex-basis: 100%;
+    min-inline-size: 0;
+  }
+  :global(.dialog__body) .tp {
+    position: static;
+    inline-size: 100%;
+    margin-block-start: var(--space-s);
+    box-shadow: var(--box-shadow-1);
+  }
+  .tp__search, .tp__crumb, .tp__foot, .tp__row, .tp__main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+  }
+  .tp__search {
+    padding: var(--space-xs) var(--space-m);
+    border-block-end: var(--line-hairline) solid var(--border-color-light);
+    color: var(--text-muted);
+  }
+  .tp__search:focus-within {
+    border-color: var(--border-color-dark);
+  }
+  .tp__search input {
+    flex: 1;
+    min-inline-size: 0;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    min-block-size: var(--pick-row);
+    color: var(--heading-color);
+  }
+  .tp__search input::placeholder {
+    color: var(--text-muted);
+  }
+  svg {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tp__group, .tp__crumb, .tp__foot {
+    margin: 0;
+    padding: var(--space-xs) var(--space-s);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    flex-wrap: wrap;
+  }
+  .tp__group {
+    font-weight: 600;
+  }
+  .tp__list {
+    max-block-size: min(32dvh, 16rem);
+    padding: var(--space-xs);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .tp__row, .tp__main, .tp__chev, .tp__crumb-link {
+    border-radius: var(--radius-m);
+  }
+  .tp__row--on {
+    background: var(--bg-light);
+  }
+  .tp__main, .tp__chev, .tp__crumb-link {
+    padding: 0 var(--space-s);
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 500;
+    min-block-size: var(--pick-row);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .tp__main {
+    flex: 1;
+    min-inline-size: 0;
+    text-align: start;
+    color: var(--heading-color);
+  }
+  /* The line cell matches the shared [class*="chip--"] rule. Keep the
+     project icon at its natural size and the two halves together. */
+  .tp :global(.mark__chip--line) {
+    padding: 0;
+  }
+  .tp :global(.mark:has(> .mark__kind)) {
+    gap: 0;
+  }
+  .tp__main :global(.sg) {
+    min-inline-size: 0;
+  }
+  .tp__path {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .tp__chev {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--touch-target);
+  }
+  @media (hover: hover) {
+    .tp__chev:hover, .tp__crumb-link:hover {
+      background: var(--bg-box-hover);
+      color: var(--heading-color);
     }
-    .tp__search {
-      padding: var(--space-xs);
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
-    }
+  }
+  .tp__empty {
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .tp__foot {
+    border-block-start: var(--line-hairline) solid var(--border-color-light);
+    justify-content: space-evenly;
+    padding-block: var(--space-s);
+  }
+  .tp__foot b {
+    color: var(--heading-color);
+    font-weight: 500;
+  }
+  @media (max-width: 47.999rem), (pointer: coarse) {
     .tp__search input {
-      inline-size: 100%;
-      border: 0;
-      outline: none;
-      background: none;
-      padding-block: var(--space-2xs);
-      padding-inline: var(--space-xs);
-      font-family: var(--font-sans);
-      font-size: var(--text-s);
-      color: var(--text-color);
-    }
-    .tp__search input::placeholder {
-      color: color-mix(in oklch, var(--text-faint) 65%, transparent);
-    }
-    .tp__crumb {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xs);
-      margin: 0;
-      padding-block: var(--space-xs) var(--space-2xs);
-      padding-inline: var(--space-s);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
-    .tp__crumb-sep {
-      color: var(--border-color-dark);
-    }
-    .tp__crumb-link {
-      background: none;
-      border: 0;
-      padding: 0;
-      font: inherit;
-      letter-spacing: inherit;
-      text-transform: inherit;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .tp__crumb-link:hover {
-      color: var(--text-color);
-      text-decoration: none;
-    }
-    /* Only the space crumb drops the trail's uppercase — the rest keeps its
-       caps and every crumb keeps the mono letter-spacing. */
-    .tp__crumb--space {
-      text-transform: none;
-    }
-    .tp__list {
-      max-block-size: 40vh;
-      overflow-y: auto;
-      padding: var(--space-2xs);
-    }
-    .tp__group {
-      margin: 0;
-      padding-block: var(--space-s) var(--space-2xs);
-      padding-inline: var(--space-xs);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
-    .tp__row {
-      display: flex;
-      align-items: center;
-      border-radius: var(--radius-m);
-    }
-    .tp__row--on {
-      background: var(--bg-light);
-    }
-    .tp__main {
-      flex: 1;
-      min-inline-size: 0;
-      display: flex;
-      align-items: center;
-      gap: var(--space-s);
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-xs);
-      border: 0;
-      border-radius: var(--btn-border-radius);
-      background: none;
-      text-align: start;
-      cursor: pointer;
-      color: var(--text-color);
-      font-family: inherit;
-    }
-    .tp__leaf {
-      flex: none;
-      inline-size: 0.5rem;
-      block-size: 0.5rem;
-      border-radius: var(--radius-circle);
-      background: var(--text-faint);
-      margin-inline: 0.28rem;
-    }
-    .tp__kind {
-      flex: none;
-      inline-size: 3.5rem;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
-    }
-    .tp__name {
-      flex: 1;
-      min-inline-size: 0;
-      font-size: var(--text-s);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tp__path {
-      color: var(--text-faint);
-    }
-    .tp__chev {
-      flex: none;
-      inline-size: 2rem;
-      align-self: stretch;
-      border: 0;
-      background: none;
-      color: var(--text-faint);
-      font-size: var(--text-l);
-      cursor: pointer;
-      border-radius: var(--btn-border-radius);
-    }
-    .tp__chev:hover {
-      background: color-mix(in oklch, var(--text-color) 10%, transparent);
-      color: var(--text-color);
-    }
-    .tp__empty {
-      margin: 0;
-      padding: var(--space-m);
-      text-align: center;
-      font-family: var(--font-display);
-      font-style: italic;
-      color: var(--text-muted);
+      font-size: max(var(--text-m), var(--text-field-min));
     }
     .tp__foot {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--space-xs) var(--space-s);
-      padding-block: var(--space-xs);
-      padding-inline: var(--space-s);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--tracking-s);
-      color: var(--text-faint);
-    }
-    .tp__foot > span {
-      white-space: nowrap;
-    }
-    .tp__foot b {
-      color: var(--text-muted);
-      font-weight: 500;
+      display: none;
     }
   }
 </style>

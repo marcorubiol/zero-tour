@@ -28,38 +28,40 @@
   <title>{t('offline.title', locale)}</title>
 </svelte:head>
 
-<main class="offline">
-  <BrandMark size="l" />
-  <p class="offline__status">
+<main class="offline" lang={locale}>
+  <div class="offline__body">
+    <BrandMark size="m" />
+    <p class="offline__status" role="status">{t(online ? 'offline.back' : 'offline.away', locale)}</p>
     {#if online}
-      {t('offline.back', locale)} <button type="button" class="offline__retry btn--secondary btn--s" onclick={retry}>{t('offline.reload', locale)}</button>
-    {:else}
-      {t('offline.away', locale)}
+      <button type="button" class="btn--primary btn--s" onclick={retry}>{t('offline.reload', locale)}</button>
     {/if}
-  </p>
+  </div>
 </main>
 
 <style>
   @layer components {
     .offline {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
       min-block-size: 100dvh;
+      padding: var(--space-m);
+      background: var(--bg);
+    }
+    .offline__body {
+      display: grid;
+      justify-items: start;
       gap: var(--space-m);
-      padding: var(--space-l);
-      text-align: center;
+      inline-size: min(100%, 32rem);
+      padding: clamp(var(--space-l), 4vw, var(--space-xl));
+      border: var(--divider-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
     }
-
     .offline__status {
-      max-inline-size: 36ch;
-      color: var(--text-muted);
       margin: 0;
-    }
-
-    .offline__retry {
-      margin-inline-start: var(--space-xs);
+      font-size: var(--text-m);
+      line-height: 1.55;
+      text-wrap: pretty;
     }
   }
 </style>

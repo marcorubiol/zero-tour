@@ -43,8 +43,16 @@
 
 <style>
   @layer components {
-    .not-now-who,
+    .not-now-who {
+      margin: 0;
+      font-size: var(--text-m);
+      font-weight: 500;
+      color: var(--heading-color);
+      overflow-wrap: anywhere;
+    }
     .not-now-hint {
+      margin: 0;
+      line-height: 1.5;
       font-size: var(--text-s);
       color: var(--text-muted);
     }

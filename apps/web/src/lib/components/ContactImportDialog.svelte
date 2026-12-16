@@ -620,13 +620,11 @@
       padding: 0;
       list-style: none;
       color: var(--text-faint);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-s);
-      text-transform: uppercase;
     }
     .cim__step--on {
-      color: var(--text-color);
+      font-weight: 600;
+      color: var(--heading-color);
     }
     .cim__step--done {
       color: var(--text-muted);
@@ -637,8 +635,9 @@
       gap: var(--space-xs);
       align-items: center;
       padding: var(--space-l) var(--space-m);
-      border: var(--line-thin) dashed var(--border-color-dark);
-      border-radius: var(--radius-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       color: var(--text-muted);
       text-align: center;
     }
@@ -648,6 +647,7 @@
       overflow-wrap: anywhere;
     }
     .cim__drop--over {
+      border-color: var(--heading-color);
       background: var(--bg-hover);
     }
     .cim__file {
@@ -683,10 +683,7 @@
     }
     .cim__cols-head {
       color: var(--text-faint);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-s);
-      text-transform: uppercase;
       border-block-end-color: var(--border-color-dark);
     }
     .cim__col-name {
@@ -708,9 +705,7 @@
     }
     .cim__proposed {
       color: var(--suggest-ink);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-xs);
     }
     .cim__ask {
       display: flex;
@@ -761,8 +756,8 @@
     .cim__done dd {
       margin: 0;
       color: var(--heading-color);
-      font-family: var(--font-display);
-      font-size: var(--text-xl);
+      font-weight: 600;
+      font-size: var(--text-l);
       font-variant-numeric: tabular-nums;
     }
     .cim__filters {
@@ -784,7 +779,6 @@
     }
     .cim__line {
       color: var(--text-faint);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;

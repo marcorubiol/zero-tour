@@ -66,10 +66,8 @@
     }
     /* The mode is a word of the house register, the list's (`.hours__k`). */
     .leg__mode {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-xl);
-      text-transform: uppercase;
+      font-weight: 500;
+      font-size: var(--text-xs);
       color: var(--leg-faint, var(--text-faint));
     }
     .leg__arr {

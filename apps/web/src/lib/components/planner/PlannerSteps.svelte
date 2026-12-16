@@ -71,11 +71,12 @@
       margin-block-end: var(--space-s);
     }
     .steps__l + .steps__l {
-      border-block-start: var(--border-size) dotted var(--border-color-light);
+      border-block-start: var(--divider-light);
     }
     .steps__a {
       display: block;
-      padding-block: var(--space-2xs);
+      min-block-size: var(--touch-target);
+      padding-block: var(--space-xs);
       color: inherit;
       text-decoration: none;
       min-inline-size: 0;
@@ -84,11 +85,10 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      flex-wrap: wrap;
+      font-weight: 500;
+      color: var(--text-muted);
     }
     /* S1: overdue is what is missing and in a hurry, amber; red is a clash. */
     .steps__late {

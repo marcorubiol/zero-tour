@@ -521,7 +521,7 @@
     .ps__shared {
       display: block;
       padding: var(--space-s) var(--space-m);
-      border-inline-start: calc(var(--border-width) * 2) solid var(--border-color-dark);
+      border-radius: var(--radius-l);
       background: var(--bg-light);
     }
     .ps__shared .ps__label {
@@ -560,7 +560,7 @@
     }
 
     /* THE DAY, a line of stops (the record's `.ro--stops`, read only): the
-       hour in mono at left, the dot on the line, the word and what it
+       tabular hour at left, the dot on the line, the word and what it
        carries under it. The hour column is as wide as its widest hour. */
     .ps__day {
       --stop-ink: var(--text-muted);
@@ -606,8 +606,7 @@
     }
     .ps__at {
       justify-self: end;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--text-s);
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);
     }
@@ -639,7 +638,7 @@
       font-size: var(--text-2xs);
     }
 
-    /* The show is the big stop: the display face, a filled dot. */
+    /* The show is the big stop: heavier type and a filled dot. */
     .ps__point--show .ps__at {
       font-weight: 600;
       color: var(--text-color);
@@ -653,8 +652,8 @@
       background: var(--text-color);
     }
     .ps__point--show .ps__word {
-      font-family: var(--font-display);
-      font-size: var(--text-l);
+      font-weight: 600;
+      font-size: var(--text-m);
     }
 
     /* What is already past is dimmed. */
@@ -684,10 +683,8 @@
       padding-block-start: var(--space-2xs);
       padding-inline-start: 1.5rem;
       border-block-start: var(--line-thin) solid var(--today-ink);
-      font-family: var(--font-mono);
+      font-weight: 600;
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
-      text-transform: uppercase;
       font-variant-numeric: tabular-nums;
       color: var(--today-ink);
     }
@@ -744,9 +741,7 @@
     }
     .ps__role {
       flex: none;
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing-loose);
       color: var(--text-faint);
       min-inline-size: var(--record-label-inline);
     }
@@ -760,8 +755,8 @@
     }
     .ps__contact {
       display: block;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--text-s);
+      overflow-wrap: anywhere;
       color: var(--text-muted);
     }
     .ps__programmer,

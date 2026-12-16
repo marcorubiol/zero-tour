@@ -71,7 +71,7 @@
     />
 
     {#if doneTasks.length > 0}
-      <button type="button" class="ltm__done-toggle" onclick={() => (showDone = !showDone)}>
+      <button type="button" class="ltm__done-toggle hit" aria-expanded={showDone} onclick={() => (showDone = !showDone)}>
         {t(showDone ? 'line.tasks_hide_done' : 'line.tasks_show_done', locale, { n: doneTasks.length })}
       </button>
       {#if showDone}
@@ -94,11 +94,9 @@
       padding: 0;
       background: none;
       cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      letter-spacing: var(--mono-letter-spacing);
-      text-transform: uppercase;
-      color: var(--text-faint);
+      font-size: var(--text-s);
+      font-weight: 500;
+      color: var(--text-muted);
       transition: color var(--transition);
     }
     .ltm__done-toggle:hover {

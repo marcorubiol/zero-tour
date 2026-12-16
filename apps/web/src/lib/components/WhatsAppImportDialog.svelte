@@ -555,8 +555,9 @@
       gap: var(--space-xs);
       align-items: center;
       padding: var(--space-xl) var(--space-m);
-      border: var(--line-thin) dashed var(--border-color-dark);
-      border-radius: var(--radius-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
       color: var(--text-muted);
       text-align: center;
     }
@@ -565,6 +566,7 @@
       font-weight: 500;
     }
     .wai__drop--over {
+      border-color: var(--heading-color);
       background: var(--bg-hover);
     }
     .wai__file {
@@ -587,7 +589,7 @@
       margin-block-end: var(--space-s);
       padding: var(--space-s);
       background: var(--bg-light);
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-m);
     }
     .wai__count {
       color: var(--heading-color);
@@ -600,11 +602,9 @@
     }
     .wai__h {
       margin: var(--space-m) 0 var(--space-xs);
-      color: var(--text-faint);
-      font-size: var(--text-xs);
-      font-weight: 500;
-      letter-spacing: var(--heading-letter-spacing);
-      text-transform: uppercase;
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      font-weight: 600;
     }
     .wai__people,
     .wai__sites,
@@ -625,7 +625,7 @@
       gap: var(--space-2xs);
       padding: var(--space-xs) var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
-      border-radius: var(--radius-s);
+      border-radius: var(--radius-m);
     }
     /* Una suposición: entra, y «Por colocar» lo preguntará (ADR-188 § 5). */
     .wai__site--guess {
@@ -633,7 +633,7 @@
       border-color: transparent;
     }
     .wai__site--none {
-      border-style: dashed;
+      background: var(--bg-light);
     }
     .wai__site-head {
       display: flex;

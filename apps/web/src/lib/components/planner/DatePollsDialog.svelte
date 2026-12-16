@@ -589,13 +589,13 @@
       gap: var(--space-2xs);
     }
     .dp__lbl {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-weight: 500;
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .dp__ctrl {
+      min-inline-size: 0;
+      min-block-size: var(--field-size);
       padding: var(--space-xs) var(--space-s);
       border: var(--line-hairline) solid var(--border-color-dark);
       border-radius: var(--radius-m);
@@ -672,22 +672,21 @@
     }
     .dp__eyebrow {
       display: block;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .dp__card-title {
       margin: var(--space-2xs) 0 0;
       font-size: var(--text-m);
-      font-weight: 500;
-      color: var(--text-color);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      color: var(--heading-color);
     }
     .dp__status {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      text-transform: uppercase;
+      background: var(--bg-light);
+      border-radius: var(--radius-m);
+      padding: var(--space-2xs) var(--space-xs);
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .dp__link-box {
@@ -701,8 +700,7 @@
       background: var(--bg);
     }
     .dp__link-url {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       color: var(--text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -751,8 +749,7 @@
       flex-wrap: wrap;
     }
     .dp__badge {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--text-xs);
       padding: var(--space-2xs) var(--space-xs);
       border-radius: var(--radius-circle);
       border: var(--line-hairline) solid var(--border-color-light);
@@ -810,8 +807,8 @@
       background: var(--bg-box);
     }
     .dp__tally {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-xs);
       color: var(--text-faint);
     }
     .dp__voters {
@@ -825,6 +822,15 @@
       gap: var(--space-xs);
       padding-block-start: var(--space-2xs);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    @media (max-width: 47.999rem) {
+      .dp__row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .dp__ctrl {
+        max-inline-size: 100%;
+        font-size: max(var(--text-m), var(--text-field-min));
+      }
     }
   }
 </style>

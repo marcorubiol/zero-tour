@@ -2,7 +2,7 @@
   /**
    * StartList: la lista de arranque de Hoy en un espacio recién creado (tarea
    * 137, ayuda B). Va donde iría la bienvenida de Hoy y la sustituye mientras
-   * vive: mismo papel (borde fino, fondo elevado, título en cursiva), porque
+   * vive: mismo papel (borde fino, fondo elevado), porque
    * es la bienvenida de este momento. Nunca dos tarjetas a la vez.
    *
    * Cuatro pasos numerados, sin bloquear el orden. Cada uno abre el diálogo
@@ -205,10 +205,14 @@
     /* The paper is the welcome's (base.css § Welcome): the same object, this
        moment's. The list asks for a little more air between its parts. */
     .start {
-      gap: var(--space-s);
+      border: var(--divider-light);
+      border-radius: var(--radius-xl);
+      padding: var(--space-m);
+      gap: var(--space-xs);
     }
     .start__head {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: var(--space-s);
     }
@@ -233,14 +237,14 @@
       grid-template-columns: var(--start-mark-col) minmax(0, 1fr) auto;
       gap: var(--space-s);
       align-items: start;
-      padding-block: var(--space-s);
+      padding-block: var(--space-xs);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .start__step:first-child {
       border-block-start: 0;
     }
     /* The mark: an empty ring to do, a filled one with its tick when done,
-       a dashed ring when it waits for later. */
+       a dash inside for later. */
     .start__mark {
       display: grid;
       place-items: center;
@@ -263,13 +267,22 @@
       transform: translateY(-10%) rotate(45deg);
     }
     [data-status='later'] .start__mark {
-      border-style: dashed;
+      border-color: var(--border-color-dark);
+      background: var(--bg-light);
+    }
+    [data-status='later'] .start__mark::after {
+      content: '';
+      inline-size: 50%;
+      block-size: var(--line-thin);
+      background: var(--text-muted);
     }
     .start__text {
       min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
     .start__title {
       margin: 0;
+      font-size: var(--text-s);
       color: var(--heading-color);
       font-weight: 600;
     }
@@ -298,7 +311,7 @@
     }
     .start__foot {
       margin: 0;
-      color: var(--text-faint);
+      color: var(--text-muted);
       font-size: var(--text-xs);
     }
     .start__foot-hide {
@@ -312,6 +325,7 @@
     @media (max-width: 47.999rem) {
       .start__step {
         grid-template-columns: var(--start-mark-col) minmax(0, 1fr);
+        padding-block: var(--space-s);
       }
       .start__acts {
         grid-column: 2;

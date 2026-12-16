@@ -84,20 +84,25 @@
 <style>
   @layer components {
     .next-action-who {
-      font-size: var(--text-s);
-      color: var(--text-muted);
+      margin: 0;
+      font-size: var(--text-m);
+      font-weight: 500;
+      color: var(--heading-color);
+      overflow-wrap: anywhere;
     }
     .next-action-days {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-2xs);
     }
-    /* «Mañana» starts on the value's left edge, where the date does. */
-    .next-action-days > :first-child {
-      padding-inline-start: 0;
+    .next-action-days > button {
+      border-radius: var(--radius-m);
+      min-block-size: var(--pick-row);
     }
     .next-action-days > [aria-pressed='true'] {
-      --btn-text-color: var(--text-color);
+      --btn-text-color: var(--heading-color);
+      font-weight: 600;
+      background: var(--bg-light);
     }
   }
 </style>

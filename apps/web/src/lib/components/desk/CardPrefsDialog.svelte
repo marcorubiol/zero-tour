@@ -174,16 +174,22 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-s);
-      min-block-size: var(--touch-target);
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding-block: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
     .cprefs__row:last-child {
       border-block-end: 0;
     }
     .cprefs__name {
+      font-weight: 500;
+      overflow-wrap: anywhere;
       color: var(--text-color);
     }
     .cprefs__hint {
+      padding: var(--space-s);
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
       margin: 0;
       font-size: var(--text-s);
       color: var(--text-muted);

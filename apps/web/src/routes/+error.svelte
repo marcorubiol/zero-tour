@@ -24,12 +24,12 @@
 </svelte:head>
 
 <main class="app-error" lang={locale} data-testid="app-error" data-status={page.status}>
-  <a class="app-error__brand" href="/app/today" aria-label={t('ui.back_today', locale)}><BrandMark size="m" /></a>
   <div class="app-error__body">
+    <a class="app-error__brand" href="/app/today" aria-label={t('ui.back_today', locale)}><BrandMark size="m" /></a>
     <h1 class="app-error__title">{title}</h1>
     <p class="app-error__text">{t(missing ? 'error.body_missing' : 'error.body_failed', locale)}</p>
     <p class="app-error__acts">
-      <a class="link-arrow" href="/app/today">{t('ui.back_today', locale)}</a>
+      <a class="btn--primary btn--s" href="/app/today">{t('ui.back_today', locale)}</a>
       {#if !missing}
         <button type="button" class="btn--secondary btn--s" onclick={() => location.reload()}
           >{t('error.reload', locale)}</button
@@ -43,34 +43,33 @@
   @layer components {
     .app-error {
       display: grid;
-      grid-template-rows: auto 1fr;
+      place-items: center;
       min-block-size: 100dvh;
-      padding: clamp(var(--space-l), 4vw, var(--space-xxl));
+      padding: var(--space-m);
       background: var(--bg);
       color: var(--text-color);
     }
     .app-error__brand {
-      justify-self: start;
+      align-self: flex-start;
+      margin-block-end: var(--space-s);
       color: inherit;
       text-decoration: none;
     }
     .app-error__body {
-      align-self: center;
       display: flex;
       flex-direction: column;
-      gap: var(--space-m);
-      inline-size: 100%;
-      max-inline-size: 32rem;
-      margin-inline: auto;
+      gap: var(--space-s);
+      inline-size: min(100%, 32rem);
+      padding: clamp(var(--space-l), 4vw, var(--space-xl));
+      border: var(--divider-light);
+      border-radius: var(--radius-xl);
+      background: var(--bg-ultra-light);
     }
     .app-error__title {
       margin: 0;
-      font-family: var(--font-display);
-      font-size: var(--display-l);
-      font-weight: 400;
-      font-style: italic;
-      letter-spacing: var(--heading-letter-spacing);
-      line-height: 1.05;
+      font-size: var(--h1);
+      text-wrap: balance;
+      overflow-wrap: anywhere;
     }
     .app-error__text {
       margin: 0;
@@ -84,7 +83,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-m);
-      margin: 0;
+      margin: var(--space-m) 0 0;
     }
   }
 </style>
