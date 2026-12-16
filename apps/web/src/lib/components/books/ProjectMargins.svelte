@@ -24,9 +24,11 @@
     figures: MarginFigures[];
   }
   export interface MarginRow extends ProjectMargin {
-    /** The show's mark: its accent and its letters. */
+    /** The show's identity from the project index. */
     accent: string | null;
     initials: string | null;
+    icon: string | null;
+    slug: string | null;
     /** The show's page; null when it cannot be told. */
     href: string | null;
     /** Its tours with money in the season. */
@@ -92,7 +94,7 @@
             <div class="pm__who">
               {#if i === 0}
                 <button type="button" class="pm__pick hit" aria-pressed={selectedId === p.projectId} title={t('books.pm_filter', locale, { name: p.name })} onclick={() => onpick(p.projectId)}>
-                  <IdentityMark variant="full" accent={p.accent ?? 'var(--text-faint)'} initials={p.initials} name={p.name} size="var(--scope-mark)" decorative /><span class="visually-hidden">{p.name}</span>
+                  <IdentityMark variant="full" accent={p.accent ?? 'var(--text-faint)'} initials={p.initials} icon={p.icon} slug={p.slug} name={p.name} size="var(--scope-mark)" decorative /><span class="visually-hidden">{p.name}</span>
                 </button>
                 <span class="pm__count">{bolosWords(p)}</span>
                 {#if p.href}<a class="pm__open hit" href={p.href}>{t('books.pm_open', locale)}</a>{/if}

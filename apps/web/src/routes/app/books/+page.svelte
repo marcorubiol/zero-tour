@@ -536,10 +536,13 @@
   let marginRows = $derived<MarginRow[]>(
     projectMargins(result.projects, seasonBoloCount).map((p) => {
       const nav = projectIndex.find((x) => x.id === p.projectId);
+      const archived = nav ? null : seasonBolos.find((b) => b.project_id === p.projectId)?.project;
       return {
         ...p,
         accent: nav?.mark?.accent ?? null,
         initials: nav?.mark?.initials ?? null,
+        icon: nav?.mark?.icon ?? archived?.icon ?? null,
+        slug: nav?.slug ?? archived?.slug ?? null,
         href: nav ? `/app/${nav.workspaceSlug}/project/${nav.slug}/` : null,
         voice: tradeFor(nav?.workspaceId ?? activeCompany?.id),
         lines: result.lines

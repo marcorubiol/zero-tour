@@ -96,7 +96,7 @@ async function loadProjects(env: SupabaseEnv, jwt: string) {
 async function loadLines(env: SupabaseEnv, jwt: string) {
   const search = new URLSearchParams({
     select:
-      'id,slug,name,kind,status,territory,start_date,end_date,accent,description,project_id,workspace_id,updated_at,last_navigated_at,project:project_id(id,slug,name,workspace_id)',
+      'id,slug,name,kind,status,territory,start_date,end_date,accent,description,project_id,workspace_id,updated_at,last_navigated_at,project:project_id(id,slug,name,workspace_id,icon)',
     deleted_at: 'is.null',
     order: 'last_navigated_at.desc.nullslast,updated_at.desc',
     limit: '100',

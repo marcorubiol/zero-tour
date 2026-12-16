@@ -271,6 +271,8 @@ export interface TaskTarget {
   /** The show's stored monogram and name, for its tile (project / line). */
   initials?: string | null;
   markName?: string;
+  icon?: string | null;
+  slug?: string;
   /** line kind (tour / season / …) driving the line glyph + label. */
   lineKind?: string;
   /** The space it lives at, by id, when the builder has it: its kind word

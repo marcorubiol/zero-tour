@@ -455,7 +455,7 @@
       {/if}
       <FichaTalk
         performanceId={main.id}
-        project={head?.eyeProject ? { slug: head.eyeProject.slug ?? null, name: head.eyeProject.name, accent: head.eyeProject.accent ?? null, initials: head.eyeProject.initials ?? null } : null}
+        project={head?.eyeProject}
         venueName={main.venue?.name ?? main.venue_name ?? null}
         {conversation}
         onboard={mainWs ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
@@ -525,7 +525,7 @@
   {:else}
     <Ficha
       {locale}
-      project={head?.eyeProject ? { slug: head.eyeProject.slug ?? null, name: head.eyeProject.name, accent: head.eyeProject.accent ?? null, initials: head.eyeProject.initials ?? null } : null}
+      project={head?.eyeProject}
       eye={card?.eye ?? ([head?.eye, head?.rest].filter(Boolean).join(' · ') || '')}
       eyeNow={card ? card.eyeNow : (head?.eyeNow ?? false)}
       eyeUrgent={card?.urgent ?? false}

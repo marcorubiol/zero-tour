@@ -31,6 +31,7 @@
   import IdentityMark from './IdentityMark.svelte';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
   import { t, voiceFor, type Locale } from '$lib/i18n';
+  import { lineTarget, projectTarget } from '$lib/palette-create';
   import type { TaskTarget, TaskTargetKind } from '$lib/task';
 
   interface EntityLite {
@@ -95,16 +96,15 @@
   }
   function projectRow(p: (typeof projectIndex)[number], canDrill: boolean, path: string): Row {
     return {
-      target: { kind: 'project', id: p.id, name: p.name, accent: p.mark?.accent, initials: p.mark?.initials ?? null, markName: p.name, workspaceId: p.workspaceId },
+      target: projectTarget(p),
       path,
       drill: canDrill ? `p:${p.id}` : null,
     };
   }
   function lineRow(l: (typeof lineIndex)[number], path: string): Row {
     // A line wears its show's tile (ADR-324).
-    const show = projectIndex.find((p) => p.id === l.projectId);
     return {
-      target: { kind: 'line', id: l.id, name: l.name, accent: show?.mark?.accent, initials: show?.mark?.initials ?? null, markName: show?.name ?? l.projectName, lineKind: l.kind },
+      target: lineTarget(l, projectIndex),
       path,
       drill: null,
     };
@@ -359,15 +359,14 @@
                 <span class="space-name">{r.target.name}</span>
               {/if}
             {:else if r.target.kind === 'project'}
-              {@const project = projectIndex.find((p) => p.id === r.target.id)}
               <IdentityMark variant="full" name={r.target.name} accent={r.target.accent}
-                initials={r.target.initials} icon={project?.mark?.icon} slug={project?.slug}
+                initials={r.target.initials} icon={r.target.icon} slug={r.target.slug}
                 size="var(--glyph)" decorative />
               <span class="visually-hidden">{r.target.name}</span>
             {:else}
               {#if r.target.kind === 'line'}
                 <ScopeGlyph kind="line" accent={r.target.accent} initials={r.target.initials}
-                  name={r.target.markName} lineKind={r.target.lineKind ?? ''} />
+                  icon={r.target.icon} slug={r.target.slug} name={r.target.markName} lineKind={r.target.lineKind ?? ''} />
               {/if}
               <span>{r.target.name}</span>
             {/if}

@@ -934,8 +934,8 @@
     <IdentityMark
       accent={g.project?.mark?.accent ?? 'var(--text-faint)'}
       initials={g.project?.mark?.initials}
-      icon={g.project?.mark?.icon}
-      slug={g.project?.slug}
+      icon={g.project?.mark ? g.project.mark.icon : g.line?.projectIcon}
+      slug={g.project?.slug ?? g.line?.projectSlug}
       name={g.project?.name ?? g.line?.projectName}
       kind={g.line?.kind}
       size="var(--glyph)"

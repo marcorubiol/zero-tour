@@ -237,6 +237,8 @@
                 kind={chosen.kind as 'space' | 'project' | 'line'}
                 accent={chosen.accent}
                 initials={chosen.initials}
+                icon={chosen.icon}
+                slug={chosen.slug}
                 name={chosen.kind === 'space' ? chosen.name : chosen.markName}
                 lineKind={chosen.lineKind ?? ''}
                 dense

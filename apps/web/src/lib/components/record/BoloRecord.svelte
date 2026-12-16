@@ -634,7 +634,7 @@
   {:else}
     <Ficha
       {locale}
-      project={bolo.project ? { slug: bolo.project.slug ?? null, name: bolo.project.name, accent: bolo.project.accent ?? null } : null}
+      project={bolo.project}
       eye={t('peek.crumb_bolo', locale)}
       {title}
       sub={fichaSub}

@@ -92,6 +92,7 @@
    * Buttons wear `--radius`, never a pill.
    */
   import type { Snippet } from 'svelte';
+  import type { ProjectIdentity } from '$lib/utils/identity';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import MapLink from '$lib/components/MapLink.svelte';
   import { dayParts } from '$lib/datetime';
@@ -100,7 +101,7 @@
 
   interface Props {
     locale: Locale;
-    project: { slug: string; name: string; accent: string | null } | null;
+    project: ProjectIdentity | null;
     /** «Función · en 3 días». */
     eyebrow: string;
     /** The state tag: a menu trigger for whoever can change it, else a plain tag. */
@@ -229,7 +230,7 @@
     <div class="pass__eyeline">
       <span class="pass__eye">
         {#if project}<span class="pass__mark"
-            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} /></span
+            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} icon={project.icon} slug={project.slug} /></span
           >{/if}{eyebrow}
       </span>
       <span class="pass__tag-slot"

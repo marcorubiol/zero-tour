@@ -229,6 +229,8 @@
               accent={accentVarFor(nextSlip.project)}
               name={nextSlip.project.name}
               initials={nextSlip.project.initials}
+              icon={nextSlip.project.icon}
+              slug={nextSlip.project.slug}
             />{/if}<span class:guess={nextHeld}>{nextKind}{nextHeld ? '?' : ''}</span>{#if nextDay}<i class="pulse__sep">·</i>{nextDay}{/if}</span
         >
         {#if nextWhen}<span class="pulse__line">{nextWhen}</span>{/if}

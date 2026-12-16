@@ -204,7 +204,7 @@
         contacts?: Json;
       } | null;
       line: { id: string; slug: string; name: string; kind: string } | null;
-      project: { id: string; slug: string; name: string; accent: string | null; outdoor?: boolean } | null;
+      project: { id: string; slug: string; name: string; accent: string | null; icon?: string | null; outdoor?: boolean } | null;
       conversation: {
         id: string;
         slug: string;
@@ -1141,9 +1141,7 @@
   /* ONE MONOGRAM (ADR-319): the project's stored initials, as Hoy's card draws
      them; the page's answer does not carry them, the nav's projects do. */
   const projectsQuery = createQuery(activeProjectsQueryOptions());
-  let projectFromNav = $derived(($projectsQuery.data?.items ?? []).find((p) => p.id === perf?.project?.id) ?? null);
-  let projectInitials = $derived(projectFromNav?.initials ?? null);
-  let projectIcon = $derived(projectFromNav?.icon ?? null);
+  let fichaProject = $derived(($projectsQuery.data?.items ?? []).find((p) => p.id === perf?.project?.id) ?? perf?.project);
   let heroTitle = $derived((perf?.venue?.city ?? perf?.city)?.trim() || title);
   let heroVenue = $derived.by(() => {
     const v = (perf?.venue?.name ?? perf?.venue_name ?? '').trim();
@@ -2472,7 +2470,7 @@
         <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
           <FichaTalk
             performanceId={perf!.id}
-            project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials } : null}
+            project={fichaProject}
             venueName={perf!.venue?.name ?? perf!.venue_name ?? null}
             city={perf!.venue?.city ?? perf!.city ?? null}
             people={goingPeople}
@@ -2732,7 +2730,7 @@
 
     <Ficha
       {locale}
-      project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials, icon: projectIcon } : null}
+      project={fichaProject}
       eye={gigMode ? '' : passWhen}
       title={heroTitle}
       at={startTime}

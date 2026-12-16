@@ -117,7 +117,7 @@ export type RawLine = {
   kind: string;
   status: string;
   workspace_id: string;
-  project: { id: string; slug: string; name: string; workspace_id: string } | null;
+  project: Pick<RawProject, 'id' | 'slug' | 'name' | 'workspace_id' | 'icon'> | null;
 };
 
 export type NavLine = {
@@ -127,6 +127,7 @@ export type NavLine = {
   kind: string;
   projectId: string;
   projectSlug: string;
+  projectIcon?: string | null;
   projectName: string;
   workspaceId: string;
   workspaceSlug: string;
@@ -178,6 +179,7 @@ export function buildLineIndex(
       kind: l.kind,
       projectId: l.project.id,
       projectSlug: l.project.slug,
+      projectIcon: l.project.icon,
       projectName: l.project.name,
       workspaceId: l.workspace_id,
       workspaceSlug: ws.slug,

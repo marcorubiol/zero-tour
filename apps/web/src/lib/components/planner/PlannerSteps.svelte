@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import type { ProjectIdentity } from '$lib/utils/identity';
   /** One next step in the margin, page-shaped: the page picks and words it. */
   export type StepVM = {
     id: string;
@@ -8,7 +9,7 @@
     /** «vencido» when its day has passed; nothing otherwise (the day is the row's). */
     late: string | null;
     href: string | null;
-    project: { name: string; slug: string | null; initials?: string | null; accent?: string | null } | null;
+    project: ProjectIdentity | null;
   };
 </script>
 
@@ -49,6 +50,8 @@
               accent={accentVarFor(s.project)}
               name={s.project.name}
               initials={s.project.initials}
+              icon={s.project.icon}
+              slug={s.project.slug}
             />{/if}
           <span>{s.verb}</span>
           {#if s.late}<span class="steps__late" class:steps__late--on={s.id === firstLate && urgent.holds}>{s.late}</span>{/if}

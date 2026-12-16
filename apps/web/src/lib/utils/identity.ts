@@ -24,6 +24,8 @@ export type EditableProject = {
 	description?: string | null;
 };
 
+export type ProjectIdentity = Pick<EditableProject, 'name' | 'accent' | 'initials' | 'icon'> & { slug: string | null };
+
 /**
  * A sibling the identity editor checks against: its monogram (case-exact
  * collision) and, for the colour warning, its slug + accent (resolved to a

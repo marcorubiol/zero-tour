@@ -17,6 +17,7 @@
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON } from '$lib/api';
   import { t, type Locale } from '$lib/i18n';
+  import type { ProjectIdentity } from '$lib/utils/identity';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
@@ -35,7 +36,7 @@
     /** The performance whose bolo's team thread it opens; null: only the conversation. */
     performanceId?: string | null;
     /** The show/project of this performance, for the team's IdentityMark. */
-    project?: { slug: string | null; name: string; accent: string | null; initials?: string | null } | null;
+    project?: ProjectIdentity | null;
     /** Venue name for the explicit «<Sala> no lo ve» guarantee. */
     venueName?: string | null;
     /** City of this performance (anchors «Chat del equipo · {city}» inside the Ficha). */
@@ -57,7 +58,7 @@
 
   let {
     performanceId = null,
-    project = null,
+    project: show = null,
     venueName = null,
     city = null,
     people = [],
@@ -79,6 +80,7 @@
     })),
   );
   let view = $derived($board.data ?? null);
+  let project = $derived(show ?? view?.project);
   let teamThread = $derived(view?.bolo ? filterBoloThreads(view.threads).team : null);
   let hasTeam = $derived(Boolean(view?.bolo && teamThread && (onboard || boardHref)));
   let byThread = $derived(messagesByThread(view?.messages ?? []));
@@ -128,6 +130,8 @@
       size="var(--chat-mono)"
       accent={project ? accentVarFor(project) : accentVar(view?.bolo?.project_id)}
       initials={project?.initials ?? null}
+      icon={project?.icon}
+      slug={project?.slug}
       name={project?.name ?? t('threads.team', locale)}
     />
   {:else if teamFaces.length >= 2}

@@ -265,7 +265,9 @@ describe.skipIf(!envReady())('RLS — the dressing-room screen link (ADR-329)', 
 
   test('the fixture reaches a sheet: a tech_manager link carries every secret the wall must not', async () => {
     const s = await createShare('tech_manager');
-    const raw = JSON.stringify(await read(s.token));
+    const sheet = await read(s.token);
+    expect(sheet?.project).toHaveProperty('icon');
+    const raw = JSON.stringify(sheet);
     for (const secret of SECRETS) {
       if (secret === 'crew-note' && !crewId) continue;
       // Hospitality reaches only the performers' sheet (get_public_roadsheet): checked there.
@@ -285,6 +287,7 @@ describe.skipIf(!envReady())('RLS — the dressing-room screen link (ADR-329)', 
     expect(b.performance.schedule.map((m) => m.label)).toContain(`zzz-slot-${RUN}`);
     expect(b.project?.name).toBeTruthy();
     expect(b.project?.slug ?? null).toBeNull();
+    expect(b.project).not.toHaveProperty('icon');
     expect(b.performance.id).toBeNull();
     expect(b.performance.shared_note).toBeNull();
     // The venue says where and on which clock, never how to reach it.

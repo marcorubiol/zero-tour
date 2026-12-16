@@ -215,7 +215,7 @@ const WS: NavWorkspace[] = [
   { id: 'w2', slug: 'otra', name: 'Otra', kind: 'team' },
 ];
 const PROJECTS = [
-  { id: 'p1', slug: 'mamemi', name: 'MaMeMi', status: 'active', workspace_id: 'w1' },
+  { id: 'p1', slug: 'mamemi', name: 'MaMeMi', icon: 'stage', status: 'active', workspace_id: 'w1' },
   { id: 'p2', slug: 'otro', name: 'Otro', status: 'active', workspace_id: 'w2' },
 ] as RawProject[];
 const LINES = [
@@ -246,6 +246,12 @@ describe('scopeCreatePresets', () => {
 });
 
 describe('scopeTaskTarget', () => {
+  it('a pinned line and its project have the same mark', () => {
+    for (const pin of ['l:l1', 'p:p1']) {
+      expect(scopeTaskTarget(scopeOf([pin]), WS, projectIndex)).toMatchObject({ icon: 'stage', slug: 'mamemi', markName: 'MaMeMi' });
+    }
+  });
+
   it('the pinned line, else the project, else the space', () => {
     expect(scopeTaskTarget(scopeOf(['l:l1']), WS)).toMatchObject({ kind: 'line', id: 'l1', lineKind: 'tour' });
     expect(scopeTaskTarget(scopeOf(['p:p2']), WS)).toMatchObject({ kind: 'project', id: 'p2' });

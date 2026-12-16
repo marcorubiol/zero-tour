@@ -342,7 +342,7 @@ export type PersonLite = Pick<
   Tables<'person'>,
   'id' | 'slug' | 'full_name' | 'email' | 'organization_name' | 'country' | 'city' | 'website'
 >;
-export type ProjectLite = Pick<Tables<'project'>, 'id' | 'slug' | 'name' | 'status'>;
+export type ProjectLite = Pick<Tables<'project'>, 'id' | 'slug' | 'name' | 'status'> & Partial<Pick<Tables<'project'>, 'icon' | 'accent' | 'initials'>>;
 
 type OrganizationLite = Pick<
   Tables<'workspace_organization'>,
@@ -541,7 +541,7 @@ export function normalizeConversationItem(item: ConversationDbItem, now: Date = 
 export const CONVERSATION_SELECT = [
   '*',
   'regular:conversation_regular',
-  'project:project_id(id,slug,name,status)',
+  'project:project_id(id,slug,name,status,icon,accent,initials)',
   'organization:workspace_organization!conversation_workspace_organization_fkey(id,slug,name,kind,city)',
   TAGGING_EMBED,
   'contacts:conversation_contact(person_id,role,since,until,is_primary,person:workspace_person!conversation_contact_workspace_person_fkey(person_id,slug,full_name,email,phone,country,city,website,organization:workspace_organization!workspace_person_organization_fkey(name)))',

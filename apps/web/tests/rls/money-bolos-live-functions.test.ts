@@ -89,7 +89,9 @@ describe.skipIf(!envReady())('list_money_bolos — cancelled functions do not co
   });
 
   it('with both live, the first function is the date and both count', async () => {
-    expect(await row()).toMatchObject({ function_count: 2, first_performed_at: '2027-01-10', last_performed_at: '2027-02-20' });
+    const bolo = await row();
+    expect(bolo).toHaveProperty('project.icon');
+    expect(bolo).toMatchObject({ function_count: 2, first_performed_at: '2027-01-10', last_performed_at: '2027-02-20' });
   });
 
   it('a cancelled first function leaves the date to the first live one', async () => {

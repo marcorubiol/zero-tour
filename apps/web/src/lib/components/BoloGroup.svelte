@@ -179,7 +179,7 @@
   // El espectáculo del bolo: su IdentityMark. Quien entra por el bolo no lee
   // el proyecto (ADR-142): sin él, el color que le da su id y el nombre del hilo.
   const projectsQuery = createQuery(activeProjectsQueryOptions());
-  let project = $derived(($projectsQuery.data?.items ?? []).find((p) => p.id === board?.bolo?.project_id) ?? null);
+  let project = $derived(($projectsQuery.data?.items ?? []).find((p) => p.id === board?.bolo?.project_id) ?? board?.project ?? null);
 
   const readAt = readAtOpen();
   let since = $derived(board && thread ? readAt(thread.facet_id ?? '', thread.thread_id, board.reads) : null);
@@ -327,6 +327,8 @@
   <IdentityMark
     accent={project ? accentVarFor(project) : accentVar(board?.bolo?.project_id)}
     initials={project?.initials}
+    icon={project?.icon}
+    slug={project?.slug}
     name={project?.name ?? name}
     size="var(--chat-mono)"
   />
@@ -463,6 +465,8 @@
           <IdentityMark
             accent={project ? accentVarFor(project) : accentVar(board?.bolo?.project_id)}
             initials={project?.initials}
+            icon={project?.icon}
+            slug={project?.slug}
             name={project?.name ?? name}
             size="3.25rem"
           />

@@ -773,6 +773,8 @@
         word: l.word,
         accent: l.project ? accentVarFor({ slug: l.project.slug ?? null, accent: l.project.accent }) : null,
         initials: l.project?.initials ?? null,
+        icon: l.project?.icon,
+        slug: l.project?.slug,
         members: l.members,
         marks: l.marks,
       }),
@@ -1299,7 +1301,7 @@
         >
           <span class="ag-now__eye">
             <span class="ag-now__who"
-              >{#if head.eyeProject}<IdentityMark mini accent={accentVarFor(head.eyeProject)} name={head.eyeProject.name} initials={head.eyeProject.initials} />{/if}<span
+              >{#if head.eyeProject}<IdentityMark mini accent={accentVarFor(head.eyeProject)} name={head.eyeProject.name} initials={head.eyeProject.initials} icon={head.eyeProject.icon} slug={head.eyeProject.slug} />{/if}<span
                 class:ag-now__rel--now={head.eyeNow}>{head.eye || t('planner.today', L)}</span
               > · {shortDay(todayIso)}</span
             >

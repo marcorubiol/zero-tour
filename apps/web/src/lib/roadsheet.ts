@@ -390,7 +390,7 @@ export interface PerformanceBundle {
     hospitality: Json;
     technical: Json;
   };
-  project: { name: string; slug: string } | null;
+  project: { name: string; slug: string; icon?: string | null } | null;
   venue: VenueBlock | null;
   programmer: RoadsheetPerson | null;
   cast: CastEntry[];
@@ -412,7 +412,7 @@ export interface Roadsheet {
   title: string;
   performed_at: string;
   status: string;
-  project: { name: string; slug: string } | null;
+  project: PerformanceBundle['project'];
   schedule: {
     load_in_at: string | null;
     soundcheck_at: string | null;

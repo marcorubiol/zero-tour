@@ -832,7 +832,7 @@
     const writable = spaceWriteWorkspaces(wsItems);
     return { ...p, workspaceId: p.workspaceId ?? defaultCreateSpace([], writable, projectIndex) };
   });
-  let taskTarget = $derived(scopeTaskTarget(createScope, companyFirst(taskWorkspaces(onScreen))));
+  let taskTarget = $derived(scopeTaskTarget(createScope, companyFirst(taskWorkspaces(onScreen)), projectIndex));
   // What the spaces take from the person (`$lib/workspace-role`): a guest of a
   // bolo makes no task, project or line in the company's space.
   let canTask = $derived(taskWorkspaces(onScreen).length > 0);

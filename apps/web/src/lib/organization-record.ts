@@ -124,6 +124,7 @@ export interface OrgProject {
   name: string;
   accent: string | null;
   initials: string | null;
+  icon?: string | null;
 }
 
 /** Un bolo de la organización, con su importe si quien mira lee dinero. */

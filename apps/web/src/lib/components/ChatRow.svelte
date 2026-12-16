@@ -3,9 +3,9 @@
   import type { RawProject } from '$lib/nav';
   import { accentVarFor } from '$lib/utils/accent';
 
-  export type ChatProject = { accent: string; initials?: string | null; icon?: string | null; slug?: string; name: string };
+  export type ChatProject = ReturnType<typeof chatProject>;
   export type ChatDetails = { project?: ChatProject | null; stage?: string };
-  export type ProjectMark = (id: string, fallback?: ProjectLite | null) => ReturnType<typeof chatProject> | null;
+  export type ProjectMark = (id: string, fallback?: ProjectLite | null) => ChatProject | null;
 
   // IdentityMark uses the slug when the show has no stored icon, just like the scope picker.
   export function chatProject(p: Pick<RawProject, 'slug' | 'name' | 'accent' | 'icon' | 'initials'>) {

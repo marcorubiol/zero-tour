@@ -26,10 +26,9 @@
     project: string;
     /** CSS color value (accent var) for the project monogram. */
     accent: string;
-    /** The STORED monogram (ADR-081). Without it the mark derives letters
-        from the name, so `MaMeMi` came out `Ma` here while every other
-        drawing showed `MM` — the same project with two tokens. */
     initials: string | null;
+    icon?: string | null;
+    slug?: string | null;
     venue: string;
     city: string | null;
     time: string | null;
@@ -62,8 +61,8 @@
     day: string;
     /** The spaces of the two sides: one trade when they share it (tarea 142). */
     workspaceIds: [string | null, string | null];
-    a: { venue: string; project: string; accent: string; initials: string | null };
-    b: { venue: string; project: string; accent: string; initials: string | null };
+    a: Pick<DecisionOptionVM, 'venue' | 'project' | 'accent' | 'initials' | 'icon' | 'slug'>;
+    b: Pick<DecisionOptionVM, 'venue' | 'project' | 'accent' | 'initials' | 'icon' | 'slug'>;
   };
   import { t, tradeFor, type Locale } from '$lib/i18n';
 
@@ -164,7 +163,7 @@
         <div class="dec__opts">
           {#each [d.a, d.b] as o (o.id)}
             <span class="dec__opt">
-              <IdentityMark mini accent={o.accent} name={o.project} initials={o.initials} />
+              <IdentityMark mini accent={o.accent} name={o.project} initials={o.initials} icon={o.icon} slug={o.slug} />
               <span class="dec__venue">{o.venue}</span>
               {#if o.time}<span class="dec__time">{o.time}</span>{/if}
               <button
@@ -189,7 +188,7 @@
           <div class="dec__opts dec__opts--inline">
             {#each [c.a, c.b] as o, oi (oi)}
               <span class="dec__opt">
-                <IdentityMark mini accent={o.accent} name={o.project} initials={o.initials} />
+                <IdentityMark mini accent={o.accent} name={o.project} initials={o.initials} icon={o.icon} slug={o.slug} />
                 <span class="dec__venue">{o.venue}</span>
               </span>
             {/each}

@@ -15,6 +15,7 @@
 import * as v from 'valibot';
 import { formatDay, hourMark, localeDayMonth, localeMonthShort, localeWeekdayShort, timeInTz } from './datetime';
 import { LOCALE_TAG, t, tradeFor, type Locale, type Voice } from './i18n';
+import type { ProjectIdentity } from './utils/identity';
 import type { LateLineData } from './roadsheet-late';
 import { zoneDay } from './zone-format';
 
@@ -93,6 +94,7 @@ export interface BoardView extends BoloBoard {
   me: string;
   /** El espacio de la función, leído de ella (no de la URL): el de sus enlaces. */
   workspace_slug: string | null;
+  project?: ProjectIdentity | null;
   messages: ThreadMessage[];
   /** user_id → nombre, de los autores que el que mira puede ver. */
   authors: Record<string, string>;

@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CompanyBar, { type BarCompany } from './CompanyBar.svelte';
 import ProjectMargins, { type MarginRow } from './ProjectMargins.svelte';
+import { autoProjectIcon } from '$lib/project-icon';
 import { marginFigures, projectMargins } from '$lib/books-front';
 
 const MUK: BarCompany = { id: 'w-muk', slug: 'muk', name: 'MüK Cia', tax: { kind: 'set', taxId: 'B12345678', legalName: 'MüK Cia SL' } };
@@ -79,9 +80,17 @@ describe('«Por proyecto»', () => {
     ...p,
     accent: 'var(--accent-1)',
     initials: null,
+    icon: p.projectId === 'vr' ? 'stage' : null,
+    slug: p.projectId === 'vr' ? 'vol-ras' : 'nit-fosca',
     href: `/app/muk/project/${p.projectId}/`,
     lines: p.projectId === 'vr' ? [{ id: 'gira', name: 'Gira 26', href: '/app/muk/project/vr/line/gira', figures: [marginFigures(fig('EUR', 3000, 0, 500))] }] : [],
   }));
+
+  it('uses the saved icon or the stable project slug, even when the name differs', () => {
+    const { getAllByTestId } = render(ProjectMargins, { rows, selectedId: null, onpick: vi.fn(), note: '' });
+    const icons = getAllByTestId('books-project-row').map((row) => row.querySelector('[data-icon]')?.getAttribute('data-icon'));
+    expect(icons).toEqual(['stage', autoProjectIcon('nit-fosca')]);
+  });
 
   it('a row per show and currency: income, costs, margin and its percentage', () => {
     const { getAllByTestId, getByTestId } = render(ProjectMargins, { rows, selectedId: null, onpick: vi.fn(), note: 'season 26-27' });

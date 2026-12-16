@@ -26,7 +26,7 @@
 
 import { accentVarFor } from '$lib/utils/accent';
 import { spaceName } from '$lib/utils/identity';
-import type { NavWorkspace, resolveScope } from '$lib/nav';
+import type { NavWorkspace, NavProject, NavLine, resolveScope } from '$lib/nav';
 import type { QuickType } from '$lib/quick-add';
 import type { TaskTarget } from '$lib/task';
 
@@ -234,19 +234,26 @@ export function scopeCreatePresets(
   return { projectId, lineId, workspaceId };
 }
 
+// Both the pinned target and a picker selection carry the show's own mark.
+export function projectTarget(p: NavProject): TaskTarget {
+  return { kind: 'project', id: p.id, name: p.name, ...p.mark, slug: p.slug, markName: p.name, workspaceId: p.workspaceId };
+}
+
+export function lineTarget(l: NavLine, projects: readonly NavProject[]): TaskTarget {
+  const show = projects.find((p) => p.id === l.projectId);
+  return {
+    kind: 'line', id: l.id, name: l.name, lineKind: l.kind, workspaceId: l.workspaceId,
+    icon: l.projectIcon, ...show?.mark, slug: show?.slug ?? l.projectSlug, markName: show?.name ?? l.projectName,
+  };
+}
+
 /**
  * The task's parent from the scope: the pinned line, else the pinned
  * project, else the scope's one space (or the first), like Hoy's composer.
  */
-export function scopeTaskTarget(scope: Scope, workspaces: readonly NavWorkspace[]): TaskTarget {
-  if (scope.lines.length === 1) {
-    const l = scope.lines[0];
-    return { kind: 'line', id: l.id, name: l.name, accent: l.accent, lineKind: l.kind, workspaceId: l.workspaceId };
-  }
-  if (scope.lines.length === 0 && scope.projects.length === 1) {
-    const p = scope.projects[0];
-    return { kind: 'project', id: p.id, name: p.name, accent: p.accent, workspaceId: p.workspaceId };
-  }
+export function scopeTaskTarget(scope: Scope, workspaces: readonly NavWorkspace[], projects: readonly NavProject[] = scope.projects): TaskTarget {
+  if (scope.lines.length === 1) return lineTarget(scope.lines[0], projects);
+  if (scope.lines.length === 0 && scope.projects.length === 1) return projectTarget(scope.projects[0]);
   const { workspaceId } = scopeCreatePresets(scope, workspaces.map((w) => w.id));
   const ws = workspaces.find((w) => w.id === workspaceId) ?? workspaces[0];
   return ws

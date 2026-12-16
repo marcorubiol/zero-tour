@@ -27,6 +27,8 @@
     accent?: string | null;
     /** The show's stored monogram (project, line). */
     initials?: string | null;
+    icon?: string | null;
+    slug?: string | null;
     /** The name: the company's for a space, the show's for a project or a
         line (its letters derive from it), the person's for a person. */
     name?: string | null;
@@ -37,7 +39,7 @@
     /** Inside a small pill: the mark's dense treatment. */
     dense?: boolean;
   }
-  let { kind, accent = null, initials = null, name = null, lineKind = '', home = false, dense = false }: Props = $props();
+  let { kind, accent = null, initials = null, icon, slug, name = null, lineKind = '', home = false, dense = false }: Props = $props();
 </script>
 
 <span class="sg" class:sg--dense={dense}>
@@ -49,6 +51,8 @@
     <IdentityMark
       accent={accent ?? 'var(--text-faint)'}
       {initials}
+      {icon}
+      {slug}
       {name}
       kind={kind === 'line' ? lineKind || 'other' : null}
       size="var(--_g)"

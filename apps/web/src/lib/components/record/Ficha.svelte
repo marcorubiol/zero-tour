@@ -2,6 +2,7 @@
   // One scrolling record. Peek owns the fixed actions, Ficha the heading.
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import type { Snippet } from 'svelte';
+  import type { ProjectIdentity } from '$lib/utils/identity';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import MissingBand, { type MissingItem } from '$lib/components/MissingBand.svelte';
   import { fichaPieces } from '$lib/ficha';
@@ -16,7 +17,7 @@
   interface Props {
     locale: Locale;
     /** Identidad del proyecto junto al estado. */
-    project?: { slug: string | null; name: string; accent: string | null; initials?: string | null; icon?: string | null } | null;
+    project?: ProjectIdentity | null;
     /** Cuánto falta para la fecha («Hoy · en 55 min», «Mañana»). */
     eye?: string;
     /** «Ahora»: un paso de peso, nunca solo color. */

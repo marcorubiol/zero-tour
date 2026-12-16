@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { BoloLine } from '$lib/sheet-mirror';
+  import type { ChatProject } from './ChatRow.svelte';
   import type { ChatContext } from '$lib/chat-row';
 
   /** Una fila del espejo: con quién (o qué), y debajo sus bolos. */
@@ -12,7 +13,7 @@
      * Lo nuestro lleva su `IdentityMark`; lo de fuera, el monograma gris,
      * redondo si es una persona (ADR-177 § 3).
      */
-    mark: { kind: 'project'; accent: string; initials: string | null } | { kind: 'organization'; shape?: 'person' | 'organization'; orgKind?: string | null };
+    mark: { kind: 'project'; project: ChatProject } | { kind: 'organization'; shape?: 'person' | 'organization'; orgKind?: string | null };
     /** Qué es y dónde, tras el nombre (lo de fuera: «sala · Girona»). */
     words?: string[];
     /** Lo último que se dijo (mesa, punto 6): quién y qué. */
@@ -52,7 +53,7 @@
         shape={r.mark.kind === 'organization' ? (r.mark.shape ?? 'organization') : 'organization'}
         kind={r.mark.kind === 'organization' ? (r.mark.orgKind ?? null) : null}
         words={r.words ?? []}
-        mark={r.mark.kind === 'project' ? { accent: r.mark.accent, initials: r.mark.initials, name: r.title } : null}
+        mark={r.mark.kind === 'project' ? r.mark.project : null}
         lead={r.lead ?? null}
         last={r.last ?? null}
         context={r.context ?? []}

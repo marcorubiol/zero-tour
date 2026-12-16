@@ -42,13 +42,15 @@ export const GET: RequestHandler = async ({ request, params, platform, locals })
     // group's link to its board must not borrow another space's slug (ADR-176).
     const [{ data }, place] = await Promise.all([
       pgPostRpc<BoloBoard>(env, 'bolo_board', jwt, { p_performance_id: idParsed.output }),
-      pgGet<{ project: { workspace: { slug: string } | null } | null }>(env, 'performance', jwt, {
-        search: { select: 'project:project_id(workspace:workspace_id(slug))', id: `eq.${idParsed.output}` },
+      pgGet<{ project: BoardView['project'] & { workspace: { slug: string } | null } | null }>(env, 'performance', jwt, {
+        search: { select: 'project:project_id(name,slug,icon,accent,initials,workspace:workspace_id(slug))', id: `eq.${idParsed.output}` },
       }),
     ]);
     const board = data[0];
     if (!board) return json({ error: 'not_found' }, 404);
-    const workspace_slug = place.data[0]?.project?.workspace?.slug ?? null;
+    const show = place.data[0]?.project;
+    const workspace_slug = show?.workspace?.slug ?? null;
+    const project = show ? { name: show.name, slug: show.slug, icon: show.icon, accent: show.accent, initials: show.initials } : null;
 
     const { team, archived } = filterBoloThreads(board.threads);
     const keptThreads = [
@@ -57,7 +59,7 @@ export const GET: RequestHandler = async ({ request, params, platform, locals })
     ];
     const threadIds = keptThreads.map((th) => th.thread_id).filter((id): id is string => Boolean(id));
     const loaded = await loadThreadMessages(env, jwt, threadIds);
-    const view: BoardView = { ...board, threads: keptThreads, me, workspace_slug, ...loaded };
+    const view: BoardView = { ...board, threads: keptThreads, me, workspace_slug, project, ...loaded };
     return json(view);
   } catch (err) {
     return pgErrorResponse(

@@ -46,7 +46,7 @@ type PublicBundle = {
   /** ADR-329: `wall` is the dressing-room screen's link: running order, show and venue only. */
   role: Exclude<SheetRole, 'full'>;
   performance: Omit<PerformanceBundle['performance'], 'notes'>;
-  project: { name: string; slug: string } | null;
+  project: PerformanceBundle['project'];
   venue: PerformanceBundle['venue'];
   cast: Array<{ role: string; person: RoadsheetPerson | null }>;
   cast_overrides: Array<{

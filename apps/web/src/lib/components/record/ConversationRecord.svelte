@@ -708,7 +708,7 @@
         {/if}
         {#if hasStep}
           <span class="chat__fact chat__fact--step" class:chat__fact--due={stepDue}>
-            <span class="chat__fact-label">{t('mail.next_step', locale)}<span aria-hidden="true"> ·</span></span>
+            <span class="chat__fact-label">{t('mail.next_step', locale)}<span aria-hidden="true">·</span></span>
             {#if conv.can_edit}
               <button type="button" class="fact-act" aria-expanded={stepOpen}
                 aria-label={t('record.step_edit_aria', locale, { step: stepText })}
@@ -1306,6 +1306,8 @@
       font-weight: 600;
     }
     .chat__fact--step .chat__fact-label {
+      display: inline-flex;
+      gap: inherit;
       font-weight: 400;
     }
     .chat__fact--step .fact-act {

@@ -513,7 +513,7 @@
       {#if row.performance_id && workspaceSlug}
         <FichaTalk
           performanceId={row.performance_id}
-          project={row.project ? { slug: row.project.slug, name: row.project.name, accent: row.project.accent ?? null, initials: row.project.initials ?? null } : null}
+          project={row.project}
           venueName={row.venue_name ?? null}
           onboard={(msgId) => { talkHighlight = msgId ?? null; talkOpen = true; }}
           boardHref={`/app/${workspaceSlug}/performance/${row.performance_id}#board`}
@@ -645,7 +645,7 @@
   {:else}
     <Ficha
       {locale}
-      project={row.project ? { slug: row.project.slug, name: row.project.name, accent: row.project.accent ?? null, initials: row.project.initials ?? null } : null}
+      project={row.project}
       eye={eyeLine}
       eyeNow={card?.eyeNow ?? false}
       eyeUrgent={card?.urgent ?? false}

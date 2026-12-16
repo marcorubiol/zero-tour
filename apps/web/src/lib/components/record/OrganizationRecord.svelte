@@ -43,7 +43,7 @@
   import { boloLine } from '$lib/sheet-mirror';
   import { relationLabel, type Relation } from '$lib/conversation-relation';
   import { chatLine } from '$lib/chat-row';
-  import { accentVarFor } from '$lib/utils/accent';
+  import { chatProject } from '$lib/components/ChatRow.svelte';
   import { dayMonthYear, dayMonthYearTs, localDayISO } from '$lib/datetime';
   import { spaceCrumb } from '$lib/record-crumbs';
   import { safeHref } from '$lib/utils/safe-url';
@@ -135,7 +135,7 @@
           href: `/app/${workspaceSlug}/conversation/${c.id}`,
           title: c.project?.name ?? t('conversations.conversation', locale),
           mark: c.project
-            ? { kind: 'project' as const, accent: accentVarFor(c.project), initials: c.project.initials }
+            ? { kind: 'project' as const, project: chatProject(c.project) }
             : { kind: 'organization' as const, orgKind: organization?.kind ?? null },
           lead: chat.lead,
           last: chat.last,

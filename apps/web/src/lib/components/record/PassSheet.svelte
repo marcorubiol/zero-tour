@@ -222,7 +222,7 @@
   <RecordPass
     read
     {locale}
-    project={sheet.project ? { slug: sheet.project.slug, name: sheet.project.name, accent: null } : null}
+    project={sheet.project}
     {eyebrow}
     dayIso={sheet.performed_at.slice(0, 10)}
     time={figure}

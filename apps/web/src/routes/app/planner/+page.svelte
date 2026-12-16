@@ -1316,7 +1316,7 @@
         .map((p) => ({
           id: p.id,
           day: p.performed_at.slice(0, 10),
-          project: p.project ? { id: p.project.id, name: p.project.name, initials: p.project.initials ?? null, slug: p.project.slug, accent: p.project.accent } : null,
+          project: p.project,
           kind: 'perf' as const,
           roster: p.person_ids ?? null,
           commitments: p.commitments ?? null,
@@ -1327,7 +1327,7 @@
         .map((d) => ({
           id: d.id,
           day: dateDayKey(d, viewerTz),
-          project: d.project ? { id: d.project.id, name: d.project.name, initials: d.project.initials ?? null, slug: d.project.slug, accent: d.project.accent } : null,
+          project: d.project,
           kind: 'date' as const,
           commitments: d.commitments ?? null,
         })),
@@ -2033,9 +2033,7 @@
       subject: item.subject,
       late: item.overdue ? t('desk.due_overdue', locale) : null,
       href: stepHref(item),
-      project: project
-        ? { name: project.name, slug: project.slug, initials: project.initials ?? null, accent: project.accent ?? null }
-        : null,
+      project: project ?? null,
     };
   }
   let stepVMsByDay = $derived(new Map([...stepsByDay].map(([day, rows]) => [day, rows.map(stepVM)])));
@@ -2066,14 +2064,21 @@
   let decisionRosters = $derived(engine.decisionRosters);
   let decisionQueue = $derived(engine.decisionQueue);
 
-  function decisionOptionVM(side: DecisionSide): DecisionOptionVM {
+  function decisionSideVM(side: DecisionSide) {
     const perf = decisionPerfById.get(side.id);
     return {
-      id: side.id,
+      icon: perf?.project?.icon,
+      slug: perf?.project?.slug,
       project: side.project,
       accent: perf?.project ? accentVarFor(perf.project) : 'var(--accent-1)',
       initials: perf?.project?.initials ?? null,
       venue: side.venue ?? side.city ?? side.project,
+    };
+  }
+  function decisionOptionVM(side: DecisionSide): DecisionOptionVM {
+    return {
+      id: side.id,
+      ...decisionSideVM(side),
       city: side.venue ? side.city : null,
       time: side.time,
       statusLabel: statusWord(side.status),
@@ -2099,17 +2104,8 @@
   );
   let concurrenceVMs = $derived.by((): ConcurrenceVM[] =>
     decisionQueue.concurrences.map((c) => {
-      const side = (s: DecisionSide) => {
-        const perf = decisionPerfById.get(s.id);
-        return {
-          venue: s.venue ?? s.city ?? s.project,
-          project: s.project,
-          accent: perf?.project ? accentVarFor(perf.project) : 'var(--accent-1)',
-          initials: perf?.project?.initials ?? null,
-        };
-      };
       const ws = (s: DecisionSide) => perfWorkspaceId(decisionPerfById.get(s.id) ?? {});
-      return { id: c.id, day: c.day, workspaceIds: [ws(c.a), ws(c.b)], a: side(c.a), b: side(c.b) };
+      return { id: c.id, day: c.day, workspaceIds: [ws(c.a), ws(c.b)], a: decisionSideVM(c.a), b: decisionSideVM(c.b) };
     }),
   );
   let urgentCount = $derived(decisionVMs.filter((d) => d.urgent).length);

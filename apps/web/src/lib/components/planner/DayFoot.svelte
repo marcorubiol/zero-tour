@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import type { ProjectIdentity } from '$lib/utils/identity';
   /** One upcoming thing, page-shaped: the page picks and labels them. */
   export type DayNextVM = {
     id: string;
@@ -9,12 +10,7 @@
     name: string;
     city: string | null;
     country: string | null;
-    project: {
-      name: string;
-      slug: string | null;
-      initials?: string | null;
-      accent?: string | null;
-    } | null;
+    project: ProjectIdentity | null;
     href: string | null;
     held: boolean;
   };
@@ -200,6 +196,8 @@
                 accent={accentVarFor(it.project)}
                 name={it.project.name}
                 initials={it.project.initials}
+                icon={it.project.icon}
+                slug={it.project.slug}
               />{/if}
             <span class="df__nx-kind" class:guess={it.held}>{it.kind}</span>
             <span class="df__nx-day">{it.day}</span>
