@@ -5,11 +5,8 @@
    *
    * Data: GET /api/performances/:slug?ws=<workspace> — the full bundle
    * (venue, schedule, jsonb, crew, cast, dates, assets, programmer).
-   * The road sheet sub-view (ADR-023) links from the header.
-   *
-   * One record, two frames (ADR-139 p1 A): the page `/app/<space>/performance/
-   * <slug>` and the vistazo over a lens draw THIS component, so «abrir
-   * completa» lands on the same head, facts, «Falta» and blocks.
+   * One Ficha and one Peek frame. Only navigation belongs to the host:
+   * the lens owns the overlay URL, the direct page owns its tab and crumbs.
    *
    * The «pase» (brief `ficha-pase`; ADR-212, ADR-213): the piece and its
    * stub, then the day stop by stop (the running order, `placing="stops"`,
@@ -26,12 +23,14 @@
   import { invalidateDateFeeds } from '$lib/date';
   import { addDaysIso, dayKeyInTz } from '$lib/planner';
   import { deviceCacheActive } from '$lib/offline/query-cache';
+  import { copyText } from '$lib/clipboard';
+  import Peek from '$lib/components/peek/Peek.svelte';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON, mutateJSON } from '$lib/api';
   import { retryLoad } from '$lib/load-fail';
   import RecordState from '$lib/components/RecordState.svelte';
-  import { backThroughHistory } from '$lib/back';
+  import { backThroughHistory, hasAppEntryBefore } from '$lib/back';
   import Button from '$lib/components/Button.svelte';
   import Checkbox from '$lib/components/Checkbox.svelte';
   import VenueEditDialog, { type VenueEditable } from '$lib/components/VenueEditDialog.svelte';
@@ -40,10 +39,9 @@
   import Menu from '$lib/components/Menu.svelte';
   import PerformanceCopyDialog from './PerformanceCopyDialog.svelte';
   import RunningOrder from '$lib/components/RunningOrder.svelte';
-  import { pieceFor, pieceInfo } from '$lib/piece.svelte';
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { WIDE_QUERY } from '$lib/breakpoints';
+  import { MOBILE_QUERY, WIDE_QUERY } from '$lib/breakpoints';
   import { revealUnderHead } from '$lib/under-head';
   import YNotes from '$lib/components/YNotes.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -84,9 +82,7 @@
   import RecordHead from '$lib/components/RecordHead.svelte';
   import { spaceCrumb, type Crumb } from '$lib/record-crumbs';
   import { isGuestIn } from '$lib/workspace-role';
-  import { passToneVar, type PassAct, type PassBox, type PassClosed, type PassLine } from './RecordPass.svelte';
-  import IdentityMark from '$lib/components/IdentityMark.svelte';
-  import { accentVarFor } from '$lib/utils/accent';
+  import { passToneVar, type PassBox, type PassClosed, type PassLine } from './RecordPass.svelte';
   import PerfReadyBand from './PerfReadyBand.svelte';
   import Ficha from './Ficha.svelte';
   import FichaTalk from './FichaTalk.svelte';
@@ -101,7 +97,6 @@
   import MoreGlyph from '$lib/components/MoreGlyph.svelte';
   import type { EatTarget } from '$lib/components/EatSheet.svelte';
   import { peekSheet } from '$lib/peek.svelte';
-  import type { MissingItem } from '$lib/components/MissingBand.svelte';
   import { savedMark } from '$lib/saved-mark.svelte';
   import { daysBetween } from '$lib/away';
   import { passFigure, passWhenWord } from '$lib/pass-read';
@@ -714,12 +709,6 @@
     $wsQuery.data?.items.find((w) => w.slug === workspaceSlug)?.timezone ?? null,
   );
 
-  // The title is the venue: when it is a venue of the space, it links to its
-  // record (ADR-164 § 1); its id while it has no slug (the route reads both).
-  let titleHref = $derived(
-    perf?.venue ? `/app/${workspaceSlug}/venue/${encodeURIComponent(perf.venue.slug ?? perf.venue.id)}` : null,
-  );
-
   // «Con <organización>»: who the deal is with, a fact of the head that opens
   // the conversation (ADR-138 § 6, ADR-164 § 3). Its organization, else the
   // contact's own, else the contact.
@@ -866,7 +855,7 @@
       return {
         queryKey: ['roadsheet-shares', k] as const,
         // Only an editor reads the links (the endpoint answers 403 to the team, review B7).
-        enabled: canEdit && $editQuery.isSuccess && perf?.status === 'confirmed',
+        enabled: canEdit && $editQuery.isSuccess,
         retry: false,
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           fetchJSON<{ items: RoadsheetShare[]; team?: TeamMember[] }>(
@@ -945,7 +934,7 @@
   // El talón del pase: las casillas, derivadas de lo mismo que «Falta».
   let readiness = $derived<ReadinessBox[]>(missingInput ? performanceReadiness(missingInput, today, preparation) : []);
 
-  function missingItem(m: PerformanceMissing): PassLine {
+  function missingItem(m: Exclude<PerformanceMissing, { kind: 'roadsheet_unshared' }>): PassLine {
     switch (m.kind) {
       case 'hold_deadline':
         return {
@@ -979,19 +968,8 @@
           text: t('record.missing_no_time', locale),
           verbs: [{ label: t('record.verb_add', locale), href: '#running-order' }],
         };
-      case 'roadsheet_unshared':
-        return {
-          id: 'roadsheet_unshared',
-          text: t('record.missing_roadsheet', locale),
-          verbs: [
-            // «Compartir» opens for everyone: the links for an editor, the preview for whoever cannot manage them.
-            // While this line offers it, the thumb row drops its own «Compartir»: this one carries its test id.
-            { label: t('record.verb_share', locale), onclick: () => (shareOpen = true), testid: 'pass-share' },
-          ],
-        };
     }
   }
-  let missingItems = $derived(missing.map(missingItem));
 
   // ── El pase (brief ficha-pase, fase 1) ─────────────────────────────────
   const BOX_LABEL: Record<ReadinessBox['id'], string> = {
@@ -1060,7 +1038,7 @@
       case 'team':
         return missingItem({ kind: 'nobody_going' });
       case 'sheet':
-        return missingItem({ kind: 'roadsheet_unshared' });
+        return null; // Sharing lives in the fixed footer.
     }
   }
   /** The project's own things still open: a box and the text that opens «Hecho» / «Aquí no hace falta». */
@@ -1108,7 +1086,7 @@
       : [],
   );
   /** The list's thing a line belongs to («sin bolo» is none: it ranks last). */
-  const LINE_THING: Record<string, string> = { hold_deadline: 'status', no_time: 'hours', nobody_going: 'team', roadsheet_unshared: 'sheet' };
+  const LINE_THING: Record<string, string> = { hold_deadline: 'status', no_time: 'hours', nobody_going: 'team' };
   const lineThing = (id: string) => LINE_THING[id] ?? id;
   let urgentIds = $derived(new Set(readiness.filter((b) => b.urgent && b.id !== 'status').map((b) => b.id as string)));
   let passLines = $derived.by<PassLine[]>(() =>
@@ -1144,91 +1122,21 @@
      acts are the ones you need there, big: the load-in dock, the hotel,
      the venue's call and the team. */
   let gigMode = $derived(Boolean(perf && perf.status !== 'cancelled' && perf.performed_at.slice(0, 10) === today));
-  /* ADR-344 + ADR-345 + ADR-348: el diseño unificado de la ficha en hoja
-     (`inPeek`) se activa siempre —cabecera fija entera, «+ Añadir» al pie, las
-     cuatro puertas fijadas abajo en el móvil, el equipo en el Info del chat y
-     las pestañas «Equipo» / «Con <Sala>». Lo vivo del día (`live`: parada de
-     ahora en grande, raíl que se llena y cuenta atrás «en N min» en la
-     siguiente) sigue activo solo cuando la función es hoy (`gigMode`). */
-  let live = $derived(gigMode && inPeek);
+  const phone = new MediaQuery(MOBILE_QUERY, false);
+  function closePage() {
+    if (hasAppEntryBefore()) history.back();
+    else void goto('/app/today');
+  }
   /** En móvil y tableta estrecha: una columna, las cuatro puertas abajo y el equipo en el chat. */
   const wide = new MediaQuery(WIDE_QUERY, true);
-  let phoneSheet = $derived(inPeek && !wide.current);
+  let phoneSheet = $derived(!wide.current);
   let teamInChat = $derived.by(() => phoneSheet && Boolean(boardView?.bolo));
   /** ADR-345 § 2 + ADR-348: el chat lleva pestaña para la conversación con la sala cuando existe. */
-  let venueChat = $derived(inPeek && withWhom ? { name: withWhom.name, slug: withWhom.slug } : null);
-  /* The sheet's acts are the card's when it is Hoy's card (ADR-319): its
-     chat button opens the card's sheet, which reads the team (on the
-     phone) and the venue's conversation from here. */
-  $effect(() => {
-    if (!inPeek || !boardView?.bolo || !perf) return;
-    const shared = { id: perf.id, info: teamInChat ? teamWho : undefined, venue: venueChat };
-    pieceInfo.current = shared;
-    return () => {
-      if (pieceInfo.current === shared) pieceInfo.current = null;
-    };
-  });
-  let passActs = $derived.by<PassAct[]>(() => {
-    if (!perf) return [];
-    const out: PassAct[] = [];
-    const call = venueCall(perf.venue?.contacts);
-    const v = perf.venue;
-    const mapParts = v?.address ? [v.address, v.city ?? perf.city] : [v?.name ?? perf.venue_name, v?.city ?? perf.city];
-    // «Hablar» is «Equipo» now (S9): the board of the bolo's people, next to
-    // «Llamar» to the venue. Only with a bolo behind it (no bolo, no board).
-    const team: PassAct | null = boardView?.bolo
-      ? {
-          id: 'talk',
-          label: t('pass.talk', locale),
-          lead: !gigMode,
-          count: boardNew,
-          ariaLabel: boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : undefined,
-          onclick: () => (talkOpen = true),
-          testid: 'pass-talk',
-        }
-      : null;
-    const callAct: PassAct | null = call?.phone
-      ? {
-          id: 'call',
-          label: gigMode ? t('ahora.call_aria', locale, { name: call.name.split(' ')[0] }) : t('ahora.call', locale),
-          href: telHref(call.phone),
-          ariaLabel: t('ahora.call_aria', locale, { name: call.name }),
-        }
-      : null;
-    if (gigMode) {
-      if (mapsHref(mapParts) !== null)
-        out.push({ id: 'load', label: t(logistics.load_access ? 'pass.act_load' : 'stay.venue_map', locale), map: mapParts, ariaLabel: logistics.load_access ?? undefined, testid: 'pass-load' });
-      const night = stayOn(dayStays, dayIso).tonight;
-      if (night) out.push({ id: 'hotel', label: t('stay.map', locale), map: stayMapParts(night), testid: 'pass-hotel' });
-      if (callAct) out.push(callAct);
-      out.push(team ?? { id: 'team', label: t('pass.talk', locale), href: '#who-goes' });
-      return out;
-    }
-    if (team) out.push(team);
-    if (callAct) out.push(callAct);
-    if (mapsHref(mapParts) !== null) out.push({ id: 'map', label: t('ahora.map', locale), map: mapParts });
-    // «Compartir» (ADR-222, ADR-230): sharing lives in the pass. The dialog
-    // opens for everyone; whoever cannot edit the performance cannot manage
-    // links (the endpoint would answer 403), so it shows them only the preview.
-    // While «Hoja de ruta sin compartir» offers it right above, once (neon M7).
-    if (!missing.some((m) => m.kind === 'roadsheet_unshared')) {
-      // Whoever cannot edit only previews the sheet (M6): the button says so.
-      out.push({ id: 'sheet', label: t(canEdit ? 'pass.share' : 'pass.see_sheet', locale), onclick: () => (shareOpen = true), testid: 'pass-share' });
-    }
-    return out;
-  });
-
-  /* THE FICHA (ADR-307): the sheet's title is the card's (rule 19: whose
-     it is; without a project, the room, else the city). Where: the thumb's
-     acts that take you somewhere (the dock, the hotel, the call); «Equipo»
-     is in «quién» and «Compartir» in the detail. */
+  let venueChat = $derived(withWhom ? { name: withWhom.name, slug: withWhom.slug } : null);
   /* THE PHRASE (ADR-310): «Función en Théâtre Garonne», the same as the card;
      the project goes in the monogram, never in the headline. */
   let fichaPhrase = $derived(perf ? showPhrase(perf, (k) => t(k, locale)) : null);
   let fichaTitle = $derived(fichaPhrase ? phraseText(fichaPhrase) : title);
-  /* THE CARD IN THE SHEET (ADR-319): opened from Hoy's card (its day's one
-     thing), the line above, the stop marked and the three acts are the card's. */
-  let card = $derived(perf ? pieceFor({ thing: perf.id }) : null);
   /* ONE MONOGRAM (ADR-319): the project's stored initials, as Hoy's card draws
      them; the page's answer does not carry them, the nav's projects do. */
   const projectsQuery = createQuery(activeProjectsQueryOptions());
@@ -1240,14 +1148,13 @@
     const v = (perf?.venue?.name ?? perf?.venue_name ?? '').trim();
     return v && v !== heroTitle ? v : '';
   });
-  let sheetShared = $derived(!missing.some((m) => m.kind === 'roadsheet_unshared'));
+
   function statusDotVar(status: string): string {
     const tone = performanceStatusTone(status);
     if (tone === 'success') return 'var(--signal-done)';
     if (tone === 'warning') return 'var(--signal-urgent)';
     return 'var(--text-muted)';
   }
-  let fichaEye = $derived(card?.eye ?? passWhen ?? '');
   /* «Dónde» as rows (ADR-319): label · value · verb, the verb a word beside
      its datum («Mapa», «Llamar»), never another box with the same act. */
   let venueCallRow = $derived(perf ? venueCall(perf.venue?.contacts) : null);
@@ -1257,32 +1164,11 @@
     return v?.address ? [v.address, v.city ?? perf.city] : [v?.name ?? perf.venue_name, v?.city ?? perf.city];
   });
   let nightStay = $derived.by(() => (perf ? stayOn(dayStays, dayIso).tonight : null));
-  /** What is missing, in the one voice of the list (`MissingBand`): a thing
-      of the project's own keeps its two verbs as words. */
-  /* In the sheet (ADR-319), «Falta» does not ask what a section in view
-     already offers: «Quién va» its «+ Voy», the day its stops and hours
-     (both there whenever the lines are, for an editor). */
-  const FICHA_SAID = new Set(['nobody_going', 'no_time']);
-  let fichaMissing = $derived<MissingItem[]>(
-    passLines.filter((l) => !FICHA_SAID.has(l.id)).map((l) =>
-      l.hand
-        ? {
-            id: l.id,
-            text: l.text,
-            meta: l.meta,
-            verbs: [
-              { label: t('pass.hand_done', locale).toLocaleLowerCase(), onclick: l.hand.onDone, disabled: l.hand.busy, ariaLabel: t('pass.hand_done_aria', locale, { name: l.text }) },
-              { label: t('pass.hand_na', locale).toLocaleLowerCase(), onclick: l.hand.onNa, disabled: l.hand.busy },
-            ],
-          }
-        : { id: l.id, text: l.text, meta: l.meta, verbs: l.verbs },
-    ),
-  );
   /* «Guardado» in the head after the day or the place changed (a toast
      would sit under the sheet). */
   const headSaved = savedMark();
   $effect(() => {
-    if (saved && inPeek) headSaved.mark();
+    if (saved) headSaved.mark();
   });
 
   /* S9 (ADR-270): THE BOLO IN ONE LINE, under the pass. «2 funciones ·
@@ -1332,9 +1218,7 @@
       const d = dayKeyInTz(iso, viewerTz);
       return d === today ? t('pocket.offline', locale, { time }) : t('pocket.offline_day', locale, { day: formatDay(d, { locale }), time });
     }
-    // Any page opened is kept (Neon M3), not only today's and tomorrow's; in
-    // the sheet, said only without a network (ADR-319: with one it is noise).
-    return online && !inPeek && deviceCacheActive() ? t('pocket.saved', locale) : '';
+    return '';
   });
 
   // ADR-242 + ADR-243: trips serving this performance (bound to its bolo,
@@ -1417,7 +1301,7 @@
       addToast({ tone: 'danger', message: err instanceof Error ? err.message : t('perf.unexpected', locale) }),
   });
 
-  function tripLineLabel(trip: RoadsheetTrip, tripDayIso: string): string {
+  function tripLine(trip: RoadsheetTrip, tripDayIso: string) {
     const dir =
       trip.travel_direction === 'outbound' || trip.travel_direction === 'return' || trip.travel_direction === 'leg'
         ? t(`create.direction_${trip.travel_direction}`, locale)
@@ -1433,7 +1317,7 @@
       !who && trip.title?.trim() && !route.toLowerCase().includes(trip.title.trim().toLowerCase())
         ? trip.title.trim()
         : '';
-    return [dir, when, route, who || extraTitle].filter(Boolean).join(' · ');
+    return { dir, when, detail: [route, who || extraTitle].filter(Boolean).join(' · ') };
   }
 
   let logistics = $derived(logisticsLines(perf?.logistics));
@@ -1463,14 +1347,6 @@
   let stayDraftOpen = $derived(Boolean(perf?.id) && stayDraftFor === perf?.id);
   function openStayDraft() {
     stayDraftFor = perf?.id ?? null;
-  }
-  /** «+ Alojamiento» in «Viaje»: the night opens on the day above, its form open, and comes into view. */
-  async function openStayInDay() {
-    openStayDraft();
-    await tick();
-    document
-      .querySelector<HTMLElement>('[data-testid="stay-form"], [data-testid="stay-block"]')
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   /** A trip of this performance leaves or returns another day and no stay is written: the blue proposal asks once. */
   let staySuggest = $derived(Boolean(perf?.project) && hotelAsked && !sleepsHere && dayStays.length === 0 && !stayDraftOpen);
@@ -1641,12 +1517,18 @@
     perf ? [{ value: `performance:${perf.id}`, label: fichaTitle, workspaceId: perf.workspace_id }] : [],
   );
 
-  /* THE TABS (ADR-349, block 4): Hoja de ruta · Viaje · Comidas · Equipo ·
-     Materiales · Gestión, under the head, «Qué falta» and the day. On the
-     page the open one is the URL's (`?tab=`, a hash of a block that lives in
-     one); in the vistazo the URL is the lens's, so the tab is the sheet's own. */
+  // The lens owns its URL. Only a direct visit stores the active tab in it.
   let peekTab = $state<PerfTab>(DEFAULT_PERF_TAB);
   let tab = $derived<PerfTab>(inPeek ? peekTab : perfTabOf(page.url));
+  let directPath = $derived(`/app/${workspaceSlug}/performance/${slug}`);
+  let directUrl = $derived(perfTabHref({ pathname: directPath, search: '' }, tab));
+  async function copyDirectLink() {
+    addToast(
+      (await copyText(new URL(directUrl, location.origin).href))
+        ? { tone: 'success', message: t('roadsheet.link_copied', locale) }
+        : { tone: 'danger', message: t('roadsheet.link_copy_failed', locale) },
+    );
+  }
   async function selectTab(next: PerfTab) {
     if (inPeek) {
       peekTab = next;
@@ -1661,8 +1543,7 @@
     await tick();
     const panel = document.getElementById(perfPanelId(next));
     if (!panel) return;
-    if (inPeek) revealUnderHead(panel, true);
-    else panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    revealUnderHead(panel, true);
   }
 
   // Another performance: the sheet starts again on the road sheet.
@@ -1770,7 +1651,6 @@
   /** «Mover fecha»: the date opens in place, on the head. */
   function moveFromClash() {
     editingDate = true;
-    if (!inPeek) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   let tabItems = $derived<PerfTabItem[]>(
@@ -1795,15 +1675,6 @@
   let rawAttnItems = $derived.by<AttnItem[]>(() => {
     if (!perf || gigMode) return [];
     const out: AttnItem[] = [];
-    const rsLine = prepLines.find((l) => l.id === 'roadsheet_unshared');
-    if (rsLine) {
-      out.push({
-        id: 'roadsheet_unshared',
-        text: rsLine.text,
-        verb: t('pass.share', locale),
-        onclick: () => (shareOpen = true),
-      });
-    }
     if (perfRider?.diff?.status === 'outdated' && perfRider.diff.sentVersion != null && perfRider.diff.latestVersion != null) {
       out.push({
         id: 'rider_outdated',
@@ -1842,25 +1713,21 @@
       const next = new Set(attnSeenIds);
       for (const item of rawAttnItems) next.add(item.id);
       if (next.size !== attnSeenIds.size) attnSeenIds = next;
-      // Lock once shares & rider queries have had their initial read.
-      const sharesSettled = !canEdit || perf?.status !== 'confirmed' || !$sharesQuery.isPending;
-      const riderSettled = !$perfRiderQuery.isPending;
-      if (sharesSettled && riderSettled) attnLocked = true;
+      if (!$perfRiderQuery.isPending) attnLocked = true;
     }
   });
   let visibleAttnItems = $derived(
     attnLocked ? rawAttnItems.filter((item) => attnSeenIds.has(item.id)) : rawAttnItems,
   );
-  // Split other-day trips into chronological outbound (before show) vs return (after show).
-  let outboundAsideTrips = $derived(
-    asideTrips.filter((item) => item.trip.travel_direction === 'outbound' || item.day < dayIso),
-  );
-  let returnAsideTrips = $derived(
-    asideTrips.filter((item) => !(item.trip.travel_direction === 'outbound' || item.day < dayIso)),
-  );
-
   let activeShareCount = $derived(sheetLinksLive($sharesQuery.data?.items ?? []));
 
+  let sheetShared = $derived(activeShareCount > 0);
+  let shareHint = $derived.by(() => {
+    if (!canEdit) return t('pass.public_sheet', locale);
+    if ($sharesQuery.isSuccess && !sheetShared) return `${t('pass.rail_sheet_unshared', locale)} · ${t('record.verb_share', locale)}`;
+    if (sheetShared && deviceCacheActive()) return t('pass.rail_sheet_shared', locale);
+    return t('pass.share_title', locale);
+  });
   let dossierCells = $derived.by<DossierCell[]>(() => {
     if (!perf) return [];
     const rsUnshared = missing.some((m) => m.kind === 'roadsheet_unshared');
@@ -2058,7 +1925,8 @@
   {#if !inPeek}<title>{docTitle(title, t('perf.label', locale))}</title>{/if}
 </svelte:head>
 
-<article class="record perf" class:perf--peek={inPeek} aria-busy={loading}>
+{#snippet record()}
+<article class="record perf" aria-busy={loading}>
   {#if offlineUnsaved}
     <p class="perf__pocket perf__pocket--miss" role="status" data-testid="perf-pocket-miss">{t('pocket.not_saved', locale)}</p>
     <p class="perf__pocket-back"><a class="link-arrow hit" href="/app/today" onclick={backThroughHistory}>{t('perf.back', locale)}</a></p>
@@ -2077,7 +1945,7 @@
         {#if canEdit}
           <Menu
             label={t('perf.status_menu', locale, { status: performanceStatusLabel(perf!.status, locale) })}
-            align={inPeek ? 'start' : 'end'}
+            align="start"
             triggerClass="pass__tag hit"
             triggerAttrs={{ 'data-testid': 'perf-status', style: `--pass-tone: ${statusDotVar(perf!.status)}` }}
           >
@@ -2113,29 +1981,6 @@
 
     {#snippet placesBlock()}
     <PlacesHere workspaceId={perf?.workspace_id ?? ''} venueId={perf?.venue?.id ?? perf?.venue_id} city={perf?.venue?.city ?? perf?.city} {locale} />
-    {/snippet}
-
-    {#snippet dayBlock()}
-    <!-- The day, whole and above the tabs (ADR-349 § 4): the running order
-         and its generator. The trips and the stays are in «Viaje». -->
-    <div id="running-order" data-slot="day">
-      <RunningOrder
-        target="performance"
-        id={perf.id}
-        dayIso={perf.performed_at.slice(0, 10)}
-        tz={perf.venue?.timezone ?? workspaceTz ?? viewerTz}
-        {viewerTz}
-        {locale}
-        placing="stops"
-        title={t(effectiveStart ? 'pass.day_title' : 'pass.day_title_open', locale)}
-        extras={dayExtras}
-        onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
-        onstart={(at) => (orderStart = at)}
-        onstarts={(ats) => (orderStarts = ats)}
-        extra={dayStop}
-        hangs={{ address: dayAddress ? addressHang : undefined, contact: dayContact ? contactHang : undefined }}
-      />
-    </div>
     {/snippet}
 
     {#snippet outdoorToggle()}
@@ -2198,13 +2043,19 @@
       {/if}
       {#if room && !editingPlace}
         <span aria-hidden="true"> · </span>
-        {#if canEdit}<button
+        {#if canEdit}
+          <button
             type="button"
             class="ficha__door hit"
             aria-label={t('record.edit_where', locale)}
             data-testid="perf-where"
             onclick={() => (editingPlace = true)}>{room}</button
-          >{:else}{room}{/if}
+          >
+        {:else if perf!.venue}
+          <a class="ficha__door hit" href={`/app/${workspaceSlug}/venue/${encodeURIComponent(perf!.venue.slug ?? perf!.venue.id)}`}>{room}</a>
+        {:else}
+          {room}
+        {/if}
       {:else if !room && !editingPlace && canEdit}
         <span aria-hidden="true"> · </span>
         <button type="button" class="ficha__door hit" data-testid="pass-put-place" onclick={() => (editingPlace = true)}>{t('ficha.add_place', locale)}</button>
@@ -2213,22 +2064,6 @@
     {/snippet}
 
     {#snippet fichaBookendTop()}
-      {#each outboundAsideTrips as item (item.trip.id)}
-        <span class="perf__bookend-item perf__bookend-item--done">
-          <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          <a class="perf__bookend-link" href={`/app/planner?peek=date/${item.trip.id}`}>{tripLineLabel(item.trip, item.day)}</a>
-          {#if item.trip.link_source === 'suggested' && canBindTrips}
-            <Proposal
-              what={t('trip.bolo_confirm', locale)}
-              {locale}
-              tone="paper"
-              data-testid="perf-trip-bind"
-              disabled={$bindTripMutation.isPending}
-              onclick={() => $bindTripMutation.mutate(item.trip.id)}
-            />
-          {/if}
-        </span>
-      {/each}
       {#if canBindTrips && !hasBoloOutbound}
         <button
           type="button"
@@ -2252,22 +2087,6 @@
           <span>{t('stay.add', locale)}</span>
         </button>
       {/if}
-      {#each returnAsideTrips as item (item.trip.id)}
-        <span class="perf__bookend-item perf__bookend-item--done">
-          <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
-          <a class="perf__bookend-link" href={`/app/planner?peek=date/${item.trip.id}`}>{tripLineLabel(item.trip, item.day)}</a>
-          {#if item.trip.link_source === 'suggested' && canBindTrips}
-            <Proposal
-              what={t('trip.bolo_confirm', locale)}
-              {locale}
-              tone="paper"
-              data-testid="perf-trip-bind"
-              disabled={$bindTripMutation.isPending}
-              onclick={() => $bindTripMutation.mutate(item.trip.id)}
-            />
-          {/if}
-        </span>
-      {/each}
       {#if canBindTrips && !hasBoloReturn}
         <button
           type="button"
@@ -2282,17 +2101,48 @@
       {/if}
     {/snippet}
 
+    {#snippet tripRows()}
+      {#if asideTrips.length}
+        <ul class="perf__other-trips" role="list" aria-label={t('pass.trips_other_days', locale)} data-testid="perf-other-trips">
+          {#each asideTrips as { trip, day } (trip.id)}
+            {@const line = tripLine(trip, day)}
+            <li class="perf__other-trip">
+              <a class="perf__trip-link" href={`/app/planner?peek=date/${trip.id}`}>
+                <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  {#if trip.travel_direction === 'return'}
+                    <path d="M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4" />
+                  {:else}
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  {/if}
+                </svg>
+                <strong>{line.dir}</strong>
+                <time datetime={day}>{line.when}</time>
+                <span>{line.detail}</span>
+              </a>
+              {#if trip.link_source === 'suggested'}
+                {#if canBindTrips}
+                  <Proposal what={t('trip.bolo_confirm', locale)} {locale} tone="paper" data-testid="perf-trip-bind"
+                    disabled={$bindTripMutation.isPending} onclick={() => $bindTripMutation.mutate(trip.id)} />
+                {:else}
+                  <span>{t('pass.trip_suggested', locale)}</span>
+                {/if}
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {/snippet}
+
     {#snippet fichaTimeline()}
-      {@const hasTopBookend = outboundAsideTrips.length > 0 || (canBindTrips && !hasBoloOutbound)}
-      {@const hasBottomBookend = stayAddQuiet || returnAsideTrips.length > 0 || (canBindTrips && !hasBoloReturn)}
-      <div id="running-order" data-slot="day">
+      {@const hasTopBookend = canBindTrips && !hasBoloOutbound}
+      {@const hasBottomBookend = stayAddQuiet || (canBindTrips && !hasBoloReturn)}
+      <div class="perf__day" id="running-order" data-slot="day">
         {#if staySuggest}
           <Proposal
             what={t('ficha.stay_suggest', locale)}
             {locale}
             tone="paper"
             shape="block"
-            class="perf__stay-suggest"
             data-testid="perf-stay-suggest"
             onclick={openStayDraft}
           />
@@ -2311,12 +2161,11 @@
           onEat={eatTargets.length > 0 ? (m, at) => void openEat(m, at) : null}
           title={t(effectiveStart ? 'planner.ro_title' : 'pass.day_title_open', locale)}
           extras={dayExtras}
-          today={live}
-          footAdd={inPeek}
-          amber={card ? card.urgent : null}
+          today={gigMode}
+          footAdd
           onstart={(at) => (orderStart = at)}
           onstarts={(ats) => (orderStarts = ats)}
-          extra={dayStopDark}
+          extra={dayStop}
           hangs={{ address: dayAddress ? addressHang : undefined, contact: dayContact ? contactHang : undefined }}
           bookendTop={hasTopBookend ? fichaBookendTop : undefined}
           bookendBottom={hasBottomBookend ? fichaBookendBottom : undefined}
@@ -2324,7 +2173,7 @@
       </div>
     {/snippet}
 
-    {#snippet dayStopDark(stop: ExtraStop)}
+    {#snippet dayStop(stop: ExtraStop)}
       {#if stop.kind === 'show'}
         <span class="hours__w perf__stop-show">{t('desk.anchor_show', locale)}</span>
       {:else if stop.kind === 'night'}
@@ -2381,36 +2230,61 @@
       <Menu
         label={t('ficha.more_actions', locale)}
         align="end"
-        triggerClass={inPeek ? 'peek__x' : 'btn--quiet btn--s perf__more'}
+        triggerClass="peek__x"
         triggerAttrs={{ 'data-testid': 'ficha-more' }}
       >
         {#snippet trigger()}<MoreGlyph />{/snippet}
         {#snippet children({ close })}
-          {#if perf!.project}
+          {#if inPeek}
             <li role="none">
-              <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); copyOpen = true; }}>
-                {t('perf_copy.open', locale)}
-              </button>
+              <a role="menuitem" class="menu__item" href={directUrl} target="_blank" rel="noopener" data-peek="off" onclick={() => close()}>
+                {t('peek.open_full', locale)} ↗
+              </a>
             </li>
           {/if}
           <li role="none">
-            <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); openVenueDialog(); }}>
-              {t('pass.change_venue', locale)}
+            <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); void copyDirectLink(); }}>
+              {t('roadsheet.copy_link', locale)}
             </button>
           </li>
-          {#if inPeek && canInvite && !gigMode}
+          <li role="none">
+            <a role="menuitem" class="menu__item" href={`${directPath}?print=1`} target="_blank" rel="noopener" onclick={() => close()}>
+              {t('proforma.print', locale)}
+            </a>
+          </li>
+          <li role="none">
+            <a role="menuitem" class="menu__item" href={`${directPath}?pared=1`} target="_blank" rel="noopener" onclick={() => close()}>
+              {t('wall.open', locale)}
+            </a>
+          </li>
+          {#if canInvite && !gigMode}
             <li role="none">
               <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); $invite.mutate(); }}>
                 {t('audience.invite_from_performance', locale)}
               </button>
             </li>
           {/if}
-          <li class="menu-separator" role="separator"></li>
-          <li role="none">
-            <button type="button" role="menuitem" class="menu__item" data-testid="perf-delete" onclick={() => { close(); confirmDeleteOpen = true; }}>
-              {t('perf.delete', locale)}
-            </button>
-          </li>
+          {#if canEdit}
+            <li class="menu-separator" role="separator"></li>
+            {#if perf!.project}
+              <li role="none">
+                <button type="button" role="menuitem" class="menu__item" onclick={() => { close(); copyOpen = true; }}>
+                  {t('perf_copy.open', locale)}
+                </button>
+              </li>
+            {/if}
+            <li role="none">
+              <button type="button" role="menuitem" class="menu__item" data-testid="perf-change-venue" onclick={() => { close(); openVenueDialog(); }}>
+                {t('pass.change_venue', locale)}
+              </button>
+            </li>
+            <li class="menu-separator" role="separator"></li>
+            <li role="none">
+              <button type="button" role="menuitem" class="menu__item" data-testid="perf-delete" onclick={() => { close(); confirmDeleteOpen = true; }}>
+                {t('perf.delete', locale)}
+              </button>
+            </li>
+          {/if}
         {/snippet}
       </Menu>
     {/snippet}
@@ -2431,7 +2305,7 @@
          chat button with unread badge (no retired v3 `.piece__big`). -->
     {#snippet ownActs()}
       {#if footKeys.length > 0 || boardView?.bolo}
-        <nav class="piece__acts piece__acts--stacked piece__acts--card" aria-label={t('ahora.actions', locale)} data-testid="sheet-acts">
+        <nav class="piece__acts piece__acts--stacked piece__acts--card" aria-label={t('pass.on_tour', locale)} data-testid="sheet-acts">
           {#each footKeys as k (k)}
             {#if k === 'call' && footCall?.phone}
               {@const callWho = [footCall.name ? footCall.name.split(' ')[0] : '', footCall.role || t(`ahora.contact_${footCall.by}`, locale)].filter(Boolean).join(' · ')}
@@ -2441,7 +2315,7 @@
                 ></a
               >
             {:else if k === 'map'}
-              <MapLink class="piece__act" parts={venueMapParts} route changeIn="settings" ariaLabel={footMapSub ? t('stops.map_aria', locale, { name: footMapSub }) : undefined} testid="pass-load"
+              <MapLink class="piece__act" parts={venueMapParts} route changeIn="settings" ariaLabel={footMapSub ? t('stops.map_aria', locale, { name: footMapSub }) : t('stay.venue_map', locale)} testid="pass-load"
                 >{@render footIcon('map')}<span class="piece__act-stack"
                   ><span class="piece__big-word">{t('ahora.directions', locale)}</span>{#if footMapSub}<span class="piece__act-sub">{footMapSub}</span>{/if}</span
                 ></MapLink
@@ -2467,12 +2341,13 @@
               class:piece__chat--unread={boardNew > 0}
               aria-haspopup="dialog"
               aria-label={boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : t('pass.talk', locale)}
-              data-testid="sheet-board"
+              title={t('pass.rail_thread', locale)}
+              data-testid={inPeek ? 'sheet-board' : 'pass-talk'}
               onclick={() => (talkOpen = true)}
             >
               <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                 ><path d="M13.5 7.75a5.5 5.5 0 0 1-8.25 4.76L2.25 13.5l.99-3A5.5 5.5 0 1 1 13.5 7.75Z" /></svg
-              >{#if boardNew > 0}<span class="piece__chat-n">{boardNew}</span>{/if}
+              >{#if boardNew > 0}<span class="piece__chat-n" data-testid="pass-talk-count">{boardNew}</span>{/if}
             </button>
           {/if}
         </nav>
@@ -2514,7 +2389,7 @@
       {/if}
     {/snippet}
 
-    <!-- Six panels share the same navigation in Peek and on the full page. -->
+    <!-- Hoja, Viaje, Equipo and Gestión share the same navigation everywhere. -->
     {#snippet tabsBlock()}
       <div class="perf__tabs" data-testid="perf-tabbed">
         <PerfClashStrip
@@ -2535,7 +2410,7 @@
             data-testid={`perf-panel-${id}`}
           >
             <!-- Keep schedule edits and live updates through tab changes. -->
-            {#if inPeek && id === 'hoja'}
+            {#if id === 'hoja'}
               {@render fichaTimeline()}
               {@render preparation()}
             {/if}
@@ -2550,204 +2425,59 @@
       </div>
     {/snippet}
 
-    <!-- 1 · Hoja de ruta: on the full page, clean 2-column Tramo layout
-         (left: Qué falta horizontal band + Escaleta + Venue/Promoter;
-         right: utility rail with offline sheet, rider, directions, En gira).
-         In Peek, the schedule stays mounted in this tab. -->
     {#snippet panelHoja()}
-      {#if !inPeek}
-        <div class="perf-sheet-grid">
-          <div class="perf-sheet-grid__main">
-            {#if !gigMode || passLines.length > 0 || passClosed.length > 0}
-              <PerfReadyBand
-                {locale}
-                statusLabel={performanceStatusLabel(perf!.status, locale)}
-                boxes={passBoxes}
-                lines={passLines}
-                closed={passClosed}
-              />
-            {/if}
-
-            <div class="perf-sheet-grid__day">
-              {@render dayBlock()}
-            </div>
-
-            <section class="perf__block perf-sheet-grid__venue" id="venue" aria-label={t('ficha.venue_title', locale)}>
-              <div class="perf__block-bar">
-                <h3 class="block-title block-title--s">{perf!.venue?.name ?? perf!.venue_name ?? t('ficha.venue_title', locale)}</h3>
-                {#if canEdit}
-                  <button type="button" class="btn--secondary btn--s" data-testid="perf-change-venue" onclick={openVenueDialog}
-                    >{t('pass.change_venue', locale)}</button
-                  >
-                {/if}
-              </div>
-              <FichaVenue
-                venue={perf!.venue}
-                logistics={perf!.logistics}
-                hospitality={perf!.hospitality}
-                technical={perf!.technical}
-                {canEdit}
-                hideHeading
-                saveJson={canEdit ? saveJson : null}
-                onChangeVenue={null}
-                {locale}
-              />
-              <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
-              <div class="perf__sheet-sun">
-                {@render outdoorToggle()}
-                {@render sunBlock()}
-              </div>
-            </section>
+      {@render tripRows()}
+      <details class="perf__room" id="venue">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20V5l8-3 8 3v15M2 20h20M8 20V9h8v11M12 9v11"/>
+          </svg>
+          <span class="perf__room-title">
+            <strong>{heroVenue || t('ficha.venue_title', locale)}</strong>
+            <span>{[perf!.venue?.address, placeLine].filter(Boolean).join(' · ')}</span>
+          </span>
+          <svg class="perf__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="perf__room-content">
+          <FichaVenue
+            venue={perf!.venue}
+            logistics={perf!.logistics}
+            hospitality={perf!.hospitality}
+            technical={perf!.technical}
+            {canEdit}
+            saveJson={canEdit ? saveJson : null}
+            onChangeVenue={canEdit ? openVenueDialog : null}
+            {locale}
+          />
+          <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
+          <div class="perf__sheet-sun">
+            {@render outdoorToggle()}
+            {@render sunBlock()}
           </div>
-
-          <aside class="perf-sheet-grid__rail" aria-label={t('ahora.actions', locale)}>
-            <div class="perf-rail__group">
-              <button type="button" class="perf-rail__row" onclick={() => (shareOpen = true)}>
-                <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-                  <path d="M10 17.5h4" />
-                </svg>
-                <span class="perf-rail__body">
-                  <span class="perf-rail__title">{t('roadsheet.title', locale)}</span>
-                  <span class="perf-rail__sub">{pocketLine || t(sheetShared ? 'pass.rail_sheet_shared' : 'pass.rail_sheet_unshared', locale)}</span>
-                </span>
-                <span class="perf-rail__chev" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" class="perf-rail__row" onclick={() => void selectTab('gestion')}>
-                <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
-                </svg>
-                <span class="perf-rail__body">
-                  <span class="perf-rail__title">{t('perf_tabs.materiales', locale)}</span>
-                  <span class="perf-rail__sub">{perf!.project?.name ?? t('perf_tabs.materiales', locale)}</span>
-                </span>
-                <span class="perf-rail__chev" aria-hidden="true">›</span>
-              </button>
-
-              {#if venueMapParts.length > 0 && mapsHref(venueMapParts) !== null}
-                <MapLink class="perf-rail__row" parts={venueMapParts} route changeIn="settings">
-                  <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z" />
-                    <circle cx="12" cy="10" r="2.2" />
-                  </svg>
-                  <span class="perf-rail__body">
-                    <span class="perf-rail__title">{t('ahora.directions', locale)}</span>
-                    <span class="perf-rail__sub">{dayAddress ?? passPlace}</span>
-                  </span>
-                  <span class="perf-rail__chev" aria-hidden="true">›</span>
-                </MapLink>
-              {/if}
-            </div>
-
-            <div class="perf-rail__section">
-              <div class="perf-rail__head">
-                <h3 class="perf-rail__heading">{t('pass.on_tour', locale)}</h3>
-                <svg class="perf-rail__head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" />
-                  <circle cx="7.5" cy="17.5" r="1.5" />
-                  <circle cx="17.5" cy="17.5" r="1.5" />
-                </svg>
-              </div>
-
-              <div class="perf-rail__group">
-                <button type="button" class="perf-rail__row" onclick={() => void selectTab('viaje')}>
-                  <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17.5 21V3c-2.2 0-3.5 2.5-3.5 6s1.3 5 3.5 5" />
-                  </svg>
-                  <span class="perf-rail__body">
-                    <span class="perf-rail__title">{t('perf_tabs.comidas', locale)}</span>
-                    <span class="perf-rail__sub">{footEatSub ?? t('eat.act', locale)}</span>
-                  </span>
-                  <span class="perf-rail__chev" aria-hidden="true">›</span>
-                </button>
-
-                {#if boardView?.bolo}
-                  <button type="button" class="perf-rail__row" data-testid="pass-talk" onclick={() => (talkOpen = true)}>
-                    <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20.5l1.7-5A8.4 8.4 0 1 1 21 11.5Z" />
-                    </svg>
-                    <span class="perf-rail__body">
-                      <span class="perf-rail__title">
-                        {t('pass.rail_thread', locale)}
-                        {#if boardNew > 0}<span class="perf-rail__badge">{boardNew}</span>{/if}
-                      </span>
-                      <span class="perf-rail__sub">{perf!.venue?.name ?? perf!.venue_name ?? t('pass.talk', locale)}</span>
-                    </span>
-                    <span class="perf-rail__chev" aria-hidden="true">›</span>
-                  </button>
-                {/if}
-
-                {#if venueCallRow?.phone}
-                  <a class="perf-rail__row" href={telHref(venueCallRow.phone)}>
-                    <svg class="perf-rail__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M5 4h4l1.8 4.2-2.5 1.8a11 11 0 0 0 5.7 5.7l1.8-2.5L20 15v4a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z" />
-                    </svg>
-                    <span class="perf-rail__body">
-                      <span class="perf-rail__title">{t('ahora.call', locale)}</span>
-                      <span class="perf-rail__sub">{venueCallRow.name}</span>
-                    </span>
-                    <span class="perf-rail__chev" aria-hidden="true">›</span>
-                  </a>
-                {/if}
-              </div>
-            </div>
-          </aside>
         </div>
-      {:else}
-        <details class="perf__room" id="venue">
-          <summary>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 20V5l8-3 8 3v15M2 20h20M8 20V9h8v11M12 9v11"/>
-            </svg>
-            <span class="perf__room-title">
-              <strong>{heroVenue || t('ficha.venue_title', locale)}</strong>
-              <span>{[perf!.venue?.address, placeLine].filter(Boolean).join(' · ')}</span>
-            </span>
-            <svg class="perf__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-          </summary>
-          <div class="perf__room-content">
-            <FichaVenue
-              venue={perf!.venue}
-              logistics={perf!.logistics}
-              hospitality={perf!.hospitality}
-              technical={perf!.technical}
-              {canEdit}
-              saveJson={canEdit ? saveJson : null}
-              onChangeVenue={canEdit ? openVenueDialog : null}
-              {locale}
-            />
-            <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
-            <div class="perf__sheet-sun">
-              {@render outdoorToggle()}
-              {@render sunBlock()}
-            </div>
-          </div>
-        </details>
-        {#if boardView?.bolo || withWhom}
-          <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
-            <FichaTalk
-              performanceId={perf!.id}
-              project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials } : null}
-              venueName={perf!.venue?.name ?? perf!.venue_name ?? null}
-              city={perf!.venue?.city ?? perf!.city ?? null}
-              people={goingPeople}
-              conversation={withWhom}
-              onboard={boardView?.bolo ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
-              onvenue={venueChat && boardView?.bolo ? () => { talkTab = 'venue'; talkOpen = true; } : null}
-              {locale}
-            />
-          </section>
-        {/if}
+      </details>
+      {#if boardView?.bolo || withWhom}
+        <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
+          <FichaTalk
+            performanceId={perf!.id}
+            project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials } : null}
+            venueName={perf!.venue?.name ?? perf!.venue_name ?? null}
+            city={perf!.venue?.city ?? perf!.city ?? null}
+            people={goingPeople}
+            conversation={withWhom}
+            onboard={boardView?.bolo ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
+            onvenue={venueChat && boardView?.bolo ? () => { talkTab = 'venue'; talkOpen = true; } : null}
+            {locale}
+          />
+        </section>
       {/if}
     {/snippet}
 
     <!-- 2 · Viaje: the day's trips with their legs, the show's stops, the
-         bolo's trips of other days, and where you sleep. In the vistazo the
+         bolo's trips of other days, and where you sleep. The
          day's bookends already offer «+ ida», «+ vuelta» and the night: here
          they are only listed, so nothing is offered twice. -->
     {#snippet panelViaje()}
-      {@const offerTrips = !inPeek && canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
       <section class="perf__block" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
         <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
         {#if dayTrips.length > 0}
@@ -2783,61 +2513,14 @@
             <TripStops stops={perfStops} workspaceId={perf!.workspace_id} names={teamNames} me={myPerson} edits={$editQuery.data?.can_edit === true} tz={dayTz} {viewerTz} city={perf!.venue?.city ?? perf!.city} {locale} />
           </div>
         {/if}
-        {#if asideTrips.length > 0 || offerTrips}
-          <ul class="perf__other-trips" role="list" aria-label={t('pass.trips_other_days', locale)} data-testid="perf-other-trips">
-            {#each asideTrips as item (item.trip.id)}
-              <li class="perf__other-trip">
-                <a class="perf__other-trip-link" href={`/app/planner?peek=date/${item.trip.id}`}>
-                  {tripLineLabel(item.trip, item.day)}
-                </a>
-                {#if item.trip.link_source === 'suggested'}
-                  <span class="perf__other-trip-hint">{t('pass.trip_suggested', locale)}</span>
-                  {#if canBindTrips && !inPeek}
-                    <button
-                      type="button"
-                      class="btn--secondary btn--s"
-                      data-testid="perf-trip-bind"
-                      disabled={$bindTripMutation.isPending}
-                      onclick={() => $bindTripMutation.mutate(item.trip.id)}>{t('trip.bolo_confirm', locale)}</button
-                    >
-                  {/if}
-                {/if}
-              </li>
-            {/each}
-            {#if offerTrips}
-              <li class="perf__other-trip perf__other-trip--add">
-                {#if !hasBoloOutbound}
-                  <button
-                    type="button"
-                    class="btn--secondary btn--s"
-                    data-testid="perf-trip-add-outbound"
-                    disabled={$addTripMutation.isPending}
-                    onclick={() => $addTripMutation.mutate('outbound')}>+ {t('trip.add_outbound', locale)}</button
-                  >
-                {/if}
-                {#if !hasBoloReturn}
-                  <button
-                    type="button"
-                    class="btn--secondary btn--s"
-                    data-testid="perf-trip-add-return"
-                    disabled={$addTripMutation.isPending}
-                    onclick={() => $addTripMutation.mutate('return')}>+ {t('trip.add_return', locale)}</button
-                  >
-                {/if}
-              </li>
-            {/if}
-          </ul>
-        {/if}
-        {#if dayTrips.length === 0 && perfStops.length === 0 && asideTrips.length === 0 && !offerTrips}
+        {@render tripRows()}
+        {#if dayTrips.length === 0 && perfStops.length === 0 && asideTrips.length === 0}
           <p class="perf__empty">{t('perf_tabs.travel_none', locale)}</p>
         {/if}
       </section>
       <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
         <div class="perf__block-bar">
           <h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>
-          {#if !inPeek && (stayAddQuiet || staySuggest)}
-            <button type="button" class="btn--secondary btn--s" data-testid="perf-stay-add" onclick={openStayInDay}>{t('stay.add', locale)}</button>
-          {/if}
         </div>
         {#if dayStays.length > 0}
           <ul class="perf__stays" role="list" data-testid="perf-stays">
@@ -2859,7 +2542,7 @@
     <!-- 3 · Comidas: where to eat near the venue or the hotel, the space's
          own places here, and the catering and per diems the venue gives. -->
     {#snippet panelComidas()}
-      <section class="perf__block" id="eat" aria-label={t('eat.title', locale)}>
+      <section class="perf__block" id="eat" aria-label={t('perf_tabs.comidas', locale)}>
         <div class="perf__block-bar">
           <h3 class="block-title block-title--s">{t('eat.title', locale)}</h3>
           {#if eatTargets.length > 0}
@@ -2880,7 +2563,7 @@
       </section>
     {/snippet}
 
-    <!-- 4 · Equipo: the clash said once with its four ways out, then who
+    <!-- 3 · Equipo: the clash said once with its four ways out, then who
          goes (roster, «voy», roles and notes) with «+ Añadir». -->
     {#snippet panelEquipo()}
       {#if clashItems.length > 0}
@@ -2901,10 +2584,10 @@
       </section>
     {/snippet}
 
-    <!-- 5 · Materiales: the papers (technical sheets sent and received, the
+    <!-- Materiales: the papers (technical sheets sent and received, the
          rider and its differences with the master) and the team's notes. -->
     {#snippet panelMateriales()}
-      <section class="perf__block" id="papers" aria-label={t('ficha.papers', locale)}>
+      <section class="perf__block" id="papers" aria-label={t('perf_tabs.materiales', locale)}>
         <FichaPapers
           performanceId={perf!.id}
           workspaceId={perf!.workspace_id}
@@ -2929,10 +2612,19 @@
       {/if}
     {/snippet}
 
-    <!-- 6 · Gestión: the bolo and its money in Cuentas, the expenses, the
-         road sheet's links and its shared note, the hold's notice, related
+    <!-- 4 · Gestión: the bolo and its money in Cuentas, the expenses, the
+         road sheet's shared note, the hold's notice, related
          dates, and the record's actions as buttons. «Borrar» is in «···». -->
     {#snippet panelGestion()}
+      {#if canEdit && (handLines.length || passClosed.length)}
+        <PerfReadyBand
+          {locale}
+          statusLabel={performanceStatusLabel(perf!.status, locale)}
+          boxes={passBoxes.filter((box) => box.id !== 'sheet')}
+          lines={prepLines}
+          closed={passClosed}
+        />
+      {/if}
       {#if boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
         <section class="perf__block" id="money" aria-label={t('perf.bolo', locale)}>
           <div class="ficha-kv" data-testid="perf-bolo-head">
@@ -2955,22 +2647,22 @@
         />
       </section>
       {@render panelMateriales()}
-      <section class="perf__block" id="roadsheet" aria-label={t('roadsheet.title', locale)}>
-        <h3 class="block-title block-title--s">{t('roadsheet.title', locale)}</h3>
-        <FichaPapers
-          performanceId={perf!.id}
-          workspaceId={perf!.workspace_id}
-          materials={fichaMaterials}
-          {canEdit}
-          section="roadsheet"
-          hideHeading
-          onShare={() => (shareOpen = true)}
-          roadsheetUnshared={missing.some((m) => m.kind === 'roadsheet_unshared')}
-          sharedNote={perf!.shared_note ?? null}
-          onSaveSharedNote={canEdit ? saveSharedNoteValue : null}
-          {locale}
-        />
-      </section>
+      {#if canEdit || perf!.shared_note}
+        <section class="perf__block" id="roadsheet" aria-label={t('roadsheet.title', locale)}>
+          <h3 class="block-title block-title--s">{t('roadsheet.title', locale)}</h3>
+          <FichaPapers
+            performanceId={perf!.id}
+            workspaceId={perf!.workspace_id}
+            materials={fichaMaterials}
+            {canEdit}
+            section="roadsheet"
+            hideHeading
+            sharedNote={perf!.shared_note ?? null}
+            onSaveSharedNote={canEdit ? saveSharedNoteValue : null}
+            {locale}
+          />
+        </section>
+      {/if}
       {#if canEdit && showHoldNotice}
         <section class="perf__block" aria-label={t('perf.hold_notice', locale)}>{@render fichaHoldNotice()}</section>
       {/if}
@@ -3000,136 +2692,53 @@
 
     {#snippet sheetActions()}
       <div class="perf__actions">
-        {#if card?.acts}{@render card.acts()}{:else}{@render ownActs()}{/if}
-        <a
-          class="btn--primary btn--s perf__open"
-          data-peek="off"
-          title={t('peek.open_full', locale)}
-          href={perfTabHref({ pathname: `/app/${workspaceSlug}/performance/${slug}`, search: '' }, tab)}
-        >{t('create.open_target', locale, { name: t('roadsheet.title', locale).toLocaleLowerCase(locale) })}
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
-        </a>
-      </div>
-    {/snippet}
-
-    {#snippet fichaView()}
-      <Ficha
-        {locale}
-        project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials, icon: projectIcon } : null}
-        eye={live ? '' : fichaEye}
-        eyeNow={card?.eyeNow ?? false}
-        eyeUrgent={card?.urgent ?? false}
-        title={heroTitle}
-        at={startTime}
-        atDoor={canEdit ? { label: t('ficha.edit_time', locale), onclick: () => { peekTab = 'hoja'; editStartNonce += 1; }, testid: 'perf-when' } : null}
-        leans={isHoldStatus(perf!.status)}
-        label={t('pass.label', locale)}
-        saved={headSaved}
-        tag={statusTag}
-        more={canEdit ? fichaMore : undefined}
-        subline={fichaSubline}
-        acts={sheetActions}
-        pinned={inPeek}
-        dock={phoneSheet && live ? fichaDoors : undefined}
-        dossier={tabsBlock}
-      />
-      {#if perf!.workspace_id && perf!.id}
-        <ExpenseDialog bind:open={directExpenseOpen} anchors={expenseAnchors} anchor={`performance:${perf!.id}`} lockAnchor />
-      {/if}
-      {#if pocketLine}<p class="perf__pocket" data-testid="perf-pocket">{pocketLine}</p>{/if}
-    {/snippet}
-
-    {#if inPeek}
-      {@render fichaView()}
-    {:else}
-    <RecordHead
-      slim
-      {crumbs}
-      {title}
-      tools={canInvite && !gigMode
-        ? [{ label: t('audience.invite_from_performance', locale), loading: $invite.isPending, onclick: () => $invite.mutate() }]
-        : []}
-      actions={canEdit ? fichaMore : undefined}
-    />
-
-    <header class="perf-hero" data-testid="perf-hero">
-      <div class="perf-hero__id">
-        {#if perf.project}
-          <a class="perf-hero__proj" href={`/app/${workspaceSlug}/project/${perf.project.slug}`}>
-            <IdentityMark
-              size="1.5rem"
-              accent={accentVarFor(perf.project)}
-              initials={projectInitials}
-              icon={projectIcon}
-              slug={perf.project.slug}
-              name={perf.project.name}
-              decorative
-            />
-            <span class="perf-hero__proj-name">{perf.project.name}</span>
-            <span class="perf-hero__chev" aria-hidden="true">›</span>
-          </a>
-        {/if}
-
-        <h1 class="perf-hero__title">{heroTitle}</h1>
-
-        <div class="perf-hero__meta">
-          {#if editingPlace}
-            <div class="perf-hero__edit" data-testid="pass-place-edit">{@render placeEdit()}</div>
-          {:else if heroVenue}
-            <div class="perf-hero__venue">
-              {#if canEdit}
-                <button type="button" class="perf-hero__door" data-testid="perf-where" aria-label={t('record.edit_where', locale)} onclick={() => (editingPlace = true)}>{heroVenue}</button>
-              {:else if titleHref}
-                <a class="perf-hero__door" href={titleHref}>{heroVenue}</a>
-              {:else}
-                <span>{heroVenue}</span>
-              {/if}
-            </div>
-          {:else if canEdit}
-            <div class="perf-hero__venue">
-              <button type="button" class="perf-hero__door perf-hero__door--muted" data-testid="pass-put-place" onclick={() => (editingPlace = true)}>{t('ficha.add_place', locale)}</button>
-            </div>
-          {/if}
-
-          <div class="perf-hero__when">
-            {#if editingDate}
-              <span class="perf-hero__date-edit">{@render dateEdit()}</span>
-            {:else if canEdit}
-              <button type="button" class="perf-hero__door" data-testid="perf-date-door" aria-label={t('record.edit_when', locale)} onclick={() => (editingDate = true)}>{showDateText}</button>
-            {:else}
-              <span>{showDateText}</span>
-            {/if}
-            <span aria-hidden="true"> · </span>
-            <span class:perf-hero__no-time={!startTime}>{startTime ?? t('pass.no_time', locale)}</span>
-            {#if passWhen}
-              <span aria-hidden="true"> · </span>
-              <span class="perf-hero__rel">{passWhen}</span>
-            {/if}
-            {#if saved}
-              <span class="perf-hero__saved" role="status">{t('edit.saved', locale)}</span>
-            {/if}
-          </div>
-        </div>
-      </div>
-
-      <div class="perf-hero__acts">
-        {@render statusTag()}
+        {@render ownActs()}
         <button
           type="button"
-          class="btn--secondary btn--s perf-hero__public"
+          class="btn--primary btn--s perf__share"
+          aria-haspopup="dialog"
+          title={shareHint}
           data-testid="pass-share"
           onclick={() => (shareOpen = true)}
         >
-          <svg class="perf-hero__public-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 11 11 5M6 5h5v5" />
-          </svg>
-          <span>{t(canEdit ? 'pass.public_sheet' : 'pass.see_sheet', locale)}</span>
+          {#if canEdit}
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 12V2m-4 4 4-4 4 4M4 9H3v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9h-1" />
+            </svg>
+          {/if}
+          {#if !canEdit}
+            {t('pass.see_sheet', locale)}
+          {:else if sheetShared}
+            {activeShareCount === 1 ? t('ficha.roadsheet_shared_one', locale) : t('ficha.roadsheet_shared_count', locale, { n: activeShareCount })}
+          {:else}
+            {t('pass.share', locale)}
+          {/if}
         </button>
       </div>
-    </header>
+    {/snippet}
 
-    {@render tabsBlock()}
+    <Ficha
+      {locale}
+      project={perf!.project ? { slug: perf!.project.slug, name: perf!.project.name, accent: perf!.project.accent ?? null, initials: projectInitials, icon: projectIcon } : null}
+      eye={gigMode ? '' : passWhen}
+      title={heroTitle}
+      at={startTime}
+      atDoor={canEdit ? { label: t('ficha.edit_time', locale), onclick: async () => { await selectTab('hoja'); editStartNonce += 1; }, testid: 'perf-when' } : null}
+      leans={isHoldStatus(perf!.status)}
+      label={t('pass.label', locale)}
+      saved={headSaved}
+      tag={statusTag}
+      more={fichaMore}
+      subline={fichaSubline}
+      acts={sheetActions}
+      pinned
+      dock={phoneSheet && gigMode ? fichaDoors : undefined}
+      dossier={tabsBlock}
+    />
+    {#if perf!.workspace_id && perf!.id}
+      <ExpenseDialog bind:open={directExpenseOpen} anchors={expenseAnchors} anchor={`performance:${perf!.id}`} lockAnchor />
     {/if}
+    {#if pocketLine}<p class="perf__pocket" data-testid="perf-pocket">{pocketLine}</p>{/if}
 
     {#if canEdit && perf.project}
       <PerformanceCopyDialog
@@ -3214,40 +2823,8 @@
       </span>
     {/snippet}
 
-    {#snippet dayStop(stop: ExtraStop)}
-      {#if stop.kind === 'show'}
-        <span class="hours__w perf__stop-show">{t('desk.anchor_show', locale)}</span>
-      {:else if stop.kind === 'night'}
-        {#if dayStays.length === 0}<span class="hours__w">{t('pass.stop_hotel', locale)}</span>{/if}
-        {#if perf!.project}
-          <StayBlock
-            dark={inPeek}
-            compact
-            projectId={perf!.project.id}
-            workspaceId={perf!.workspace_id}
-            dayIso={perf!.performed_at.slice(0, 10)}
-            performanceId={perf!.id}
-            city={perf!.venue?.city ?? perf!.city}
-            country={perf!.venue?.country ?? perf!.country}
-            {canEdit}
-            autoOpen={stayDraftOpen}
-            onempty={() => (stayDraftFor = null)}
-            {locale}
-          />
-        {/if}
-      {:else}
-        {@const trip = stop as TripStop}
-        <span class="hours__w"
-          >{trip.place
-            ? t(trip.kind === 'depart' ? 'pass.stop_depart' : 'pass.stop_arrive', locale, { place: trip.place })
-            : t(trip.kind === 'depart' ? 'pass.stop_depart_bare' : 'pass.stop_arrive_bare', locale)}</span
-        >
-        <a class="hours__n perf__stop-link" href={`/app/planner?peek=date/${trip.tripId}`}>{t('pass.stop_trip', locale)}</a>
-      {/if}
-    {/snippet}
-
     {#snippet addressHang()}
-      <span class="hours__n">{dayAddress}</span>
+      <span class="hours__n">{#if logistics.load_access}<span class="visually-hidden">{t('pass.act_load', locale)} </span>{/if}{dayAddress}</span>
       {#if dayMap}
         <span class="perf__hang-acts"><MapLink class="verb hit" parts={dayMap} changeIn="settings">{t('ahora.map', locale)}</MapLink></span>
       {/if}
@@ -3263,6 +2840,17 @@
     {/snippet}
   {/if}
 </article>
+{/snippet}
+
+{#if inPeek}
+  {@render record()}
+{:else}
+  <Peek open label={t('perf.label', locale)} where={title} closeLabel={t('ui.back', locale)}
+    contentKey={directPath} phone={phone.current} onclose={closePage} testid="performance-page">
+    {#snippet pageHead()}<RecordHead slim {crumbs} title="" />{/snippet}
+    {@render record()}
+  </Peek>
+{/if}
 
 {#snippet boloFacts()}
   {#if withWhom}
@@ -3472,7 +3060,7 @@
 
 <style>
   @layer components {
-    .perf--peek {
+    .perf {
       flex: 1;
       min-block-size: 0;
       gap: 0;
@@ -3612,25 +3200,18 @@
       padding-block-start: var(--space-s);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
-    /* «Alojamiento: dormís fuera» (Marco, 01-12; ADR-326): a trip of this
-       performance sleeps away and no stay is written. A Proposal on the dark
-       card: touching it opens the form, nothing is written before. */
-    :global(.perf__stay-suggest) {
-      margin-block-end: var(--space-s);
-      font-size: var(--text-s);
+    .perf__day {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-m);
     }
-    /* Chronological dark-spine bookends (Ida above; Alojamiento & Vuelta below) */
-    .perf__bookend-btn,
-    .perf__bookend-item {
+    .perf__bookend-btn {
       display: inline-flex;
       align-items: center;
       gap: var(--space-2xs);
       min-inline-size: 0;
       max-inline-size: 100%;
       color: var(--text-muted);
-      font-size: var(--text-xs);
-    }
-    .perf__bookend-btn {
       appearance: none;
       padding: var(--space-2xs) 0;
       border: 0;
@@ -3645,20 +3226,6 @@
     .perf__bookend-btn:disabled {
       opacity: 0.45;
       cursor: default;
-    }
-    .perf__bookend-item--done {
-      color: var(--text-muted);
-    }
-    .perf__bookend-link {
-      min-inline-size: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: inherit;
-      text-decoration: none;
-    }
-    .perf__bookend-link:hover {
-      color: var(--surface-focus-ink);
     }
     .perf__bookend-ico {
       inline-size: 0.85rem;
@@ -3708,11 +3275,13 @@
       color: var(--heading-color);
       background: var(--bg-light);
     }
-    .perf__open {
+    .perf__share {
       margin-inline-start: auto;
-      min-block-size: var(--piece-control);
+      min-block-size: max(var(--piece-control), var(--touch-target));
+      padding-inline: var(--space-m);
+      white-space: normal;
     }
-    .perf__open svg, .perf__room svg {
+    .perf__share svg, .perf__room svg {
       flex: none;
       inline-size: 1em;
       block-size: 1em;
@@ -3722,25 +3291,22 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .perf--peek .perf__panel {
-      gap: var(--space-s);
-    }
-    .perf--peek :global(.ftabs) {
+    .perf :global(.ftabs) {
       justify-content: space-between;
     }
-    .perf--peek :global(.ro__label::first-letter) {
+    .perf :global(.ro__label::first-letter) {
       text-transform: uppercase;
     }
-    .perf--peek :global(.hours__line) {
+    .perf :global(.hours__line) {
       min-block-size: var(--control-size-m);
     }
-    .perf--peek :global(.hours) {
+    .perf :global(.hours) {
       margin-block-start: 0;
       gap: var(--space-s);
     }
-    .perf--peek :global(.ro__foot) {
-      margin-block: var(--space-s);
-      padding-block-start: var(--space-s);
+    .perf :global(.ro__foot) {
+      margin-block: var(--space-xs) 0;
+      padding-block-start: var(--space-xs);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .perf__room-content :global(.ficha-kv.prom) {
@@ -3839,10 +3405,7 @@
       background: var(--bg-box-hover);
     }
     @media (max-width: 47.999rem) {
-      .perf--peek .perf__tabs {
-        gap: var(--space-m);
-      }
-      .perf--peek :global(.hours__line) {
+      .perf :global(.hours__line) {
         min-block-size: var(--control-size-s);
       }
       .perf__actions {
@@ -3856,8 +3419,7 @@
         white-space: normal;
         overflow-wrap: anywhere;
       }
-      .perf__open {
-        white-space: normal;
+      .perf__share {
         inline-size: 100%;
       }
     }
@@ -3955,33 +3517,62 @@
     :global(.group__info-section > .perf__team-body) {
       padding-inline: 0;
     }
-    /* ADR-243: trips of other days in a quiet line above pass-stops. */
     .perf__other-trips {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
-      margin: 0 0 var(--space-s);
-      padding: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       list-style: none;
+      margin: 0;
+      padding: 0 var(--space-m);
+      border-radius: var(--radius-l);
+      background: var(--bg-light);
     }
     .perf__other-trip {
       display: flex;
+      align-items: center;
       flex-wrap: wrap;
-      align-items: baseline;
       gap: var(--space-xs);
-      font-size: var(--text-s);
       color: var(--text-muted);
+      font-size: var(--text-s);
     }
-    .perf__other-trip-link {
-      color: var(--text-color);
+    .perf__other-trip + .perf__other-trip {
+      border-block-start: var(--divider-light);
+    }
+    .perf__trip-link {
+      display: grid;
+      grid-template-columns: auto minmax(6em, auto) auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-xs);
+      flex: 1 1 18rem;
+      min-inline-size: 0;
+      min-block-size: var(--touch-target);
+      padding-block: var(--space-xs);
+      overflow-wrap: anywhere;
+      color: inherit;
       text-decoration: none;
     }
-    .perf__other-trip-link:hover {
-      opacity: 0.75;
+    .perf__trip-link strong {
+      color: var(--heading-color);
+      font-weight: 600;
     }
-    .perf__other-trip-hint {
-      font-size: var(--text-xs);
-      color: var(--text-faint);
+    .perf__trip-link span {
+      text-align: end;
+    }
+    .perf__trip-link:hover {
+      color: var(--heading-color);
+    }
+    @media (max-width: 47.999rem) {
+      .perf__trip-link {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        row-gap: 0;
+      }
+      .perf__trip-link span:not(:empty) {
+        grid-column: 2 / -1;
+        text-align: start;
+        font-size: var(--text-xs);
+      }
+      .perf :global(.cstrip__text) {
+        white-space: normal;
+      }
     }
 
     .perf__section {
@@ -3990,341 +3581,16 @@
       gap: var(--space-s);
     }
 
-    /* ── Clean light Tramo Roadsheet header & 2-column workspace ─────── */
-    .perf-hero {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--space-m) var(--space-l);
-      padding-block: var(--space-s) var(--space-l);
-    }
-
-    .perf-hero__id {
-      display: grid;
-      gap: var(--space-xs);
-      min-inline-size: 0;
-    }
-
-    .perf-hero__proj {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-xs);
-      justify-self: start;
-      text-decoration: none;
-      color: var(--heading-color);
-      font-size: var(--text-s);
-      font-weight: 500;
-    }
-    .perf-hero__proj:hover {
-      color: var(--brand);
-    }
-    .perf-hero__chev {
-      color: var(--text-faint);
-      font-size: var(--text-m);
-      line-height: 1;
-    }
-
-    .perf-hero__title {
-      margin: var(--space-2xs) 0 0;
-      font-family: var(--font-sans);
-      font-size: var(--display-piece-hero);
-      font-weight: 700;
-      letter-spacing: var(--tracking-display);
-      line-height: 1.08;
-      color: var(--heading-color);
-    }
-
-    .perf-hero__meta {
-      display: grid;
-      gap: var(--space-2xs);
-      font-size: var(--text-s);
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .perf-hero__venue,
-    .perf-hero__when {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-2xs);
-    }
-
-    .perf-hero__door {
-      padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .perf-hero__door:hover {
-      color: var(--heading-color);
-    }
-    .perf-hero__door--muted {
-      color: var(--text-faint);
-    }
-
-    .perf-hero__no-time,
-    .perf-hero__rel {
-      color: var(--text-muted);
-    }
-
-    .perf-hero__saved {
-      margin-inline-start: var(--space-xs);
-      font-size: var(--text-xs);
-      color: var(--signal-done);
-      font-weight: 500;
-    }
-
-    .perf-hero__edit {
-      display: grid;
-      gap: var(--space-xs);
-      margin-block: var(--space-2xs);
-      padding: var(--space-s);
-      border-radius: var(--radius-s);
-      background: var(--bg-light);
-      border: var(--line-hairline) solid var(--border-color-light);
-    }
-    .perf-hero__edit .perf__place-field {
-      color: var(--text-muted);
-    }
-    .perf-hero__edit .perf__place-field :global(input),
-    .perf-hero__date-edit :global(.pass__in) {
-      font: inherit;
-      font-size: var(--text-s);
-      padding: var(--space-2xs) var(--space-xs);
-      border-radius: var(--radius-xs);
-      border: var(--line-hairline) solid var(--border-color-dark);
-      background: var(--bg-ultra-light);
-      color: var(--heading-color);
-    }
-    .perf-hero__edit :global(.pass__btn) {
-      padding: var(--space-2xs) var(--space-s);
-      border-radius: var(--radius-xs);
-      border: var(--line-hairline) solid var(--border-color-light);
-      background: var(--bg-ultra-light);
-      color: var(--heading-color);
-      font: inherit;
-      font-size: var(--text-xs);
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .perf-hero__acts {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-xs);
-      padding-block-start: var(--space-s);
-    }
-
-    .perf-hero__acts :global(.pass__tag) {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2xs);
-      min-block-size: var(--control-size-s);
-      padding: 0 var(--space-s);
-      border-radius: var(--btn-border-radius);
-      border: var(--line-hairline) solid var(--border-color-light);
-      background: var(--bg-ultra-light);
-      color: var(--heading-color);
-      font: inherit;
-      font-size: var(--text-s);
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .perf-hero__acts :global(.pass__tag::before) {
-      content: '';
-      inline-size: 0.45rem;
-      block-size: 0.45rem;
-      border-radius: var(--radius-circle);
-      background: var(--pass-tone, var(--text-muted));
-      flex: none;
-    }
-    .perf-hero__acts :global(.status-caret) {
-      color: var(--text-faint);
-      font-size: var(--text-xs);
-    }
-
-    .perf-hero__public {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2xs);
-    }
-    .perf-hero__public-ico {
-      inline-size: 0.95rem;
-      block-size: 0.95rem;
-      flex: none;
-    }
-
-    /* 2-column desktop workspace inside Hoja de ruta */
-    .perf-sheet-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-xl);
-      align-items: start;
-    }
-    @media (min-width: 64rem) {
-      .perf-sheet-grid {
-        grid-template-columns: minmax(0, 1.55fr) minmax(16.5rem, 0.85fr);
-        gap: var(--space-xl);
-      }
-    }
-
-    .perf-sheet-grid__main {
-      display: grid;
-      gap: var(--space-xl);
-      min-inline-size: 0;
-    }
-
-    .perf-sheet-grid__venue {
-      padding-block-start: var(--space-l);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-    }
-
-    .perf-sheet-grid__rail {
-      display: grid;
-      gap: var(--space-l);
-      min-inline-size: 0;
-    }
-    @media (min-width: 64rem) {
-      .perf-sheet-grid__rail {
-        padding-inline-start: var(--space-xl);
-        border-inline-start: var(--line-hairline) solid var(--border-color-light);
-      }
-    }
-
-    .perf-rail__group {
-      display: grid;
-    }
-
-    .perf-sheet-grid__rail :global(.perf-rail__row) {
-      display: flex;
-      align-items: center;
-      gap: var(--space-s);
-      inline-size: 100%;
-      padding: var(--space-s) var(--space-2xs);
-      border: 0;
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
-      background: transparent;
-      color: var(--heading-color);
-      font: inherit;
-      text-align: start;
-      text-decoration: none;
-      cursor: pointer;
-      border-radius: var(--radius-xs);
-      transition: background var(--transition);
-    }
-    .perf-sheet-grid__rail :global(.perf-rail__row:last-child) {
-      border-block-end: 0;
-    }
-    @media (hover: hover) {
-      .perf-sheet-grid__rail :global(.perf-rail__row:hover) {
-        background: var(--bg-light);
-      }
-    }
-
-    .perf-rail__ico {
-      inline-size: 1.15rem;
-      block-size: 1.15rem;
-      color: var(--text-muted);
-      flex: none;
-    }
-
-    .perf-rail__body {
-      display: grid;
-      gap: var(--space-2xs);
-      flex: 1;
-      min-inline-size: 0;
-    }
-
-    .perf-rail__title {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2xs);
-      font-size: var(--text-s);
-      font-weight: 600;
-      color: var(--heading-color);
-      line-height: 1.3;
-    }
-
-    .perf-rail__sub {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .perf-rail__chev {
-      color: var(--text-faint);
-      font-size: var(--text-m);
-      line-height: 1;
-      flex: none;
-    }
-
-    .perf-rail__badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-inline-size: 1.15rem;
-      block-size: 1.15rem;
-      padding-inline: var(--space-2xs);
-      border-radius: var(--radius-circle);
-      background: var(--heading-color);
-      color: var(--bg-ultra-light);
-      font-size: var(--text-2xs);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .perf-rail__section {
-      display: grid;
-      gap: var(--space-xs);
-      padding-block-start: var(--space-xs);
-    }
-
-    .perf-rail__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-xs);
-      padding-block-end: var(--space-xs);
-      border-block-end: var(--line-hairline) solid var(--border-color-light);
-    }
-
-    .perf-rail__heading {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: var(--text-l);
-      font-weight: 600;
-      letter-spacing: var(--tracking-tight);
-      color: var(--heading-color);
-    }
-
-    .perf-rail__head-ico {
-      inline-size: 1.15rem;
-      block-size: 1.15rem;
-      color: var(--text-muted);
-      flex: none;
-    }
-
     /* THE TABS (ADR-349, block 4): directly below the clean hero header. */
     .perf__tabs {
       display: grid;
-      gap: var(--space-l);
+      gap: var(--space-m);
       min-inline-size: 0;
-      margin-block-start: 0;
-    }
-    .perf--peek .perf__tabs {
       margin-block-start: 0;
     }
     .perf__panel {
       display: grid;
-      gap: var(--space-l);
+      gap: var(--space-s);
       min-inline-size: 0;
     }
     .perf__panel[hidden] {
@@ -4366,18 +3632,9 @@
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
     .perf__admin-acts > button,
-    .perf__other-trip > button,
     .perf__block-bar > button {
       min-block-size: var(--touch-target);
     }
-    .perf__other-trip--add {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xs);
-    }
-
-
-
     .perf__dates li {
       display: flex;
       gap: var(--space-m);

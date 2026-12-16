@@ -3,7 +3,7 @@
    * Peek: la hoja (ADR-300, sobre ADR-139 p1 A). La ficha de una cosa,
    * siempre en la misma superficie: en el móvil, una hoja que sube desde
    * abajo hasta casi arriba (una sola altura, ADR-302) y se cierra deslizándola;
-   * en el escritorio, un panel a la derecha para las fichas. Fuera de Conversaciones, que
+   * en el escritorio, una ficha centrada sobre la lente. Fuera de Conversaciones, que
    * conserva su segundo panel (ADR-176).
    *
    *   ┌ lente, velada ─────────────────────┐
@@ -51,6 +51,8 @@
     testid?: string;
     onclose: (opts?: ClosePeekOptions) => void;
     onback?: () => void;
+    /** Enlace directo: lienzo de página y navegación sobre la misma ficha. */
+    pageHead?: Snippet;
     children: Snippet;
   }
 
@@ -67,6 +69,7 @@
     testid = 'peek',
     onclose,
     onback,
+    pageHead,
     children,
   }: Props = $props();
 
@@ -326,20 +329,25 @@
 <dialog
   bind:this={dialogEl}
   class="peek"
+  class:peek--page={Boolean(pageHead)}
   aria-label={label}
   data-testid={testid}
   oncancel={handleCancel}
   onclose={handleClose}
 >
-  <!-- El velo es un sitio, no un control: el × y Esc son el camino para teclado. -->
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div
-    class="peek__veil"
-    class:peek__veil--settling={settling}
-    style:opacity={veil}
-    data-testid="peek-veil"
-    onclick={() => requestClose()}
-  ></div>
+  {#if pageHead}
+    <div class="peek__page-head">{@render pageHead()}</div>
+  {:else}
+    <!-- El velo es un sitio, no un control: el × y Esc son el camino para teclado. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div
+      class="peek__veil"
+      class:peek__veil--settling={settling}
+      style:opacity={veil}
+      data-testid="peek-veil"
+      onclick={() => requestClose()}
+    ></div>
+  {/if}
   <div
     class="peek__sheet"
     class:peek__sheet--settling={settling}
@@ -420,6 +428,7 @@
     /* El elemento es la pantalla entera; la hoja y el velo van dentro.
        `overflow: clip` (no `hidden`): el foco inicial no puede desplazarlo. */
     .peek {
+      --peek-block: calc(100svh - var(--sheet-top));
       position: fixed;
       inset: 0;
       inline-size: 100%;
@@ -433,6 +442,27 @@
       color: inherit;
       overflow: clip;
       overscroll-behavior: contain;
+    }
+    .peek--page {
+      background: var(--bg);
+    }
+    .peek__page-head {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: var(--space-m);
+      block-size: var(--sheet-top);
+      display: flex;
+      align-items: center;
+      overflow: auto;
+    }
+    .peek__page-head :global(.record-head__back) {
+      display: inline-flex;
+      flex-basis: auto;
+    }
+    @media (max-width: 47.999rem) {
+      .peek__page-head :global(.record-head__crumbs) {
+        display: none;
+      }
     }
     .peek::backdrop {
       background: transparent;
@@ -452,7 +482,7 @@
       position: absolute;
       inset-inline: 0;
       inset-block-end: 0;
-      block-size: calc(100svh - var(--sheet-top));
+      block-size: var(--peek-block);
       display: flex;
       flex-direction: column;
       background: var(--dialog-paper);
@@ -466,8 +496,8 @@
     .peek__sheet--settling {
       transition: transform var(--morph-duration) var(--ease-snappy);
     }
-    :global(:root[data-morph='in']) .peek__sheet,
-    :global(:root[data-morph='out']) .peek__sheet {
+    :global(:root[data-morph='in']) .peek:not(.peek--page) .peek__sheet,
+    :global(:root[data-morph='out']) .peek:not(.peek--page) .peek__sheet {
       view-transition-name: ficha;
     }
 
@@ -584,6 +614,10 @@
       align-items: center;
       gap: var(--space-s);
       flex: none;
+    }
+    .peek__tools :global(.menu) {
+      max-block-size: calc(var(--peek-block) - var(--sheet-close) - var(--space-xxl));
+      overflow-y: auto;
     }
     .peek__x,
     .peek__tools :global(.peek__x) {
@@ -717,18 +751,25 @@
     /* El escritorio: un diálogo centrado, la misma cabeza y el mismo cuerpo. */
     @media (min-width: 48rem) {
       .peek[open] {
+        /* Same editorial measure and breathing room on the page and over a lens. */
+        --peek-inline: min(44rem, calc(100vw - 3rem));
+        --peek-block: min(88dvh, 56rem);
         display: grid;
         place-items: center;
       }
       .peek__sheet {
         position: relative;
         inset: auto;
-        inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter) * 2);
+        inline-size: var(--peek-inline);
         block-size: auto;
-        max-block-size: min(var(--sheet-block), 100dvh - var(--dialog-gutter) * 2);
-        border-radius: var(--sheet-radius);
+        max-block-size: var(--peek-block);
+        border-radius: var(--radius-xl);
         border: var(--border-size) solid var(--dialog-edge);
         transform: none;
+      }
+      /* Changing tabs should not move the header or the footer. */
+      .peek__sheet:has(:global(.ficha--pinned)) {
+        block-size: var(--peek-block);
       }
       .peek__sheet .peek__grab {
         display: none;
@@ -739,28 +780,24 @@
         padding-block-start: var(--space-s);
         touch-action: auto;
       }
-    }
-
-    @media (min-width: 48rem) {
-      .peek__sheet--sticky {
-        justify-self: end;
-        inline-size: min(var(--sheet-inline), 100% - var(--dialog-gutter));
-        block-size: 100dvh;
-        max-block-size: none;
-        border-radius: 0;
-        border: 0;
-        border-inline-start: var(--line-hairline) solid var(--dialog-edge);
+      .peek__page-head {
+        inset-inline: auto;
+        inline-size: var(--peek-inline);
+        block-size: calc((100dvh - var(--peek-block)) / 2);
       }
-      .peek__sheet--sticky .peek__head {
-        inset-block-start: var(--space-m);
-      }
-      .peek__veil:has(+ .peek__sheet--sticky) {
+      .peek__veil {
         backdrop-filter: blur(var(--space-2xs));
       }
     }
     @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
-      :global(:root:not([data-morph])) .peek__sheet--sticky {
-        animation: peek-slide-in var(--duration-slow) var(--ease-snappy);
+      :global(:root:not([data-morph])) .peek__sheet {
+        animation: peek-appear var(--duration-slow) var(--ease-snappy);
+      }
+      @keyframes peek-appear {
+        from {
+          opacity: 0;
+          transform: scale(0.98);
+        }
       }
     }
 
