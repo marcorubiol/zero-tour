@@ -373,9 +373,11 @@
     title={t('thread.group_info', locale)}
     onclick={() => (infoOpen = !infoOpen)}
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
-      ><circle cx="12" cy="12" r="9" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg
-    >
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 7.5v3.8" />
+      <circle cx="8" cy="4.9" r="0.9" stroke="none" fill="currentColor" />
+    </svg>
   </button>
 {/snippet}
 
@@ -410,9 +412,11 @@
           aria-label={t('thread.archive_back', locale)}
           onclick={() => (infoOpen = false)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            ><path d="m15 18-6-6 6-6" /></svg
-          >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g transform="translate(20 0) scale(-1 1)">
+              <path d="m8 5 5 5-5 5" />
+            </g>
+          </svg>
         </button>
         <div class="group__who">
           <svelte:element this={frame === 'peek' ? 'h1' : 'h2'} class="group__title"
@@ -423,9 +427,11 @@
       {:else}
         {#if frame === 'sheet' && onclose}
           <button type="button" class="group__close" aria-label={t('peek.close', locale)} onclick={onclose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-              ><path d="m15 18-6-6 6-6" /></svg
-            >
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g transform="translate(20 0) scale(-1 1)">
+                <path d="m8 5 5 5-5 5" />
+              </g>
+            </svg>
           </button>
         {/if}
         {@render identity()}
@@ -570,7 +576,7 @@
 
   {#if readonly && archiveThread}
     <div class="group__archived" data-testid="chat-archive-view">
-      <button type="button" class="group__back" onclick={() => openArchive(null)}>← {t('thread.archive_back', locale)}</button>
+      <button type="button" class="group__back" onclick={() => openArchive(null)}><svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(16 0) scale(-1 1)"><path d="M3 8h10M9 4l4 4-4 4" /></g></svg> {t('thread.archive_back', locale)}</button>
       <span class="tag-chip">{t('thread.archive_readonly', locale)}</span>
     </div>
   {:else if archivedThreads.length > 0}
@@ -1086,6 +1092,9 @@
       }
     }
     .group__back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
       color: var(--heading-color);
       font-size: var(--text-s);
     }

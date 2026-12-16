@@ -1197,7 +1197,14 @@
                 {#if off}<span class="hours__n">{t('planner.ro_out_of_time', locale)}</span>{/if}
                 {#if s.notes}<span class="hours__n">{s.notes}</span>{/if}
               </span>
-              {#if canEdit && !unsynced}<span class="ro__grip" aria-hidden="true"></span>{/if}
+              {#if canEdit && !unsynced}<svg class="ro__grip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="3.5" r="1.13" stroke="none" fill="currentColor" />
+                <circle cx="6" cy="8" r="1.13" stroke="none" fill="currentColor" />
+                <circle cx="6" cy="12.5" r="1.13" stroke="none" fill="currentColor" />
+                <circle cx="10" cy="3.5" r="1.13" stroke="none" fill="currentColor" />
+                <circle cx="10" cy="8" r="1.13" stroke="none" fill="currentColor" />
+                <circle cx="10" cy="12.5" r="1.13" stroke="none" fill="currentColor" />
+              </svg>{/if}
             </svelte:element>
             {#if liveNow?.current === i && liveNow.fill !== null}<span class="ro__fill" aria-hidden="true"></span>{/if}
             {#if hangRow.get(i)}
@@ -1348,9 +1355,9 @@
     .ro__grip {
       align-self: center;
       justify-self: end;
-      inline-size: var(--dot-m);
-      block-size: 0.75rem;
-      background: radial-gradient(circle, var(--text-faint) 1px, transparent 1.2px) 0 0 / 3px 3px;
+      inline-size: 1rem;
+      block-size: 1rem;
+      color: var(--text-faint);
       opacity: 0;
       cursor: grab;
       transition: opacity var(--duration-fast);

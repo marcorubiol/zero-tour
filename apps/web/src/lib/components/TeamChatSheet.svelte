@@ -113,9 +113,9 @@
       {#if venue}
         <div class="team-chat__bar">
           <button type="button" class="team-chat__close" aria-label={t('peek.close', locale)} onclick={close}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-              ><path d="M6 6l12 12M18 6 6 18" /></svg
-            >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 3.5l9 9m0-9-9 9" />
+            </svg>
           </button>
           <div class="team-chat__tabs" role="tablist" aria-label={t('ficha.chats', locale)} data-testid="team-chat-tabs">
             {#each tabs as k (k)}

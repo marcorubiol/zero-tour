@@ -465,6 +465,10 @@
   let savedInlineOnStay = $derived(Boolean(savedForId && stays.some((s) => s.id === savedForId)));
 </script>
 
+{#snippet bed()}
+  <svg class="stay__bed" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5v9M1.5 10.4h13v2.1M7.75 10.4v-4h4.5a2.25 2.25 0 0 1 2.25 2.25v1.75" /><circle cx="4.65" cy="7.45" r="1.5" stroke="none" fill="currentColor" /></svg>
+{/snippet}
+
 <div class="stay" class:stay--compact={compact} class:stay--dark={dark} data-testid="stay-block">
   {#each stays as s (s.id)}
     {@const addrLabel = stayAddrLabel(s)}
@@ -472,9 +476,9 @@
     <div class="stay__one" class:stay__one--edit={canEdit} data-testid="stay-row">
       <div class="stay__head">
         {#if canEdit}
-          <button type="button" class="stay__open" onclick={() => open(s)}>{stayHeadline(s)}</button>
+          <button type="button" class="stay__open" onclick={() => open(s)}>{@render bed()} {stayHeadline(s)}</button>
         {:else}
-          <span class="stay__name">{stayHeadline(s)}</span>
+          <span class="stay__name">{@render bed()} {stayHeadline(s)}</span>
         {/if}
         {#if savedForId === s.id}
           <span class="stay__saved-slot"><SavedLine {saved} {locale} testid="stay-saved" /></span>
@@ -570,9 +574,9 @@
     {:else}
       <div class="stay__search-block">
         <div class="stay__search">
-          <svg class="stay__search-ico" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
+          <svg class="stay__search-ico" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="6.2" cy="6.2" r="4.2" />
+            <path d="M9.4 9.4 12 12" />
           </svg>
           <input
             type="text"
@@ -896,6 +900,10 @@
       border-radius: var(--btn-border-radius);
       transition: background var(--transition);
     }
+    .stay__bed {
+      display: inline-block;
+      vertical-align: middle;
+    }
     .stay__head {
       display: flex;
       align-items: baseline;
@@ -1018,11 +1026,6 @@
       inline-size: 0.95rem;
       block-size: 0.95rem;
       flex: none;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.75;
-      stroke-linecap: round;
-      stroke-linejoin: round;
       color: var(--text-faint);
     }
     .stay__search-in {

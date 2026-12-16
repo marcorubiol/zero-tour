@@ -477,6 +477,7 @@
     const who = senderName(replyTo?.mail_from);
     return who && who !== name && who.toLowerCase() !== recipient?.email.toLowerCase() ? who : '';
   });
+  let teamLabel = $derived(locale === 'es' ? 'Solo equipo' : t('thread.team_mark', locale));
   /** El verbo del botón: dice qué pasa al pulsarlo (ADR-177 § 6). */
   let verb = $derived(
     target === 'mail'
@@ -527,7 +528,7 @@
     {:else if target === 'team'}
       {#if fellBack && mailBlocked}<span class="composer__off"
           >{t('thread.mail_off', locale, { reason: t(`record.write_${mailBlocked}`, locale) })}</span
-        >{' '}{/if}<strong
+        >{' '}{/if}<ThreadIcon name="private" /> <strong
         >{outsiders.length > 1
           ? t('thread.team_reads_who_other', locale, { names: listed(outsiders) })
           : t('thread.team_reads_who', locale, { name: outsiders[0] ?? '' })}</strong
@@ -616,7 +617,7 @@
         title={t('thread.to_team', locale)}
         data-testid="composer-to-team"
         onclick={() => focus('team')}
-        ><ThreadIcon name="team" /><span class:visually-hidden--narrow={target !== 'team'}>{t('thread.to_team', locale)}</span></button
+        ><ThreadIcon name="team" /><span>{teamLabel}</span></button
       >
       {#if conv.can_edit && !logFirst}
         <!-- Apuntar no es escribir a nadie: deja constancia de algo que ya pasó (ADR-185). -->
@@ -640,8 +641,10 @@
         data-testid="composer-log-toggle"
         onclick={() => (logDetailsOpen = !logDetailsOpen)}
       >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="miter" aria-hidden="true">
+          <path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" />
+          <circle cx="10" cy="4.5" r="1.5" />
+          <circle cx="6" cy="11.5" r="1.5" />
         </svg>
         <span class="composer__log-sum">{logSummary}</span>
       </button>
@@ -780,10 +783,6 @@
     .composer__log-toggle svg {
       inline-size: 1.4em;
       block-size: 1.4em;
-      fill: none;
-      stroke: currentColor;
-      stroke-linecap: round;
-      stroke-width: 1.5;
       flex: none;
     }
     .composer__log-sum {

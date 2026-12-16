@@ -68,22 +68,25 @@
 
 {#snippet tabIcon(id: PerfTab)}
   {#if id === 'hoja'}
-    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
-      <path d="M8 8.5h8M8 12.5h8M8 16.5h5" />
+    <svg class="ftabs__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.3 3v10M7.2 3h6.2M7.2 8h4.2M7.2 13h6.2" stroke-width="1.45" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="3.3" cy="3" r="1.55" />
+        <circle cx="3.3" cy="8" r="1.55" />
+        <circle cx="3.3" cy="13" r="1.55" />
+      </g>
     </svg>
   {:else if id === 'viaje'}
-    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="6.5" cy="17.5" r="2.5" />
-      <circle cx="17.5" cy="6.5" r="2.5" />
-      <path d="M9 17.5h4.5a3 3 0 0 0 0-6h-3a3 3 0 0 1 0-6H15" />
+    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="5" cy="18.5" r="2.4" />
+      <circle cx="19" cy="5.5" r="2.4" />
+      <path d="M7.4 18.5H17a3.25 3.25 0 0 0 0-6.5H7a3.25 3.25 0 0 1 0-6.5h9.6" />
     </svg>
   {:else if id === 'equipo'}
-    <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="9.5" cy="8.5" r="3" />
-      <path d="M4 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
-      <circle cx="16.5" cy="9.5" r="2.2" />
-      <path d="M16.5 14.5c2 0 3.5 1.3 3.5 3.5" />
+    <svg class="ftabs__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="4.65" cy="5.25" r="2" />
+      <circle cx="11.35" cy="5.25" r="2" />
+      <path d="M1.3 12.65a3.35 3.35 0 0 1 6.7 0 3.35 3.35 0 0 1 6.7 0" />
     </svg>
   {:else}
     <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

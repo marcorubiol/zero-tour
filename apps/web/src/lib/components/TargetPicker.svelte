@@ -290,8 +290,9 @@
 
 <div class="tp" role="dialog" aria-label={tr('picker.aria')}>
   <div class="tp__search">
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 4.5 4.5" />
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="6.2" cy="6.2" r="4.2" />
+      <path d="M9.4 9.4 12 12" />
     </svg>
     <input
       role="combobox"
@@ -379,7 +380,7 @@
               aria-label={tr('create.open_target', { name: r.target.name })}
               onclick={() => r.drill && drillTo(r.drill)}
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
             </button>
           {/if}
         </div>
@@ -457,11 +458,6 @@
   svg {
     inline-size: 1.25em;
     block-size: 1.25em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
   .tp__group, .tp__crumb, .tp__foot {
     margin: 0;

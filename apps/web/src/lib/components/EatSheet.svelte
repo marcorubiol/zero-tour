@@ -835,7 +835,7 @@
                     disabled={busy !== null}
                     data-testid="eat-heart"
                     onclick={() => void heart(p)}
-                    ><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"
+                    ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                       ><path
                         d="M8 13.5S2 10 2 5.8A3 3 0 0 1 8 4.2a3 3 0 0 1 6 1.6C14 10 8 13.5 8 13.5Z"
                         fill={kept ? 'currentColor' : 'none'}

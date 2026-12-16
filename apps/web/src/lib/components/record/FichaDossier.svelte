@@ -1,5 +1,7 @@
 <script lang="ts" module>
-  export type DossierSectionKey = 'roadsheet' | 'venue' | 'papers' | 'money';
+  import type { PerfDoor } from './perf-tabs';
+
+  export type DossierSectionKey = PerfDoor;
 
   export interface DossierPill {
     label: string;
@@ -69,24 +71,26 @@
 
 {#snippet cellIcon(key: DossierSectionKey)}
   {#if key === 'roadsheet'}
-    <svg class="dossier__ico" viewBox="0 0 24 24" aria-hidden="true">
-      <path class="dossier__duo" d="M21 3L10 14" />
-      <path class="dossier__duo" d="M21 3l-7 18-4-7-7-4 18-7z" />
+    <svg class="dossier__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.3 3v10M7.2 3h6.2M7.2 8h4.2M7.2 13h6.2" stroke-width="1.45" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="3.3" cy="3" r="1.55" />
+        <circle cx="3.3" cy="8" r="1.55" />
+        <circle cx="3.3" cy="13" r="1.55" />
+      </g>
     </svg>
   {:else if key === 'venue'}
-    <svg class="dossier__ico" viewBox="0 0 24 24" aria-hidden="true">
-      <path class="dossier__duo" d="M4 20V8l8-4 8 4v12" />
-      <path d="M2 20h20M9 20v-6a3 3 0 0 1 6 0v6" />
+    <svg class="dossier__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3.5h8M5.5 8q2 1.4 4.8 1.6m3.4 0q2.8-.2 4.8-1.6M4 12q2.8 2 6.3 2.2m3.4 0Q17.2 14 20 12M2 16q3.7 2.6 8.3 2.9m3.4 0q4.6-.3 8.3-2.9" />
     </svg>
   {:else if key === 'papers'}
-    <svg class="dossier__ico" viewBox="0 0 24 24" aria-hidden="true">
-      <path class="dossier__duo" d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-      <path d="M15 3v5h5M9 13h6M9 17h4" />
+    <svg class="dossier__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.5 2.5a1 1 0 0 1 1-1H9l3.5 3.6v8.4a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1Z" />
+      <path d="M9 1.8v3.7h3.2M6.3 8.5h3.4M6.3 11h2" />
     </svg>
   {:else}
-    <svg class="dossier__ico" viewBox="0 0 24 24" aria-hidden="true">
-      <rect class="dossier__duo" x="3" y="6" width="18" height="12" rx="2.5" />
-      <path d="M3 10.5h18M7 14.5h3" />
+    <svg class="dossier__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9.5V8a2.4 2.4 0 0 1 1.8-2.3L17 2.8v4.7M21 11.5v-2a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M21 11.5h-4.25a2.25 2.25 0 0 0 0 4.5H21z" />
     </svg>
   {/if}
 {/snippet}
@@ -181,6 +185,7 @@
     .dossier__door {
       appearance: none;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: var(--space-2xs);
@@ -197,6 +202,7 @@
       cursor: pointer;
     }
     .dossier__door[aria-pressed='true'] {
+      font-weight: 600;
       background: var(--surface-focus-act);
     }
     .dossier__door .dossier__ico {
@@ -282,16 +288,7 @@
       inline-size: 0.95rem;
       block-size: 0.95rem;
       flex: none;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.55;
-      stroke-linecap: round;
-      stroke-linejoin: round;
       color: var(--text-muted);
-    }
-    .dossier__duo {
-      fill: currentColor;
-      fill-opacity: 0.14;
     }
     /* Calm 500 muted direct-action pill (same serene voice as «+ Añadir»). */
     .dossier__pill {

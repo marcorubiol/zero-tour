@@ -539,7 +539,7 @@
         <div class="sun__turn">
           {#if canEdit}
             <Button variant="secondary" size="s" label={t('sun.turn_left', locale)} onclick={() => turn(-15)}>
-              <svg viewBox="0 0 16 16" width="16" height="16" class="sun__turn-mark" aria-hidden="true"><path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.8L2 5.3" /><path d="M2 2v3.3h3.3" /></svg>
+              <svg width="16" height="16" class="sun__turn-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.8L2 5.3" /><path d="M2 2v3.3h3.3" /></svg>
             </Button>
           {/if}
           <p class="sun__turn-say" data-testid="sun-facing">
@@ -547,7 +547,7 @@
           </p>
           {#if canEdit}
             <Button variant="secondary" size="s" label={t('sun.turn_right', locale)} onclick={() => turn(15)}>
-              <svg viewBox="0 0 16 16" width="16" height="16" class="sun__turn-mark" aria-hidden="true"><path d="M14 8a6 6 0 1 1-6-6c1.7 0 3.3.7 4.5 1.8L14 5.3" /><path d="M14 2v3.3h-3.3" /></svg>
+              <svg width="16" height="16" class="sun__turn-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8a6 6 0 1 1-6-6c1.7 0 3.3.7 4.5 1.8L14 5.3" /><path d="M14 2v3.3h-3.3" /></svg>
             </Button>
           {/if}
         </div>
@@ -805,17 +805,12 @@
       stroke-width: var(--line-thin);
     }
 
-    .sun__knob-mark,
-    .sun__turn-mark {
+    .sun__knob-mark {
       fill: none;
       stroke: var(--text-color);
       stroke-width: var(--line-thin);
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-
-    .sun__turn-mark {
-      stroke: currentColor;
     }
 
     .sun__knob:focus-visible .sun__knob-dot {

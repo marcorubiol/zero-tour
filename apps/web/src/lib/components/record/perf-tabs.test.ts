@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
   DEFAULT_PERF_TAB,
-  DOOR_TAB,
   PERF_TABS,
-  isPerfTab,
+  perfDoorTarget,
   perfPanelId,
   perfTabByKey,
   perfTabHref,
@@ -56,9 +55,11 @@ describe('the tabs of a performance (4 icon sections)', () => {
     expect(perfTabByKey('viaje', 'Enter')).toBeNull();
   });
 
-  test('every door of the phone\'s dock opens a real tab', () => {
-    for (const tab of Object.values(DOOR_TAB)) expect(isPerfTab(tab)).toBe(true);
-    expect(DOOR_TAB.papers).toBe('gestion');
-    expect(DOOR_TAB.venue).toBe('hoja');
+  test('the dock targets distinct blocks, even when two share a tab', () => {
+    expect(perfDoorTarget('roadsheet')).toEqual({ door: 'roadsheet', tab: 'hoja', anchor: 'running-order' });
+    expect(perfDoorTarget('venue')).toEqual({ door: 'venue', tab: 'hoja', anchor: 'venue' });
+    expect(perfDoorTarget('papers')).toEqual({ door: 'papers', tab: 'gestion', anchor: 'papers' });
+    expect(perfDoorTarget('money')).toEqual({ door: 'money', tab: 'gestion', anchor: 'money' });
+    expect(perfTabOfHash('#roadsheet')).toBe('gestion');
   });
 });

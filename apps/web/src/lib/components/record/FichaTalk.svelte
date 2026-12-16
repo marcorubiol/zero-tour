@@ -138,8 +138,8 @@
     </span>
   {:else}
     <span class="talk__bubble-ico" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="currentColor" fill-opacity="0.14" d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.5 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5v-7z" />
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 2.5h8A2.5 2.5 0 0 1 14.5 5v4A2.5 2.5 0 0 1 12 11.5H7l-3.5 2.4v-2.45a2.5 2.5 0 0 1-2-2.45V5A2.5 2.5 0 0 1 4 2.5Z" />
       </svg>
     </span>
   {/if}
@@ -161,8 +161,9 @@
       </span>
       {#if lastWhen}<span class="talk__when">{lastWhen}</span>{/if}
     </span>
+    {#if lastLine}<span class="talk__preview">{lastLine}</span>{/if}
     <span class="talk__bottom">
-      <span class="talk__preview" class:talk__preview--empty={!lastLine}>{lastLine ?? teamGuarantee}</span>
+      <span class="talk__preview talk__preview--empty">{teamGuarantee}</span>
       {#if teamThread && teamThread.unread_count > 0}
         <span class="talk__badge">{teamThread.unread_count}</span>
       {/if}
@@ -375,6 +376,8 @@
       white-space: nowrap;
     }
     .talk__preview--empty {
+      white-space: normal;
+      overflow-wrap: anywhere;
       color: var(--text-faint);
     }
     .talk__badge {

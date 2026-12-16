@@ -251,9 +251,13 @@
   }
 </script>
 
+{#snippet externalLink()}
+  <svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5l9-9m-7 0h7v7" /></svg>
+{/snippet}
+
 <div class="rider" data-testid="project-rider" aria-busy={$riderQuery.isPending}>
   {#if $riderQuery.isPending}
-    <p class="rider__muted">…</p>
+    <p class="rider__muted"><svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" stroke="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="13" cy="8" r="1.4" /></svg></p>
   {:else if $riderQuery.isError}
     <p class="rider__muted">{t('perf.unexpected', locale)}</p>
   {:else}
@@ -268,7 +272,7 @@
         </p>
         {#if latest.summary}<p class="rider__summary">{latest.summary}</p>{/if}
         {#if href}
-          <a class="link-arrow" {href} target="_blank" rel="noopener">{t('rider.open_file', locale)} ↗</a>
+          <a class="link-arrow" {href} target="_blank" rel="noopener">{t('rider.open_file', locale)} {@render externalLink()}</a>
         {/if}
         {#if latestBackline.length > 0 || latestInputs.length > 0 || latest.stage_plot_path}
           <RiderTechView
@@ -377,7 +381,7 @@
         <p class="rider__url">{shareUrl}</p>
         <div class="rider__acts">
           <Button variant="secondary" size="xs" onclick={copyShare}>{t('rider.share_copy', locale)}</Button>
-          <a class="link-arrow" href={shareUrl} target="_blank" rel="noopener noreferrer">{t('rider.share_open', locale)} ↗</a>
+          <a class="link-arrow" href={shareUrl} target="_blank" rel="noopener noreferrer">{t('rider.share_open', locale)} {@render externalLink()}</a>
           {#if canEdit && !editingShare && !confirming}
             <Button variant="quiet" size="xs" disabled={shareBusy} onclick={openShareEdit}>{t('rider.share_edit', locale)}</Button>
             <Button variant="quiet" size="xs" disabled={shareBusy} onclick={() => (confirming = 'rotate')}>
@@ -513,6 +517,10 @@
       line-height: 1.45;
       color: var(--text-color);
       white-space: pre-wrap;
+    }
+    .link-arrow svg {
+      display: inline-block;
+      vertical-align: middle;
     }
     .rider__muted {
       margin: 0;

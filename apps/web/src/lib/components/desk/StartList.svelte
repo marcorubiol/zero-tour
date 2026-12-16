@@ -125,7 +125,21 @@
     <ol class="start__steps">
       {#each rows as row (row.step)}
         <li class="start__step" data-status={row.status}>
-          <span class="start__mark" aria-hidden="true"></span>
+          {#if row.status === 'done'}
+            <svg class="start__mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="13" height="13" rx="6.5" fill="currentColor" stroke="none" />
+              <path d="M4.6 8.2 7 10.5l4.6-5" stroke="var(--on,#fff)" />
+            </svg>
+          {:else if row.status === 'later'}
+            <svg class="start__mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M5.5 8h5" />
+            </svg>
+          {:else}
+            <svg class="start__mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+            </svg>
+          {/if}
           <div class="start__text">
             <p class="start__title">
               {tr(`start.${row.step}`)}{#if row.status !== 'pending'}<span class="visually-hidden"
@@ -246,35 +260,17 @@
     /* The mark: an empty ring to do, a filled one with its tick when done,
        a dash inside for later. */
     .start__mark {
-      display: grid;
-      place-items: center;
       inline-size: var(--start-mark);
       block-size: var(--start-mark);
       margin-block-start: var(--space-2xs);
-      border: var(--line-thin) solid var(--text-faint);
-      border-radius: var(--radius-circle);
+      color: var(--text-faint);
     }
     [data-status='done'] .start__mark {
-      border-color: var(--signal-done);
-      background: var(--signal-done);
-    }
-    [data-status='done'] .start__mark::after {
-      content: '';
-      inline-size: 28%;
-      block-size: 50%;
-      border: solid var(--bg-ultra-light);
-      border-width: 0 var(--line-thin) var(--line-thin) 0;
-      transform: translateY(-10%) rotate(45deg);
+      --on: var(--bg-ultra-light);
+      color: var(--signal-done);
     }
     [data-status='later'] .start__mark {
-      border-color: var(--border-color-dark);
-      background: var(--bg-light);
-    }
-    [data-status='later'] .start__mark::after {
-      content: '';
-      inline-size: 50%;
-      block-size: var(--line-thin);
-      background: var(--text-muted);
+      color: var(--text-muted);
     }
     .start__text {
       min-inline-size: 0;

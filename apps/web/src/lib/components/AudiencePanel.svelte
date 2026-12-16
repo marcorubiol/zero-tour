@@ -88,7 +88,7 @@
     <div>
       <BlockHead title={t('envios.audience_lists', locale)} count={data.items.length}>
         {#if editable.length > 0}
-          <Button size="s" variant="secondary" onclick={openNew}>+ {t('audience.new_list', locale)}</Button>
+          <Button size="s" variant="secondary" onclick={openNew}><svg width="1em" height="1em" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" /></svg> {t('audience.new_list', locale)}</Button>
         {/if}
       </BlockHead>
       {#if data.items.length === 0}

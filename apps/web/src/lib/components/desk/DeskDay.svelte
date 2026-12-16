@@ -1332,26 +1332,34 @@
   {/if}
 {/snippet}
 
+{#snippet completed()}
+  <svg class="piece__check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+  </svg>
+{/snippet}
+
 <!-- ONE ICON PER ACTION, BY CODE: an action keeps the same icon regardless of
      which slot it sits in (Marco, 30-11). -->
-{#snippet actIcon(key: ActKey | 'board' | 'ticket' | 'sheet')}
-  {#if key === 'call'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-      ><path d="M3.5 2.5h3l1.2 3-1.8 1.2a8 8 0 0 0 3.4 3.4l1.2-1.8 3 1.2v3a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 4.1 1.5 1.5 0 0 1 3.5 2.5Z" /></svg
-    >{:else if key === 'map'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-      ><path d="M8.7 1.8a1 1 0 0 0-1.4 0L1.8 7.3a1 1 0 0 0 0 1.4l5.5 5.5a1 1 0 0 0 1.4 0l5.5-5.5a1 1 0 0 0 0-1.4L8.7 1.8Z" /><path d="M6.2 9.8V7.5h3.5M8.3 6l1.5 1.5L8.3 9" /></svg
-    >{:else if key === 'stay'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-      ><path d="M2.5 13.5v-9h11v9M2.5 9.5h11M5.5 9.5V7h3v2.5" /></svg
-    >{:else if key === 'eat'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-      ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
-    >{:else if key === 'board'}<svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-      ><path d="M13.5 7.75a5.5 5.5 0 0 1-8.25 4.76L2.25 13.5l.99-3A5.5 5.5 0 1 1 13.5 7.75Z" /></svg
-    >{:else if key === 'ticket'}<svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-      ><path d="M2 3h12v3a2 2 0 0 0 0 4v3H2v-3a2 2 0 0 0 0-4ZM9 4v2m0 1v2m0 1v2" /></svg
-    >{:else if key === 'sheet'}<svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-      ><path d="M3 2h10v12H3zM5 5h6M5 8h6M5 11h4" /></svg
-    >{:else if key === 'expense'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-      ><path d="M4 2.5h8v11l-2-1.2-2 1.2-2-1.2-2 1.2v-11ZM6.5 6h3M6.5 8.5h3" /></svg
-    >{/if}
+{#snippet actIcon(key: ActKey | 'board' | 'ticket' | 'sheet' | 'preferences')}
+  {#if key === 'call'}
+    <svg class="piece__icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3Q4 1 5 3l.8 1.8-1 1.4a9 9 0 0 0 3 3l1.4-1 1.8.8q2 1 0 3C6.5 12 2 7.5 2 3Z" /></svg>
+  {:else if key === 'map'}
+    <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.82" y="2.82" width="10.36" height="10.36" rx="1.32" transform="rotate(45 8 8)" stroke-width="1.25" /><path d="M5.95 9.85V8a.7.7 0 0 1 .7-.7h4.1M8.9 5.4l1.9 1.9-1.9 1.9" stroke-width="1.4" /></svg>
+  {:else if key === 'stay'}
+    <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5v9M1.5 10.4h13v2.1M7.75 10.4v-4h4.5a2.25 2.25 0 0 1 2.25 2.25v1.75" /><circle cx="4.65" cy="7.45" r="1.5" stroke="none" fill="currentColor" /></svg>
+  {:else if key === 'eat'}
+    <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v3.8a2.25 2.25 0 0 0 4.5 0V2M4.25 2v12M12.9 14V2C11 2.8 10 5 10 8.5h2.9" /></svg>
+  {:else if key === 'board'}
+    <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4" /><circle cx="8" cy="3.5" r="1.5" /></svg>
+  {:else if key === 'ticket'}
+    <svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v1.7a1.8 1.8 0 0 0 0 3.6v1.7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.8a1.8 1.8 0 0 0 0-3.6V4.5a1 1 0 0 1 1-1Z" /><path d="M10 3.7V5M10 7.7v.6M10 11v1.3" stroke-width="1.25" /></svg>
+  {:else if key === 'sheet'}
+    <svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.3 3v10M7.2 3h6.2M7.2 8h4.2M7.2 13h6.2" stroke-width="1.45" /><g fill="currentColor" stroke="none"><circle cx="3.3" cy="3" r="1.55" /><circle cx="3.3" cy="8" r="1.55" /><circle cx="3.3" cy="13" r="1.55" /></g></svg>
+  {:else if key === 'preferences'}
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="miter" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg>
+  {:else if key === 'expense'}
+    <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v11l-2.5-1.6L8 14l-2.5-1.6Z" /><path d="M5.75 5.4h4.5M5.75 8.5h2.7" /></svg>
+  {/if}
 {/snippet}
 
 {#snippet shortcuts(day: string)}
@@ -1450,9 +1458,7 @@
           title={t('card_prefs.open', locale)}
           data-testid="desk-card-prefs"
           onclick={() => void openPrefs()}
-          ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"
-            ><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg
-          ></button
+          >{@render actIcon('preferences')}</button
         >
       {/if}
       {#if showChat}
@@ -1575,7 +1581,7 @@
         {/if}
       </div>
       {#if target && calmPerf && hasClash?.(calmPerf)}
-        <a class="quiet__clash" href="{fullHref(target)}#clash"><span aria-hidden="true">⚠</span> {t('clash.title', locale)}</a>
+        <a class="quiet__clash" href="{fullHref(target)}#clash"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.4 4.4a1.85 1.85 0 0 1 3.2 0l8 14a1.7 1.7 0 0 1-1.5 2.6H3.9a1.7 1.7 0 0 1-1.5-2.6Z" /><path d="M12 9v5M12 17v.1" /></svg> {t('clash.title', locale)}</a>
       {/if}
     {:else}
       <p class="eyebrow eyebrow--sub">{todayLabel} · {t('create.type_day_off', locale)}</p>
@@ -1736,7 +1742,7 @@
                 data-testid={p.main ? 'desk-agenda-main' : undefined}
               >
                 <span class="piece__rail" aria-hidden="true"
-                  >{#if nowAt?.index === i}<span
+                  >{#if agenda.past[i]}{@render completed()}{/if}{#if nowAt?.index === i}<span
                       class="piece__now"
                       class:piece__now--ahead={agenda.current !== i}
                       style:--now-at={agenda.current === i ? nowAt.at : undefined}
@@ -1770,7 +1776,7 @@
               {#if splitStage && leg?.arrive_at}
                 {@const arrEst = Boolean((leg as { arrive_estimated?: boolean }).arrive_estimated)}
                 <li class="piece__row" class:piece__row--past={agenda.past[i]}>
-                  <span class="piece__rail" aria-hidden="true"></span>
+                  <span class="piece__rail" aria-hidden="true">{#if agenda.past[i]}{@render completed()}{/if}</span>
                   <span class="piece__h">{hour(leg.arrive_at, leg.arrive_tz ?? p.tz)}</span>
                   <svelte:element this={href ? 'a' : 'span'} {href} class="piece__rowwhat">
                     <span class:guess={p.ref.tentative}><span class="piece__row-main">{t(arrEst ? 'desk.arrive_about' : 'desk.arrive', locale)}</span>{#if legDest}{' '}<span class="piece__row-sub">· {legDest}</span>{/if}</span>
@@ -1968,14 +1974,10 @@
             <nav class="piece__acts" class:piece__acts--single={!eatOn && !canTune} aria-label={t('ahora.actions', locale)}>
               {#if stayFacts.length > 0 && stayMap}
                 <MapLink class="piece__act" parts={stayMap} changeIn="settings" testid="desk-stay-map"
-                  ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-                    ><path d="M2.5 13.5v-9h11v9M2.5 9.5h11M5.5 9.5V7h3v2.5" /></svg
-                  >{t('stay.map', locale)}</MapLink
+                  >{@render actIcon('stay')}{t('stay.map', locale)}</MapLink
                 >
                 {#if eatOn}<button type="button" class="piece__act" data-testid="desk-eat" aria-haspopup="dialog" onclick={(e) => void openEat(e.currentTarget)}
-                    ><svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-                      ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
-                    >{t('eat.act', locale)}</button
+                    >{@render actIcon('eat')}{t('eat.act', locale)}</button
                   >{/if}
               {/if}
               {#if canTune}
@@ -1988,9 +1990,7 @@
                     title={t('card_prefs.open', locale)}
                     data-testid="desk-card-prefs"
                     onclick={() => void openPrefs()}
-                    ><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"
-                      ><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg
-                    ></button
+                    >{@render actIcon('preferences')}</button
                   >
                 </span>
               {/if}
@@ -2132,6 +2132,9 @@
     min-block-size: var(--piece-control);
   }
   .quiet__clash {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
     inline-size: fit-content;
   }
   .quiet h1 + a {
@@ -2874,6 +2877,8 @@
   }
   .piece__rail::after {
     content: '';
+  }
+  .piece__rail::after, .piece__check {
     position: absolute;
     inset-inline-start: 50%;
     inset-block-start: var(--rail-y);
@@ -2885,21 +2890,15 @@
     background: var(--surface-focus);
     transform: translate(-50%, -50%);
   }
-  .piece__row--past .piece__rail::after {
-    content: '✓';
-    display: grid;
-    place-items: center;
+  .piece__row--past:not(.piece__row--on) .piece__rail::after,
+  .piece__row--on .piece__check {
+    display: none;
+  }
+  .piece__check {
     inline-size: calc(var(--dot-l) + var(--dot-xs));
     block-size: calc(var(--dot-l) + var(--dot-xs));
     border-color: var(--surface-focus-faint);
     color: var(--surface-focus-faint);
-    /* The tick's ink sits low in its em: a step smaller and lifted by the
-       micro-gap, it stays inside the ring in every font. */
-    padding-block-end: var(--space-2xs);
-    font-family: var(--font-sans);
-    font-size: calc(var(--text-2xs) * 0.8);
-    font-weight: var(--piece-act-weight);
-    line-height: 1;
   }
   .piece__row--on .piece__rail::after {
     inline-size: var(--dot-m);

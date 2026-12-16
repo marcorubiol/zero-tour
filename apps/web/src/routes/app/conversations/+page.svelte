@@ -1103,7 +1103,7 @@
               <span class="inbox-view__word">{inboxView}</span>
               {#if activeStage && tabFigures}<span class="inbox-count">{tabFigures[activeStage].count}</span>
               {:else if listChip === 'equipo' && teamNew}<span class="inbox-count">{teamNew}</span>{/if}
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg>
             {/snippet}
             {#snippet children({ close })}
               {#each shownStages as st (st)}
@@ -1148,9 +1148,10 @@
           {#if !noAccess}
             <!-- Search is local to this list. -->
             <label class="conversations__search">
-              <svg class="conversations__glass" viewBox="0 0 16 16" aria-hidden="true"
-                ><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg
-              >
+              <svg class="conversations__glass" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6.2" cy="6.2" r="4.2" />
+                <path d="M9.4 9.4 12 12" />
+              </svg>
               <input type="search" aria-label={t('chat.search_ph', locale)} placeholder={t('conversations.search', locale)} bind:value={qRaw} />
             </label>
           {/if}
@@ -1168,7 +1169,7 @@
               onclick={() => (filtersOpen = true)}
               title={t('conversations.filter', locale)}
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M5 10h10M8 15h4"/></svg>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 2.75h12.5L9.5 8.5v4l-3 1V8.5Z" /></svg>
               <span class="visually-hidden">{t('conversations.filter', locale)}</span>{#if sheetFilters.length > 0}<span class="conversations__filter-n" aria-hidden="true"
                   >{sheetFilters.length}</span
                 >{/if}</button
@@ -1701,11 +1702,6 @@
       flex: none;
       inline-size: 1.15em;
       block-size: 1.15em;
-      stroke: currentColor;
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-width: 1.5;
     }
     .conversations__search input {
       inline-size: 100%;

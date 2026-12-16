@@ -291,12 +291,8 @@
           rel="noopener"
           data-testid={s.mine ? 'ticket-mine' : 'ticket'}
           onclick={(e) => void open(e, s)}
-          ><svg class="tk__icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-            ><path d="M2 5.5V4h12v1.5a2.5 2.5 0 0 0 0 5V12H2v-1.5a2.5 2.5 0 0 0 0-5Z" /><path d="M10 4v8" stroke-dasharray="1.5 1.5" /></svg
-          >{label(s)}{#if saved}<span class="tk__saved" title={t('tickets.saved', locale)} data-testid="ticket-saved"
-              ><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-                ><path d="M3 8.5 6.5 12 13 4.5" /></svg
-              ><span class="visually-hidden">{t('tickets.saved', locale)}</span></span
+          ><svg class="tk__icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v1.7a1.8 1.8 0 0 0 0 3.6v1.7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.8a1.8 1.8 0 0 0 0-3.6V4.5a1 1 0 0 1 1-1Z" /><path d="M10 3.7V5M10 7.7v.6M10 11v1.3" stroke-width="1.25" /></svg>{label(s)}{#if saved}<span class="tk__saved" title={t('tickets.saved', locale)} data-testid="ticket-saved"
+              ><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg><span class="visually-hidden">{t('tickets.saved', locale)}</span></span
             >{/if}</a
         >{#if mayRemove(s)}<button
             type="button"

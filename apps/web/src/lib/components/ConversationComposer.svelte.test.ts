@@ -62,10 +62,14 @@ describe('ConversationComposer', () => {
     expect(screen.getByText('A Laia')).toBeTruthy();
     expect(screen.getByTestId('composer-to-mail').textContent).toContain('Correo');
     expect(reads()).toBe('Sale por correo a laia@teatrellum.test.');
+    const team = screen.getByRole('button', { name: 'Solo equipo' });
+    expect(team.querySelectorAll('svg circle')).toHaveLength(2);
+    expect(team.querySelector('.visually-hidden--narrow')).toBeNull();
     expect(screen.getByRole('button', { name: 'Enviar correo a Laia' })).toBeTruthy();
 
     await fireEvent.click(screen.getByTestId('composer-to-team'));
     await settle();
+    expect(screen.getByTestId('composer-reads').querySelector('svg rect')).not.toBeNull();
     expect(reads()).toBe('Laia Puig no lo ve. Se queda en Zerø Tour, para el equipo.');
     expect(screen.getByTestId('thread-composer').classList.contains('composer--team')).toBe(true);
     expect(screen.getByRole('button', { name: 'Guardar para el equipo' })).toBeTruthy();

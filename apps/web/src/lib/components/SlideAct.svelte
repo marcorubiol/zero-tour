@@ -142,9 +142,9 @@
   <span class="slide__fill" aria-hidden="true"></span>
   <span class="slide__thumb" bind:this={thumbEl} aria-hidden="true">
     {#if done}
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-        ><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg
-      >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+      </svg>
     {:else}
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
         ><path d="M3 8h10M9 4l4 4-4 4" /></svg

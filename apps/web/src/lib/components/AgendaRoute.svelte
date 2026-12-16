@@ -215,7 +215,7 @@
     class:rt__seg--clash={s.clash}
     style:--rt-tone={s.tone}
     data-testid="route-seg"
-  ></i>
+  >{#if s.kind === 'leg'}<svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(90 8 8)"><path d="M3 8h10M9 4l4 4-4 4" /></g></svg>{/if}</i>
 {/snippet}
 
 <ol class="rt" class:rt--board={board} style:grid-template-columns={columns} style:--rt-heads={board ? `${headsTall + (noteStuck ? noteTall : 0)}px` : undefined}
@@ -590,11 +590,7 @@
       background: var(--rt-paper);
       line-height: 1;
       color: var(--text-muted);
-    }
-    .rt__seg--leg::before {
-      content: '↓';
       font-size: var(--text-2xs);
-      line-height: var(--route-row);
     }
     .rt__seg--leg.rt__seg--held {
       border: 0;

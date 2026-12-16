@@ -365,7 +365,9 @@
       onpointerup={endDrag}
       onpointercancel={endDrag}
     >
-      <span class="peek__grip"></span>
+      <svg class="peek__grip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 8h12" />
+      </svg>
     </div>
     <div
       class="peek__head"
@@ -376,7 +378,7 @@
       onpointercancel={endDrag}
     >
       {#if back}
-        <button type="button" class="peek__back hit" data-testid="peek-back" onclick={onback}>‹ {back}</button>
+        <button type="button" class="peek__back hit" data-testid="peek-back" onclick={onback}><svg width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(20 0) scale(-1 1)"><path d="m8 5 5 5-5 5" /></g></svg> {back}</button>
       {:else if chrome.stickyHead}
         <span class="visually-hidden" data-testid="peek-where">{where}</span>
       {:else if chrome.compact}
@@ -514,9 +516,8 @@
     }
     .peek__grip {
       inline-size: var(--sheet-grip-inline);
-      block-size: var(--sheet-grip-block);
-      border-radius: var(--radius-circle);
-      background: var(--border-color-dark);
+      block-size: var(--sheet-grab);
+      color: var(--border-color-dark);
     }
 
     /* La cabeza: dónde estás (o la pastilla de vuelta), a la izquierda; la
@@ -604,6 +605,10 @@
       font: inherit;
       font-size: var(--text-m);
       cursor: pointer;
+    }
+    .peek__back svg {
+      display: inline-block;
+      vertical-align: middle;
     }
     .peek__back:hover {
       background: var(--bg-box-hover);

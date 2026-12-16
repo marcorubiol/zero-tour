@@ -108,11 +108,11 @@ describe('AgendaList', () => {
     expect(stops).toHaveLength(1);
     const row = stops[0].querySelector('[data-testid="agenda-trip"]')!;
     expect(row.getAttribute('data-day')).toBe('2026-12-05');
-    expect(row.textContent).toContain('→');
+    expect(row.querySelector('svg.ag-leg__arrow[aria-hidden="true"] path')?.getAttribute('d')).toBe('M3 8h10M9 4l4 4-4 4');
     expect(row.textContent).toContain('?');
     expect(row.textContent).not.toContain('ZZZ trip');
     expect(q(container, 'agenda-leg')).toHaveLength(0);
-    expect([...q(container, 'agenda-line')].filter((l) => l.textContent?.includes('→'))).toHaveLength(0);
+    expect([...q(container, 'agenda-line')].filter((l) => l.querySelector('svg.ag-leg__arrow'))).toHaveLength(0);
   });
 
   const clash: ClashVM = { severity: 'blackout', event_ids: [tourB[1].id], title: '', body: '', rows: [], who: 'Pau Serra' };

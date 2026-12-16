@@ -153,9 +153,9 @@
                   {@const f = m.figures}
                   <li class="mrow" data-kind={m.kind} data-status={m.status}>
                     <span class="mrow__icon" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <rect x="2" y="4" width="16" height="12" rx="2" />
-                        <path d="m3 6 7 5 7-5" />
+                      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="1.5" y="3" width="13" height="10" rx="1.7" />
+                        <path d="m2 4.2 6 4.6 6-4.6" />
                       </svg>
                     </span>
                     <a class="mrow__subject" href={href(m)}>{m.subject || t('mailout.untitled', locale)}</a>

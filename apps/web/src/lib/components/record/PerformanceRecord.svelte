@@ -139,9 +139,10 @@
   import PerfRiderTech from './PerfRiderTech.svelte';
   import {
     DEFAULT_PERF_TAB,
-    DOOR_TAB,
     PERF_TABS,
     PERF_TAB_WORD,
+    isPerfTab,
+    perfDoorTarget,
     perfPanelId,
     perfTabHref,
     perfTabId,
@@ -1529,37 +1530,41 @@
         : { tone: 'danger', message: t('roadsheet.link_copy_failed', locale) },
     );
   }
+  // Only an explicit jump to a block selects a door in the dock.
+  let activeDoor = $state<DossierSectionKey | null>(null);
   async function selectTab(next: PerfTab) {
+    activeDoor = null;
     if (inPeek) {
       peekTab = next;
       return;
     }
-    if (next === tab) return;
+    if (next === tab && !page.url.hash) return;
     await goto(perfTabHref(page.url, next), { replaceState: true, noScroll: true, keepFocus: true });
   }
-  /** Open a tab and bring its panel up (under the sheet's fixed head in the vistazo). */
-  async function openTab(next: PerfTab) {
-    await selectTab(next);
+  let panels = $state<HTMLDivElement>();
+  /** Reveal the tab or the dock's exact block beneath this sheet's fixed head. */
+  async function openTab(next: PerfTab | DossierSectionKey) {
+    const target = isPerfTab(next) ? { tab: next, anchor: perfPanelId(next), door: null } : perfDoorTarget(next);
+    await selectTab(target.tab);
     await tick();
-    const panel = document.getElementById(perfPanelId(next));
-    if (!panel) return;
-    revealUnderHead(panel, true);
+    const block = panels?.querySelector<HTMLElement>(`#${target.anchor}`);
+    if (!block || tab !== target.tab) return;
+    if (block instanceof HTMLDetailsElement) block.open = true;
+    activeDoor = target.door;
+    revealUnderHead(block, true);
   }
 
   // Another performance: the sheet starts again on the road sheet.
   $effect(() => {
     void perf?.id;
     peekTab = DEFAULT_PERF_TAB;
+    activeDoor = null;
     papersAutoAdd = false;
     whoPickerOpen = false;
   });
   $effect(() => {
     if (tab !== 'gestion') papersAutoAdd = false;
   });
-  /** The dock's door lit for the tab that is open. */
-  let activeDoor = $derived<DossierSectionKey | null>(
-    tab === 'hoja' ? 'venue' : tab === 'gestion' ? 'money' : null,
-  );
 
   /* THE CLASH (ADR-349, block 4): who of this performance is somewhere else
      that day, or away, read by the Planner's own engine from this side.
@@ -1870,11 +1875,10 @@
 {#snippet teamWho()}
   <div class="perf__team-head">
     <h2 class="perf__team-title">
-      <svg class="perf__team-ico" viewBox="0 0 24 24" aria-hidden="true">
-        <circle class="perf__team-duo" cx="9" cy="8" r="3.5" />
-        <path d="M3 20a6 6 0 0 1 12 0" />
-        <circle cx="17" cy="9" r="2.5" />
-        <path d="M17 14a4.5 4.5 0 0 1 4.5 4.5" />
+      <svg class="perf__team-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="4.65" cy="5.25" r="2" />
+        <circle cx="11.35" cy="5.25" r="2" />
+        <path d="M1.3 12.65a3.35 3.35 0 0 1 6.7 0 3.35 3.35 0 0 1 6.7 0" />
       </svg>
       <span>{t('ficha.team_of_gig', locale)}</span>
     </h2>
@@ -2063,6 +2067,16 @@
       {#if editingPlace}<div class="ficha__place-edit" data-testid="pass-place-edit">{@render placeEdit()}</div>{/if}
     {/snippet}
 
+    {#snippet tripArrow(returning: boolean)}
+      <svg class="perf__bookend-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {#if returning}
+          <path d="M3 5v14M21 12H7m5.5-5.5L7 12l5.5 5.5" />
+        {:else}
+          <path d="M3 5v14M7 12h14M15.5 6.5 21 12l-5.5 5.5" />
+        {/if}
+      </svg>
+    {/snippet}
+
     {#snippet fichaBookendTop()}
       {#if canBindTrips && !hasBoloOutbound}
         <button
@@ -2072,7 +2086,7 @@
           disabled={$addTripMutation.isPending}
           onclick={() => $addTripMutation.mutate('outbound')}
         >
-          <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          {@render tripArrow(false)}
           <span>+ {t('trip.add_outbound', locale)}</span>
         </button>
       {/if}
@@ -2081,8 +2095,9 @@
     {#snippet fichaBookendBottom()}
       {#if stayAddQuiet}
         <button type="button" class="perf__bookend-btn hit" data-testid="perf-stay-add" onclick={openStayDraft}>
-          <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true">
-            <path class="perf__bookend-duo" d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
+          <svg class="perf__bookend-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1.5 3.5v9M1.5 10.4h13v2.1M7.75 10.4v-4h4.5a2.25 2.25 0 0 1 2.25 2.25v1.75" />
+            <circle cx="4.65" cy="7.45" r="1.5" stroke="none" fill="currentColor" />
           </svg>
           <span>{t('stay.add', locale)}</span>
         </button>
@@ -2095,7 +2110,7 @@
           disabled={$addTripMutation.isPending}
           onclick={() => $addTripMutation.mutate('return')}
         >
-          <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+          {@render tripArrow(true)}
           <span>+ {t('trip.add_return', locale)}</span>
         </button>
       {/if}
@@ -2108,13 +2123,7 @@
             {@const line = tripLine(trip, day)}
             <li class="perf__other-trip">
               <a class="perf__trip-link" href={`/app/planner?peek=date/${trip.id}`}>
-                <svg class="perf__bookend-ico" viewBox="0 0 24 24" aria-hidden="true">
-                  {#if trip.travel_direction === 'return'}
-                    <path d="M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4" />
-                  {:else}
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  {/if}
-                </svg>
+                {@render tripArrow(trip.travel_direction === 'return')}
                 <strong>{line.dir}</strong>
                 <time datetime={day}>{line.when}</time>
                 <span>{line.detail}</span>
@@ -2290,15 +2299,15 @@
     {/snippet}
 
     {#snippet footIcon(key: FootKey)}
-      {#if key === 'call'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-          ><path d="M3.5 2.5h3l1.2 3-1.8 1.2a8 8 0 0 0 3.4 3.4l1.2-1.8 3 1.2v3a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 4.1 1.5 1.5 0 0 1 3.5 2.5Z" /></svg
-        >{:else if key === 'map'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-          ><path d="M8.7 1.8a1 1 0 0 0-1.4 0L1.8 7.3a1 1 0 0 0 0 1.4l5.5 5.5a1 1 0 0 0 1.4 0l5.5-5.5a1 1 0 0 0 0-1.4L8.7 1.8Z" /><path d="M6.2 9.8V7.5h3.5M8.3 6l1.5 1.5L8.3 9" /></svg
-        >{:else if key === 'stay'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-          ><path d="M2.5 13.5v-9h11v9M2.5 9.5h11M5.5 9.5V7h3v2.5" /></svg
-        >{:else if key === 'eat'}<svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-          ><path d="M4 2v5a2 2 0 0 0 4 0V2M6 2v12M11.5 14V2c-1.5 0-2.5 2-2.5 4.5S10 9 11.5 9" /></svg
-        >{/if}
+      {#if key === 'call'}
+        <svg class="piece__icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3Q4 1 5 3l.8 1.8-1 1.4a9 9 0 0 0 3 3l1.4-1 1.8.8q2 1 0 3C6.5 12 2 7.5 2 3Z" /></svg>
+      {:else if key === 'map'}
+        <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.82" y="2.82" width="10.36" height="10.36" rx="1.32" transform="rotate(45 8 8)" stroke-width="1.25" /><path d="M5.95 9.85V8a.7.7 0 0 1 .7-.7h4.1M8.9 5.4l1.9 1.9-1.9 1.9" stroke-width="1.4" /></svg>
+      {:else if key === 'stay'}
+        <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3.5v9M1.5 10.4h13v2.1M7.75 10.4v-4h4.5a2.25 2.25 0 0 1 2.25 2.25v1.75" /><circle cx="4.65" cy="7.45" r="1.5" stroke="none" fill="currentColor" /></svg>
+      {:else if key === 'eat'}
+        <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v3.8a2.25 2.25 0 0 0 4.5 0V2M4.25 2v12M12.9 14V2C11 2.8 10 5 10 8.5h2.9" /></svg>
+      {/if}
     {/snippet}
 
     <!-- HOY CARDS v4 FOOTER: max 2 quiet 2-line utility links + circular team
@@ -2345,9 +2354,10 @@
               data-testid={inPeek ? 'sheet-board' : 'pass-talk'}
               onclick={() => (talkOpen = true)}
             >
-              <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                ><path d="M13.5 7.75a5.5 5.5 0 0 1-8.25 4.76L2.25 13.5l.99-3A5.5 5.5 0 1 1 13.5 7.75Z" /></svg
-              >{#if boardNew > 0}<span class="piece__chat-n" data-testid="pass-talk-count">{boardNew}</span>{/if}
+              <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4" />
+                <circle cx="8" cy="3.5" r="1.5" />
+              </svg>{#if boardNew > 0}<span class="piece__chat-n" data-testid="pass-talk-count">{boardNew}</span>{/if}
             </button>
           {/if}
         </nav>
@@ -2355,8 +2365,7 @@
     {/snippet}
 
     {#snippet fichaDoors()}
-      <!-- The dock's four doors (ADR-344 § 8) open the tab that holds their block. -->
-      <FichaDossier cells={dossierCells} doors activeSection={activeDoor} ondoor={(k) => void openTab(DOOR_TAB[k])} {locale} />
+      <FichaDossier cells={dossierCells} doors activeSection={activeDoor} ondoor={openTab} {locale} />
     {/snippet}
 
     {#snippet preparation()}
@@ -2391,7 +2400,7 @@
 
     <!-- Hoja, Viaje, Equipo and Gestión share the same navigation everywhere. -->
     {#snippet tabsBlock()}
-      <div class="perf__tabs" data-testid="perf-tabbed">
+      <div class="perf__tabs" data-testid="perf-tabbed" bind:this={panels}>
         <PerfClashStrip
           count={openClashes.length}
           first={openClashes[0] ? clashSentence(openClashes[0], t, locale) : ''}
@@ -2429,14 +2438,14 @@
       {@render tripRows()}
       <details class="perf__room" id="venue">
         <summary>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20V5l8-3 8 3v15M2 20h20M8 20V9h8v11M12 9v11"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3.5h8M5.5 8q2 1.4 4.8 1.6m3.4 0q2.8-.2 4.8-1.6M4 12q2.8 2 6.3 2.2m3.4 0Q17.2 14 20 12M2 16q3.7 2.6 8.3 2.9m3.4 0q4.6-.3 8.3-2.9" />
           </svg>
           <span class="perf__room-title">
             <strong>{heroVenue || t('ficha.venue_title', locale)}</strong>
             <span>{[perf!.venue?.address, placeLine].filter(Boolean).join(' · ')}</span>
           </span>
-          <svg class="perf__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <svg class="perf__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </summary>
         <div class="perf__room-content">
           <FichaVenue
@@ -2625,7 +2634,8 @@
           closed={passClosed}
         />
       {/if}
-      {#if boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
+      {@const hasBoloFacts = boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
+      {#if hasBoloFacts}
         <section class="perf__block" id="money" aria-label={t('perf.bolo', locale)}>
           <div class="ficha-kv" data-testid="perf-bolo-head">
             <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
@@ -2636,7 +2646,7 @@
           </div>
         </section>
       {/if}
-      <section class="perf__block" aria-label={t('ficha.money', locale)}>
+      <section class="perf__block" id={hasBoloFacts ? undefined : 'money'} aria-label={t('ficha.money', locale)}>
         <FichaExpenses
           anchorKind="performance"
           anchorId={perf!.id}
@@ -2702,7 +2712,7 @@
           onclick={() => (shareOpen = true)}
         >
           {#if canEdit}
-            <svg viewBox="0 0 20 20" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 12V2m-4 4 4-4 4 4M4 9H3v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9h-1" />
             </svg>
           {/if}
@@ -3231,15 +3241,6 @@
       inline-size: 0.85rem;
       block-size: 0.85rem;
       flex: none;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .perf__bookend-duo {
-      fill: currentColor;
-      fill-opacity: 0.16;
     }
 
     .perf__actions, .perf__actions :global(.piece__acts) {
@@ -3285,11 +3286,6 @@
       flex: none;
       inline-size: 1em;
       block-size: 1em;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.65;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
     .perf :global(.ftabs) {
       justify-content: space-between;
@@ -3457,15 +3453,6 @@
       inline-size: 0.9rem;
       block-size: 0.9rem;
       flex: none;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .perf__team-duo {
-      fill: currentColor;
-      fill-opacity: 0.14;
     }
     .perf__team-add {
       appearance: none;

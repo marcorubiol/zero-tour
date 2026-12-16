@@ -1,8 +1,6 @@
 /**
  * The tabs of a performance's ficha (ADR-349, block 4): Hoja de ruta · Viaje ·
- * Comidas · Equipo · Materiales · Gestión. The head, «Qué falta» and the day
- * (the running order and its generator) stay above them, whole; the tabs
- * only sort what used to be one long column of blocks.
+ * Equipo · Gestión. The running order lives in Hoja de ruta.
  *
  * On the page, which one is open is a fact of the URL:
  *
@@ -51,7 +49,7 @@ export function perfTabId(tab: PerfTab): string {
  * The anchors of the blocks that lived in the long column, by the tab that
  * holds them now. A link written before the tabs still lands on its block.
  */
-const ANCHOR_TAB: Readonly<Record<string, PerfTab>> = {
+const ANCHOR_TAB = {
   'running-order': 'hoja',
   venue: 'hoja',
   trips: 'viaje',
@@ -65,7 +63,7 @@ const ANCHOR_TAB: Readonly<Record<string, PerfTab>> = {
   details: 'gestion',
   money: 'gestion',
   roadsheet: 'gestion',
-};
+} as const satisfies Record<string, PerfTab>;
 
 export function isPerfTab(value: string | null | undefined): value is PerfTab {
   return (PERF_TABS as readonly string[]).includes(value ?? '');
@@ -76,7 +74,7 @@ export function perfTabOfHash(hash: string): PerfTab | null {
   const id = hash.replace(/^#/, '');
   if (!id) return null;
   const panel = PERF_TABS.find((tab) => perfPanelId(tab) === id);
-  return panel ?? ANCHOR_TAB[id] ?? null;
+  return panel ?? (Object.hasOwn(ANCHOR_TAB, id) ? ANCHOR_TAB[id as keyof typeof ANCHOR_TAB] : null);
 }
 
 /** The open tab of a URL: its hash's, else its `?tab=` (including legacy aliases), else Hoja de ruta. */
@@ -114,10 +112,11 @@ export function perfTabByKey(current: PerfTab, key: string): PerfTab | null {
   return null;
 }
 
-/** The doors of the phone's dock (ADR-344 § 8) open the tab that holds their block now. */
-export const DOOR_TAB: Readonly<Record<'roadsheet' | 'venue' | 'papers' | 'money', PerfTab>> = {
-  roadsheet: 'gestion',
-  venue: 'hoja',
-  papers: 'gestion',
-  money: 'gestion',
-};
+// «Hoja» means the day's timeline. The legacy #roadsheet link still names
+// the shared note in Gestión. Two doors in one tab never share a destination.
+export type PerfDoor = 'roadsheet' | 'venue' | 'papers' | 'money';
+
+export function perfDoorTarget(door: PerfDoor) {
+  const anchor = door === 'roadsheet' ? 'running-order' : door;
+  return { tab: ANCHOR_TAB[anchor], anchor, door };
+}

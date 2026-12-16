@@ -224,7 +224,7 @@
   {#if look === 'row'}<Avatar home size="xs" name={by} />{/if}
   <div class="msg__main">
     <p class="msg__head">
-      {#if look === 'note'}<span class="msg__by msg__by--note"><ThreadIcon name="team" />{mark ? `${by}, ${mark}` : by}</span
+      {#if look === 'note'}<span class="msg__by msg__by--note"><ThreadIcon name="private" />{mark ? `${by}, ${mark}` : by}</span
         >{:else}<span class="msg__by">{by}</span>{/if}
       <time datetime={m.created_at}>{when}</time>
       {#if m.edited_at}<span>{t('threads.edited', locale)}</span>{/if}
@@ -242,7 +242,7 @@
   {/if}
   {#if !readonly && !editing && (look !== 'note' || mine)}
     <Menu align={look === 'bubble' ? 'start' : 'end'} triggerClass="kebab" label={t('threads.message_actions', locale)}>
-      {#snippet trigger()}<span aria-hidden="true">⋯</span>{/snippet}
+      {#snippet trigger()}<svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" stroke="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="13" cy="8" r="1.4" /></svg>{/snippet}
       {#snippet children({ close })}
         {#if look !== 'note'}
           <li role="none">

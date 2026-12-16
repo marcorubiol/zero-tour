@@ -664,8 +664,8 @@
         <button type="button" class="chat__tool hit" aria-expanded={stepOpen}
           title={`${t('mail.next_step', locale)} · ${t('record.step_none', locale)}`} aria-label={t('mail.next_step', locale)}
           data-testid="conversation-next-step" onclick={() => (stepOpen ? (stepOpen = false) : openStep())}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M7 2v5M17 2v5M3 10h18M18 14v8m-4-4h8"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M7 2v5M17 2v5M3 10h18M18 14v8m-4-4h8" />
           </svg>
         </button>
       {/if}
@@ -685,7 +685,7 @@
       {#if onclose}
         <button type="button" class="chat__tool hit" aria-keyshortcuts="Escape" onclick={onclose}
           aria-label={t('peek.close', locale)} title={t('peek.close', locale)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
         </button>
       {/if}
     </header>
@@ -716,7 +716,7 @@
             {:else}{stepText}{/if}
           </span>
         {/if}
-        {#if conv.private}<span class="chat__fact chat__private"><ThreadIcon name="team" />{t('mail.private_word', locale)}</span>{/if}
+        {#if conv.private}<span class="chat__fact chat__private"><ThreadIcon name="private" />{t('mail.private_word', locale)}</span>{/if}
       </div>
     {/if}
     {#if stepOpen && conv.can_edit}
@@ -1231,10 +1231,6 @@
     .chat__tool svg {
       inline-size: 1.15em;
       block-size: 1.15em;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.7;
-      stroke-linecap: round;
     }
     .chat__tool:hover, .chat__tool[aria-expanded='true'] {
       color: var(--heading-color);

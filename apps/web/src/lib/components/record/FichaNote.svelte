@@ -24,8 +24,8 @@
 <div class="ficha-note">
   <span class="ficha-note__label">
     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="3.25" y="7" width="9.5" height="6.75" rx="1.5" />
-      <path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" />
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
     </svg>
     {t('ficha.private_notes', locale)}
   </span>

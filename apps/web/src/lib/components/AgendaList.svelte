@@ -873,6 +873,10 @@
   const routeMonth = (iso: string) => `${monthName(iso)} ${iso.slice(0, 4)}`;
 </script>
 
+{#snippet legArrow()}
+  <svg class="ag-leg__arrow" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+{/snippet}
+
 {#snippet mark(project: Slip['project'] | null | undefined)}
   {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}
 {/snippet}
@@ -895,7 +899,7 @@
         class="ag-decide__door hit"
         class:ag-decide__door--hot={hot}
         aria-expanded={deciding === row.perf.id}
-        onclick={() => (deciding = deciding === row.perf.id ? null : row.perf.id)}>{t('desk.urgent_verb_hold', L)} ›</button
+        onclick={() => (deciding = deciding === row.perf.id ? null : row.perf.id)}>{t('desk.urgent_verb_hold', L)} <svg class="ag-next" width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg></button
       >
       {#if deciding === row.perf.id}
         <div class="ag-decide__acts" transition:slide={DAY_UNFOLD}>
@@ -976,7 +980,7 @@
               onclick={(e) => (lm.row?.kind === 'date' && onDateOpen ? onDateOpen(lm.row.date, e.currentTarget) : onDayOpen?.(day))}
             >
               <span class="ag-row__day" class:guess={lean}>{j === 0 ? shortDay(day) : ''}</span>
-              <span class="ag-row__what"><span class:guess={lean}><span class="ag-leg__arrow" aria-hidden="true">→</span>{lm.word}{#if lean}?{/if}</span></span>
+              <span class="ag-row__what"><span class:guess={lean}>{@render legArrow()}{lm.word}{#if lean}?{/if}</span></span>
               <span class="ag-row__hh" class:guess={lean}>{hh ?? ''}</span>
             </button>
           </li>
@@ -1039,7 +1043,7 @@
       type="button"
       class="ag-leg__door"
       onclick={(e) => (lm.row?.kind === 'date' && onDateOpen ? onDateOpen(lm.row.date, e.currentTarget) : onDayOpen?.(leg.day))}
-      ><span class="ag-leg__arrow" aria-hidden="true">→</span><span class:guess={lean}
+      >{@render legArrow()}<span class:guess={lean}
         >{lm.word}{#if last && leg.to}{' '}{t('planner.slip_to', L)} {leg.to}{/if}{#if lean}?{/if} · {legDay(leg.day)}{#if hh}{' '}· {hh}{/if}</span
       ></button
     >
@@ -1852,6 +1856,10 @@
     }
     .ag-leg--guess .ag-leg__door {
       border-inline-start-style: dashed;
+    }
+    .ag-leg__arrow, .ag-next {
+      display: inline-block;
+      vertical-align: middle;
     }
     .ag-leg__arrow {
       margin-inline-end: var(--space-xs);
