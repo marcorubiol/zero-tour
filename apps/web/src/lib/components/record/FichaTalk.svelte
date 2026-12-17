@@ -426,6 +426,10 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .talk__title > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .talk__lock {
       flex: none;
       inline-size: 0.75rem;
@@ -486,14 +490,15 @@
       display: flex;
       align-items: flex-end;
       gap: var(--space-xs);
-      margin-block-start: var(--space-xs);
+      margin-block-start: var(--space-s);
     }
     .talk__quick textarea {
       flex: 1;
       min-inline-size: 0;
       min-block-size: var(--control-size-m);
-      max-block-size: calc(4lh + 2 * var(--space-xs));
-      padding-block: var(--space-xs);
+      /* Centre one line on the send arrow and keep that inset as the reply grows. */
+      max-block-size: calc(var(--control-size-m) + 3lh);
+      padding-block: max(0px, calc((var(--control-size-m) - 1lh) / 2 - var(--line-hairline)));
       padding-inline: var(--space-m);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: calc(var(--control-size-m) / 2);
@@ -516,9 +521,7 @@
       border-color: var(--heading-color);
     }
     .talk__quick-send {
-      display: inline-grid;
       flex: none;
-      place-items: center;
       inline-size: var(--control-size-m);
       block-size: var(--control-size-m);
       padding: 0;
