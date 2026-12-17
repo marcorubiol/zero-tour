@@ -1375,7 +1375,7 @@
          remaining columns. The header is a sibling of the aside (not nested in
          <main>), so grid can place both freely. */
       display: grid;
-      grid-template-columns: auto 1fr;
+      grid-template-columns: var(--rail-width) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       min-block-size: 100vh;
       background: var(--bg);
@@ -1386,7 +1386,7 @@
        (SettingsSectionSelect), and the shell keeps its two columns. */
     @media (min-width: 64rem) {
       .shell--settings {
-        grid-template-columns: auto auto 1fr;
+        grid-template-columns: var(--rail-width) var(--sidebar-width) minmax(0, 1fr);
       }
     }
     /* Wide, the other side of the rule above. */
@@ -1397,6 +1397,8 @@
     }
 
     .shell__settings-nav {
+      grid-column: 2;
+      grid-row: 2;
       inline-size: var(--sidebar-width);
       border-inline-end: var(--line-hairline) solid var(--border-color-dark);
       position: sticky;
@@ -1407,7 +1409,10 @@
       padding-block: var(--space-s);
     }
 
+    /* The lazy rails can arrive after the page on a cold open. */
     .shell__main {
+      grid-column: -2 / -1;
+      grid-row: 2;
       display: flex;
       flex-direction: column;
       min-inline-size: 0;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tourPreferences } from '$lib/tour-preferences.svelte';
   /**
    * Planner lens: one door, three drawings of the same fetched rows
    * (ADR-076, ADR-209): agenda, month and board, plus the day. The drawing
@@ -129,7 +130,6 @@
     addDaysIso,
     addMonths,
     defaultCreateDay,
-    daysCoveredBy,
     dayKeyInTz,
     monthSpanWeeks,
     resolvePlannerView,
@@ -201,6 +201,29 @@
   // (ADR-095 §3), so it is reachable from all four drawings and not from the
   // foot of one of them.
   let marksOpen = $state(false);
+  let pickingPeriod = $state(false);
+  let chosenYear = $state<number | undefined>();
+  let chosenMonth = $state(1);
+  function choosePeriod() {
+    const m = view === 'season' ? { year: seasonYear, month: seasonStartMonth } : titleYm;
+    chosenYear = m.year;
+    chosenMonth = m.month;
+    pickingPeriod = true;
+  }
+  function visitPeriod() {
+    if (!chosenYear || chosenYear < 1901 || chosenYear > 9998 || !Number.isInteger(chosenYear)) return;
+    pickingPeriod = false;
+    const target = { year: chosenYear, month: chosenMonth };
+    if (view === 'season') {
+      seasonYear = seasonYearOf(firstOfMonth(target), seasonStartMonth);
+      return;
+    }
+    openDay = null;
+    ym = target;
+    openMonthsAt(target);
+    setView('month');
+    void showMonth(target);
+  }
   /**
    * THE DAY the Day view is looking at. In the URL like everything else
    * (ADR-095 §9) — a day you are reading is exactly the kind of thing you send
@@ -754,6 +777,9 @@
   function chooseView(v: PlannerView) {
     entryOwed = false;
     // Another drawing chosen in the bar starts closed (ADR-249).
+    if (v === 'season' && view !== 'season') {
+      seasonYear = seasonYearOf(firstOfMonth(titleYm), seasonStartMonth);
+    }
     if (v !== view) openDay = null;
     setView(v);
     const writes = plannerViewWrites(onScreenSpaces, v);
@@ -887,6 +913,7 @@
       dates: seasonDates,
       // The tray is what is drawn: calm keeps a tour of options out with them.
       tourDaysByCompany: seasonTourDays({
+        rules: tourPreferences.rules,
         performances: seasonPerfs.filter(perfDrawn),
         dates: seasonDates.filter(dateDrawn),
         viewerTz,
@@ -1208,7 +1235,7 @@
   let eventSummaryById = $derived.by(() => {
     const m = new Map<string, { label: string; status: string; accent: string | null }>();
     for (const p of scopedPerfs) {
-      const name = p.venue?.name ?? p.venue_name ?? p.city ?? t('create.type_performance', locale, undefined, tradeFor(perfWorkspaceId(p)));
+      const name = [...new Set([p.venue?.city ?? p.city, p.venue?.name ?? p.venue_name].filter(Boolean))].join(' · ') || t('create.type_performance', locale, undefined, tradeFor(perfWorkspaceId(p)));
       m.set(p.id, {
         label: p.project ? `${p.project.name} · ${name}` : name,
         status: statusWord(p.status),
@@ -2117,19 +2144,6 @@
   );
   let urgentCount = $derived(decisionVMs.filter((d) => d.urgent).length);
 
-  /* ── THE MONTH'S HOLES AND CLASHES (ADR-209) — what «Próximas semanas»
-     listed, said where it is now. Huecos: free runs of three nights or more
-     (`gapWindows`, the one rule), hatched in the month from today on. A tour
-     is the whole stretch between its two legs, gig days included (revisión
-     del Planner, 2026-10-18), and the company's firm closures are not for
-     sale either (`engine.unsellableDays`). ── */
-  let monthTourDays = $derived(
-    daysCoveredBy(
-      engine.trips
-        .filter((tr) => addDaysIso(tr.out, 1) <= addDaysIso(tr.back, -1))
-        .map((tr) => ({ from: addDaysIso(tr.out, 1), to: addDaysIso(tr.back, -1) })),
-    ),
-  );
   /** The last day whose rows are really in: while a wider window loads, its
       new weeks have no rows yet, and a hole drawn there would be a lie. */
   let settledTo = $state('');
@@ -2144,7 +2158,7 @@
     const last = settledTo < gridTo ? settledTo : gridTo;
     for (let d = todayIso > gridFrom ? todayIso : gridFrom; d <= last; d = addDaysIso(d, 1)) days.push(d);
     // Only holes with two ends: an open tail is the plan running out.
-    return closedGapWindows(days, engine.occupiedDays, new Set([...monthTourDays, ...engine.unsellableDays]));
+    return closedGapWindows(days, engine.occupiedDays, engine.unsellableDays, 1);
   });
   /** The Agenda names the same holes (ADR-211 § 1): from today, over what
       its window has loaded, by the same rule. */
@@ -2153,7 +2167,7 @@
     return closedGapWindows(
       agendaDays.filter((d) => d >= todayIso),
       engine.occupiedDays,
-      new Set([...monthTourDays, ...engine.unsellableDays]),
+      engine.unsellableDays, 1,
     );
   });
   /** «Falta», the one rule (ADR-211 § 3): the record's words beside the
@@ -2959,9 +2973,9 @@
      row tucks under the bar the same way (`--pin-top`). */
   let calEl = $state<HTMLElement>();
   $effect(() => {
-    if ((view !== 'month' && view !== 'agenda' && view !== 'board') || !calEl || typeof ResizeObserver === 'undefined') return;
+    if (!calEl || typeof ResizeObserver === 'undefined') return;
     const el = calEl;
-    const head = el.querySelector<HTMLElement>('.lenshead');
+    const head = el.querySelector<HTMLElement>('.cal__pinned');
     if (!head) return;
     const ro = new ResizeObserver(() => {
       const h = head.getBoundingClientRect().height;
@@ -3223,7 +3237,7 @@
     // The reading edge is the STUCK toolbar's underside, not the viewport's
     // 0: a row can sit behind the chrome with bottom > 0, and taking it as
     // "where the reader is" makes the next ‹ › step a no-op.
-    // The Agenda's title row sticks and its toolbar scrolls away (ADR-211):
+    // The views and title now stick together:
     // the edge is whichever of the two is lower.
     const edge = Math.max(
       0,
@@ -3585,11 +3599,12 @@
   class="cal"
   class:cal--season={view === 'season'}
   class:cal--calm={calm.on}
-  class:cal--pinned={view === 'month' || view === 'agenda' || view === 'board'}
-  data-pinned-head={view === 'month' || view === 'agenda' || view === 'board' ? '' : undefined}
+  class:cal--pinned={view !== 'day'}
+  data-pinned-head={view !== 'day' ? '' : undefined}
   aria-busy={busy}
   bind:this={calEl}
 >
+  <div class="cal__pinned">
   <LensHeader help="planner">
     {#snippet title()}
       {#if view === 'day'}
@@ -3624,14 +3639,25 @@
             syncUrl();
           }}
         />
-      {:else if view === 'season'}<span class="cal__month">{t('planner.view_season', locale)}</span> <small class="cal__yr">{activeSeason.label}</small>{:else}<span class="cal__month">{titleMonth}</span> <small class="cal__yr" class:cal__yr--now={titleYm.year === Number(todayIso.slice(0, 4))}>{titleYm.year}</small>{/if}
+      {:else}
+        <button type="button" class="cal__period hit" title={t('planner.pick_period', locale)}
+          aria-haspopup="dialog" onclick={choosePeriod}>
+          {#if view === 'season'}
+            <span class="cal__month">{t('planner.view_season', locale)}</span> <small class="cal__yr">{activeSeason.label}</small>
+          {:else}
+            <span class="cal__month">{titleMonth}</span> <small class="cal__yr" class:cal__yr--now={titleYm.year === Number(todayIso.slice(0, 4))}>{titleYm.year}</small>
+          {/if}
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </button>
+      {/if}
     {/snippet}
-    <!-- Day and Season keep ‹ › beside their title (CalNav). -->
     {#snippet titleAside()}
-      {#if view === 'day' || view === 'season'}<CalNav {view} {locale} onStepBack={stepBack} onStepNext={stepNext} />{/if}
+      {#if !(view === 'agenda' && todoMode)}
+        <span class:cal__wide-arrows={view !== 'day'}>
+          <CalNav {view} {locale} onStepBack={stepBack} onStepNext={stepNext} />
+        </span>
+      {/if}
     {/snippet}
-    <!-- The head's acts at the end of the title row, as drawn: «Quién falta»
-         and «Hoy». The button is `Now` in English, not `Today`: a view is called Today. -->
     {#snippet tools()}
       {#if (view === 'month' || view === 'board') && shows('planner', 'blackouts', calm.on)}
         <!-- «Quién falta» in the Month and the Board (ADR-332 § 6, ADR-336 § 5).
@@ -3643,12 +3669,43 @@
           class="cal__now cal__whoout hit"
           aria-pressed={whoOut}
           data-testid="month-who-out"
-          onclick={toggleWhoOut}>{t('planner.who_out', locale)}</button
-        >
+          title={t('planner.who_out', locale)}
+          aria-label={t('planner.who_out', locale)}
+          onclick={toggleWhoOut}>
+          <span>{t('planner.who_out', locale)}</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 5 0 0 1 14 0v2m1-11h5"/>
+          </svg>
+        </button>
       {/if}
-      <button type="button" class="cal__now hit" onclick={goToday}>{t('planner.now', locale)}</button>
+      <button type="button" class="cal__now hit" title={t('planner.now', locale)} aria-label={t('planner.now', locale)} onclick={goToday}>
+        <span>{t('planner.now', locale)}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>
+        </svg>
+      </button>
     {/snippet}
   </LensHeader>
+  <CalToolbar
+    {travelDays}
+    onTravelDays={() => (travelDays = !travelDays)}
+    onReadMarks={() => (marksOpen = true)}
+    {view}
+    {laneAxis}
+    {canBlackout}
+    {locale}
+    views={shows('planner', 'views', calm.on)}
+    onSetView={chooseView}
+    onSetLaneAxis={setLaneAxis}
+    onCreate={canPlan ? () => openCreate() : undefined}
+    onFeed={feedWorkspaces.length > 0 ? openFeed : undefined}
+    onPolls={pollProjects.length > 0 ? openPolls : undefined}
+    onBlackout={openBlackout}
+    onCloseDay={closeDay}
+    aside={view === 'agenda' ? foldAct : undefined}
+    asideEnd="var(--agenda-measure)"
+  />
+  </div>
 
   <!-- The welcome speaks of the Agenda, where the Planner opens (ADR-211), so its tour goes there first. -->
   <FirstVisitCard
@@ -3660,26 +3717,7 @@
 
 
 
-  <!-- THE META SITS ABOVE THE ROW OF CONTROLS — the order Marco's prototype
-       fixes, and he is the one who spent the hours on it.
-
-       Top to bottom the head reads answer → report → controls: the window
-       states the date, the machine reports on THAT window in 9.5px mono, and
-       the controls that change it close the band. With the meta underneath,
-       the line summarising July sat below the buttons that leave July. -->
-  <!-- TWO LINES, BECAUSE THE STRIP DOES TWO JOBS (Marco, 2026-08-10: «en el
-       mes, baja la información del mes abajo, en una segunda línea»).
-
-       The first says WHAT NEEDS YOU — the queue and the next date. It is
-       about now, it does not belong to any window, and it is the same on
-       every view. The second says WHAT YOU ARE LOOKING AT — the drawing's
-       window, its census when it has one, and the words that qualify it
-       (calm, inferred). Run together they read as one list of nine things
-       and the red figure, which is the only one that asks for an action,
-       had to compete with a nights-free count.
-
-       The second line is always there (nota a ADR-167): an empty Day keeps
-       its height with nothing in it. -->
+  <!-- The census scrolls under the period and the four permanent views. -->
   {#snippet windowFacts()}
         <!-- CALM IS ONE SENTENCE, NOT A WORD MORE (ADR-139 § 5; it was
              «calma · solo confirmados» in front of the whole census, ADR-095
@@ -3857,25 +3895,6 @@
     />
   {/if}
 
-  <CalToolbar
-    {travelDays}
-    onTravelDays={() => (travelDays = !travelDays)}
-    onReadMarks={() => (marksOpen = true)}
-    {view}
-    {laneAxis}
-    {canBlackout}
-    {locale}
-    views={shows('planner', 'views', calm.on)}
-    onSetView={chooseView}
-    onSetLaneAxis={setLaneAxis}
-    onCreate={canPlan ? () => openCreate() : undefined}
-    onFeed={feedWorkspaces.length > 0 ? openFeed : undefined}
-    onPolls={pollProjects.length > 0 ? openPolls : undefined}
-    onBlackout={openBlackout}
-    onCloseDay={closeDay}
-    aside={view === 'agenda' ? foldAct : undefined}
-    asideEnd="var(--agenda-measure)"
-  />
   <!-- «Plegar» / «Abrir» (ADR-332 § 5): the Agenda folds into the route. Beside the drawing's
        words, ending where its column ends, not with the title's acts: at 390 those four would not fit. -->
   <!-- THE BOARD'S «+N» (ADR-336): the lines that do not fit; touched, the next ones are seen instead (revisión 228, H2). -->
@@ -3947,15 +3966,14 @@
         aria-pressed={todoMode}
         onclick={toggleTodoMode}
       >{t('planner.todo_filter', locale)}{#if todoCount > 0} <span class="cal__fold-n">{todoCount}</span>{/if}</button>
-      {#if !todoMode}
         <button
           type="button"
           class="cal__fold cal__fold--collapse hit"
           data-testid="agenda-fold"
+          disabled={todoMode}
           aria-label={t(agendaFolded ? 'planner.agenda_unfold_label' : 'planner.agenda_fold_label', locale)}
           onclick={toggleFolded}>{t(agendaFolded ? 'planner.agenda_unfold' : 'planner.agenda_fold', locale)}</button
         >
-      {/if}
     </span>
   {/snippet}
 
@@ -4007,6 +4025,8 @@
       <span>{t('planner.load_error', locale)}</span>
       <Button variant="secondary" size="xs" onclick={retryFailed}>{t('ui.retry', locale)}</Button>
     </p>
+  {:else if view === 'board' && (loading || $teamQuery.isLoading || $workspacesQuery.isLoading || $projectsQuery.isLoading)}
+    <p role="status" class="cal__board-loading">{t('planner.agenda_loading', locale)}</p>
   {:else if view === 'season'}
     <SeasonRows
       model={seasonModel}
@@ -4248,6 +4268,22 @@
 </section>
 
 
+<Dialog bind:open={pickingPeriod} title={t('planner.pick_period', locale)} size="s">
+  <form class="cal__jump" onsubmit={(e) => { e.preventDefault(); visitPeriod(); }}>
+    <label>{t('planner.period_month', locale)}
+      <select bind:value={chosenMonth}>
+        {#each Array.from({ length: 12 }, (_, i) => i + 1) as month (month)}
+          <option value={month}>{monthName(2024, month, localeTag)}</option>
+        {/each}
+      </select>
+    </label>
+    <label>{t('planner.period_year', locale)}
+      <input type="number" min="1901" max="9998" required bind:value={chosenYear} />
+    </label>
+    <button class="btn--primary" type="submit">{t(view === 'season' ? 'planner.view_season' : 'planner.view_month', locale)} →</button>
+  </form>
+</Dialog>
+
 <FeedDialog bind:open={feedOpen} workspaces={feedWorkspaces} />
 <EditAvailabilityDialog bind:open={editBlackoutOpen} block={editingBlackout} subjectLabel={editingBlackoutSubject} />
 {#if pollsDialog.component}
@@ -4263,10 +4299,6 @@
 {/if}
 
 <style>
-  /* THE MONTH'S STRIP: the title row sticks under the frame, and the
-     weekday axis under it (MonthGrid, at `--month-axis-top`). Its air above
-     is lent and paid back, so at rest nothing moves. The bar of views scrolls
-     away here, and with no stacking of its own it passes under the strip. */
   /* Calm keeps the current drawing (ADR-349). Only the Agenda narrows. */
   .cal--calm :global(.ag) {
     inline-size: 100%;
@@ -4278,7 +4310,8 @@
        the columns showed through the sub-pixel seam (Marco, 17-11). */
     --pin-top: calc(var(--header-height) - var(--line-hairline));
   }
-  .cal--pinned :global(.lenshead) {
+  .cal--pinned .cal__pinned {
+    isolation: isolate;
     position: sticky;
     inset-block-start: var(--pin-top);
     z-index: calc(var(--z-sticky) - 1);
@@ -4293,8 +4326,46 @@
     background: transparent;
     backdrop-filter: none;
   }
-  .cal--pinned :global(.lenshead:has(.menu)) {
+  .cal--pinned .cal__pinned:has(:global(.menu)) {
     z-index: var(--z-dropdown);
+  }
+  .cal__period {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .cal__period svg { align-self: center; color: var(--text-muted); }
+  .cal__wide-arrows { display: inline-flex; gap: var(--space-xs); }
+  @media (max-width: 47.999rem) {
+    .cal__wide-arrows, .cal--pinned :global(.lenshead__aside) { display: none; }
+    .cal__period { font-size: var(--text-l); white-space: nowrap; }
+    .cal__period .cal__yr { font-size: var(--text-s); }
+  }
+  .cal__now svg { display: none; }
+  @container lenshead (max-width: 24rem) {
+    .cal__now span { display: none; }
+    .cal__now svg { display: block; }
+    .cal__now { inline-size: var(--touch-target); justify-content: center; }
+    .cal--pinned :global(.lenshead__tools) { gap: var(--space-xs); }
+  }
+  .cal__jump {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.6fr);
+    gap: var(--space-m);
+  }
+  .cal__jump label { display: grid; gap: var(--space-xs); min-inline-size: 0; }
+  .cal__jump :is(select, input) { min-inline-size: 0; inline-size: 100%; min-block-size: var(--touch-target); }
+  .cal__jump button { grid-column: 1 / -1; justify-self: end; }
+  .cal__board-loading {
+    min-block-size: calc(12 * var(--route-row));
+    color: var(--text-muted);
+    font-size: var(--text-s);
   }
   .cal__yr {
     font-size: var(--text-l);
@@ -4321,9 +4392,9 @@
     gap: var(--space-xs);
     min-block-size: var(--control-size-s);
     padding: var(--space-xs) var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-dark);
+    border: var(--line-hairline) solid transparent;
     border-radius: var(--btn-border-radius);
-    background: var(--bg-ultra-light);
+    background: transparent;
     color: var(--text-color);
     font-weight: 500;
     font-family: var(--font-sans);
@@ -4337,6 +4408,8 @@
     align-items: center;
     gap: var(--space-xs);
   }
+  .cal__fold--collapse { color: var(--text-muted); }
+  .cal__fold--collapse:disabled { visibility: hidden; }
   .cal__fold--on {
     background: var(--heading-color);
     border-color: var(--heading-color);
@@ -4363,9 +4436,6 @@
     .cal__now,
     .cal__fold {
       padding-inline: var(--space-s);
-    }
-    .cal__fold--collapse {
-      display: none;
     }
     /* …and closer together, so the last ends on the rule's edge (revisión 218, 12). */
     .cal__now + .cal__now {

@@ -661,7 +661,7 @@
        1280 (it was 30 and 38.4). */
     --display-clock: clamp(2.375rem, 2.25rem + 0.5vw, 2.75rem);
     --display-piece: clamp(1.5rem, 1.25rem + 0.75vw, 1.875rem);
-    --display-piece-hero: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+    --display-piece-hero: clamp(1.875rem, 1.35rem + 1.75vw, 3rem);
     --display-piece-long: clamp(1.25rem, 1.05rem + 0.65vw, 1.625rem);
     /* ADR-344: the stop of now in a today ficha, one step under its title so it never competes with it. */
     --display-piece-now: calc(var(--display-piece) * 0.9);

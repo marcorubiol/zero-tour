@@ -50,7 +50,23 @@
   let shownPlaceholder = $derived(placeholder ?? t('perf.notes_placeholder_short', locale));
 
   let el: HTMLTextAreaElement | undefined = $state();
+  let online = $state(typeof navigator === 'undefined' || navigator.onLine);
   let status = $state<'connecting' | 'live' | 'offline'>('connecting');
+  // A socket often reconnects before a notice would be useful. Keep the
+  // actual connection state immediate, and debounce only what is announced.
+  let showConnection = $state(false);
+  $effect(() => {
+    if (status === 'live' && online) {
+      showConnection = false;
+      return;
+    }
+    if (!online) {
+      showConnection = true;
+      return;
+    }
+    const timer = setTimeout(() => (showConnection = true), 1200);
+    return () => clearTimeout(timer);
+  });
   let peers = $state(0);
   let editingNames = $state<string[]>([]);
 
@@ -155,26 +171,29 @@
   });
 </script>
 
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+
 <div class="ynotes" class:ynotes--bare={bare} class:ynotes--remote={editingNames.length > 0} data-collab-status={status}>
-  <!-- Live and alone is the normal case, not news: no line (ADR-154). The
-       attribute stays, so the state is still readable. -->
-  {#if status !== 'live' || peers > 0}
-  <div class="ynotes__meta">
-    <span class="ynotes__dot" aria-hidden="true"></span>
-    <span class="ynotes__status">
-      {#if status === 'live'}
-        {t('perf.notes_here', locale, { n: peers + 1 })}
-      {:else if status === 'offline'}
-        {t('perf.notes_offline', locale)}
-      {:else}
-        {t('perf.notes_connecting', locale)}
+  <!-- A transient websocket disconnect must not move the caret or promise a save. -->
+  <div class="ynotes__meta" role="status">
+    {#if showConnection || (status === 'live' && peers > 0)}
+      <span class="ynotes__dot" aria-hidden="true"></span>
+      <span class="ynotes__status">
+        {#if !online}
+          {t('ficha.notes_away', locale)}
+        {:else if status === 'live'}
+          {t('perf.notes_here', locale, { n: peers + 1 })}
+        {:else if status === 'offline'}
+          {t('ficha.notes_reconnect', locale)}
+        {:else}
+          {t('perf.notes_connecting', locale)}
+        {/if}
+      </span>
+      {#if online && status === 'live' && editingNames.length > 0}
+        <span class="ynotes__editing">{t('perf.notes_editing', locale, { names: editingNames.join(', ') })}</span>
       {/if}
-    </span>
-    {#if editingNames.length > 0}
-      <span class="ynotes__editing">{t('perf.notes_editing', locale, { names: editingNames.join(', ') })}</span>
     {/if}
   </div>
-  {/if}
   <textarea bind:this={el} {rows} placeholder={shownPlaceholder} aria-label={t('perf.notes', locale)}></textarea>
 </div>
 
@@ -187,6 +206,8 @@
     }
 
     .ynotes__meta {
+      min-block-size: 1lh;
+      order: 1;
       display: flex;
       align-items: baseline;
       gap: var(--space-xs);

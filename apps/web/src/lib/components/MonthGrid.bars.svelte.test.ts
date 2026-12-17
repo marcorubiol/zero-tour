@@ -1,6 +1,6 @@
 /** Monthly cards, continuous tours, clashes, closures and absences. */
 import { QueryClient } from '@tanstack/svelte-query';
-import { render } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import MonthGrid from './MonthGrid.svelte';
@@ -148,6 +148,31 @@ describe('MonthGrid — el Mes en tira', () => {
     expect(texts(container, '[data-testid="month-tray-word"]')).toEqual(['gira', 'gira']);
     expect(container.querySelectorAll('.cal__cut')).toHaveLength(2);
     expect(container.querySelector('.cal__continues')?.textContent).toContain('9');
+  });
+
+  it('abre el itinerario entero desde su continuación y lleva al día elegido', async () => {
+    const proto = HTMLDialogElement.prototype;
+    const modal = proto.showModal;
+    proto.showModal = function () { this.open = true; };
+    try {
+      const onDayOpen = vi.fn();
+      const { container } = mount({ onDayOpen });
+      const next = weekOf(container, '2026-11-09').querySelector<HTMLButtonElement>('.cal__rail')!;
+      expect(next.getAttribute('aria-haspopup')).toBe('dialog');
+      await fireEvent.click(next);
+      const review = container.querySelector('dialog[open]')!;
+      expect(review.textContent).toContain(WINTER.name);
+      const stops = review.querySelectorAll<HTMLButtonElement>('.review__day');
+      expect(stops).toHaveLength(5);
+      const destination = container.querySelector<HTMLElement>('.cal__num[data-day="2026-11-07"]')!;
+      destination.scrollIntoView = vi.fn();
+      await fireEvent.click(stops[1]);
+      expect(destination.scrollIntoView).toHaveBeenCalled();
+      expect(onDayOpen).toHaveBeenCalledWith('2026-11-07');
+      expect(container.querySelector('dialog[open]')).toBeNull();
+    } finally {
+      proto.showModal = modal;
+    }
   });
 
   it('keeps a trip and a rehearsal at a show stop without creating another show', () => {

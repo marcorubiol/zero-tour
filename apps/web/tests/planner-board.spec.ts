@@ -63,7 +63,7 @@ test.describe('the board (ADR-336)', () => {
     await expect(page.locator('.cal__dial')).toBeVisible();
     // The Ruta's own drawing: a day a row, the rows of the Ruta's height, nothing sideways.
     const m = await page.evaluate(() => ({
-      rows: [...new Set([...document.querySelectorAll<HTMLElement>('[data-testid="route-row"]:not(.rt__row--today) .rt__bg')].map((e) => Math.round(e.getBoundingClientRect().height)))],
+      rows: [...new Set([...document.querySelectorAll<HTMLElement>('[data-testid="route-row"]:not(.rt__row--today, .rt__row--clash) .rt__bg')].map((e) => Math.round(e.getBoundingClientRect().height)))],
       sideways: document.documentElement.scrollWidth - innerWidth,
       grid: document.querySelectorAll('.board__wrap, .board__cell').length,
     }));
@@ -88,7 +88,7 @@ test.describe('the board (ADR-336)', () => {
       .locator('[data-testid="route-row"]')
       .evaluateAll((rows) => [...new Set(rows.map((r) => r.querySelectorAll('[data-testid="board-cell"]').length))]);
     expect(cells).toEqual([heads]);
-    await expect(page.locator('.cal__arw'), 'the Board is scrolled like the Agenda: no arrows').toHaveCount(0);
+    await expect(page.locator('.cal__arw'), 'the Board can step through months').toHaveCount(2);
   });
 
   test('ONE SHOW ON SCREEN OPENS BY PERSON, AND THE ADDRESS SAYS SO; A PERSON IS ONE LINE (ADR-336 § 3 and 4)', async ({ page }) => {

@@ -18,6 +18,7 @@
 
   interface Props {
     label?: string;
+    stack?: boolean;
     name?: string;
     id?: string;
     type?: InputType;
@@ -49,6 +50,7 @@
 
   let {
     label,
+    stack = false,
     name,
     id,
     type = 'text',
@@ -82,7 +84,7 @@
   let messageId = $derived(`${fieldId}-msg`);
 </script>
 
-<Field id={fieldId} {label} {required} {helper} {error} {loading} {toolbar} {prefix} {suffix}>
+<Field id={fieldId} {label} {stack} {required} {helper} {error} {loading} {toolbar} {prefix} {suffix}>
   <!-- svelte-ignore a11y_autofocus -->
   <input
     id={fieldId}

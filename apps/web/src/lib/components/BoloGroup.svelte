@@ -43,7 +43,7 @@
   import { appLocale, t, voiceHere, type Locale } from '$lib/i18n';
   /* The voice of where this sits: its record's space, or the screen's (tarea 142). */
   const voice = voiceHere();
-  import { viewerTimeZone } from '$lib/datetime';
+  import { hourMark, timeInTz, viewerTimeZone } from '$lib/datetime';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { activeProjectsQueryOptions } from '$lib/nav-queries';
@@ -51,6 +51,8 @@
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import ThreadBlock from '$lib/components/ThreadBlock.svelte';
   import BoloChatMessages from '$lib/components/BoloChatMessages.svelte';
+  import RoadsheetIcon from './RoadsheetIcon.svelte';
+  import ChatAttendance from './ChatAttendance.svelte';
   import BoloAccess from '$lib/components/BoloAccess.svelte';
   import type { GoingPerson } from '$lib/bolo-access';
   import { markReadWhenSeen, readAtOpen } from '$lib/thread-reading.svelte';
@@ -71,6 +73,7 @@
     workspaceSlug: string;
     /** La función que abre el hilo del bolo. */
     performanceId: string;
+    standalone?: { slug: string; day: string };
     /** Un hilo de faceta anterior (archivo, solo lectura); null, el del equipo. */
     facetId?: string | null;
     /** Compatibilidad: el segundo panel de la lista (= `frame="peek"`). */
@@ -90,6 +93,7 @@
     /** Lo que la ficha deja en Info, encima de quién lo lee (ADR-344 § 8: el
         equipo de este bolo, en el móvil de la ficha de hoy). */
     infoExtra?: Snippet;
+    onshow?: (section: 'roadsheet' | 'papers') => void;
     /** Auto-focus the message composer on pointer-fine (desktop) devices. */
     autofocus?: boolean;
   }
@@ -97,6 +101,7 @@
   let {
     workspaceSlug,
     performanceId,
+    standalone,
     facetId = null,
     inPeek = false,
     frame: frameProp,
@@ -107,6 +112,7 @@
     locale: localeProp,
     onclose,
     infoExtra,
+    onshow,
     autofocus = false,
   }: Props = $props();
 
@@ -194,7 +200,12 @@
   let name = $derived(archiveThread ? facetName(archiveThread, locale, voice()) : t('threads.team', locale));
   let place = $derived(board?.bolo ? boloPlace(board.bolo) : '');
   let venue = $derived(board?.bolo?.venue_name ?? null);
-  let first = $derived(board?.performances[0] ?? null);
+  // One chat may span several shows. Every action must refer to the performance
+  // the user opened, never silently redirect to the first one.
+  let current = $derived(board?.performances.find((p) => p.id === performanceId));
+  let when = $derived(current
+    ? [boloDays(current.performed_at, null, locale), current.start_at && hourMark(timeInTz(current.start_at, tz))].filter(Boolean).join(' · ')
+    : standalone && board && !board.bolo ? boloDays(standalone.day, null, locale) : '');
   let days = $derived(
     board && board.performances.length > 0
       ? boloDays(
@@ -208,7 +219,7 @@
   /** A chat's head: the group's name first («Equipo · Sala»), an archive by its facet. */
   let chatTitle = $derived(archiveThread ? name : [name, place].filter(Boolean).join(' · '));
   // The function's own space (the API reads it), not the one in the address.
-  let boardHref = $derived(first?.slug ? `/app/${board?.workspace_slug ?? workspaceSlug}/performance/${first.slug}` : null);
+  let boardHref = $derived(current?.slug ? `/app/${board?.workspace_slug ?? workspaceSlug}/performance/${current.slug}` : null);
   /** Sin la barra de lentes en el móvil, siempre hay vuelta: la lista, la ficha o Hoy. */
   let back = $derived(
     lensOn('conversations')
@@ -238,7 +249,7 @@
 
   // ── info (who reads, with their role, and the access) ──────────────────
   let infoOpen = $state(false);
-  const infoId = `group-info-${Math.random().toString(36).slice(2, 8)}`;
+  const infoId = $props.id();
 
   // ── pinned, as Telegram: the newest pin first, a tap goes and moves on ──
   let pinned = $derived(
@@ -299,7 +310,7 @@
   let footEl = $state<HTMLElement>();
   markReadWhenSeen({
     target: () => footEl,
-    threads: () => (thread ? [thread] : []),
+    threads: () => (!infoOpen && thread ? [thread] : []),
     // Read here, its row in the list of chats goes off too (opened beside, ADR-176).
     onmarked: () => {
       refresh();
@@ -407,7 +418,7 @@
         <strong data-testid="group-outside"
           >{venue ? t('thread.group_outside', locale, { venue }) : t('thread.group_outside_none', locale)}</strong
         >
-        {#if days}<span>{t('thread.bolo', locale)} {days}</span>{/if}
+        {#if when || days}<span data-testid="group-when">{t('thread.bolo', locale)} {when || days}</span>{/if}
         {#if boardHref}<span><a href={boardHref}>{t('thread.open_bolo', locale)}</a></span>{/if}
         {#if thread && !readonly}<span>{@render infoButton()}</span>{/if}
       </p>
@@ -458,6 +469,9 @@
               {chatTitle}
             {/if}
           </svelte:element>
+          {#if when || days}
+            <p class="group__when" data-testid="group-when">{when || days}{#if project?.name} · {project.name}{/if}</p>
+          {/if}
           {#if board?.bolo && thread}{@render guarantee()}{/if}
         </div>
         {#if thread && !readonly}{@render infoButton()}{/if}
@@ -481,11 +495,10 @@
             size="3.25rem"
           />
           <h3 class="group__info-name">{chatTitle}</h3>
-          {#if project || days || (boardHref && frame === 'peek')}
+          {#if project || when || days}
             <p class="group__info-meta">
               {#if project}<span>{project.name}</span>{/if}
-              {#if days}<span>{t('thread.bolo', locale)} {days}</span>{/if}
-              {#if boardHref && frame === 'peek'}<span><a href={boardHref}>{t('thread.open_bolo', locale)}</a></span>{/if}
+              {#if when || days}<span>{t('thread.bolo', locale)} {when || days}</span>{/if}
             </p>
           {/if}
           <p class="group__info-privacy">
@@ -505,7 +518,46 @@
           </p>
         </div>
 
-        {#if infoExtra}<section class="group__info-section" data-testid="group-info-extra">{@render infoExtra()}</section>{/if}
+        {#if boardHref || onshow}
+          <nav class="group__links" aria-label={t('ficha.show_shortcuts', locale)}>
+            {#each (['roadsheet', 'papers'] as const) as section (section)}
+              {@const label = t(section === 'roadsheet' ? 'perf_tabs.hoja' : 'books.documents', locale)}
+              {#snippet actionLabel()}
+                {#if section === 'roadsheet'}<RoadsheetIcon />{/if}
+                {label}
+              {/snippet}
+              {#if onshow}
+                <button type="button" class="btn--secondary btn--s" data-testid={`group-${section}`} onclick={() => onshow?.(section)}>{@render actionLabel()}</button>
+              {:else if boardHref}
+                <a class="btn--secondary btn--s" data-peek="off" href={boardHref + (section === 'papers' ? '#papers' : '')}>{@render actionLabel()}</a>
+              {/if}
+            {/each}
+          </nav>
+        {/if}
+
+        {#if pinned.length > 0}
+          <details class="group__pinned">
+            <summary>{t('thread.pinned_all', locale)} ({pinned.length})</summary>
+            {#each pinned as msg (msg.id)}
+              <button type="button" onclick={async () => {
+                infoOpen = false;
+                await tick();
+                jump(msg.id);
+              }}>
+                <span class="group__pin-by">{(msg.author_id && board.authors[msg.author_id]) || t('threads.someone', locale)}</span>
+                <span class="group__pin-text">{msg.body}</span>
+              </button>
+            {/each}
+          </details>
+        {/if}
+
+        {#if infoExtra}
+          <section class="group__info-section" data-testid="group-info-extra">{@render infoExtra()}</section>
+        {:else if current?.slug}
+          <section class="group__info-section" data-testid="group-info-extra">
+            <ChatAttendance {performanceId} slug={current.slug} workspaceSlug={board.workspace_slug ?? workspaceSlug} {locale} />
+          </section>
+        {/if}
         <section class="group__info-section">
           <h4 class="group__info-label">
             {audience
@@ -606,14 +658,29 @@
     </nav>
   {/if}
 
+  {/if}
+
+  <!-- Keep the draft and scroll position when visiting Info. -->
   {#if $boardQuery.isLoading}
     <EmptyLine text={t('conversations.loading', locale)} busy />
+  {:else if standalone && $boardQuery.isSuccess && board && !board.bolo}
+    <!-- A standalone performance has a roster but no shared deal thread.
+         Never offer another performance's conversation in its place. -->
+    <div class="group__body group__standalone" data-testid="standalone-team">
+      <section class="group__info-section">
+        <ChatAttendance {performanceId} slug={standalone.slug} workspaceSlug={board.workspace_slug ?? workspaceSlug} {locale} />
+        <p>{t('thread.standalone_team', locale)}</p>
+        <a class="link-arrow" href="/app/{board.workspace_slug ?? workspaceSlug}/performance/{standalone.slug}?tab=equipo">
+          {t('thread.open_team_notes', locale)} →
+        </a>
+      </section>
+    </div>
   {:else if $boardQuery.isError || !board?.bolo || !thread}
     <!-- Ausente no es denegado: lo que no lees no se anuncia (ADR-106). -->
     <EmptyLine text={t('thread.group_missing', locale)} />
     {#if frame === 'page'}<p class="group__away"><a class="link-arrow" href={back.href}>{back.label}</a></p>{/if}
   {:else}
-    <div class="group__body" bind:this={bodyEl}>
+    <div class="group__body" hidden={infoOpen} bind:this={bodyEl}>
       <!-- El grupo de WhatsApp atado a este bolo, en el del equipo (ADR-189). -->
       {#if !readonly}<BoloChatMessages boloId={board.bolo.id} {locale} />{/if}
       {#key thread.thread_id ?? thread.facet_id}
@@ -641,7 +708,6 @@
       <span class="group__end" bind:this={footEl}></span>
     </div>
   {/if}
-  {/if}
 </section>
 
 <style>
@@ -668,6 +734,9 @@
       display: flex;
       flex: 1;
       flex-direction: column;
+    }
+    .group__body[hidden] {
+      display: none;
     }
     .group__body > :global(.thread--group) {
       flex: 1;
@@ -801,6 +870,15 @@
       color: var(--text-muted);
       font-size: var(--text-s);
     }
+    .group__when {
+      margin: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-size: var(--text-s);
+      color: var(--text-color);
+      font-variant-numeric: tabular-nums;
+    }
     .group__guarantee {
       font-size: var(--text-xs);
       line-height: 1.3;
@@ -928,19 +1006,79 @@
       block-size: 0.85rem;
       color: var(--text-faint);
     }
+    .group__links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-s);
+    }
+    .group__pinned summary, .group__pinned button {
+      font-size: var(--text-s);
+      cursor: pointer;
+      padding-block: var(--space-s);
+      color: var(--heading-color);
+    }
+    .group__pinned button {
+      inline-size: 100%;
+      display: flex;
+      gap: var(--space-s);
+      align-items: baseline;
+      background: none;
+      border: none;
+      border-block-start: var(--divider-light);
+      text-align: start;
+    }
+    .group__standalone .group__info-section {
+      gap: var(--space-m);
+      padding-block: var(--space-s) var(--space-l);
+    }
+    .group__standalone p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+    }
     .group__info-section {
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
     }
+    .group__info-section :global(.ficha-chips) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .group__info-section :global(.ficha-person),
+    .group__info-section :global(.ficha-add) {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-2xs) var(--space-s);
+      min-block-size: var(--control-size-s);
+      max-inline-size: 100%;
+      background: var(--bg-light);
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      overflow-wrap: anywhere;
+      border: var(--divider-light);
+      border-radius: var(--radius-l);
+    }
+    .group__info-section :global(button.ficha-person),
+    .group__info-section :global(.ficha-add) {
+      cursor: pointer;
+    }
+    .group__info-section :global(.ficha-person--out .ficha-person__name) {
+      text-decoration: line-through;
+    }
+    .group__info-section :global(.ficha-person__role) {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
     .group__info-label {
       margin: 0;
-      color: var(--text-faint);
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      font-weight: 500;
-      letter-spacing: var(--tracking-l);
-      text-transform: uppercase;
+      color: var(--heading-color);
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-weight: 600;
     }
     .group__people {
       display: flex;

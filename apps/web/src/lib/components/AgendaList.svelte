@@ -16,6 +16,8 @@
 </script>
 
 <script lang="ts">
+  import TourReview from '$lib/components/planner/TourReview.svelte';
+  import { tourPreferences } from '$lib/tour-preferences.svelte';
   /**
    * THE AGENDA IN THREE DISTANCES (ADR-332 § 4, tarea 218). Three named
    * blocks in a fixed order, the detail spent on what is near:
@@ -155,6 +157,7 @@
   }
 
   const L = appLocale();
+  let reviewing = $state.raw<PlanTour | null>(null);
 
   let {
     days,
@@ -232,7 +235,7 @@
   let input = $derived({ performances: livePerfs, dates: liveDates, axis: null, viewerTz, me });
   let plan = $derived.by(() => {
     const { marks, names } = tourMarks(input, { tourLines, everyone: true });
-    return planTours(marks, names);
+    return planTours(marks, names, tourPreferences.rules);
   });
   let dist = $derived(
     agendaDistances({
@@ -415,7 +418,7 @@
 
   // ── One amber per screen (S1, ADR-284) ───────────────────────────────
   let urgentDay = $derived.by(() => {
-    const near = dist.next ? [dist.next] : [];
+    const near = [...dist.nextEntries];
     // Folded tours too: an option overdue inside one is the screen's amber (revisión 218, 1).
     for (const l of dist.after) if (l.t === 'entry' && l.entry.t !== 'leg') near.push(l.entry);
     for (const e of near) {
@@ -455,10 +458,17 @@
     }
   });
   /** The open day is drawn where it was touched; a day drawn nowhere opens under today (or first, when today is out of the book). */
+  const sharedNextDay = $derived.by(() => {
+    const day = openDay;
+    if (routed || !day || day === todayIso) return null;
+    // A single day sheet covers every company, including travel-only visits.
+    const entries = dist.nextEntries.filter((e) => holds(e, day));
+    return entries.length > 1 || entries[0]?.t === 'leg' ? day : null;
+  });
   let openAnchored = $derived.by(() => {
     if (!openDay) return true;
     if (openDay === todayIso) return true;
-    if (dist.next && holds(dist.next, openDay)) return true;
+    if (dist.nextEntries.some((e) => holds(e, openDay!))) return true;
     return [...dist.before, ...dist.after].some(
       (l) => awayHolds(l, openDay!) || (l.t === 'entry' && l.entry.t !== 'leg' && holds(l.entry, openDay!) && (l.entry.t === 'stop' || openTours.has(tourKey(l.entry)))),
     );
@@ -707,7 +717,7 @@
       const mine = people.filter((b) => Boolean(b.personId) && who.includes(b.personId!));
       return {
         ln,
-        line: routeLine(days, planTours(marks, names), { breaks }),
+        line: routeLine(days, planTours(marks, names, tourPreferences.rules), { breaks }),
         // Every lane of them: two absences of a group's people on one day are both kept (`stackedOn`).
         away: mine.length ? packSpans(days, mine.map((b) => ({ key: b.id, first: b.from, last: b.to, item: b })), breaks) : null,
       };
@@ -749,6 +759,7 @@
     const door = `${b.ln.key}|${f.day}`;
     return {
       seg,
+      projects: board!.axis === 'person' && seg?.kind === 'stop' ? projectsOf([...dayRows, ...others]) : [],
       also: second ? { kind: 'stop', start: true, end: true, held: held(second.slip), clash: false, tone: accentVarFor(second.slip.project!) } : null,
       tray: tray ? { start: tray.start, end: tray.end } : null,
       away: a,
@@ -791,6 +802,7 @@
     const marked = new Set<string>();
     return routeFrameRows.map((f, i) => {
       const { cell, m, dayRows, off, lm, main, ids, held_, segOf } = markAt(line, i, f);
+      const conflict = board && m?.t === 'stop' ? firmOn(f.day, ids) : null;
       const clash = m?.t === 'stop' ? clashOn(f.day, ids) : null;
       const opens = m ? markOpens(m) : null;
       // The folded route names a run once. On the Board each occupied day needs its own label beside the hour or deadline.
@@ -833,6 +845,7 @@
         say,
         // The clash is said once (ADR-342 § 2): with its day open, the open day says it; the rule stays.
         clash: dayBody && openDay === f.day ? null : clash,
+        clashRows: conflict?.severity === 'people' ? conflict.rows.map(r => r.label) : [],
         hot: hot ? { text: t('desk.due_due', L), urgent: true } : null,
         awayNames: aways.flatMap((lane) => {
           const a = lane[i];
@@ -1036,7 +1049,7 @@
           </li>
         {/each}
         <!-- The open day right under its row, inside the ficha (revisión 234, C4). -->
-        {#if dayBody && openDay === day}<li class="ag-stop__open">{@render opened(day)}</li>{/if}
+        {#if dayBody && openDay === day && !sharedNextDay && (routed || day !== todayIso)}<li class="ag-stop__open">{@render opened(day)}</li>{/if}
       {/each}
     </ul>
     {#if notes}
@@ -1075,7 +1088,7 @@
       class:ag-tray__head--fold={Boolean(fold)}
       {...fold ? { type: 'button', onclick: fold, 'aria-expanded': 'true' } : {}}
     >
-      <span class="ag-tray__name"><b>{t('planner.agenda_tour', L)}</b> · {list(tour.cities)}</span>
+      <span class="ag-tray__name"><b>{t(tour.status === 'suggested' ? 'planner.tour_suggestion' : 'planner.agenda_tour', L)}</b> · {list(tour.cities)}</span>
       <span class="ag-tray__span">{trayRange(tour.first, tour.last)}{#if fold}<span class="ag-tray__fold" aria-hidden="true">›</span>{/if}</span>
     </svelte:element>
     {#each tour.parts as part, i (part.t === 'leg' ? `l${part.day}${part.to}` : `s${part.first}${part.city}`)}
@@ -1084,16 +1097,20 @@
       {:else}
         {@render stopCard(part)}
       {/if}
+      {#each dist.restDays.filter((d) => d > partLast(part) && tour.parts[i + 1] && d < partFirst(tour.parts[i + 1])) as day (day)}
+        <p class="ag-quiet" data-testid="agenda-free" data-day={day}>{shortDay(day)} · {t('planner.tour_day_off', L)}</p>
+      {/each}
     {/each}
     {#each toursAways(tour) as a (a.key)}{@render awayLine(a)}{/each}
+    <button type="button" class="ag-review hit" aria-haspopup="dialog" onclick={() => (reviewing = tour)}>
+      {t(tour.status === 'suggested' ? 'planner.tour_suggestion' : 'planner.agenda_tour', L)} →
+    </button>
   </section>
 {/snippet}
 
 <!-- «Después»: one line per thing; the line is the door (rule 10). -->
 {#snippet line(l: AgendaLine, past: boolean)}
-  {#if l.t === 'free'}
-    <p class="ag-quiet" data-testid="agenda-free" data-day={l.day}>{t('planner.agenda_free_days', L, { n: l.nights })}</p>
-  {:else if l.t === 'closed'}
+  {#if l.t === 'closed'}
     {@const [a, b] = bareSpan(l.from, l.to)}
     <p class="ag-quiet" data-testid="agenda-closed" data-day={l.day}>
       {l.from === l.to ? t('planner.agenda_closed_day', L, { day: a }) : t('planner.agenda_closed_span', L, { from: a, to: b })}
@@ -1133,7 +1150,7 @@
         <span class="ag-line__date">{lineDate(tour.first, tour.last)}</span>
         <span class="ag-line__mark">{#if projects.length === 1}{@render mark(projects[0])}{/if}</span>
         <span class="ag-line__main">
-          <span class="ag-line__strong"><b>{t('planner.agenda_tour', L)}</b> · {list(tour.cities)}</span>
+          <span class="ag-line__strong"><b>{t(tour.status === 'suggested' ? 'planner.tour_suggestion' : 'planner.agenda_tour', L)}</b> · {list(tour.cities)}</span>
           {#if count || venue}<span class="ag-line__sub">{[count, venue].filter(Boolean).join(' · ')}</span>{/if}
           {#if hot}<span class="ag-line__hot">{@render missWords([hot.word], 'ag-row__miss')} · {shortDay(hot.day)}</span>{/if}
           {#if clash}<span class="ag-clash" data-testid="agenda-clash">{clash}</span>{/if}
@@ -1227,7 +1244,7 @@
 
 <!-- LA RUTA: today's row says Hoy's phrase and hour (the one full piece); the row is its door (`AgendaRoute`). -->
 {#snippet routeToday()}
-  <span class="ag-route-now__what fade-end" class:guess={head?.leans}
+  <span class="ag-route-now__what fade-end" class:ag-route-now__what--empty={!head} class:guess={head?.leans}
     >{#if head}<PhraseView phrase={head.phrase} leans={head.leans} />{:else}{t('desk.piece_none', L)}{/if}</span
   >
   {#if head?.at}<span class="ag-route-now__at">{head.at}</span>{/if}
@@ -1257,6 +1274,9 @@
   {/if}
 {/snippet}
 
+{#if reviewing}
+  <TourReview tour={reviewing} close={() => (reviewing = null)} openDay={onDayOpen} />
+{/if}
 <div class="ag" class:ag--loading={loading} class:ag--bare={!marksShown} data-help-step="planner-agenda" bind:this={listEl}>
   <!-- The months before (ADR-340 § 1): one line of the same height whether
        they are coming, there is nothing further back, or neither, so what
@@ -1363,7 +1383,10 @@
     {#if dist.next}
       <section class="ag__block" data-testid="agenda-next">
         <BlockHead title={t('planner.agenda_next', L)} />
-        {@render entryOpen(dist.next)}
+        {#each dist.nextEntries as entry (entryKey(entry))}
+          {@render entryOpen(entry)}
+        {/each}
+        {#if sharedNextDay}{@render opened(sharedNextDay)}{/if}
       </section>
     {/if}
 
@@ -1539,6 +1562,10 @@
     }
     /* The same piece with nothing in it: no fill, its edge (rule 4). */
     .ag-now--hollow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-xs) var(--space-m);
       background: transparent;
       color: var(--text-color);
       border: var(--line-hairline) solid var(--surface-hollow-edge);
@@ -1578,8 +1605,9 @@
       line-height: 1.15;
     }
     .ag-now--hollow .ag-now__lead {
+      flex: 0 1 auto;
       color: var(--heading-color);
-      font-size: var(--text-l);
+      font-size: var(--text-s);
     }
     .ag-now__what {
       flex: 1 1 10rem; /* the phrase's least before its hour drops under it */
@@ -1619,6 +1647,17 @@
     }
     .ag--bare .ag-tray {
       --ag-thread: var(--ag-stop-pad);
+    }
+    .ag-review {
+      justify-self: start;
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-xs);
+      background: transparent;
+      color: var(--text-color);
+      font-size: var(--text-s);
+      font-weight: 550;
+      border: none;
+      cursor: pointer;
     }
     .ag-tray__head {
       display: flex;
@@ -1668,6 +1707,13 @@
       border-radius: var(--radius-l);
       background: var(--bg-ultra-light);
     }
+    .ag__block > .ag-stop {
+      padding-inline: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
+    .ag__block > .ag-stop + .ag-stop { border-block-start: var(--divider-light); }
     .ag-stop:has(.ag-row--open) {
       border-color: var(--text-color);
     }
@@ -2029,10 +2075,15 @@
     }
 
     /* LA RUTA: today's row says Hoy's phrase and hour; the whole row is its door (`AgendaRoute`). */
+    .ag-route-now__what--empty { color: var(--text-muted); }
     .ag-route-now__what {
       flex: 1 1 auto;
       font-family: var(--font-display);
       font-size: var(--text-m);
+    }
+    .ag-route-now__what.ag-route-now__what--empty {
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
     }
     .ag-route-now__at {
       flex: none;

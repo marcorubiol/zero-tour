@@ -43,6 +43,7 @@ function parseUuidList(raw: string | undefined): string[] {
 }
 
 type TeamSourceRow = {
+  role?: string | null;
   workspace_id: string;
   person: { id: string; slug: string; full_name: string };
   /** cast_member carries the project outright. */
@@ -58,10 +59,11 @@ export type TeamItem = {
   full_name: string;
   /** Projects this person is on file for, in this workspace. */
   project_ids: string[];
+  roles: string[];
 };
 
 const TEAM_SELECT =
-  'workspace_id,project_id,person:workspace_person!cast_member_workspace_person_fkey!inner(id:person_id,slug,full_name)';
+  'workspace_id,project_id,role,person:workspace_person!cast_member_workspace_person_fkey!inner(id:person_id,slug,full_name)';
 const BATCH_LIMIT = '10000';
 
 export const GET: RequestHandler = async ({ request, url, platform, locals }) => {
@@ -91,7 +93,7 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
           // performance is hidden still proves the person is on this team, and
           // dropping them would quietly shrink the blackout picker. They just
           // arrive without that project in their list.
-          'workspace_id,performance:performance_id(project_id),person:workspace_person!crew_assignment_workspace_person_fkey!inner(id:person_id,slug,full_name)',
+          'workspace_id,role,performance:performance_id(project_id),person:workspace_person!crew_assignment_workspace_person_fkey!inner(id:person_id,slug,full_name)',
     );
     search.set('workspace_id', `in.(${workspaceIds.join(',')})`);
     search.set('deleted_at', 'is.null');
@@ -131,6 +133,7 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
           slug: row.person.slug,
           full_name: row.person.full_name,
           project_ids: [],
+          roles: [],
         });
         projects.set(key, new Set<string>());
       }
@@ -138,7 +141,14 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
       // one row per project they are cast in, plus one per gig they crew. The
       // identity dedupes; the projects accumulate.
       const projectId = row.project_id ?? row.performance?.project_id ?? null;
-      if (projectId) projects.get(key)!.add(projectId);
+      if (projectId) {
+        projects.get(key)!.add(projectId);
+        // Only the visible assignments of this workspace. A hidden performance
+        // can contribute a person above, never their job on that performance.
+        const role = row.role?.trim();
+        const roles = seen.get(key)!.roles;
+        if (role && !roles.includes(role)) roles.push(role);
+      }
     }
     const missing = going.data.filter((g) => !seen.has(`${g.workspace_id}:${g.person_id}`));
     if (missing.length > 0) {
@@ -166,6 +176,7 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
           slug: d.slug,
           full_name: d.full_name,
           project_ids: [],
+          roles: [],
         });
       }
     }

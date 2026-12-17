@@ -159,5 +159,35 @@ test.describe('el tablón del bolo (ADR-106)', () => {
     await expect(general.locator('.msg', { hasText: BODY })).toBeVisible();
     await expect(general.locator('.thread__new')).toBeVisible();
     await expect(group.getByTestId('chat-archive-bar')).toHaveCount(0);
+    // Two performances share this chat. The date and links follow the one we opened.
+    await expect(group.getByTestId('group-when')).toContainText('14');
+    const composer = general.locator('.thread__compose textarea');
+    await composer.fill('Draft');
+    await group.getByTestId('group-info-toggle').click();
+    await expect(group.getByTestId('group-info-extra').locator('.perf__team-add')).toBeVisible();
+    await group.getByTestId('group-info-toggle').click();
+    await expect(composer).toHaveValue('Draft');
+    await composer.fill('');
+    await group.getByTestId('group-info-toggle').click();
+    await group.getByTestId('group-papers').click();
+    await expect(page.getByTestId('perf-panel-gestion')).toBeVisible();
+  });
+
+  test('Viaje abre el alojamiento en el panel activo, Escape devuelve el control y Equipo ofrece personas', async ({ page }) => {
+    await page.goto(`/app/playwright/performance/${perfs[1].slug}?tab=viaje`);
+    await waitForLoaded(page);
+    const travel = page.getByTestId('perf-panel-viaje');
+    await travel.getByTestId('stay-add').click();
+    await expect(page.getByTestId('stay-form')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('stay-form')).toHaveCount(0);
+    await page.getByTestId('perf-tab-equipo').click();
+    const card = page.getByTestId('ficha-people');
+    await card.locator('.perf__team-add').click();
+    await expect(card.getByRole('combobox')).toBeVisible();
+    // A name can still be created if there are no available colleagues.
+    await card.getByRole('combobox').fill('Unique ' + RUN);
+    await expect(card.getByRole('option').last()).toContainText('Unique ' + RUN);
+    await card.getByRole('option').last().click({ trial: true });
   });
 });

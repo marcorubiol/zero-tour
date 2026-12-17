@@ -9,18 +9,15 @@ import DeskComing from './DeskComing.svelte';
 describe('DeskComing', () => {
   afterEach(cleanup);
 
-  it.each([true, false])('keeps only dates in the strip and one Planner link in the heading (wide=%s)', (wide) => {
+  it.each([true, false])('keeps only dates in the strip without a duplicate Planner link (wide=%s)', (wide) => {
     const tiles = comingTiles(upcoming({ performances: upcomingPerfs(), dates: [], viewerTz: DEV_TZ }, DEV_NOW, 20), DEV_TODAY, 2);
     render(DeskComing, {
       wide, tiles, settled: true, errored: false, onretry: vi.fn(),
       today: DEV_TODAY, viewerTz: DEV_TZ, slipCtx: makeSlipCtx('en'), locale: 'en',
     });
-    const planner = screen.getByTestId('desk-tile-planner');
-    expect(planner.getAttribute('href')).toBe('/app/planner');
-    expect(planner.contains(screen.getByTestId('desk-coming-head-planner'))).toBe(true);
+    expect(screen.queryByTestId('desk-tile-planner')).toBeNull();
     expect(screen.getByTestId('desk-coming').children).toHaveLength(tiles.length);
     expect(screen.getAllByTestId('desk-tile')).toHaveLength(tiles.length);
-    expect(screen.getByTestId('desk-coming').contains(planner)).toBe(false);
   });
 
   it('keeps the band visible with an alert and retry button when feeds fail', async () => {

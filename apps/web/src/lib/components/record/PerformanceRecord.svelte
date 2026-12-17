@@ -63,6 +63,7 @@
   } from '$lib/performance';
   import type { VenueContact } from '$lib/venue';
   import DirectoryPicker from '$lib/components/DirectoryPicker.svelte';
+  import { rosterLabels } from './performance-team';
   import WhoGoes from '$lib/components/planner/WhoGoes.svelte';
   import TeamChatSheet from '$lib/components/TeamChatSheet.svelte';
   import { THREAD_REFRESH_MS, boardUnread, type BoardView } from '$lib/threads';
@@ -794,30 +795,9 @@
   );
   /* Roster roles & fallback names for the open Ficha's unified «Gente» chips
      (no duplicate `perf__people` list underneath the chips). */
-  let rosterNames = $derived.by(() => {
-    const map = new Map<string, string>();
-    for (const m of bundle?.cast_members ?? []) if (m.person) map.set(m.person.id, m.person.full_name);
-    for (const o of perf?.cast_override ?? []) if (o.person) map.set(o.person.id, o.person.full_name);
-    for (const c of perf?.crew_assignment ?? []) if (c.person) map.set(c.person.id, c.person.full_name);
-    return map;
-  });
-  let rosterRoles = $derived.by(() => {
-    const map = new Map<string, string[]>();
-    const add = (pid: string, role: string | null | undefined) => {
-      const r = role?.trim();
-      if (!r) return;
-      const list = map.get(pid) ?? [];
-      if (!list.includes(r)) list.push(r);
-      map.set(pid, list);
-    };
-    const replaced = new Set(
-      (perf?.cast_override ?? []).flatMap((o) => (o.replaces_person ? [o.replaces_person.id] : [])),
-    );
-    for (const m of bundle?.cast_members ?? []) if (m.person && !replaced.has(m.person.id)) add(m.person.id, m.role);
-    for (const o of perf?.cast_override ?? []) if (o.person) add(o.person.id, o.role);
-    for (const c of perf?.crew_assignment ?? []) if (c.person) add(c.person.id, c.role);
-    return new Map([...map].map(([k, v]) => [k, v.join(' · ')]));
-  });
+  let roster = $derived(bundle ? rosterLabels(bundle) : null);
+  let rosterNames = $derived(roster?.names ?? new Map<string, string>());
+  let rosterRoles = $derived(roster?.roles ?? new Map<string, string>());
   let teamNotes = $derived.by<Array<{ id: string; who: string; note: string }>>(() => {
     const out: Array<{ id: string; who: string; note: string }> = [];
     for (const o of perf?.cast_override ?? []) {
@@ -1142,7 +1122,6 @@
   /** En móvil y tableta estrecha: una columna, las cuatro puertas abajo y el equipo en el chat. */
   const wide = new MediaQuery(WIDE_QUERY, true);
   let phoneSheet = $derived(!wide.current);
-  let teamInChat = $derived.by(() => phoneSheet && Boolean(boardView?.bolo));
   /** ADR-345 § 2 + ADR-348: el chat lleva pestaña para la conversación con la sala cuando existe. */
   let venueChat = $derived(withWhom ? { name: withWhom.name, slug: withWhom.slug } : null);
   /* THE PHRASE (ADR-310): «Función en Théâtre Garonne», the same as the card;
@@ -1362,16 +1341,14 @@
   let staySuggest = $derived(Boolean(perf?.project) && hotelAsked && !sleepsHere && dayStays.length === 0 && !stayDraftOpen);
   /** Neither a stay nor a reason to ask: «+ Alojamiento» stays one quiet tap away. */
   let stayAddQuiet = $derived(Boolean(canEdit && perf?.project && $staysQuery.isSuccess) && dayStays.length === 0 && !hotelAsked && !stayDraftOpen);
-  function writeHotel() {
-    // No night stop yet: open it, and its form opens itself (`autoOpen`).
-    if (dayStays.length === 0) {
-      openStayDraft();
-      return;
-    }
+  async function writeHotel() {
+    // This action can also be reached from Gestión. Only the visible panel
+    // owns a stay editor, so reveal it before requesting its dialog.
+    await openTab('viaje');
+    if (tab !== 'viaje') return;
     const target =
-      document.querySelector<HTMLButtonElement>('[data-testid="stay-add"]') ??
-      document.querySelector<HTMLButtonElement>('[data-testid="stay-row"] button');
-    target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      panels?.querySelector<HTMLButtonElement>('#stay [data-testid="stay-add"]') ??
+      panels?.querySelector<HTMLButtonElement>('#stay [data-testid="stay-row"] button');
     target?.click();
   }
 
@@ -1570,9 +1547,11 @@
     activeDoor = null;
     papersAutoAdd = false;
     whoPickerOpen = false;
+    stayDraftFor = null;
   });
   $effect(() => {
     if (tab !== 'gestion') papersAutoAdd = false;
+    if (tab !== 'hoja' || dayStays.length) stayDraftFor = null;
   });
 
   /* THE CLASH (ADR-349, block 4): who of this performance is somewhere else
@@ -1880,7 +1859,7 @@
   let copyOpen = $state(false);
 </script>
 
-<!-- «Equipo de este bolo»: in the paper, or in the chat's Info on the phone of a today ficha (ADR-344 § 8). -->
+<!-- Same attendance controls in Team and in chat Info, on all screen sizes. -->
 {#snippet teamWho()}
   <div class="perf__team-head">
     <h2 class="perf__team-title">
@@ -1897,7 +1876,7 @@
         class="perf__team-add hit"
         aria-expanded={whoPickerOpen}
         onclick={() => (whoPickerOpen = !whoPickerOpen)}
-      >+ {t('prep.add', locale)}</button>
+      >{whoPickerOpen ? t('peek.close', locale) : '+ ' + t('prep.add', locale)}</button>
     {/if}
   </div>
   {#if hasTeam || (perf?.commitments?.length ?? 0) > 0 || teamNotes.length > 0 || whoPickerOpen}
@@ -1913,7 +1892,8 @@
         fallbackNames={rosterNames}
         collapseOver={4}
         hideInlineAdd
-        pickerPlaceholder={t('ficha.add_person_ph', locale)}
+        projectId={perf?.project?.id}
+        pickerPlaceholder={t('ficha.find_team', locale)}
         bind:pickerOpen={whoPickerOpen}
         compact
         editable={canEdit}
@@ -2160,8 +2140,11 @@
     {/snippet}
 
     {#snippet fichaTimeline()}
-      {@const hasTopBookend = canBindTrips && !hasBoloOutbound}
-      {@const hasBottomBookend = stayAddQuiet || (canBindTrips && !hasBoloReturn)}
+      <!-- A blank day starts with the show time, venue and team. All trip actions
+           remain available in Viaje, even before a time is set. -->
+      {@const started = Boolean(effectiveStart || perf!.schedule?.length || dayTrips.length || asideTrips.length || perfStops.length || dayStays.length)}
+      {@const hasTopBookend = started && canBindTrips && !hasBoloOutbound}
+      {@const hasBottomBookend = started && (stayAddQuiet || (canBindTrips && !hasBoloReturn))}
       <div class="perf__day" id="running-order" data-slot="day">
         {#if staySuggest}
           <Proposal
@@ -2199,25 +2182,30 @@
       </div>
     {/snippet}
 
+    <!-- Native dialogs block the entire document even under a hidden tab. -->
+    {#snippet stayEditor(onTimeline: boolean)}
+      <StayBlock
+        compact={onTimeline}
+        projectId={perf!.project!.id}
+        workspaceId={perf!.workspace_id}
+        dayIso={perf!.performed_at.slice(0, 10)}
+        performanceId={perf!.id}
+        city={perf!.venue?.city ?? perf!.city}
+        country={perf!.venue?.country ?? perf!.country}
+        {canEdit}
+        autoOpen={onTimeline && stayDraftOpen && dayStays.length === 0}
+        onempty={() => (stayDraftFor = null)}
+        {locale}
+      />
+    {/snippet}
+
     {#snippet dayStop(stop: ExtraStop)}
       {#if stop.kind === 'show'}
         <span class="hours__w perf__stop-show">{t('desk.anchor_show', locale)}</span>
       {:else if stop.kind === 'night'}
         {#if dayStays.length === 0}<span class="hours__w">{t('pass.stop_hotel', locale)}</span>{/if}
-        {#if perf!.project}
-          <StayBlock
-            compact
-            projectId={perf!.project.id}
-            workspaceId={perf!.workspace_id}
-            dayIso={perf!.performed_at.slice(0, 10)}
-            performanceId={perf!.id}
-            city={perf!.venue?.city ?? perf!.city}
-            country={perf!.venue?.country ?? perf!.country}
-            {canEdit}
-            autoOpen={stayDraftOpen}
-            onempty={() => (stayDraftFor = null)}
-            {locale}
-          />
+        {#if perf!.project && tab === 'hoja'}
+          {@render stayEditor(true)}
         {/if}
       {:else}
         {@const trip = stop as TripStop}
@@ -2492,6 +2480,13 @@
         </div>
       </details>
       {/if}
+      {#if canEdit && !hasTeam && !perf!.commitments?.length}
+        <button
+          type="button"
+          class="perf__bookend-btn hit"
+          onclick={() => { whoPickerOpen = true; void openTab('equipo'); }}
+        >+ {t('ficha.add_team', locale)}</button>
+      {/if}
       {#if boardView?.bolo || withWhom}
         <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
           <FichaTalk
@@ -2510,15 +2505,15 @@
       {/if}
     {/snippet}
 
-    <!-- 2 · Viaje: the day's trips with their legs, the show's stops, the
-         bolo's trips of other days, and where you sleep. The
-         day's bookends already offer «+ ida», «+ vuelta» and the night: here
-         they are only listed, so nothing is offered twice. -->
+    <!-- Viaje owns an editable stay while this panel is visible. -->
     {#snippet panelViaje()}
+      {@const hasTravel = dayTrips.length > 0 || perfStops.length > 0 || asideTrips.length > 0}
+      {@const addTravel = canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
+      {#if hasTravel || addTravel}
       <section class="perf__block" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
         <div class="perf__block-bar">
-          <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
-          {#if canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
+          <h3 class="block-title block-title--s">{t(hasTravel ? 'perf_tabs.trips_day' : 'ficha.add_to_day', locale)}</h3>
+          {#if addTravel}
             <span class="perf__travel-acts">
               {#if !hasBoloOutbound}
                 <button
@@ -2573,31 +2568,16 @@
           </div>
         {/if}
         {@render tripRows()}
-        {#if dayTrips.length === 0 && perfStops.length === 0 && asideTrips.length === 0}
-          <p class="perf__empty">{t('perf_tabs.travel_none', locale)}</p>
-        {/if}
       </section>
-      <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
-        <div class="perf__block-bar">
-          <h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>
-          {#if stayAddQuiet}
-            <button type="button" class="btn--secondary btn--s" onclick={openStayDraft}>{t('stay.add', locale)}</button>
-          {/if}
-        </div>
-        {#if dayStays.length > 0}
-          <ul class="perf__stays" role="list" data-testid="perf-stays">
-            {#each dayStays as st (st.id)}
-              <li class="ficha-kv">
-                <span class="ficha-kv__key">{st.name}</span>
-                <span class="ficha-kv__val ficha-kv__val--quiet">{[st.address, st.city].filter(Boolean).join(' · ')}</span>
-                <span class="ficha-kv__act"><MapLink class="btn--secondary btn--s" parts={stayMapParts(st)} route changeIn="settings">{t('stay.map', locale)}</MapLink></span>
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <p class="perf__empty">{t('perf_tabs.stay_none', locale)}</p>
-        {/if}
-      </section>
+      {:else if !canEdit && !dayStays.length && !$staysQuery.isLoading && !$staysQuery.isError}
+        <p class="perf__empty">{t('ficha.travel_empty', locale)}</p>
+      {/if}
+      {#if perf!.project && (canEdit || dayStays.length || $staysQuery.isError)}
+        <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
+          {#if dayStays.length}<h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>{/if}
+          {@render stayEditor(false)}
+        </section>
+      {/if}
       {@render panelComidas()}
     {/snippet}
 
@@ -2615,14 +2595,12 @@
         </div>
         {@render placesBlock()}
       </section>
+      {#if hasJsonContent(perf!.hospitality)}
       <section class="perf__block" aria-label={t('perf_tabs.hospitality', locale)} data-testid="perf-meals-hospitality">
         <h3 class="block-title block-title--s">{t('perf_tabs.hospitality', locale)}</h3>
-        {#if hasJsonContent(perf!.hospitality)}
-          <JsonKV value={perf!.hospitality} />
-        {:else}
-          <p class="perf__empty">{t('perf_tabs.hospitality_none', locale)}</p>
-        {/if}
+        <JsonKV value={perf!.hospitality} />
       </section>
+      {/if}
     {/snippet}
 
     <!-- 3 · Equipo: the clash said once with its four ways out, then who
@@ -3012,7 +2990,8 @@
     workspaceTz={workspaceTz ?? viewerTz}
     going={goingPeople}
     highlightMessageId={talkHighlight}
-    info={teamInChat ? teamWho : undefined}
+    info={teamWho}
+    onshow={(section) => { talkOpen = false; void openTab(section); }}
     venue={venueChat}
     startTab={talkTab}
     {locale}
@@ -3512,12 +3491,12 @@
 
     /* Dossier Sereno (5++): unified white card for «Equipo de este bolo» + chat */
     .perf__team-card {
+      min-inline-size: 0;
       padding: 0;
       gap: 0;
       background: var(--bg-ultra-light);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
-      overflow: hidden;
     }
     .perf__team-head {
       display: flex;
@@ -3548,7 +3527,7 @@
       appearance: none;
       display: inline-flex;
       align-items: center;
-      min-block-size: 1.65rem;
+      min-block-size: var(--control-size-s);
       padding: 0 var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-circle);
@@ -3568,6 +3547,7 @@
       }
     }
     .perf__team-body {
+      min-inline-size: 0;
       padding: 0 var(--space-m) var(--space-s);
       display: flex;
       flex-direction: column;
@@ -3690,13 +3670,6 @@
       margin: 0;
       font-size: var(--text-s);
       color: var(--text-muted);
-    }
-    .perf__stays {
-      display: grid;
-      gap: var(--space-xs);
-      margin: 0;
-      padding: 0;
-      list-style: none;
     }
     /* The record's acts, as buttons you recognise (never grey loose links). */
     .perf__admin-acts {

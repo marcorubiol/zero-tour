@@ -67,6 +67,7 @@ const CLASH_PIECES = new Set([
   'lib/components/record/RecordPass.svelte',
   'lib/components/record/PerfClash.svelte',
   'lib/components/record/PerfClashStrip.svelte',
+  'lib/components/desk/DeskWaiting.svelte', // Conflicting calls before accepting the group.
   'routes/app/planner/+page.svelte',
 ]);
 

@@ -9,7 +9,7 @@ const PASSWORD = process.env.PW_TEST_PASSWORD;
  * so the test never mutates fixture data):
  *
  *  1. 1-click show identity editor (`EditProjectDialog` opened directly from
- *     `.idpop-trigger` on a project page): live `ShowBanner` preview, 12 icon
+ *     `project-settings` on a project page): live `ShowBanner` preview, 12 icon
  *     buttons, 10 accent swatches, and unsaved-changes guard on Escape after
  *     changing a non-input picker.
  *  2. Planner Agenda «Por cerrar» (`ProductionBoard`): `todo=1` filter,
@@ -29,7 +29,7 @@ async function readOnly(page: Page) {
 test.describe('round 3 polish: 1-click show editor and production board', () => {
   test.skip(!EMAIL || !PASSWORD, 'Set PW_TEST_EMAIL / PW_TEST_PASSWORD.');
 
-  test('clicking a show mark opens EditProjectDialog in one click with preview, pickers and dirty guard', async ({
+  test('show settings open EditProjectDialog in one click with preview, pickers and dirty guard', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -46,8 +46,36 @@ test.describe('round 3 polish: 1-click show editor and production board', () => 
     await page.goto(href!);
     await waitForLoaded(page);
 
-    const trigger = page.locator('button.idpop-trigger').first();
+    const trigger = page.getByTestId('project-settings');
     if ((await trigger.count()) === 0) test.skip(true, 'project identity is not editable for current user');
+
+    const name = page.locator('.cover [data-edit="text"]');
+    const original = await name.innerText();
+    await name.click();
+    const editor = page.locator('.cover__editor');
+    const field = editor.locator('input[name="project-name"]');
+    await expect(field).toBeFocused();
+    await field.fill('Temporary title');
+    await expect(page.locator('.cover h1')).toHaveText('Temporary title');
+    await field.press('Escape');
+    await expect(name).toHaveText(original);
+    await expect(name).toBeFocused();
+
+    const banner = page.locator('.cover .show-banner--hero');
+    const motif = await banner.getAttribute('data-motif');
+    await banner.hover();
+    await page.locator('.cover [data-edit="cover"]').click();
+    const choices = editor.locator('.cover__choices button');
+    await expect(choices).toHaveCount(7);
+    await choices.nth(motif === 'route' ? 1 : 2).click();
+    await expect(banner).not.toHaveAttribute('data-motif', motif!);
+    await page.keyboard.press('Escape');
+    await expect(banner).toHaveAttribute('data-motif', motif!);
+
+    await page.locator('.cover [data-edit="icon"]').click();
+    await expect(editor.locator('.icon-picker__btn')).toHaveCount(12);
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    await expect(editor).toHaveCount(0);
 
     await trigger.click();
 

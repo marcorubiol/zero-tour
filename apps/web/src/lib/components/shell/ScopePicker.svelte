@@ -93,12 +93,16 @@
         {...head.marks[0]}
         name={words ? what : head.marks[0]?.name}
         also={head.marks.slice(1)}
-        space={compact && head.company && symbolByName.get(head.company) ? { name: head.company, mark: symbolByName.get(head.company) } : null}
+        space={head.company ? { name: head.company, mark: symbolByName.get(head.company) } : null}
         size="var(--scope-mark)"
         decorative
       />{#if !words && head.rest > 0}<span class="pick__rest" aria-hidden="true">+{head.rest}</span>{/if}
     {:else}
-      {@render layers()}
+      {#if head.company}
+        <IdentityMark space={{ name: head.company, mark: symbolByName.get(head.company) }} size="var(--scope-mark)" decorative />
+      {:else}
+        {@render layers()}
+      {/if}
       <span class="pick__what space-name">{companyOnly ? head.company : what}</span>
     {/if}
     <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -106,13 +110,36 @@
     </svg>
   {/snippet}
   {#snippet children({ close })}
-    {#if compact}
-      <!-- The voice of a label puts its words in capitals; the company's
-           name stays as spaceName() wrote it (design-system, Identidad). -->
-      <li role="presentation" class="pick__group">
-        {t('scope.group_what', locale)}{#if head.company}{' · '}<span class="space-name">{head.company}</span>{/if}
-      </li>
-    {/if}
+    <li role="none" class="pick__bar">
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked={picked?.kind === 'all'}
+        class="menu__item pick__row pick__row--all"
+        onclick={() => { close(); if (pins.pins.length) onpick([]); }}
+      >
+        {@render layers()}
+        <span class="pick__name">{t('scope.all', locale)}</span>
+        {#if picked?.kind === 'all'}{@render check()}{/if}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu__item pick__row pick__more"
+        aria-label={t('scope.more', locale)}
+        onclick={() => {
+          close(false);
+          door.openPalette();
+        }}>
+        <svg class="pick__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1.75 2.75h12.5L9.5 8.5v4l-3 1V8.5Z" />
+        </svg>
+        <span class="pick__name">{t('scope.more', locale)}</span>
+        <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button>
+    </li>
+    <li role="none" class="pick__scroll">
+      <ul role="group" aria-label={t('scope.group_what', locale)}>
     {#if !picked}
       <li role="none">
         <button
@@ -127,15 +154,15 @@
         </button>
       </li>
     {/if}
-    {#each rows as r, i (r.key)}
+    {#each rows.slice(1) as r, i (r.key)}
       {@const on = picked?.key === r.key}
       <!-- A rule between companies, and before your own spaces. -->
-      {#if r.kind === 'space' || (r.kind === 'personal' && rows[i - 1]?.kind !== 'personal')}
+      {#if r.kind === 'space' || (r.kind === 'personal' && rows[i]?.kind !== 'personal')}
         <li role="separator" class="pick__sep"></li>
       {/if}
       {@const rowSpace = (r.kind === 'space' || r.kind === 'personal') && r.spaceId ? workspaceById.get(r.spaceId) : null}
       {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
-      <li role="none" class:pick__space-item={canEditSpace}>
+      <li role="none" class:pick__space-item={Boolean(rowSpace)}>
         <button
           type="button"
           role="menuitemradio"
@@ -152,12 +179,8 @@
         >
           {#if r.kind === 'space'}
             {@const symbol = r.spaceId ? symbolById.get(r.spaceId) : null}
-            {#if symbol}
-              <IdentityMark variant="full" space={{ name: r.label, mark: symbol }} name={r.label} size="var(--scope-mark)" decorative />
-              <span class="visually-hidden">{r.label}</span>
-            {:else}
-              <span class="pick__name space-name">{r.label}</span>
-            {/if}
+            <IdentityMark space={{ name: r.label, mark: symbol }} size="var(--scope-mark)" decorative />
+            <span class="pick__name space-name">{r.label}</span>
           {:else if r.kind === 'project'}
             <span class="pick__name"
               ><IdentityMark variant="full" {...r.mark} size="var(--pick-icon)" decorative /><span class="visually-hidden">{r.label}</span></span
@@ -171,6 +194,18 @@
           {/if}
           {#if on}{@render check()}{/if}
         </button>
+        {#if rowSpace}
+          <a
+            role="menuitem"
+            class="pick__visit"
+            href="/app/{rowSpace.slug}"
+            aria-label={t('project.open_company', locale, { name: rowLabel(r) })}
+            title={t('project.open_company', locale, { name: rowLabel(r) })}
+            onclick={() => close(false)}
+          >
+            <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-5-5 5 5-5 5"/></svg>
+          </a>
+        {/if}
         {#if canEditSpace && rowSpace && creation}
           <button
             type="button"
@@ -191,23 +226,7 @@
         {/if}
       </li>
     {/each}
-    <li role="separator" class="pick__sep"></li>
-    <li role="none">
-      <button
-        type="button"
-        role="menuitem"
-        class="menu__item pick__row pick__more"
-        aria-label={t('scope.more', locale)}
-        onclick={() => {
-          close(false);
-          door.openPalette();
-        }}>
-        <svg class="pick__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M1.75 2.75h12.5L9.5 8.5v4l-3 1V8.5Z" />
-        </svg>
-        <span class="pick__name">{t('palette.filter_head', locale)}</span>
-        <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
-      </button>
+      </ul>
     </li>
   {/snippet}
 </Menu>
@@ -299,12 +318,30 @@
     .pick__caret, .pick__check {
       margin-inline-start: auto;
     }
-    .pick__caret, .pick__route, .pick__group {
+    .pick__caret, .pick__route {
       color: var(--text-muted);
     }
-    .pick__group {
-      padding: var(--space-xs) var(--space-s);
-      font-size: var(--text-xs);
+    .pick__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: none;
+      gap: var(--space-xs);
+      border-block-end: var(--divider-light);
+    }
+    .pick__bar > button { inline-size: auto; min-inline-size: 0; }
+    .pick__bar .pick__row--all { flex: none; }
+    .pick__bar .pick__more .pick__name { white-space: normal; overflow-wrap: anywhere; }
+    .pick__scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      position: relative;
+      min-block-size: 0;
+    }
+    .pick__scroll > ul { margin: 0; padding: 0; }
+    .pick__scroll .pick__sep:first-child { display: none; }
+    @media (hover: hover) {
+      .pick__space-item:not(:hover, :has(:focus-visible)) .pick__edit { opacity: 0; pointer-events: none; }
     }
     :global(.menu:has(.pick__row)) {
       --pick-icon: 1.5rem; /* project glyph in the switcher */
@@ -362,7 +399,7 @@
       flex: 1 1 auto;
       min-inline-size: 0;
     }
-    .pick__edit {
+    .pick__edit, .pick__visit {
       flex: none;
       display: inline-grid;
       place-items: center;
@@ -380,12 +417,12 @@
       inline-size: 0.9rem;
       block-size: 0.9rem;
     }
-    .pick__edit:focus-visible {
+    .pick__edit:focus-visible, .pick__visit:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
     }
     @media (hover: hover) {
-      :global(.pick:hover), .pick__row:hover, .pick__edit:hover {
+      :global(.pick:hover), .pick__row:hover, .pick__edit:hover, .pick__visit:hover {
         background: var(--bg-box-hover);
       }
       .pick__edit:hover {

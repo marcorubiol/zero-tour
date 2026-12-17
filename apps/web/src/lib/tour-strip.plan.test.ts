@@ -5,7 +5,7 @@
  * project's; a performance and two days with something; one ficha per city.
  */
 import { describe, expect, test } from 'vitest';
-import { partFirst, planTours, tourMarks, type PlanTour, type TourLine, type TourStop } from './tour-strip';
+import { partFirst, planTours, tourStrip, tourMarks, type PlanTour, type TourLine, type TourStop } from './tour-strip';
 import type { DateEvent, PerformanceEvent } from './month-events';
 
 const TZ = 'Europe/Madrid';
@@ -241,5 +241,34 @@ describe('planTours: a trip into a loose ficha of its city (225)', () => {
   test('on the ficha\'s first day too; a trip elsewhere, or the day before, stays a trip', () => {
     const p = plan([], [...residency, trip('2027-01-10', 'girona', GI), trip('2027-01-09', 'Girona', GI), trip('2027-01-15', 'Figueres', GI)]);
     expect(p.loose.map((x) => (x.t === 'leg' ? `→${x.to}@${x.day.slice(8)}` : `${x.city}:${x.trips?.length ?? 0}`))).toEqual(['→Girona@09', 'Girona:1', '→Figueres@15']);
+  });
+});
+
+describe('personal tour choices', () => {
+  const first = '2027-01-15', middle = '2027-01-16', last = '2027-01-17';
+  const performances = [perf(first, 'Canet de Mar'), perf(middle, 'Canet de Mar'), perf(last, 'Carmen')];
+  const { marks, names } = tourMarks({ performances, dates: [], viewerTz: TZ, me: null }, { everyone: true });
+  const key = 'project:pr-vr';
+  test('a suggestion needs confirmation for its exact span', () => {
+    expect(planTours(marks, names).tours[0].status).toBe('suggested');
+    const rule = {key, first, last, action: 'confirm' as const};
+    expect(planTours(marks, names, [rule]).tours[0].status).toBe('confirmed');
+    expect(planTours(marks, names, [{...rule, first: middle}]).tours[0].status).toBe('suggested');
+  });
+  test('a recorded return ends an inferred trip but respects the company’s explicit line', () => {
+    const dates = [trip(middle, 'Barcelona', { travel_direction: 'return' })];
+    const inferred = tourMarks({ performances, dates, viewerTz: TZ, me: null }, { everyone: true });
+    expect(planTours(inferred.marks).tours).toHaveLength(0);
+    expect(tourStrip(inferred.marks, last)).toBeNull();
+    expect(plan(performances, dates).tours[0]).toMatchObject({ first, last, status: 'confirmed' });
+  });
+  test('a night at home can split the run while preserving all the bookings', () => {
+    const rule = {key, first, last, action: 'separate' as const, after: middle};
+    expect(tourStrip(marks, last, null, names, last, [rule])).toBeNull();
+    const plan = planTours(marks, names, [rule]);
+    expect(plan.tours).toHaveLength(0);
+    expect(plan.loose.flatMap(p => p.marks)).toHaveLength(3);
+    expect(planTours(marks, names, [{...rule, key:'project:another'}]).tours).toHaveLength(1);
+    expect(planTours(marks, names, [{...rule, after: undefined}]).tours).toHaveLength(0);
   });
 });

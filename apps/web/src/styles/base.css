@@ -554,15 +554,13 @@
   }
 
   .btn--secondary {
-    /* ADR-349 § 1.4: a secondary action is a button you recognise, its own
-       paper and a firm edge, its word in ink; not a hairline round a grey. */
-    --btn-background: var(--bg-ultra-light);
-    --btn-background-hover: var(--bg-box);
+    /* Let secondary actions recede beside the solid primary. */
+    --btn-background: color-mix(in oklch, var(--text-color) 6%, var(--bg-ultra-light));
+    --btn-background-hover: color-mix(in oklch, var(--text-color) 11%, var(--bg-ultra-light));
     --btn-text-color: var(--text-color);
     --btn-text-color-hover: var(--heading-color);
-    --btn-border-color: var(--border-color-dark);
-    --btn-border-color-hover: var(--text-muted);
-    box-shadow: var(--shadow-card-rest);
+    --btn-border-color: var(--border-color-light);
+    --btn-border-color-hover: var(--border-color-dark);
   }
   .btn--secondary:disabled:not(.btn--loading) {
     box-shadow: none;

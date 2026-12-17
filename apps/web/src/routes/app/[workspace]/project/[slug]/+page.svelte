@@ -30,15 +30,12 @@
     activeProjectsQueryOptions,
     allLinesQueryOptions,
   } from '$lib/nav-queries';
-  import RecordHead, { type RecordTool } from '$lib/components/RecordHead.svelte';
+  import ProjectCover from '$lib/components/project/ProjectCover.svelte';
   import Button from '$lib/components/Button.svelte';
-  import ShowBanner from '$lib/components/ShowBanner.svelte';
-  import { accentVarFor } from '$lib/utils/accent';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import CastPanel from '$lib/components/CastPanel.svelte';
   import { scrollWhenNamed } from '$lib/thread-reading.svelte';
-  import ProjectIdentityPopover from '$lib/components/ProjectIdentityPopover.svelte';
   import RelationshipStub from '$lib/components/RelationshipStub.svelte';
   import { projectStepsQueryOptions } from '$lib/relation-stub';
   import MissingBand from '$lib/components/MissingBand.svelte';
@@ -335,11 +332,7 @@
     return out;
   });
 
-  // «Ficha pública · Dossier», in the head: the public sheet and the rider
-  // live in their tab.
-  let headTools = $derived<RecordTool[]>(
-    project ? [{ label: t('project.public_sheet', locale), href: tabHref('rider'), testid: 'project-public-link' }] : [],
-  );
+  let company = $derived($workspacesQuery.data?.items.find((w) => w.id === workspaceId));
 
   // The context column stands at the right from the wide cut; under it the
   // page is one column and Resumen lists the open lines itself.
@@ -367,13 +360,6 @@
 {/snippet}
 
 {#snippet resumen()}
-  {#if project && project.description?.trim()}
-    <div class="project__cover">
-      <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="strip" />
-      <p class="project__about" data-testid="project-description">{project.description}</p>
-    </div>
-  {/if}
-
   {#if salaRows.length > 0}
     <!-- What comes next, at a glance; the whole list is the Bolos tab. -->
     <section class="project__block" aria-label={t('project.next_bolos', locale)} data-testid="project-next-bolos">
@@ -518,28 +504,29 @@
 {/snippet}
 
 <article class="record project" aria-busy={projectLoading}>
-  <RecordHead crumbs={[]} title={projectLoading ? '…' : displayName} tools={headTools}>
-    {#snippet mark()}
-      {#if project}<ProjectIdentityPopover {project} {siblings} size="30px" editable={canEditProject} />{/if}
-    {/snippet}
-    {#snippet facts()}
-      {#if project}
-        <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
-        {#if project.starts_on || project.ends_on}
-          <span
-            >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
-              → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
-          >
-        {/if}
-        {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
-        <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
-        {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
-      {/if}
-    {/snippet}
-    {#snippet band()}
-      <MissingBand items={missingItems} {locale} />
-    {/snippet}
-  </RecordHead>
+  {#if project && company}
+    {#key project.id}
+      <ProjectCover {project} {company} {siblings} editable={canEditProject} publicHref={tabHref('rider')}>
+        {#snippet facts()}
+          {#if project}
+            <StateBadge label={projectStatusLabel(project.status)} tone={statusTone} />
+            {#if project.starts_on || project.ends_on}
+              <span
+                >{#if project.starts_on}{formatDate(project.starts_on)}{/if}{#if project.starts_on && project.ends_on}
+                  → {/if}{#if project.ends_on}{formatDate(project.ends_on)}{/if}</span
+              >
+            {/if}
+            {#if project.outdoor}<span data-testid="project-fact-outdoor">{t('sun.outdoor', locale)}</span>{/if}
+            <!-- «¿Cómo va la gira?» (ADR-177 § 4): the facts line with money. -->
+            {#each factsLine as fact (fact)}<span data-testid="project-fact">{fact}</span>{/each}
+          {/if}
+        {/snippet}
+      </ProjectCover>
+    {/key}
+    <MissingBand items={missingItems} {locale} />
+  {:else}
+    <h1 class="lenshead__title">{projectLoading ? '…' : displayName}</h1>
+  {/if}
   <ProjectTabs tabs={tabItems} active={tab} label={t('project.tabs', locale)} onselect={selectTab} />
 
   <div class="project__body">
@@ -567,18 +554,6 @@
   @layer components {
     .project {
       gap: var(--space-m);
-    }
-
-    .project__cover :global(.show-banner) {
-      border-radius: var(--radius-m);
-    }
-    .project__about {
-      margin: var(--space-s) 0 0;
-      max-inline-size: var(--calm-measure);
-      font-size: var(--text-s);
-      line-height: var(--text-line-height);
-      overflow-wrap: anywhere;
-      white-space: pre-line;
     }
 
     /* Without an event or follow-up, ChatRow puts the relationship in

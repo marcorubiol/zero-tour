@@ -13,13 +13,17 @@
    * chroma stays 0) repaint automatically at 0 KB network cost.
    */
   import type { Snippet } from 'svelte';
-  import { showMotifFor } from '$lib/show-motif';
+  import { showMotifFor, type ShowMotifKind } from '$lib/show-motif';
+  import { coverChoice } from '$lib/show-cover';
 
   interface Props {
     /** Show accent as a CSS value (`accentVarFor(project)`). Null renders neutral paper while loading. */
     accent?: string | null;
     /** Stable key (`slug` or `id`) driving the deterministic scenic/theatrical artwork. */
     seed?: string | null;
+    projectId?: string | null;
+    /** A local preview can also explicitly reset to the automatic motif. */
+    preview?: ShowMotifKind | null;
     /** `hero`: full editorial cover; `card`: illustrated card header with content inside; `strip`: decorative band. */
     variant?: 'hero' | 'card' | 'strip';
     children?: Snippet;
@@ -28,13 +32,17 @@
     stage?: Snippet;
   }
 
-  let { accent = null, seed = null, variant = 'hero', children, stage }: Props = $props();
+  let { accent = null, seed = null, projectId, preview, variant = 'hero', children, stage }: Props = $props();
 
-  let motif = $derived(showMotifFor(seed));
+  let motif = $derived.by(() => {
+    const auto = showMotifFor(seed);
+    const kind = preview !== undefined ? preview : projectId ? coverChoice(projectId) : null;
+    return kind ? { ...auto, kind } : auto;
+  });
   // Gallery cards fill the frame with the scene, without the hero's text margin.
   let artworkOnly = $derived(variant === 'card' && !children);
   let motifTransform = $derived(
-    motif.flip ? `translate(${motif.shiftX} 0)` : `translate(${Math.round(motif.shiftX * 0.6)} 0)`,
+    `translate(${Math.max(0, Math.round(motif.shiftX * (motif.flip ? 1 : 0.6)))} 0)`,
   );
 </script>
 
@@ -314,13 +322,13 @@
       inline-size: 100%;
       block-size: 100%;
       display: block;
-      transform-origin: 78% 50%;
-      transition: transform var(--duration-slow) var(--ease-snappy);
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      .show-banner--hero:hover .show-banner__svg,
-      .show-banner--card:hover .show-banner__svg {
-        transform: scale(1.028);
+      .art__glow { transition: transform var(--duration-slow) var(--ease-snappy); }
+      .show-banner--hero:hover .art__glow,
+      .show-banner--card:hover .art__glow,
+      :global(.pcard:hover) .art__glow {
+        transform: translateX(-0.625rem);
       }
     }
 

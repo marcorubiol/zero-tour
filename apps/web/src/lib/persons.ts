@@ -24,6 +24,9 @@ export interface CreatedPerson {
 
 /** What a picker offers: a person id and the name it shows. */
 export interface PersonOption {
+  /** Optional context for a gig's team picker. Never used as a person's name. */
+  roleLabel?: string;
+  onProject?: boolean;
   person_id: string;
   full_name: string;
 }
@@ -44,8 +47,8 @@ export function matchPeople<T extends PersonOption>(
   if (!want) return { matches: [...options], canAdd: false };
   const words = want.split(' ');
   const matches = options.filter((o) => {
-    const name = fold(o.full_name);
-    return words.every((w) => name.includes(w));
+    const searchable = fold(o.roleLabel ? o.full_name + ' ' + o.roleLabel : o.full_name);
+    return words.every((w) => searchable.includes(w));
   });
   return { matches, canAdd: !options.some((o) => fold(o.full_name) === want) };
 }

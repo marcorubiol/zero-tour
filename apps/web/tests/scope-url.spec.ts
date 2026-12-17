@@ -155,11 +155,14 @@ test('a scope change on a person opened from Conversations lands back on Convers
   await waitForLoaded(page);
 
   // Off a lens the field is still there (ADR-202 § 12): the scope changes
-  // from its search, «show only» on the space's row.
+  // from its search. This space is already selected, so the same action
+  // removes that filter. The admin's name starts with the same two words.
   await page.locator('.field__open').click();
   const search = searchDialog(page);
   await search.getByRole('combobox').fill('playwright');
-  await search.getByRole('button', { name: /^Show only .*playwright/i }).first().click();
+  const company = search.locator('.cmdk__row').filter({ has: page.getByTestId('cmdk-edit-space') }).filter({ hasText: /playwright staging/i }).first();
+  await company.getByRole('option').hover();
+  await company.getByRole('button', { name: 'Clear filter', exact: true }).click();
   await page.waitForURL(/\/app\/conversations/, { timeout: 10000 });
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Conversations', exact: true })).toHaveAttribute(
     'aria-current',
@@ -230,7 +233,7 @@ for (const width of [1440, 390] as const) {
       // What you see only: the account has its own menu (ADR-306).
       await expect(page.getByRole('menuitemradio', { name: 'All', exact: true })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: 'All settings' })).toHaveCount(0);
-      await expect(page.getByRole('menuitem', { name: /^Show only/ })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^Find and filter/ })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(pick).toHaveAttribute('aria-expanded', 'false');
       await expect(pick).toBeFocused();

@@ -232,7 +232,7 @@
     <div class="ficha__card-scroll">
       <div class="ficha__pin" class:grain={leans} data-testid="ficha-pin">
         {#if project}
-          <div class="ficha__art"><ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" /></div>
+          <div class="ficha__art"><ShowBanner projectId={project.id} seed={project.slug} accent={accentVarFor(project)} variant="strip" /></div>
         {/if}
         {@render headOf()}
         {@render subOf()}

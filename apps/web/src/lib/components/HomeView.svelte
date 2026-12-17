@@ -49,6 +49,7 @@
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import StateBadge from '$lib/components/StateBadge.svelte';
+  import Menu from '$lib/components/Menu.svelte';
   import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
   import { managesSpaceIn, writesSpaceIn } from '$lib/workspace-role';
 
@@ -144,10 +145,9 @@
   // left with tarea 135: the trade in Ajustes is what says how Zerø Tour speaks.
   let spaceKicker = $derived(currentWorkspace?.city ?? '');
 
-  // The space is the root of its records: its address is the kind alone,
-  // with the space's dot (RecordHead).
+  // The space uses its own symbol. Hues identify its shows.
   let crumbs = $derived(
-    currentWorkspace ? [{ label: t('workspace.label', locale), accent: accentVarFor(currentWorkspace) }] : [],
+    currentWorkspace ? [{ label: t('workspace.label', locale) }] : [],
   );
 </script>
 
@@ -162,8 +162,32 @@
       {crumbs}
       title={spaceName(currentWorkspace.name)}
       spaceTitle
-      tools={canManageSpace ? [{ label: t('person.edit', locale), onclick: () => (editOpen = true), testid: 'space-edit' }] : []}
     >
+      {#snippet mark()}
+        <IdentityMark space={{ name: currentWorkspace?.name, mark: currentWorkspace?.mark_url }} size="2rem" decorative />
+      {/snippet}
+      {#snippet actions()}
+        {#if canManageSpace}
+          <Menu
+            triggerClass="btn--quiet btn--s"
+            label={t('project.configuration', locale)}
+            triggerAttrs={{ 'data-testid': 'space-actions' }}
+          >
+            {#snippet children({ close })}
+              <li role="none">
+                <button type="button" class="menu__item" role="menuitem" data-testid="space-edit" onclick={() => { close(false); editOpen = true; }}>
+                  {t('workspace.edit_title', locale)}
+                </button>
+              </li>
+              <li role="none">
+                <a role="menuitem" class="menu__item" href="/app/{workspaceSlug}/settings?section=space#mark" onclick={() => close(false)}>
+                  {t('settings.mark_kicker', locale)}
+                </a>
+              </li>
+            {/snippet}
+          </Menu>
+        {/if}
+      {/snippet}
       {#snippet facts()}
         {#if spaceKicker}<span>{spaceKicker}</span>{/if}
       {/snippet}
@@ -194,7 +218,7 @@
         {@const showAccent = unit.mark?.accent ?? accentVarFor(unit)}
         {@const dateRange = projectDateRange(raw)}
         <article class="pcard" style={`--c: ${showAccent}`}>
-          <ShowBanner variant="card" accent={showAccent} seed={unit.slug || unit.id} />
+          <ShowBanner projectId={unit.id} variant="card" accent={showAccent} seed={unit.slug || unit.id} />
           <div class="pcard__head">
             <div class="pcard__kicker">
               <span>{t('hall.project_tag', locale, undefined, tradeFor(unit.workspaceId))}</span>
@@ -277,8 +301,7 @@
       position: relative;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-row: span 3;
-      grid-template-rows: subgrid;
+      grid-template-rows: auto auto 1fr;
       row-gap: 0;
       min-inline-size: 0;
       overflow: hidden;

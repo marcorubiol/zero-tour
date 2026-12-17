@@ -30,7 +30,7 @@ export type EditableProject = {
 export type ProjectIdentity = Pick<
 	EditableProject,
 	'name' | 'accent' | 'initials' | 'icon' | 'mark_mode' | 'mark_url' | 'mark_style'
-> & { slug: string | null };
+> & { slug: string | null; id?: string };
 
 /**
  * A sibling the identity editor checks against: its monogram (case-exact

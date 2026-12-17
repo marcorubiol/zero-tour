@@ -38,6 +38,32 @@ async function sweep(page: Page, wsId: string) {
   }, { wsId });
 }
 
+test('the first paint keeps the reading column while the rail downloads', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => (release = resolve));
+  await page.route('**/shell/ScopeRail.svelte*', async route => {
+    await gate;
+    await route.continue();
+  });
+  const main = page.locator('.shell__main');
+  try {
+    await page.goto(DESK, { waitUntil: 'domcontentloaded' });
+    await expect(main).toBeVisible();
+    await expect(page.locator('.shell > .rail')).toHaveCount(0);
+    const before = (await main.boundingBox())!;
+    expect(before.x).toBeGreaterThan(150);
+    release();
+    await expect(page.locator('.shell > .rail')).toBeVisible();
+    const after = (await main.boundingBox())!;
+    expect(after.x).toBe(before.x);
+    expect(after.width).toBe(before.width);
+    expect(after.y).toBe(before.y);
+  } finally {
+    release();
+  }
+});
+
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Desk — the dashboard (ADR-117)', () => {
@@ -360,7 +386,7 @@ test.describe('Desk — the dashboard (ADR-117)', () => {
         /^\/app\/(?:[\w-]+\/performance\/[\w-]+|planner\?view=day&d=\d{4}-\d{2}-\d{2}|today\?peek=date\/[0-9a-f-]{36})$/,
       );
       expect(await tiles.count()).toBeLessThanOrEqual(10);
-      await expect(page.getByTestId('desk-tile-planner')).toHaveAttribute('href', '/app/planner');
+      await expect(page.getByTestId('desk-tile-planner')).toHaveCount(0);
     }
     // Hoy no longer waits for «nos toca» (ADR-315): its replies land after the
     // page has loaded, in the place kept for them.
@@ -412,8 +438,8 @@ test.describe('Desk — the dashboard (ADR-117)', () => {
     }
     const rest = page.getByTestId('desk-coming-open');
     if ((await rest.count()) > 0) {
-      await expect(rest).toContainText(/still to do/);
-      await expect(rest.locator('a')).toHaveAttribute('href', '/app/planner?view=agenda');
+      await expect(rest).toContainText(/to close/);
+      await expect(rest.locator('a')).toHaveAttribute('href', '/app/planner?view=agenda&todo=1');
     }
   });
 
@@ -448,8 +474,7 @@ test.describe('Desk — the dashboard (ADR-117)', () => {
     const tiles = page.getByTestId('desk-tile');
     expect(await tiles.count()).toBeLessThanOrEqual(10);
     if ((await tiles.count()) > 0) {
-      await expect(page.getByTestId('desk-tile-planner')).toHaveAttribute('href', '/app/planner');
-      await expect(page.getByTestId('desk-coming-head-planner')).toBeVisible();
+      await expect(page.getByTestId('desk-tile-planner')).toHaveCount(0);
       const strip = await page.getByTestId('desk-coming').evaluate((el) => [getComputedStyle(el).overflowX, getComputedStyle(el).scrollSnapType]);
       expect(strip).toEqual(['auto', 'x mandatory']);
     }

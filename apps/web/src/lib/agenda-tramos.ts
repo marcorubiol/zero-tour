@@ -2,18 +2,14 @@
  * LA AGENDA EN TRES DISTANCIAS (ADR-332 § 4), pure and tested: what the
  * Agenda draws, in a fixed order, from the period's tours (`planTours`).
  * - Ahora: today's full piece (the page's, not here).
- * - «Lo siguiente»: the next tour or loose thing, open. A tour still running
- *   today is the next one: it is what comes.
- * - «Después»: one line per tour or loose thing, and the named holes between
- *   them: free runs of two days or more, the company closed, and (with
- *   «Quién falta» on) each person's absence in its place in time.
+ * - «Lo siguiente»: every entry beginning on the next working day.
+ * - «Después»: later entries, closures and absences. Only a tour names its days off.
  * What ended before today waits above, for the reader going up (`before`, ADR-340).
  */
 import { partFirst, partLast, type PlanEntry, type PlanTour, type PlanTours } from './tour-strip';
 
 export type AgendaLine =
   | { t: 'entry'; key: string; day: string; entry: PlanEntry }
-  | { t: 'free'; key: string; day: string; nights: number }
   | { t: 'closed'; key: string; day: string; from: string; to: string }
   | { t: 'away'; key: string; day: string; id: string; from: string; to: string };
 
@@ -24,14 +20,13 @@ export interface AgendaDistances {
   before: AgendaLine[];
   /** «Lo siguiente»: the next tour or loose thing; null when nothing comes. */
   next: PlanEntry | null;
+  nextEntries: PlanEntry[];
+  restDays: string[];
   /** «Después», in time order. */
   after: AgendaLine[];
   /** The absences inside a tour's days, said inside it (by `tourKey`), not as a line of their own. */
   tourAways: Map<string, AwayLine[]>;
 }
-
-/** Holes named from this many free days on («3 días libres»); one day is no news. */
-export const AGENDA_FREE_MIN = 2;
 
 export interface AgendaDistanceInput {
   plan: PlanTours;
@@ -51,34 +46,22 @@ export const tourKey = (t: PlanTour): string => `${t.key}:${t.first}`;
 const entryKey = (e: PlanEntry): string => (e.t === 'tour' ? `t:${e.key}:${e.first}` : e.t === 'leg' ? `l:${e.day}:${e.to ?? ''}` : `s:${e.first}:${e.city ?? ''}:${e.marks[0]?.ref?.id ?? ''}`);
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 /** Ties in a day: what describes the time (an absence, a closure, a hole) before what fills it. */
-const RANK: Record<AgendaLine['t'], number> = { away: 0, closed: 1, free: 2, entry: 3 };
+const RANK: Record<AgendaLine['t'], number> = { away: 0, closed: 1, entry: 2 };
 
-/**
- * A HOLE IS THE DAYS NOBODY IS MISSING IN IT (one rule, the Agenda's and the
- * Month's): an absence takes its days out of a hole; what is left of
- * `AGENDA_FREE_MIN` days or more is named. Without absences, the holes as they
- * come (those of two days or more).
- */
-export function freeRuns(
+/** Only name a free day between tour stops, excluding other work and absences. */
+export function tourRestDays(
+  tours: readonly PlanTour[],
   gaps: readonly { from: string; nights: number }[],
-  absences: readonly { from: string; to: string }[] = [],
-): { from: string; to: string; nights: number }[] {
-  const out: { from: string; to: string; nights: number }[] = [];
-  for (const g of gaps) {
-    if (g.nights < AGENDA_FREE_MIN) continue;
-    const to = addDays(g.from, g.nights - 1);
-    let run: string[] = [];
-    const flush = () => {
-      if (run.length >= AGENDA_FREE_MIN) out.push({ from: run[0], to: run[run.length - 1], nights: run.length });
-      run = [];
-    };
-    for (let d = g.from; d <= to; d = addDays(d, 1)) {
-      if (absences.some((a) => a.from <= d && d <= a.to)) flush();
-      else run.push(d);
+  absences: readonly { from: string; to: string }[],
+): string[] {
+  const days: string[] = [];
+  for (const { from, nights } of gaps) {
+    for (let i = 0; i < nights; i++) {
+      const day = addDays(from, i);
+      if (tours.some((t) => t.first < day && day < t.last) && !absences.some((a) => a.from <= day && day <= a.to)) days.push(day);
     }
-    flush();
   }
-  return out;
+  return days;
 }
 
 export function agendaDistances({ plan, today, gaps = [], closures = [], absences = [], from: start = today }: AgendaDistanceInput): AgendaDistances {
@@ -98,17 +81,13 @@ export function agendaDistances({ plan, today, gaps = [], closures = [], absence
     }
   }
   const next = future[0] ?? null;
-  const after: AgendaLine[] = future.slice(1).map(line);
-
-  const inTour = (from: string, to: string) => plan.tours.some((t) => t.first <= to && from <= t.last);
+  // Keep the entire first date together even when several companies are visible.
+  const starts = (e: PlanEntry) => partFirst(e) < today ? today : partFirst(e);
+  const nextEntries = next ? future.filter((e) => starts(e) === starts(next)) : [];
+  const after: AgendaLine[] = future.slice(nextEntries.length).map(line);
+  const restDays = tourRestDays(plan.tours, gaps, absences);
   const from = (d: string) => (d < today ? addDays(today, 1) : d);
   const people = absences.filter((a) => a.to > today);
-  for (const g of gaps) {
-    // A gap before the next commitment cannot be listed under «Después».
-    if (next && g.from <= partLast(next)) continue;
-    if (inTour(g.from, addDays(g.from, g.nights - 1))) continue;
-    for (const r of freeRuns([g], people)) after.push({ t: 'free', key: `f:${r.from}`, day: r.from, nights: r.nights });
-  }
   for (const c of closures) if (c.to > today) after.push({ t: 'closed', key: `c:${c.id}`, day: from(c.from), from: c.from, to: c.to });
   const tourAways = new Map<string, AwayLine[]>();
   for (const a of people) {
@@ -119,5 +98,5 @@ export function agendaDistances({ plan, today, gaps = [], closures = [], absence
     else after.push(away);
   }
   after.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : RANK[a.t] - RANK[b.t]));
-  return { before, next, after, tourAways };
+  return { before, next, nextEntries, restDays, after, tourAways };
 }

@@ -41,6 +41,7 @@
   import { startTarget, type StartPhase } from '$lib/first-day';
   import BlockHead from '$lib/components/BlockHead.svelte';
   import DeskDay from '$lib/components/desk/DeskDay.svelte';
+  import { tourPreferences } from '$lib/tour-preferences.svelte';
   import { TOUR_REACH, focusTourDay, isRealClosedTour, tourBolosToClose, tourDayShown, tourMarks, tourStrip, type TourLine, type TourStripDay } from '$lib/tour-strip';
   import { seasonRecord, seasonRecordDue, seasonToRecord } from '$lib/season-record';
   import { peekHref } from '$lib/peek';
@@ -114,7 +115,7 @@
   import { ensureSetAside, putAside, setAside } from '$lib/set-aside.svelte';
   import { agendaDay, agendaPoints, dayAgenda, theirTrips } from '$lib/day-agenda';
   import { createPulseFeeds, pulseSlipContext } from '$lib/pulse-feeds.svelte';
-  import { perfDayKey, perfWorkspaceId, type DateEvent, type PerformanceEvent, type SlipKind } from '$lib/month-events';
+  import { plannerConflicts, perfDayKey, perfWorkspaceId, type DateEvent, type PerformanceEvent, type SlipKind } from '$lib/month-events';
   import { clashesInSeason, seasonWindow } from '$lib/season';
   import { createPlannerEngine } from '$lib/planner-engine.svelte';
   import { seasonAvailabilityQueryOptions } from '$lib/planner-feeds.svelte';
@@ -479,7 +480,7 @@
       { tourLines, stays: hoyStays },
     );
     // Until 5h the night is yesterday's: a tour does not close at midnight.
-    return tourStrip(marks, today, selectedTourDay, names, operativeDay(clockNow, viewerTz));
+    return tourStrip(marks, today, selectedTourDay, names, operativeDay(clockNow, viewerTz), tourPreferences.rules);
   });
   /* «Última de la gira» (tarea 212): a tour that goes on past what the
      strip draws has no last day among them. */
@@ -1058,6 +1059,21 @@
         };
       });
   }
+  // Check all visible spaces, including dates outside the current project filter.
+  let conflictingCalls = $derived.by(() => {
+    const ids = new Set<string>();
+    if (!me) return ids;
+    const calls = new Set(convocations().map(c => c.id));
+    if (calls.size < 2) return ids;
+    const { conflicts } = plannerConflicts(feeds.performances, feeds.dates, seasonBlocks, viewerTz);
+    for (const clash of conflicts) {
+      if ((clash.severity === 'blackout' && !clash.person_ids.length) || clash.person_ids.includes(me)) {
+        for (const id of clash.event_ids) if (calls.has(id)) ids.add(id);
+      }
+    }
+    return ids;
+  });
+
   async function answer(item: DeskItem, state: 'going' | 'not_going') {
     if (!item.convocation || !me) return;
     try {
@@ -1292,7 +1308,11 @@
   // blocks («El día» and «Lo que viene») have data, without waiting on the
   // slower «Te espera» reads below the fold.
   $effect(() => {
-    if (feeds.settled && $workspacesQuery.isSuccess) bootDone();
+    if (feeds.settled && !scopeUnresolved && $workspacesQuery.isSuccess) {
+      // Let the browser lay out the resolved scope before revealing the desk.
+      const frame = requestAnimationFrame(bootDone);
+      return () => cancelAnimationFrame(frame);
+    }
   });
 
   // ── Header: the piece says the day (ADR-202 § 3, ADR-203 § 1) ─────────
@@ -1793,6 +1813,7 @@
           aside={split.aside}
           old={split.old}
           onaside={setAside.ready ? setRowAside : undefined}
+          {conflictingCalls}
           onanswer={answer}
           oncalendarproposal={handleCalendarProposal}
         />

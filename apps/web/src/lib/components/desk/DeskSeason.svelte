@@ -9,8 +9,8 @@
    * «Choques», in red as there; Conversations:
    * its overview; Cuentas: `moneyPosition`), and it opens the lens.
    *
-   * Never empty: a door is still a door at zero, but a zero is not news, so
-   * it is said small and in the faint ink; the big figure is for what is
+   * Hide the band once all sources report no activity. Inside a mixed band,
+   * a zero is small and in faint ink; the big figure is for what is
    * there (ADR-154). While loading, a `·` holds the figure's
    * place. A door whose lens failed says so alone. Cuentas exists only with
    * `read:money`: without it, no trace. A lens the space does not use
@@ -56,6 +56,11 @@
       .join(' · '),
   );
   let foldOpen = $state(false);
+  // Only fold away known zeros. A failed or pending read is never a zero.
+  let empty = $derived(!record &&
+    (!planner || (planner.value && !planner.errored && !planner.value.confirmed && !planner.value.holds && !planner.value.travel && !planner.value.clashes)) &&
+    (!conversations || (conversations.value && !conversations.errored && !conversations.value.holds && !conversations.value.live && !conversations.value.due)) &&
+    (!money || (money.value && !money.errored && money.value.nothingOwed && !money.value.overdueCount)));
 </script>
 
 {#snippet doorsBody()}
@@ -134,6 +139,7 @@
   </div>
 {/snippet}
 
+{#if !empty}
 <section class="dband season" aria-labelledby="desk-season-h" data-testid="desk-season">
   {#if folded}
     <Fold word={t('desk.band_season', locale)} {keeps} bind:open={foldOpen} id="desk-season-h" testid="desk-season-fold">
@@ -144,6 +150,7 @@
   {@render doorsBody()}
   {/if}
 </section>
+{/if}
 
 <style>
   @layer components {
@@ -170,6 +177,8 @@
   }
   .doors--horizontal .door {
     grid-column: auto;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'lens arrow' 'n n' 'txt txt';
     align-content: start;
@@ -262,6 +271,11 @@
     font-weight: 600;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
+  }
+  .door__n.figure--zero {
+    font-size: var(--text-m);
+    font-weight: 500;
+    color: var(--text-faint);
   }
   .door__n--na {
     color: var(--text-faint);

@@ -136,7 +136,14 @@ async function run(page: Page, v: View, phone: boolean) {
     page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-day]')].map((e) => e.dataset.day ?? '').sort()[0] ?? '');
   const opened = await firstDay();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
-  expect(opened >= addDays(today, -7), 'the view opened already loaded backwards').toBe(true);
+  if (v.name === 'route' || v.name === 'board') {
+    // Folded views open the whole month from its first Monday, even on the 31st.
+    const first = today.slice(0, 7) + '-01';
+    const offset = (new Date(first + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    expect(opened, 'the route opens on the Monday containing the first').toBe(addDays(first, -offset));
+  } else {
+    expect(opened >= addDays(today, -7), 'the view opened already loaded backwards').toBe(true);
+  }
   // The look ahead may probe forwards on its own; nothing probes backwards.
   const backwards = asked.filter((u) => /limit=1/.test(u) && (new URL(u).searchParams.get('to') ?? '9999') < opened);
   expect(backwards, 'opening probed the past').toHaveLength(0);

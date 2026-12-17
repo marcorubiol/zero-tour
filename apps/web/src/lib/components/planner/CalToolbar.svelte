@@ -7,6 +7,7 @@
    * flags) and the URL-sync semantics; this component only renders values
    * and reports gestures up through callbacks.
    */
+  import { tourPreferences } from '$lib/tour-preferences.svelte';
   import TransportIcon from '$lib/components/TransportIcon.svelte';
   import type { Snippet } from 'svelte';
   import Menu from '$lib/components/Menu.svelte';
@@ -166,27 +167,15 @@
     </button>
   {/if}
 
-  <!-- `＋ date` writes; everything else in this row reads. Outlined since S5
-       (ADR-282): the one filled button is the frame's «+». It says WHAT it makes — a bare `+` in a planner is the
-       one glyph that could mean anything the app can create — and it sits at
-       the row's own height, because a control that outgrows its band starts
-       announcing itself instead of waiting to be used. -->
-  {#if onCreate}
-    <!-- On a phone the word is not drawn (the row holds the views and the two
-         acts, ADR-145 fase 2); it is still the button's name, heard. -->
-    <button type="button" class="cal__add hit" onclick={onCreate}
-      >＋ <span class="cal__add-word" aria-hidden="true">{t('planner.date_word', locale)}</span><span
-        class="visually-hidden">{t('planner.date_word', locale)}</span
-      ></button
-    >
-  {/if}
   <Menu
     align="end"
     triggerClass="cal__kebab hit"
     label={t('planner.more', locale)}
     items={[
+      ...(onCreate ? [{ label: t('palette.new_date', locale), onclick: onCreate }] : []),
       ...(onPolls ? [{ label: t('poll.menu_entry', locale), onclick: onPolls }] : []),
       { label: t('planner.read_marks', locale), onclick: onReadMarks },
+      ...(tourPreferences.rules.length ? [{ label: t('planner.tour_restore', locale), onclick: () => tourPreferences.reset() }] : []),
       ...(onFeed ? [{ label: t('planner.feed', locale), onclick: onFeed }] : []),
       ...(canBlackout
         ? [
@@ -364,7 +353,7 @@
       gap: var(--space-xs);
       block-size: var(--control-size-m);
       padding-inline: var(--space-s);
-      border: var(--line-hairline) solid var(--border-color-dark);
+      border: 0;
       border-radius: var(--radius);
       background: transparent;
       color: var(--text-color);
@@ -381,8 +370,8 @@
       font-weight: 600;
     }
     @media (hover: hover) {
-      .cal__add:hover {
-        border-color: var(--text-muted);
+      .cal__add:not([aria-pressed='true']):hover {
+        background: var(--bg-hover);
       }
     }
     /* The kebab lives inside `Menu`, so it is reached through its
@@ -433,7 +422,7 @@
         flex: 1 1 auto;
       }
       .cal__views .cal__view {
-        flex: 1 1 0;
+        flex: 1 1 auto;
         min-inline-size: 0;
         min-block-size: var(--control-size-s);
         padding-inline: var(--space-xs);
@@ -443,6 +432,7 @@
       .cal__views .cal__view--on[aria-pressed='true'] {
         font-size: var(--text-xs);
       }
+      .cal__travel .cal__add-word { display: none; }
       .cal__aside {
         margin-inline-start: 0;
         margin-inline-end: auto;

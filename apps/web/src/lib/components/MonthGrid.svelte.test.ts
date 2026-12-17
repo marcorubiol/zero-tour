@@ -110,18 +110,14 @@ describe('MonthGrid — crear en el día de la celda', () => {
     expect(headOf('2026-12-01').textContent).toMatch(/Diciembre/);
   });
 
-  it('a hole is named where it starts, «hasta» its end when it leaves the week (ADR-332 § 3)', () => {
+  it('intervals outside a tour leave the calendar clear', () => {
     const { container } = mount({
       gaps: [
         { from: '2026-11-24', to: '2026-11-26', nights: 3 },
         { from: '2026-11-27', to: '2026-12-04', nights: 8 },
       ],
-      gapLabel: (n: number, until: string | null) => `${n} días libres${until ? ` hasta el ${until}` : ''}`,
     });
-    const free = [...container.querySelectorAll<HTMLElement>('[data-testid="month-free"]')];
-    expect(free.map((f) => f.querySelector('.cal__free-l')?.textContent)).toEqual(['3 días libres', '8 días libres hasta el 2026-12-05']);
-    // Said once, in the week it starts; the hole is not hatched (the hatch is the closure's).
-    expect(free[0].style.gridColumn.replace(/\s/g, '')).toBe('2/span3');
+    expect(container.querySelector('[data-testid="month-free"]')).toBeNull();
     expect(container.querySelector('.cal__closed')).toBeNull();
   });
 

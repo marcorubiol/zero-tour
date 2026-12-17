@@ -54,6 +54,8 @@ export interface TourMark {
   ref?: { of: 'performance' | 'date'; id: string };
   /** The city only, never a title (218): a trip's destination, a show's city; null when no row says it. */
   city?: string | null;
+  /** The last day of a trip explicitly marked as a return. */
+  returning?: boolean;
   /** When it starts (epoch ms): a show's start, a timed date's, a trip's first leg; none for a whole day. */
   at?: number | null;
 }
@@ -189,7 +191,10 @@ export function tourMarks(
     const ref = { of: 'date' as const, id: d.id };
     const at = d.all_day ? (travel ? clock(timedStages(d)[0]?.depart_at) : null) : clock(d.starts_at);
     const days = dateDays(d, d.venue?.timezone || input.viewerTz);
-    for (const day of days) marks.push({ day, keys, kind, label, city, ref, line: own(d.line_id), at: day === days[0] ? at : null });
+    for (const day of days) marks.push({
+      day, keys, kind, label, city, ref, line: own(d.line_id), at: day === days[0] ? at : null,
+      returning: travel && d.travel_direction === 'return' && day === days[days.length - 1],
+    });
   }
   for (const s of opts.stays ?? []) {
     const keys = keysOf(null, s.project_id);
@@ -213,10 +218,10 @@ function dateDays(d: { starts_at: string; ends_at?: string | null; all_day: bool
 }
 
 /** The run of `key` that holds `today`, or null: [first, last] and how many days have something. */
-function runAround(days: readonly string[], today: string): { first: string; last: string; marked: number } | null {
+function runAround(days: readonly string[], today: string, rules: readonly TourRule[]): { first: string; last: string; marked: number } | null {
   let start = 0;
   for (let i = 1; i <= days.length; i++) {
-    if (i < days.length && dayDiff(days[i], days[i - 1]) <= TOUR_GAP_MAX + 1) continue;
+    if (i < days.length && joins(days[i - 1], days[i], rules)) continue;
     const first = days[start];
     const last = days[i - 1];
     if (first <= today && today <= last) return { first, last, marked: i - start };
@@ -245,8 +250,10 @@ export function tourStrip(
    * closed yet. Then, no strip: the closed one waits for the morning.
    */
   living: string = today,
+  rules: readonly TourRule[] = [],
 ): TourStrip | null {
   const near = marks.filter((m) => Math.abs(dayDiff(m.day, today)) <= TOUR_REACH);
+  const boundaries = withReturns(near, rules);
   const byKey = new Map<string, Set<string>>();
   for (const m of near) for (const k of m.keys) byKey.set(k, (byKey.get(k) ?? new Set()).add(m.day));
   // A tour line is a tour only with a day of its own: rows without a line
@@ -259,10 +266,10 @@ export function tourStrip(
   // Inside a tour today; else (213b) one that ended yesterday, one day more.
   const yesterday = addDaysIso(today, -1);
   let closed = false;
-  let best = bestRun(byKey, owned, today);
+  let best = bestRun(byKey, owned, today, boundaries, near);
   if (!best) {
     if (living < today) return null;
-    best = bestRun(byKey, owned, yesterday, true);
+    best = bestRun(byKey, owned, yesterday, boundaries, near, true);
     closed = true;
   }
   if (!best) return null;
@@ -313,7 +320,7 @@ export function tourStrip(
   const projectKey = mine.flatMap((m) => m.keys).find((k) => k.startsWith('project:'));
   // Does the run go on after the last day drawn? Read on every mark, not
   // only the near ones: a tour of three weeks is not over on day 14.
-  const beyond = marks.some((m) => m.keys.includes(key) && m.day > last && dayDiff(m.day, last) <= TOUR_GAP_MAX + 1);
+  const beyond = marks.some((m) => m.keys.includes(key) && m.day > last && joins(last, m.day, rules.filter(r => r.key === key)));
   const strip: TourStrip = {
     key,
     name: names.get(key) ?? null,
@@ -333,11 +340,15 @@ export function tourStrip(
  * The longest run of two marked days or more holding `day` (or, `ending`,
  * ending on it). A line's run needs one day of its own (`owned`).
  */
-function bestRun(byKey: ReadonlyMap<string, Set<string>>, owned: ReadonlyMap<string, Set<string>>, day: string, ending = false) {
+function bestRun(byKey: ReadonlyMap<string, Set<string>>, owned: ReadonlyMap<string, Set<string>>, day: string, rules: readonly TourRule[], marks: readonly TourMark[], ending = false) {
   let best: { key: string; first: string; last: string; marked: number } | null = null;
   for (const [key, set] of byKey) {
-    const run = runAround([...set].sort(), day);
+    const run = runAround([...set].sort(), day, rules.filter(r => r.key === key));
     if (!run || run.marked < 2 || (ending && run.last !== day)) continue;
+    // After a cut, don't bring a single-city fragment back as yesterday's tour.
+    if (key.startsWith('project:') && rules.some(r => r.key === key && r.action === 'separate' &&
+      r.first <= run.last && r.last >= run.first) && !multipleCities(marks.filter(m =>
+        m.keys.includes(key) && m.day >= run.first && m.day <= run.last))) continue;
     if (key.startsWith('line:') && ![...(owned.get(key) ?? [])].some((d) => d >= run.first && d <= run.last)) continue;
     const span = dayDiff(run.last, run.first);
     const bestSpan = best ? dayDiff(best.last, best.first) : -1;
@@ -665,7 +676,16 @@ export interface TourStop {
 
 export type TourPart = TourStop | TourLeg;
 
+export interface TourRule {
+  key: string;
+  first: string;
+  last: string;
+  action: 'confirm' | 'separate';
+  after?: string;
+}
+
 export interface PlanTour {
+  status?: 'confirmed' | 'suggested';
   t: 'tour';
   /** `line:<id>` or `project:<id>`. */
   key: string;
@@ -696,12 +716,34 @@ const ACTIVE: ReadonlySet<TourMark['kind']> = new Set(['performance', 'travel', 
 const projectKeyOf = (m: TourMark) => m.keys.find((k) => k.startsWith('project:')) ?? null;
 const sortedDays = (ms: readonly TourMark[]) => [...new Set(ms.map((m) => m.day))].sort();
 
+// Only split inferred runs. A return inside a named line keeps the company's itinerary intact.
+function withReturns(marks: readonly TourMark[], choices: readonly TourRule[]): readonly TourRule[] {
+  const rules = [...choices];
+  for (const mark of marks) {
+    if (!mark.returning) continue;
+    const key = projectKeyOf(mark);
+    if (key) rules.push({key, first: mark.day, last: addDaysIso(mark.day, TOUR_GAP_MAX + 1), after: mark.day, action: 'separate'});
+  }
+  return rules;
+}
+
+function multipleCities(marks: readonly TourMark[]): boolean {
+  const cities = new Set(marks.filter(m => m.kind !== 'travel' && m.kind !== 'stay' && m.city).map(m => cityKey(m.city)));
+  return cities.size >= 2;
+}
+
 /** Sorted days split where more than `TOUR_GAP_MAX` empty days fall between two. */
-function splitRuns(days: readonly string[]): string[][] {
+function joins(left: string, right: string, rules: readonly TourRule[]): boolean {
+  if (dayDiff(right, left) > TOUR_GAP_MAX + 1) return false;
+  return !rules.some(r => r.action === 'separate' && left >= r.first && right <= r.last &&
+    (!r.after || (left <= r.after && r.after < right)));
+}
+
+function splitRuns(days: readonly string[], rules: readonly TourRule[]): string[][] {
   const runs: string[][] = [];
   for (const d of days) {
     const run = runs[runs.length - 1];
-    if (run && dayDiff(d, run[run.length - 1]) <= TOUR_GAP_MAX + 1) run.push(d);
+    if (run && joins(run[run.length - 1], d, rules)) run.push(d);
     else runs.push([d]);
   }
   return runs;
@@ -835,7 +877,7 @@ function absorbTrips(parts: TourPart[]): TourPart[] {
  * `marks` are `tourMarks(…, { everyone: true })` of the rows on screen;
  * hotel nights are left out (continuity only, and the Planner reads none).
  */
-export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string, string> = new Map()): PlanTours {
+export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string, string> = new Map(), rules: readonly TourRule[] = []): PlanTours {
   const pool = marks.filter((m) => m.kind !== 'stay');
   const claimed = new Set<TourMark>();
   const tours: PlanTour[] = [];
@@ -850,6 +892,8 @@ export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string,
     tours.push({
       t: 'tour',
       key,
+      status: key.startsWith('line:') || rules.some(r => r.key === key && r.action === 'confirm' &&
+        r.first === days[0] && r.last === days[days.length - 1]) ? 'confirmed' : 'suggested',
       name: names.get(key) ?? null,
       projectId: project ? project.slice('project:'.length) : null,
       first: days[0],
@@ -865,7 +909,7 @@ export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string,
   for (const m of pool) if (m.line) byLine.set(m.line, [...(byLine.get(m.line) ?? []), m]);
   const lineRuns: { key: string; first: string; last: string; own: TourMark[] }[] = [];
   for (const [key, own] of byLine) {
-    for (const run of splitRuns(sortedDays(own))) {
+    for (const run of splitRuns(sortedDays(own), rules.filter(r => r.key === key))) {
       const inRun = own.filter((m) => m.day >= run[0] && m.day <= run[run.length - 1]);
       const span = tourSpan(inRun);
       if (span) lineRuns.push({ key, ...span, own: inRun.filter((m) => m.day >= span.first && m.day <= span.last) });
@@ -878,6 +922,8 @@ export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string,
     const joined = pool.filter(
       (m) =>
         !m.line &&
+        !rules.some(rule => rule.key === r.key && rule.action === 'separate' &&
+          (m.day < r.first ? !joins(m.day, r.first, [rule]) : m.day > r.last && !joins(r.last, m.day, [rule]))) &&
         !claimed.has(m) &&
         m.keys.includes(r.key) &&
         ((m.day >= r.first && m.day <= r.last) || (m.kind === 'travel' && (m.day === eve || m.day === after))),
@@ -886,19 +932,19 @@ export function planTours(marks: readonly TourMark[], names: ReadonlyMap<string,
   }
 
   // 2 · The project, with what no line took.
+  const projectRules = withReturns(pool, rules);
   const byProject = new Map<string, TourMark[]>();
   for (const m of pool) {
     const k = projectKeyOf(m);
     if (k && !claimed.has(m)) byProject.set(k, [...(byProject.get(k) ?? []), m]);
   }
   for (const [key, ms] of byProject) {
-    for (const run of splitRuns(sortedDays(ms))) {
+    for (const run of splitRuns(sortedDays(ms), projectRules.filter(r => r.key === key))) {
       const inRun = ms.filter((m) => m.day >= run[0] && m.day <= run[run.length - 1]);
       const span = tourSpan(inRun);
       if (!span) continue;
       const inSpan = inRun.filter((m) => m.day >= span.first && m.day <= span.last);
-      const cities = new Set(inSpan.filter((m) => m.kind !== 'travel' && m.city).map((m) => cityKey(m.city)));
-      if (cities.size >= 2) make(key, inSpan);
+      if (multipleCities(inSpan)) make(key, inSpan);
     }
   }
 

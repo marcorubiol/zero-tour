@@ -88,6 +88,7 @@
     /** «Ahora no» until a day, or back now with null. Without it, no «ahora no». */
     onaside?: (item: DeskItem, until: string | null) => void;
     /** «Te han convocado» (ADR-235): «Voy» or «No puedo», right on the row. */
+    conflictingCalls?: ReadonlySet<string>;
     onanswer?: (item: DeskItem, state: 'going' | 'not_going') => void;
     /** ADR-241 Fase 4: «Aplicar» or «Descartar» a remote calendar edit on a date. */
     oncalendarproposal?: (proposalId: string, action: 'apply' | 'dismiss') => void;
@@ -118,6 +119,7 @@
     aside = [],
     old = [],
     onaside,
+    conflictingCalls = new Set<string>(),
     onanswer,
     oncalendarproposal,
     amber = true,
@@ -284,16 +286,18 @@
      you go are «You're on the list for 3 shows», answered all at once or one
      by one. */
   let oneByOne = $state(false);
+  let answering = $state(false);
   let calls = $derived(operational.filter((i) => i.convocation));
   type Entry = { key: string; item: DeskItem | null };
   function grouped(list: readonly DeskItem[]): Entry[] {
-    if (oneByOne || calls.length < 2 || !onanswer) return list.map((item) => ({ key: item.id, item }));
+    if (calls.length < 2 || !onanswer) return list.map((item) => ({ key: item.id, item }));
     const out: Entry[] = [];
     let placed = false;
     for (const item of list) {
       if (!item.convocation) out.push({ key: item.id, item });
       else if (!placed) {
-        out.push({ key: 'calls', item: null });
+        if (oneByOne) out.push(...calls.map(call => ({ key: call.id, item: call })));
+        else out.push({ key: 'calls', item: null });
         placed = true;
       }
     }
@@ -302,8 +306,15 @@
   /* The late ones first (`rankWaiting`'s tier 0), then a breath before the rest. */
   let entries = $derived(grouped(filteredRows));
   const lateEntry = (e: Entry | undefined) => Boolean(e?.item && isLate(e.item));
-  function goingToAll() {
-    for (const c of calls) onanswer?.(c, 'going');
+  let conflict = $derived(calls.some(c => c.convocation && conflictingCalls.has(c.convocation)));
+  async function goingToAll() {
+    if (conflict || answering) return;
+    answering = true;
+    try {
+      await Promise.all(calls.map(c => onanswer?.(c, 'going')));
+    } finally {
+      answering = false;
+    }
   }
 </script>
 
@@ -493,28 +504,25 @@
 {/snippet}
 
 {#snippet callsRow()}
-  <li class="row row--decision row--has-acts" data-testid="desk-calls">
-    <div class="row__body">
-      <span class="row__cue">{t('desk.verb_answer', locale)}</span>
-      <div class="row__head">
-        <span class="row__title">{t('desk.calls_many', locale, { n: calls.length })}</span>
-      </div>
-      <div class="row__meta">
-        {#each calls.slice(0, 3) as c, i (c.id)}
-          {#if i > 0}<span class="row__meta-sep" aria-hidden="true">·</span>{/if}
-          <span>{c.subject}</span>
-        {/each}
-        {#if calls.length > 3}<span class="row__meta-sep" aria-hidden="true">·</span><span>…</span>{/if}
-      </div>
-    </div>
-    <div class="row__tail">
-      <span class="row__acts">
-        <button type="button" class="row__act row__act--quiet btn--secondary btn--xs" onclick={() => (oneByOne = true)}
-          >{t('desk.calls_one_by_one', locale)}</button
-        ><button type="button" class="row__act row__act--main btn--secondary btn--xs" data-testid="desk-voy-all" onclick={goingToAll}
-          >{t('desk.calls_going_all', locale)}</button
-        >
-      </span>
+  <li class="calls" data-testid="desk-calls">
+    <strong>{t('desk.calls_many', locale, { n: calls.length })}</strong>
+    <ul role="list">
+      {#each calls as c (c.id)}
+        <li class:clashing={c.convocation && conflictingCalls.has(c.convocation)}>
+          {#if c.projectName && c.projectName !== '—'}<b>{c.projectName}</b> · {/if}{c.subject}
+        </li>
+      {/each}
+    </ul>
+    {#if conflict}<p role="status">{t('desk.calls_conflict', locale)}</p>{/if}
+    <div class="calls__actions">
+      {#if !conflict}
+        <button type="button" class="btn--primary btn--s" data-testid="desk-voy-all" disabled={answering} onclick={goingToAll}>
+          {t('desk.calls_going_all', locale, { n: calls.length })}
+        </button>
+      {/if}
+      <button type="button" class="btn--quiet btn--s" disabled={answering} onclick={() => (oneByOne = true)}>
+        {t('desk.calls_one_by_one', locale)}
+      </button>
     </div>
   </li>
 {/snippet}
@@ -922,24 +930,32 @@
     display: inline-flex;
     align-items: center;
   }
-  /* Tactile, crisp action controls that always read as buttons. */
-  .row__act {
-    --btn-border-color: var(--border-color-light);
-    --btn-border-color-hover: var(--border-color-dark);
-    --btn-background: var(--bg-ultra-light);
-    --btn-background-hover: var(--bg-hover);
-    --btn-text-color: var(--heading-color);
+  .calls {
+    display: grid;
+    gap: var(--space-s);
+    padding: var(--space-m);
+    border-radius: var(--radius-l);
+    background: var(--bg-light);
+    color: var(--heading-color);
+    overflow-wrap: anywhere;
   }
-  .row__act--main {
-    --btn-border-color: var(--border-color-dark);
-    --btn-background: var(--bg-ultra-light);
-    font-weight: 500;
+  .calls ul {
+    display: grid;
+    gap: var(--space-xs);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: var(--text-s);
+    color: var(--text-color);
   }
+  .calls b { font-weight: 500; }
+  .calls p, .clashing { margin: 0; color: var(--signal-clash); font-size: var(--text-s); }
+  .calls__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .calls__actions button { min-block-size: var(--touch-target); }
+  .row__act--main { font-weight: 600; }
   .row__act--quiet {
-    --btn-border-color: var(--border-color-light);
-    --btn-border-color-hover: var(--border-color-dark);
+    --btn-border-color: transparent;
     --btn-background: transparent;
-    --btn-background-hover: var(--bg-hover);
     --btn-text-color: var(--text-muted);
   }
   .row__remove {

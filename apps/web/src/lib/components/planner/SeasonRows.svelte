@@ -52,6 +52,15 @@
     };
   }
 
+  // The key uses the same inks as the cells. A monthly count can combine
+  // several shows, so keep their colours side by side rather than picking one.
+  function inks(month?: SeasonMonthBlock, held?: boolean) {
+    const marks = month
+      ? month.days.flatMap(d => activity.days.get(d.iso) ?? []).filter(mark => mark.option === held)
+      : activity.projects.map(project => ({ project }));
+    return [...new Set(marks.flatMap(mark => mark.project ? [accentVarFor(mark.project)] : []))].slice(0, 3);
+  }
+
   function monthCountText(m: SeasonMonthBlock): string {
     const parts: string[] = [];
     if (m.confirmed) parts.push(`${m.confirmed} ${m.confirmed === 1 ? confirmed : t('planner.stat_confirmed', locale)}`);
@@ -75,6 +84,16 @@
   }
 </script>
 
+{#snippet sample(held: boolean, month?: SeasonMonthBlock)}
+  <span class="season__sample" aria-hidden="true">
+    {#each inks(month, held) as ink (ink)}
+      <i class="season__mark" class:season__mark--option={held} style:--project={ink}></i>
+    {:else}
+      <i class="season__mark" class:season__mark--option={held}></i>
+    {/each}
+  </span>
+{/snippet}
+
 <div class="season" class:season--loading={loading} data-testid="planner-season" bind:this={seasonEl}>
   {#if !model.companies.length}
     <p class="season__empty">{t('planner.season_empty', locale)}</p>
@@ -83,8 +102,8 @@
       {#each activity.projects as project (project.id)}
         <span><IdentityMark mini variant="full" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} /></span>
       {/each}
-      <span><i class="season__mark"></i>{confirmed}</span>
-      {#if !calm}<span><i class="season__mark season__mark--option"></i>{option}</span>{/if}
+      <span>{@render sample(false)}{confirmed}</span>
+      {#if !calm}<span>{@render sample(true)}{option}</span>{/if}
       <span><i class="season__mark season__mark--clash"></i>{clash}</span>
     </div>
     <div class="season__months">
@@ -100,8 +119,8 @@
             <span>{heading}</span>
             <span class="season__counts visually-hidden">{counts}</span>
             <span class="season__totals" aria-hidden="true">
-              {#if m.confirmed}<i class="season__mark"></i>{m.confirmed}{/if}
-              {#if !calm && m.options}<i class="season__mark season__mark--option"></i>{m.options}{/if}
+              {#if m.confirmed}{@render sample(false, m)}{m.confirmed}{/if}
+              {#if !calm && m.options}{@render sample(true, m)}{m.options}{/if}
             </span>
           </button>
           <div class="season__days">
@@ -202,7 +221,12 @@
       font-size: var(--text-xs);
       font-weight: 400;
     }
-    .season__totals .season__mark {
+    .season__sample {
+      display: inline-flex;
+      gap: var(--line-hairline);
+      inline-size: 1.25rem;
+    }
+    .season__totals .season__sample {
       flex: none;
       inline-size: var(--season-key);
     }
@@ -277,7 +301,8 @@
       gap: var(--space-xs);
       overflow-wrap: anywhere;
     }
-    .season__legend .season__mark { flex: none; inline-size: 1.25rem; block-size: var(--season-bar); }
+    .season__legend .season__mark { block-size: var(--season-bar); }
+    .season__legend .season__mark--clash { flex: none; inline-size: 1.25rem; }
     @media (max-width: 47.999rem) {
       .season__mbtn, .season__cell { min-block-size: var(--touch-target); }
       .season__month { padding-inline: var(--space-xs); }

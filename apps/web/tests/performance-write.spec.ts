@@ -56,11 +56,9 @@ test.describe('performance write path', () => {
     await waitForLoaded(page);
     await expect(page.locator('.cal__grid')).toBeVisible();
 
-    // Create from the header button: the quick add (ADR-139 p3 A). The big
-    // line is a performance's venue; each chip opens its block of the
-    // skeleton. The toolbar's writer is `＋ date`, located by its class
-    // because the label is one glyph and a translated word.
-    await page.locator('button.cal__add').click();
+    // The global + and the contextual menu both open quick add.
+    await page.locator('.cal__kebab').click();
+    await page.getByRole('menuitem', { name: 'New date', exact: true }).click();
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel('What', { exact: true }), 'the caret starts in the title').toBeFocused();
@@ -81,7 +79,8 @@ test.describe('performance write path', () => {
     await expect(page).toHaveURL(/\/app\/planner/);
     await page.locator('.toast').getByRole('button', { name: 'Open', exact: true }).click();
     await page.waitForURL(/\/app\/playwright\/performance\/e2e-venue-/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(venue);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Testville');
+    await expect(page.getByRole('button', { name: 'Change the place' })).toContainText(venue);
 
     // Status: proposed → confirmed via the status menu.
     await page.getByRole('button', { name: 'Change status' }).click();
@@ -287,7 +286,8 @@ test.describe('the quick add marks what it made (ADR-139 p7)', () => {
 
     await page.goto('/app/planner?view=month');
     await waitForLoaded(page);
-    await page.locator('button.cal__add').click();
+    await page.locator('.cal__kebab').click();
+    await page.getByRole('menuitem', { name: 'New date', exact: true }).click();
     const dialog = page.locator('dialog[open]');
     await dialog.getByLabel('What', { exact: true }).fill(title);
     await dialog.locator('[data-chip="type"]').click();

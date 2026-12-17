@@ -23,6 +23,12 @@ describe('matchPeople (ADR-107)', () => {
     expect(matchPeople(people, 'Manou')).toEqual({ matches: [], canAdd: true });
   });
 
+  test('a job helps find the right colleague, but never becomes part of the name', () => {
+    const sound = { ...people[0]!, roleLabel: 'Técnica de sonido' };
+    expect(matchPeople([sound], 'sonido anouk').matches).toEqual([sound]);
+    expect(matchPeople([sound], 'Anouk Llaurens').canAdd).toBe(false);
+  });
+
   test('a name that is exactly somebody is not offered again', () => {
     expect(matchPeople(people, 'anouk  LLAURENS').canAdd).toBe(false);
     expect(matchPeople(people, 'Lois Dupont').canAdd).toBe(false);

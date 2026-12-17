@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import RoadsheetIcon from '../RoadsheetIcon.svelte';
   /**
    * The tab bar of a performance's ficha (ADR-349, block 4). The lens's view
    * tabs (`.viewtabs`, base.css: a rule under the one you are on, never an
@@ -68,14 +69,7 @@
 
 {#snippet tabIcon(id: PerfTab)}
   {#if id === 'hoja'}
-    <svg class="ftabs__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3.3 3v10M7.2 3h6.2M7.2 8h4.2M7.2 13h6.2" stroke-width="1.45" />
-      <g fill="currentColor" stroke="none">
-        <circle cx="3.3" cy="3" r="1.55" />
-        <circle cx="3.3" cy="8" r="1.55" />
-        <circle cx="3.3" cy="13" r="1.55" />
-      </g>
-    </svg>
+    <span class="ftabs__ico"><RoadsheetIcon /></span>
   {:else if id === 'viaje'}
     <svg class="ftabs__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="5" cy="18.5" r="2.4" />
@@ -183,6 +177,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+    span.ftabs__ico :global(svg) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
     }
     .ftabs__ico {
       inline-size: 1.125rem;

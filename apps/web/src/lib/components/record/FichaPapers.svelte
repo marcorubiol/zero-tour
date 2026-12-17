@@ -375,6 +375,10 @@
           </li>
         {/each}
       </ul>
+    {:else if !adding && section === 'papers' && canEdit}
+      <button type="button" class="fact-act hit" data-testid="ficha-add-material" onclick={openAdd}>
+        {t('ficha.add_material', locale)}
+      </button>
     {:else if !adding}
       <p class="ficha-kv">
         <span class="ficha-kv__key">{t('books.documents', locale)}</span>
@@ -435,7 +439,7 @@
   </div>
 
   <!-- 1b · Rider: la versión que tiene esta sala, el aviso si hay una nueva y las adaptaciones -->
-  {#if rider}
+  {#if rider && (section !== 'papers' || rider.diff.status !== 'none' || rider.diff.adaptations.length)}
     {@const d = rider.diff}
     <div class="papers__group" data-testid="ficha-rider">
       <p class="ficha-kv">

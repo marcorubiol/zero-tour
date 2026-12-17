@@ -175,7 +175,7 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await page.close();
   });
 
-  test('Hoy shows the departure, directions to the station and one team chat', async ({ page }) => {
+  test('Hoy shows the departure, directions to the station and one team entry point', async ({ page }) => {
     test.setTimeout(90_000);
     await page.clock.setFixedTime(new Date(local('08:30')));
     await page.goto('/app/today');
@@ -201,7 +201,16 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     const acts = page.getByTestId('desk-acts');
     await expect(acts.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:612000000');
     await expect(acts.getByRole('link', { name: /Sants/ })).toHaveAttribute('href', /daddr=Sants.*Barcelona/);
-    await expect(page.locator('[data-testid="desk-next-board"], [data-testid="desk-hero-chat"]')).toHaveCount(1);
+    const team = page.locator('[data-testid="desk-next-board"], [data-testid="desk-hero-chat"]');
+    await expect(team).toHaveCount(1);
+    // Standalone shows have a roster even before they have a booking thread.
+    await team.click();
+    const roster = page.getByTestId('standalone-team');
+    await expect(roster).toBeVisible();
+    await expect(roster.locator('a')).toHaveAttribute('href', /\?tab=equipo$/);
+    await expect(page.getByTestId('group-when')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(roster).toBeHidden();
     expect(await acts.locator(':scope > a, :scope > button').count()).toBeLessThanOrEqual(2);
     // A gig day, «Te espera» keeps its rows: only calm hides them (ADR-238).
     await expect(page.getByTestId('desk-waits-line')).toHaveCount(0);

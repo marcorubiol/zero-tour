@@ -307,7 +307,7 @@
 <Dialog bind:open title={t('project.edit_title', locale)} size="m" dirty={isDirty}>
   <form class="epj__form" bind:this={formEl} onsubmit={submit}>
     <div class="epj__stage" aria-hidden="true">
-      <ShowBanner variant="card" accent={previewAccent} seed={previewSeed}>
+      <ShowBanner projectId={project?.id} variant="card" accent={previewAccent} seed={previewSeed}>
         <div class="epj__preview">
           <IdentityMark
             variant="compact"
@@ -335,11 +335,23 @@
     <Input
       label={t('conversations.col_name', locale)}
       name="project-name"
+      stack
+      maxlength={80}
       bind:value={name}
       error={nameError}
       required
       autocomplete="off"
       disabled={$save.isPending}
+    />
+
+    <Textarea
+      label={t('project.description', locale)}
+      bind:value={description}
+      maxlength={280}
+      counter
+      rows={3}
+      placeholder={t('project.description_ph', locale)}
+      disabled={busy}
     />
 
     <section class="epj__identity" aria-label={t('project.identity_aria', locale)}>
@@ -459,21 +471,11 @@
       </div>
     </section>
 
-    <Textarea
-      label={t('project.description', locale)}
-      bind:value={description}
-      maxlength={280}
-      counter
-      rows={3}
-      placeholder={t('project.description_ph', locale)}
-      disabled={busy}
-    />
-
-    <details class="epj__fold" data-testid="project-preparation">
-      <summary class="epj__fold-head" id="epj-prep-title">
+    <section class="epj__fold" data-testid="project-preparation" aria-labelledby="epj-prep-title">
+      <h3 class="epj__fold-head" id="epj-prep-title">
         <span class="epj__fold-title">{t('prep.title', locale)}</span>
         <span class="epj__fold-meta">{prepReady ? `${activePrepCount}/${prep.length}` : '…'}</span>
-      </summary>
+      </h3>
       <div class="epj__fold-body">
         <p class="epj__help">{t('prep.help', locale)}</p>
         <ul class="epj__things" role="list">
@@ -578,7 +580,7 @@
           >
         </div>
       </div>
-    </details>
+    </section>
 
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
@@ -639,6 +641,9 @@
     }
 
     .epj__identity {
+      background: var(--bg-light);
+      padding: var(--space-m);
+      border-radius: var(--radius-l);
       display: flex;
       flex-direction: column;
       gap: var(--space-m);
@@ -735,17 +740,7 @@
       justify-content: space-between;
       gap: var(--space-s);
       min-block-size: max(var(--control-size-m), var(--touch-target));
-      cursor: pointer;
-      list-style: none;
-      user-select: none;
-      border-radius: var(--radius-s);
-    }
-    .epj__fold-head::-webkit-details-marker {
-      display: none;
-    }
-    .epj__fold-head:focus-visible {
-      outline: var(--focus-width) solid var(--focus-color);
-      outline-offset: 2px;
+      margin: 0;
     }
     .epj__fold-title {
       font-size: var(--text-s);
@@ -759,21 +754,6 @@
       display: inline-flex;
       align-items: center;
       gap: var(--space-xs);
-    }
-    .epj__fold-meta::after {
-      content: '›';
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      inline-size: 1em;
-      block-size: 1em;
-      font-family: var(--font-sans);
-      font-size: var(--text-m);
-      line-height: 1;
-      transition: transform var(--transition);
-    }
-    .epj__fold[open] .epj__fold-meta::after {
-      transform: rotate(90deg);
     }
     .epj__fold-body {
       display: flex;

@@ -157,7 +157,7 @@
   <div class="pass__piece on-paper" style={project ? `--pass-accent: ${accentVarFor(project)}` : undefined}>
     {#if project}
       <div class="pass__art" aria-hidden="true">
-        <ShowBanner seed={project.slug} accent={accentVarFor(project)} variant="strip" />
+        <ShowBanner projectId={project.id} seed={project.slug} accent={accentVarFor(project)} variant="strip" />
       </div>
     {/if}
 

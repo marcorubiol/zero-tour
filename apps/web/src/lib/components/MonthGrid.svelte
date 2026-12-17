@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tourPreferences } from '$lib/tour-preferences.svelte';
   /* One column opens a day (ADR-299). The same weekStrip that cuts tours
      across weeks also provides trips attached to a stop and the free runs. */
   import type { DayOpenRow } from '$lib/day-open';
@@ -9,7 +10,7 @@
   import type { Attachment } from 'svelte/attachments';
   import { isFreeSpace, longPress } from '$lib/cell-create';
   import { addDaysIso, dayKeyInTz, monthUnderStrip } from '$lib/planner';
-  import { weekdayLabels, localeMonthShort, viewerTimeZone, formatDay, formatMonth, dualTime, hourMark, dayMonthLong } from '$lib/datetime';
+  import { weekdayLabels, localeMonthShort, viewerTimeZone, formatDay, formatMonth, dualTime, hourMark } from '$lib/datetime';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import { accentVarFor } from '$lib/utils/accent';
@@ -21,7 +22,8 @@
   import { appLocale, appLocaleTag, t, type Voice } from '$lib/i18n';
   import { planTours, tourMarks, type PlanTour, type TourLine, type TourMark } from '$lib/tour-strip';
   import { mergeClosures, weekStrip, type StripPiece } from '$lib/month-strip';
-  import { freeRuns } from '$lib/agenda-tramos';
+  import TourReview from '$lib/components/planner/TourReview.svelte';
+  import { tourRestDays } from '$lib/agenda-tramos';
   import { performanceMissing } from '$lib/record-missing';
   import { urgentClaim } from '$lib/signal.svelte';
   import { watchEarlier } from '$lib/earlier-reach';
@@ -44,10 +46,6 @@
     shownMonth: { year: number; month: number };
     /** Closed holes (`closedGapWindows`): named on their first day. */
     gaps?: Array<{ from: string; to: string; nights: number }>;
-    /** «3 días libres»; with `until`, «9 días libres hasta el 8 de enero». */
-    gapLabel?: (nights: number, until: string | null) => string;
-    /** «9 libres»: the same hole in a column too narrow for the sentence. */
-    gapShortLabel?: (nights: number) => string;
     /** The paper's foot came into view: the page adds a month. */
     onReachEnd?: () => void;
     /** The month before, asked for when the reader goes up near the top (ADR-340 § 1). */
@@ -101,14 +99,12 @@
   }
 
   const L = appLocale();
+  let reviewing = $state.raw<PlanTour | null>(null);
 
   let {
     rows,
     shownMonth,
     gaps = [],
-    gapLabel = (n: number, until: string | null) =>
-      until ? t('planner.month_free_until', L, { n, day: dayMonthLong(until) }) : t('planner.agenda_free_days', L, { n }),
-    gapShortLabel = (n: number) => t('planner.month_gap_short', L, { n }),
     onReachEnd,
     onReachStart,
     loadingLabel = t('planner.agenda_loading', L),
@@ -149,7 +145,7 @@
   let liveDates = $derived(dates.filter((d) => d.status !== 'cancelled'));
   let plan = $derived.by(() => {
     const { marks, names } = tourMarks({ performances: livePerfs, dates: liveDates, axis: null, viewerTz, me: null }, { tourLines, everyone: true });
-    return planTours(marks, names);
+    return planTours(marks, names, tourPreferences.rules);
   });
   let closures = $derived(mergeClosures(blackouts.filter((b) => b.company)));
   let perfById = $derived(new Map(livePerfs.map((p) => [p.id, p])));
@@ -248,10 +244,20 @@
   let weeks = $derived(rows.map((w) => w.map((iso) => ({ iso }))));
   let label = $derived(formatMonthLabel(shownMonth.year, shownMonth.month, locale));
   let wkLabels = $derived(weekdayLabels(locale));
-  /* A HOLE IS THE DAYS NOBODY IS MISSING IN IT, with «Quién falta» on: the
-     Agenda's one rule (`freeRuns`), so both drawings count the same days. */
-  let runs = $derived(freeRuns(gaps, showAbsences ? blackouts.filter((b) => !b.company) : []));
-  let strips = $derived(rows.map((w) => weekStrip(w, plan, { closures, gaps: runs })));
+  let restDays = $derived(new Set(tourRestDays(plan.tours, gaps, blackouts)));
+  let strips = $derived(rows.map((w) => weekStrip(w, plan, { closures })));
+  // A stable desktop column before and after the first selection.
+  const monthIndex = $derived.by(() => {
+    if (!desktop || picked) return [];
+    const key = String(shownMonth.year) + '-' + String(shownMonth.month).padStart(2, '0');
+    return rows.flatMap((week, wi) => week.flatMap((day, col) => {
+      if (!day.startsWith(key)) return [];
+      const cards = cardsOn(strips[wi].pieces, day, col);
+      if (!cards.length) return [];
+      const places = [...new Set(cards.map(c => c.city || c.perf?.project?.name || (c.date && whatOfDate(c.date))).filter(Boolean))];
+      return [{ day, places: places.join(' · ') }];
+    }));
+  });
 
   // ── One amber per screen (S1, ADR-284): the most pressing option ──────
   /* The first option on the paper, in time, whose «decide by» has come, by
@@ -535,7 +541,13 @@
   const place = (p: { col: number; span: number }, row: string) => `grid-row: ${row}; grid-column: ${p.col + 1} / span ${p.span}`;
 </script>
 
-<div class="cal__month-body" class:cal__month-body--split={desktop && Boolean(dayBody && picked)}>
+{#if reviewing}
+  <TourReview tour={reviewing} close={() => (reviewing = null)} openDay={(day) => {
+    if (day !== picked) openOrPick(day);
+    gridEl?.querySelector<HTMLElement>(`[data-day="${day}"]`)?.scrollIntoView({ block: 'center' });
+  }} />
+{/if}
+<div class="cal__month-body" class:cal__month-body--split={desktop && Boolean(dayBody)}>
 <div
   class="cal__grid"
   class:cal__grid--loading={loading}
@@ -663,16 +675,20 @@
           {#each strip.trays as tray (tray.key)}
             <span class="cal__tray" class:cal__tray--cutl={tray.cutLeft} class:cal__tray--cutr={tray.cutRight}
               data-testid="month-tray" style={place(tray, '1 / 3')} title="{tourWord} · {tray.tour.name ?? tray.tour.cities.join(', ')}"></span>
-            <span class="cal__rail" style={place(tray, '1')}>
+            <button type="button" class="cal__rail" style={place(tray, '1')}
+              aria-haspopup="dialog"
+              aria-label={`${tray.tour.status === 'suggested' ? t('planner.tour_suggestion', L) : tourWord} · ${tourDates(tray.tour)} · ${tray.tour.cities.join(', ')}`}
+              onclick={() => (reviewing = tray.tour)}>
               {#if tray.cutLeft}<i class="cal__cut"></i>{/if}
               <strong data-testid="month-tray-word">{tourWord}</strong>
+              {#if tray.tour.status === 'suggested'}<span class="cal__suggestion">{t('planner.tour_inferred', L)}</span>{/if}
               {#if !tray.cutLeft && tray.span >= 2}<span>{tourDates(tray.tour)}</span>{/if}
               <i class="cal__line"></i>
               {#if tray.cutRight}
                 <span class="cal__continues">{t('planner.tour_continues', L, { day: Number(addDaysIso(week[6].iso, 1).slice(8)) })}</span>
                 <i class="cal__cut"></i>
               {/if}
-            </span>
+            </button>
           {/each}
           {#each strip.closed as c (c.key)}
             <span
@@ -705,12 +721,9 @@
               </div>
             {/if}
           {/each}
-          {#each strip.pieces as piece (piece.key)}
-            {#if piece.t === 'free'}
-              <span class="cal__free" data-testid="month-free" style={place(piece, '1 / -1')}>
-                <span class="cal__free-l">{gapLabel(piece.nights, piece.until)}</span>
-                <span class="cal__free-s" aria-hidden="true">{gapShortLabel(piece.nights)}</span>
-              </span>
+          {#each week as { iso }, col (iso)}
+            {#if !loading && restDays.has(iso) && !dayCards[col].length}
+              <span class="cal__off" data-testid="month-free" style={place({col, span: 1}, '2')}>{t('planner.tour_day_off', L)}</span>
             {/if}
           {/each}
         </div>
@@ -737,7 +750,19 @@
   {/each}
   <div class="cal__foot" bind:this={footEl} aria-hidden="true"></div>
 </div>
-  {#if desktop && dayBody && picked}
+  {#if desktop && dayBody && !picked}
+    <aside class="cal__side cal__index" aria-label={label}>
+      <strong>{label}</strong>
+      {#each monthIndex as item (item.day)}
+        <button type="button" class="cal__index-day" onclick={() => openOrPick(item.day)}>
+          <span>{formatDay(item.day, { locale })}</span>
+          <span>{item.places}</span>
+        </button>
+      {:else}
+        <span>{loading ? loadingLabel : t('planner.empty_month', L)}</span>
+      {/each}
+    </aside>
+  {:else if desktop && dayBody && picked}
     {@const iso = picked}
     {#key iso}
       <aside class="cal__side" data-testid="month-pick" data-peek-day={iso} aria-label={openDayLabel(iso)}>
@@ -805,7 +830,8 @@
       {#each setup(r.date) ? [r] : r.setups as item (item.key)}
         <span class="cal__setup"><TransportIcon mode="setup" /><span>{whatOfDate(item.date!)}{item !== r && item.hour ? ' · ' + item.hour : ''}</span></span>
       {/each}
-      {#if r.held}<em>{detail || optionWord}</em>{:else if detail}<span class="cal__stop-venue">{detail}</span>{/if}
+      {#if r.held}<em>{optionWord}</em>{/if}
+      {#if detail && (!r.held || detail !== optionWord)}<span class="cal__stop-venue">{detail}</span>{/if}
       {#if detail === undefined && hurry && r.perf?.id === hurry.id}
         <span class="cal__due" class:cal__due--urgent={urgent.holds} data-testid="month-due"
           ><i class="missing-dot missing-dot--s" class:missing-dot--urgent={urgent.holds} aria-hidden="true"></i>{dueWord}</span>
@@ -825,6 +851,25 @@
       transition: none;
     }
 
+    .cal__side.cal__index { gap: var(--space-2xs); }
+    .cal__index-day {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-s);
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding: var(--space-xs);
+      text-align: start;
+      border: 0;
+      border-block-start: var(--divider-light);
+      background: transparent;
+      color: var(--text-color);
+      font-size: var(--text-s);
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    @media (hover: hover) { .cal__index-day:hover { background: var(--bg-hover); } }
+    .cal__index-day span:first-child { font-variant-numeric: tabular-nums; color: var(--text-muted); }
     .cal__month-body--split {
       display: grid;
       grid-template-columns: minmax(0, 1fr) clamp(18rem, 30%, 25rem);
@@ -906,6 +951,11 @@
       grid-template-columns: repeat(7, minmax(0, 1fr));
       min-block-size: calc(var(--control-size-m) * 2);
     }
+    .cal__num[data-month-start] {
+      border-inline-start: var(--line-thick) solid var(--heading-color);
+      background: var(--bg-light);
+    }
+    .cal__num[data-month-start] .cal__mname { font-weight: 650; color: inherit; }
     .cal__num {
       position: relative;
       display: flex;
@@ -1028,6 +1078,13 @@
       background: var(--tour-tray);
     }
     .cal__rail {
+      appearance: none;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: transparent;
+      pointer-events: auto;
+      cursor: pointer;
+      overflow: hidden;
       display: flex;
       align-items: center;
       gap: var(--space-xs);
@@ -1038,6 +1095,7 @@
       white-space: nowrap;
       container-type: inline-size;
     }
+    @media (hover: hover) { .cal__rail:hover { background: var(--bg-hover); color: var(--heading-color); } }
     .cal__rail strong {
       font-size: var(--text-2xs);
       letter-spacing: var(--tracking-l);
@@ -1179,7 +1237,11 @@
       font-size: 0.92em;
     }
     .cal__setup { font-size: 0.84em; }
-    .cal__stop--hold { border-inline-start-color: var(--text-faint); }
+    .cal__stop--hold {
+      border-inline-start-color: var(--text-faint);
+      font-style: italic;
+    }
+    .cal__stop--hold :is(em, :global(.mark)) { font-style: normal; }
     .cal__stop--hold::after {
       mask-image: linear-gradient(108deg, transparent 42%, currentColor 85%);
       opacity: 1;
@@ -1214,7 +1276,7 @@
     }
     .cal__piece--past .cal__leg-to { color: inherit; }
     .cal__piece--past :is(.cal__stop:not(.cal__stop--hold), .cal__leg) :global(.mark) { opacity: var(--season-past-opacity); }
-    .cal__grid--travel .cal__lane :is(.cal__stop, .cal__rail, .cal__tray, .cal__off, .cal__free) { opacity: 0.42; }
+    .cal__grid--travel .cal__lane :is(.cal__stop, .cal__rail, .cal__tray, .cal__off) { opacity: 0.42; }
     .cal__grid--travel .cal__leg {
       outline: var(--line-hairline) solid var(--calendar-trip-ink);
       background: var(--calendar-trip-paper);
@@ -1246,8 +1308,7 @@
       color: var(--missing-ink);
     }
     /* A day off, a hole: the margin voice, said where it starts. */
-    .cal__off,
-    .cal__free {
+    .cal__off {
       align-self: center;
       min-inline-size: 0;
       margin-inline: var(--cal-pad);
@@ -1262,21 +1323,6 @@
       max-block-size: 2lh;
       overflow: hidden;
       mask-image: linear-gradient(to right, black calc(100% - var(--space-xs)), transparent);
-    }
-    /* A hole in a column too narrow for its sentence says its number. */
-    .cal__free {
-      container-type: inline-size;
-    }
-    .cal__free-s {
-      display: none;
-    }
-    @container (max-width: 7rem) {
-      .cal__free-l {
-        display: none;
-      }
-      .cal__free-s {
-        display: inline;
-      }
     }
     /* ── «QUIÉN FALTA» · a person out: the calm face, the name ──────────── */
     .cal__bar {

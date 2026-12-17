@@ -352,6 +352,7 @@ const addDay = (m: Map<string, Set<string>>, ws: string, iso: string) =>
  * to the company of its project. Released shows and cancelled dates make none.
  */
 export function seasonTourDays(input: {
+  rules?: readonly import('./tour-strip').TourRule[];
   performances: ReadonlyArray<PerformanceEvent>;
   dates: ReadonlyArray<DateEvent>;
   viewerTz: string;
@@ -370,7 +371,7 @@ export function seasonTourDays(input: {
     { tourLines: input.tourLines, everyone: true },
   );
   const out = new Map<string, Set<string>>();
-  for (const tour of planTours(marks, names).tours) {
+  for (const tour of planTours(marks, names, input.rules).tours) {
     const ws = tour.projectId ? companyOf.get(tour.projectId) : undefined;
     if (!ws) continue;
     for (let iso = tour.first, n = 0; iso <= tour.last && n < 366; iso = addDaysIso(iso, 1), n++) addDay(out, ws, iso);

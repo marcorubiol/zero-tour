@@ -219,13 +219,7 @@
 
 <section class="dband coming" aria-labelledby="desk-coming-h" data-help-step="desk-coming">
   <div class="coming__head">
-    <BlockHead title={t('desk.band_coming', locale)} titleId="desk-coming-h">
-      {#if planner && settled && !errored}
-        <a class="block-head__act coming__head-door" href="/app/planner" data-testid="desk-tile-planner">
-          <span data-testid="desk-coming-head-planner">{t('lens.planner', locale)} <span aria-hidden="true">→</span></span>
-        </a>
-      {/if}
-    </BlockHead>
+    <BlockHead title={t('desk.band_coming', locale)} titleId="desk-coming-h" />
   </div>
   {#if errored && tiles.length === 0}
     <p class="load-fail" role="alert">
@@ -241,12 +235,10 @@
         {#each tiles as tile (tile.day)}
           {#if wide}
           {@const manyText = planner ? manyOf(tile) : null}
-          {@const single = !manyText && tile.items.length === 1 && tile.more === 0}
           {@const href = dayHref(tile)}
           <li class="coming__cell">
             <div
               class="tile tile--card"
-              class:tile--single={single || Boolean(manyText)}
               class:tile--urgent={tileAmber(tile)}
               data-testid="desk-tile"
               data-day={tile.day}
@@ -339,7 +331,7 @@
                 <a class="coming__door" href="/app/planner?view=agenda&todo=1">
                   <span class="missing-dot missing-dot--s" aria-hidden="true"></span>
                   <span class="coming__door-text">{restWords}</span>
-                  <span class="coming__door-go">{t('desk.open_see', locale)}</span>
+                  <span class="coming__door-go" aria-hidden="true">→</span>
                 </a>
               {:else}
                 <span class="missing-dot missing-dot--s" aria-hidden="true"></span><span>{restWords}</span>
@@ -526,12 +518,6 @@
     gap: var(--space-xs);
     padding: var(--space-s) var(--space-m);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .tile--card:hover {
-      border-color: var(--border-color-light);
-      box-shadow: var(--box-shadow-1);
-    }
-  }
   .tile--card .tile__date {
     grid-area: date;
     padding: var(--space-2xs) var(--space-xs);
@@ -595,13 +581,8 @@
     gap: var(--space-xs);
     align-content: start;
   }
-  .tile--single .tile__things--rows {
-    align-content: stretch;
-  }
-  .tile--single .tile__row {
-    display: grid;
-  }
   .tile__rowlink {
+    align-self: start;
     display: grid;
     align-content: start;
     gap: var(--space-2xs);
@@ -676,7 +657,7 @@
   }
   .coming__door {
     display: flex;
-    align-items: first baseline;
+    align-items: center;
     gap: var(--space-xs);
     min-block-size: var(--touch-target);
     margin: 0;
@@ -750,12 +731,6 @@
       color: var(--text-color);
       text-decoration: none;
     }
-  }
-
-  .coming__head-door {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
   }
 
   /* THE PHONE: full-bleed snap carousel with cards sized to read a full city

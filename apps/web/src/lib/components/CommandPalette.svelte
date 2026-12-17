@@ -752,8 +752,11 @@
     open = false;
   }
   /** «Acotar» from the search: this one thing alone, whatever was scoped. */
+  function onlyFilter(r: Row) {
+    return pins.pins.length === 1 && pins.pins[0] === r.token;
+  }
   function narrow(r: Row) {
-    onApplyScope([r.token]);
+    onApplyScope(onlyFilter(r) ? [] : [r.token]);
     open = false;
   }
   /** The row's own gesture, by door (`rowAct`). */
@@ -1191,7 +1194,7 @@
                         markMode={r.project?.mark?.markMode} markUrl={r.project?.mark?.markUrl} markStyle={r.project?.mark?.markStyle}
                         slug={r.project?.slug} initials={r.project?.mark?.initials} size="var(--glyph)" decorative />
                       <span class="visually-hidden">{r.name}</span>
-                    {:else if r.kind === 'space' && r.symbol}
+                    {:else if r.kind === 'space'}
                       <IdentityMark variant="full" space={{ name: r.name, mark: r.symbol }} name={r.name} size="var(--glyph)" decorative />
                       <span class="visually-hidden">{r.name}</span>
                     {:else}
@@ -1211,14 +1214,16 @@
                   {#if editProjectId || editSpaceId}
                     <button
                       type="button"
-                      class="cmdk__aside"
+                      class="cmdk__aside cmdk__edit"
                       aria-label={editProjectId ? `${t('project.edit_title', locale)}: ${r.name}` : `${t('workspace.edit_title', locale)}: ${r.name}`}
                       data-testid={editProjectId ? 'cmdk-edit-project' : 'cmdk-edit-space'}
                       onclick={() => {
                         open = false;
                         if (editProjectId) creation.openEditProject(editProjectId);
                         else if (editSpaceId) creation.openEditWorkspace(editSpaceId);
-                      }}>{t('person.edit', locale)}</button
+                      }}>
+                      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" /></svg>
+                    </button
                     >
                   {/if}
                 {/if}
@@ -1231,8 +1236,8 @@
                   <button
                     type="button"
                     class="cmdk__aside"
-                    aria-label={t('palette.narrow_aria', locale, { name: r.name })}
-                    onclick={() => narrow(r)}>{t('palette.narrow', locale)}</button
+                    aria-label={onlyFilter(r) ? t('project.clear_filter', locale) : t('palette.narrow_aria', locale, { name: r.name })}
+                    onclick={() => narrow(r)}>{t(onlyFilter(r) ? 'project.clear_filter' : 'palette.narrow', locale)}</button
                   >
                 {/if}
                 {#if r.drill}
@@ -1605,6 +1610,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-inline-size: 52%;
+    }
+    @media (hover: hover) {
+      .cmdk__row:not(:hover, :has(:focus-visible)) .cmdk__edit {
+        pointer-events: none;
+        opacity: 0;
+      }
     }
     .cmdk__aside {
       display: inline-flex;

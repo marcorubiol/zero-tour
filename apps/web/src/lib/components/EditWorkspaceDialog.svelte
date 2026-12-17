@@ -218,6 +218,7 @@
     <Input
       label={t('conversations.col_name', locale)}
       name="space-name"
+      stack
       bind:value={name}
       error={nameError}
       required

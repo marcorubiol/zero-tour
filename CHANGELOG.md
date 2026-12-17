@@ -4,6 +4,13 @@ Lo que ha llegado a producción, contado para quien usa Hour. Hour no tiene vers
 arriba. El cómo de cada cambio está en `_context.md`, `_decisions.md` y git. Empezado el 2026-10-09 con lo entregado
 hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está solo resumido.
 
+## Pendiente de publicación
+
+- **Hoy y el equipo.** La tarjeta principal destaca la hora y el punto de salida. Las convocatorias se pueden revisar antes de responder en grupo. El chat del bolo muestra la fecha y permite gestionar asistentes desde Info según tus permisos.
+- **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
+- **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
+- **Hoja de ruta.** Menos apartados vacíos, búsqueda de personas por función, acceso al alojamiento desde Viaje y avisos de conexión más discretos en Apuntes.
+
 ## Diciembre 2026 (en curso)
 
 - **Rediseño limpio de Hoy, raíl izquierdo, barra superior y portadas ilustradas de espectáculos, 15-12** (sin migración; `CACHE_SCHEMA` sin cambios):

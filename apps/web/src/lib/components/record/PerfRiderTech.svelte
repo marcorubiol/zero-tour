@@ -94,7 +94,11 @@
   }
 </script>
 
-{#if visible}
+{#if canEdit && !editing && !hasContent && !varied && $riderQuery.isSuccess}
+  <button type="button" class="fact-act hit" data-testid="perf-rider-vary" onclick={openEdit}>
+    + {t('ficha.add_tech', locale)}
+  </button>
+{:else if visible}
 <section class="prt" aria-label={t('rider_tech.title', locale)} data-testid="perf-rider-tech">
   <div class="prt__bar">
     <h3 class="block-title block-title--s">{t('rider_tech.title', locale)}</h3>

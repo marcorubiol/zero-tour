@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import type { ProjectLite } from '$lib/month-events';
   import type { RouteFrameRow } from '$lib/route-line';
 
   /** One mark of the line on one day (`RouteLine.marks`), worded by the Agenda. */
@@ -41,6 +42,7 @@
   /** THE BOARD (ADR-336): one line of several, on one row. */
   export interface RouteLaneVM {
     seg: RouteSegVM | null;
+    projects?: ProjectLite[];
     /** A double: the other show that day, the bar drawn in two (revisión 228, H3). */
     also?: RouteSegVM | null;
     /** Its tour's sunk ground behind its days, in its own column. */
@@ -85,6 +87,7 @@
     say: { text: string; lean: boolean; quiet: boolean } | null;
     /** «falta Pau Serra». */
     clash: string | null;
+    clashRows?: string[];
     /** The screen's one amber, when it is this row's («vence»). */
     hot: { text: string; urgent: boolean } | null;
     /** The absences that start here: «Pau Serra no puede» / «Júlia Mas?» (no face: rule 7, a face never under 20 px). */
@@ -113,6 +116,7 @@
    * The geometry is `$lib/route-line`; the words the Agenda's (`AgendaList`).
    */
   import type { Snippet } from 'svelte';
+  import { accentVarFor } from '$lib/utils/accent';
   import Avatar from '$lib/components/Avatar.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
 
@@ -310,6 +314,13 @@
             {/if}
             {#if lane.seg && lane.also}<span class="rt__pair">{@render seg(lane.seg)}{@render seg(lane.also)}</span>
             {:else if lane.seg}{@render seg(lane.seg)}{/if}
+            {#if lane.projects?.length}
+              <span class="rt__projects">
+                {#each lane.projects as p (p.id)}
+                  <IdentityMark mini accent={accentVarFor(p)} name={p.name} initials={p.initials} icon={p.icon} markMode={p.mark_mode} markUrl={p.mark_url} markStyle={p.mark_style} slug={p.slug} />
+                {/each}
+              </span>
+            {/if}
           </span>
         {/each}
       {:else}
@@ -331,17 +342,20 @@
           ></span>
         {/if}
       {/each}
-      <span class="rt__say" id={row.today ? `${uid}-today` : undefined}>
+      <span class="rt__say" class:rt__say--pair={row.clash && row.clashRows?.length} id={row.today ? `${uid}-today` : undefined}>
         {#if row.today}
           {@render today()}
         {:else}
           {#if row.arrive}<span class="rt__arrow" data-testid="route-arrive" aria-hidden="true">→</span>{/if}
-          {#if row.say}<span class="rt__where fade-end" class:rt__where--quiet={row.say.quiet} class:guess={row.say.lean}>{row.say.text}</span>{/if}
+          {#if row.say && !(row.clash && row.clashRows?.length)}<span class="rt__where fade-end" class:rt__where--quiet={row.say.quiet} class:guess={row.say.lean}>{row.say.text}</span>{/if}
           {#if row.hot}<span class="rt__due" class:rt__due--urgent={row.hot.urgent} data-testid="route-due"
               ><i class="missing-dot missing-dot--s" class:missing-dot--urgent={row.hot.urgent} aria-hidden="true"></i>{row.hot.text}</span
             >{/if}
         {/if}
-        {#if row.clash}<span class="rt__clash fade-end" data-testid="route-clash">{row.clash}</span>{/if}
+        {#if row.clash}
+          <span class="rt__clash" class:fade-end={!row.clashRows?.length} data-testid="route-clash">{row.clash}</span>
+          {#each row.clashRows ?? [] as text, i (i)}<span class="rt__place">{text}</span>{/each}
+        {/if}
         {#each row.awayNames as n (n.name)}
           <span class="rt__who fade-end" class:guess={n.tentative} data-testid="route-away-name">{n.text}</span>
         {/each}
@@ -660,6 +674,32 @@
       white-space: nowrap;
       overflow: hidden;
     }
+    .rt__projects {
+      align-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--line-hairline);
+      max-inline-size: 100%;
+      background: var(--rt-paper);
+      border-radius: var(--radius-s);
+      pointer-events: none;
+    }
+    .rt__projects :global(.mark) { flex: none; }
+    .rt__rail:has(.rt__seg--clash) .rt__projects {
+      outline: var(--signal-clash-rule) var(--signal-clash-style) var(--signal-clash);
+    }
+    .rt__say--pair {
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      padding-block: var(--space-xs);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+    .rt__place { font-size: var(--text-xs); }
     .rt__where {
       color: var(--text-color);
     }
@@ -806,6 +846,11 @@
       justify-self: center;
       min-inline-size: 0;
     }
+    .rt__head--person {
+      inline-size: 100%;
+      text-align: center;
+    }
+    .rt__head--person :global(.avatar) { align-self: center; margin-inline: auto; }
     .rt__head-word {
       max-inline-size: calc(var(--route-board-lane) + var(--space-xs));
       font-size: var(--text-2xs);

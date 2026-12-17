@@ -83,6 +83,33 @@ function readLocaleChunks(root: string): Record<string, string> {
   }
 }
 
+const shellPlugins = [
+  {
+    // The page just saved for the next open: fetch now the
+    // code it starts with (from BOTH the HTML body and the
+    // Link preload header, including the active locale chunk),
+    // into the cache CacheFirst reads.
+    cacheDidUpdate: async ({ newResponse }: { newResponse: Response }) => {
+      try {
+        const html = await newResponse.clone().text();
+        const link = newResponse.headers.get('link') || '';
+        const found = `${html}\n${link}`.match(/\/_app\/immutable\/[^"'\s)>]+\.(?:js|css)/g) || [];
+        const urls = Array.from(new Set(found));
+        const cache = await caches.open('app-immutable');
+        await Promise.all(
+          urls.map(async (u) => {
+            if (await cache.match(u)) return;
+            const r = await fetch(u);
+            if (r.ok) await cache.put(u, r);
+          }),
+        );
+      } catch {
+        // A miss here only means the next open fetches it.
+      }
+    },
+  },
+];
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -286,6 +313,23 @@ export default defineConfig(({ mode }) => {
                   expiration: { maxEntries: 800, maxAgeSeconds: 30 * 24 * 3600, purgeOnQuotaError: true },
                 },
               },
+              // An explicit refresh asks for the current release. Ordinary visits
+              // still open instantly from disk. Both strategies share the offline fallback.
+              {
+                urlPattern: ({ request, url }: { request: Request; url: URL }) =>
+                  request.mode === 'navigate' &&
+                  (request.cache === 'reload' || request.cache === 'no-cache' ||
+                    /no-cache|max-age=0/.test(request.headers.get('cache-control') ?? '')) &&
+                  (url.pathname === '/' || url.pathname === '/app' || url.pathname.startsWith('/app/')),
+                handler: 'NetworkFirst',
+                options: {
+                  cacheName: 'shell',
+                  networkTimeoutSeconds: 3,
+                  plugins: shellPlugins,
+                  matchOptions: { ignoreSearch: true },
+                  cacheableResponse: { statuses: [200] },
+                },
+              },
               // The app's own shell opens from the device (20-11-2026): `/`
               // (an empty page that forwards to Hoy) and the /app frame
               // (client-rendered, the same for everyone). Network-first made
@@ -310,32 +354,7 @@ export default defineConfig(({ mode }) => {
                   // /app/* routes are client-rendered (ssr = false): query params
                   // like ?scope= never change the HTML shell.
                   matchOptions: { ignoreSearch: true },
-                  plugins: [
-                    {
-                      // The page just saved for the next open: fetch now the
-                      // code it starts with (from BOTH the HTML body and the
-                      // Link preload header, including the active locale chunk),
-                      // into the cache CacheFirst reads.
-                      cacheDidUpdate: async ({ newResponse }: { newResponse: Response }) => {
-                        try {
-                          const html = await newResponse.clone().text();
-                          const link = newResponse.headers.get('link') || '';
-                          const found = `${html}\n${link}`.match(/\/_app\/immutable\/[^"'\s)>]+\.(?:js|css)/g) || [];
-                          const urls = Array.from(new Set(found));
-                          const cache = await caches.open('app-immutable');
-                          await Promise.all(
-                            urls.map(async (u) => {
-                              if (await cache.match(u)) return;
-                              const r = await fetch(u);
-                              if (r.ok) await cache.put(u, r);
-                            }),
-                          );
-                        } catch {
-                          // A miss here only means the next open fetches it.
-                        }
-                      },
-                    },
-                  ],
+                  plugins: shellPlugins,
                   cacheableResponse: { statuses: [200] },
                 },
               },

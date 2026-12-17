@@ -387,8 +387,8 @@
       flex: 1;
       min-inline-size: 0;
       min-block-size: var(--field-size);
-      max-block-size: calc(5lh + 2 * var(--space-xs));
-      padding-block: var(--space-xs);
+      max-block-size: calc(var(--field-size) + 4lh);
+      padding-block: max(0px, calc((var(--field-size) - 1lh) / 2 - var(--line-hairline)));
       padding-inline: var(--space-m);
       overflow-y: auto;
       border-radius: calc(var(--field-size) / 2);
@@ -401,9 +401,7 @@
       border-color: var(--heading-color);
     }
     .thread__send {
-      display: inline-grid;
       flex: none;
-      place-items: center;
       inline-size: var(--field-size);
       block-size: var(--field-size);
       padding: 0;

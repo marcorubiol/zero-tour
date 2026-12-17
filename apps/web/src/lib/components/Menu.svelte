@@ -129,6 +129,9 @@
   /** Scrolls the menu so the group of `el` starts at its top: the row after
       the nearest rule above it, or the list's start. Never past `el`. */
   function showGroup(menu: HTMLElement, el: HTMLElement) {
+    // A selector with fixed actions scrolls just its list of options.
+    const group = el.closest('[role="group"]')?.parentElement;
+    if (group && menu.contains(group) && group.scrollHeight > group.clientHeight) menu = group;
     if (menu.scrollHeight <= menu.clientHeight) return;
     let li = el.closest('li');
     let first = li;

@@ -48,6 +48,8 @@ export interface TeamItem {
    * date then concerns everybody, which is the side that costs nothing.
    */
   project_ids?: string[];
+  /** Jobs on visible assignments in this workspace, for the team search. */
+  roles?: string[];
 }
 
 /**

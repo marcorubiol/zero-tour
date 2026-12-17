@@ -28,6 +28,7 @@
   import { ApiError } from '$lib/api';
   import { setCommitment, type CommitmentTarget } from '$lib/commitments';
   import { t, type Locale } from '$lib/i18n';
+  import { normPlace } from '$lib/places';
   import PersonPicker from '$lib/components/PersonPicker.svelte';
   import { teamQueryOptions } from '$lib/nav-queries';
   import { attendance, type Commitment, type CommitmentState } from '$lib/people';
@@ -37,6 +38,7 @@
     target: CommitmentTarget;
     id: string;
     workspaceId: string;
+    projectId?: string;
     commitments: readonly Commitment[] | null | undefined;
     /** A performance's explicit roster. A date has none. */
     roster?: readonly string[] | null;
@@ -75,6 +77,7 @@
     target,
     id,
     workspaceId,
+    projectId,
     commitments,
     roster = null,
     showRoster = true,
@@ -137,6 +140,13 @@
     ),
   );
 
+  // Same-project colleagues come first. Nobody gets added until explicitly picked.
+  const suggestions = $derived(addable.map((m) => ({
+    ...m,
+    onProject: Boolean(projectId && m.project_ids?.includes(projectId)),
+    roleLabel: roles?.get(m.person_id) ?? m.roles?.join(' · '),
+  })).sort((a, b) => Number(b.onProject) - Number(a.onProject)));
+
   let busy = $state<string | null>(null);
   let addText = $state('');
   let refused = $state(false);
@@ -195,6 +205,10 @@
   let picked = $state(new Map<string, string>());
   const nameOf = (personId: string) => names.get(personId) ?? fallbackNames?.get(personId) ?? picked.get(personId) ?? '—';
 
+  const alreadyHere = $derived.by(() => {
+    const name = normPlace(addText);
+    return Boolean(name && [...rosterIds, ...rows.map((r) => r.personId)].some((id) => normPlace(nameOf(id)) === name));
+  });
   let expandedChips = $state(false);
   const known = (personId: string) => names.get(personId) ?? fallbackNames?.get(personId) ?? picked.get(personId) ?? null;
 
@@ -319,7 +333,10 @@
     {#if editable && pickerOpen}
       <div class="who__add" {@attach reveal}>
         <PersonPicker
-          options={addable}
+          options={suggestions}
+          inline
+          canCreate={!alreadyHere && $teamQuery.data !== undefined}
+          helper={t(alreadyHere ? 'ficha.on_team' : 'ficha.pick_team', locale)}
           {workspaceId}
           label={pickerPlaceholder ?? t('commitment.going', locale)}
           placeholder={pickerPlaceholder ?? `+ ${t('commitment.going', locale)}…`}
@@ -331,11 +348,15 @@
             addText = '';
             picked = new Map(picked).set(p.person_id, p.full_name);
             await answer(p.person_id, 'going');
+            if (!refused) pickerOpen = false;
             if (!deferred && !names.has(p.person_id)) {
               void queryClient.invalidateQueries({ queryKey: ['planner-team'] });
             }
           }}
         />
+        {#if $teamQuery.isError}
+          <button type="button" class="btn--quiet btn--s" onclick={() => void $teamQuery.refetch()}>{t('ui.retry', locale)}</button>
+        {/if}
       </div>
     {/if}
     {#if refused}
@@ -489,6 +510,9 @@
       align-self: start;
       inline-size: min(100%, 18rem);
       font-size: var(--text-xs);
+    }
+    .who--compact .who__add {
+      inline-size: 100%;
     }
     .who__err {
       font-size: var(--text-xs);

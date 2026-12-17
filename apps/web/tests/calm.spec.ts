@@ -67,7 +67,7 @@ test.describe('Calm — a composition, not a grey (ADR-139 § 5)', () => {
   test('calm never dims a control, and its mark fills when it is on (ADR-202 § 11)', async ({ page }) => {
     const look = () =>
       page.evaluate(() => {
-        const add = document.querySelector('.cal__add')!;
+        const add = document.querySelector('.cal__kebab')!;
         const sw = [...document.querySelectorAll<HTMLElement>('.calmmark')].find((e) => e.offsetParent !== null)!;
         const ink = getComputedStyle(document.querySelector('.shell__content')!).color;
         return {
@@ -79,12 +79,12 @@ test.describe('Calm — a composition, not a grey (ADR-139 § 5)', () => {
       });
     // The month draws after the page settles: wait for the act being measured.
     await open(page, '/app/planner?view=agenda', false);
-    await expect(page.locator('.cal__add')).toBeVisible();
+    await expect(page.locator('.cal__kebab')).toBeVisible();
     const off = await look();
     await open(page, '/app/planner?view=agenda', true);
-    await expect(page.locator('.cal__add')).toBeVisible();
+    await expect(page.locator('.cal__kebab')).toBeVisible();
     const on = await look();
-    expect(on.addBg, '«＋ Date» changed its ground in calm').toBe(off.addBg);
+    expect(on.addBg, 'Planner menu changed its ground in calm').toBe(off.addBg);
     expect(on.addColor).toBe(off.addColor);
     expect(on.ink, 'calm greyed the content').toBe(off.ink);
     expect(off.switchBg, 'off, the mark is an outline').toBe('rgba(0, 0, 0, 0)');

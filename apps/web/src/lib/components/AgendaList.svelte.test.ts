@@ -58,9 +58,9 @@ describe('AgendaList', () => {
   });
 
   const holes = { days: ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-20'], todayIso: '2026-11-29', gaps: [{ from: '2026-12-01', nights: 19 }], loadingLabel: 'cargando…' };
-  it('con todo leído, el hueco se dice', () => {
+  it('un intervalo fuera de gira no ocupa una fila', () => {
     const { container } = mount({ ...holes, loading: false });
-    expect(q(container, 'agenda-free')).toHaveLength(1);
+    expect(q(container, 'agenda-free')).toHaveLength(0);
     expect(container.querySelector('[role="status"]')).toBeNull();
   });
   it('mientras carga, ningún hueco, y dice que carga', () => {
@@ -94,6 +94,40 @@ describe('AgendaList', () => {
     const after = container.querySelector('[data-testid="agenda-after"]')!;
     expect(after.querySelectorAll('[data-testid="agenda-tour-line"]')).toHaveLength(1);
     expect(after.querySelectorAll('[data-testid="agenda-row"]')).toHaveLength(0);
+  });
+
+  it('Lo siguiente reúne las dos compañías y abre una única ficha compartida', () => {
+    const day = '2026-12-05';
+    const dayBody = createRawSnippet(() => ({ render: () => '<p>Detalle</p>' }));
+    const second = { ...VR!, id: 'pr-b', name: 'La roda', workspace_id: 'ws-b' };
+    const performances = [perf(day, 'Reus', { line_id: null }), perf(day, 'Lleida', { line_id: null, project: second })];
+    const { container } = mount({ ...base, performances, openDay: day, dayBody, onDayOpen: () => {} });
+    const next = q(container, 'agenda-next')[0];
+    expect(next.textContent).toContain('Reus');
+    expect(next.textContent).toContain('Lleida');
+    expect(q(container, 'agenda-day')).toHaveLength(1);
+    expect(q(container, 'agenda-after')).toHaveLength(0);
+  });
+
+  it('por persona, un choque muestra los dos destinos y sus dos marcas en la fila', () => {
+    const day = '2026-12-05';
+    const second = { ...VR!, id: 'pr-b', name: 'La roda', initials: 'LR', workspace_id: 'ws-b' };
+    const performances = [perf(day, 'Reus', { line_id: null }), perf(day, 'Lleida', { line_id: null, project: second })];
+    const ids = performances.map(p => p.id);
+    const line = { key: 'person:p', kind: 'person', id: 'p', name: 'Pau Serra', word: 'Pau', ids: new Set(ids), days: [day] };
+    const labels = ['Vol Ras · Reus', 'La roda · Lleida'];
+    const clash: ClashVM = {
+      severity: 'people', event_ids: ids, person_ids: ['p'], title: '', body: '', who: line.name,
+      rows: labels.map(label => ({ label, status: 'confirmed', accent: null })),
+    };
+    const { container } = mount({
+      ...base, performances, board: { axis: 'person', lines: [line], label: 'Persona' },
+      clashesByDay: new Map([[day, [clash]]]),
+    });
+    const row = container.querySelector('.rt__row--clash')!;
+    expect(row.textContent).toContain(line.name);
+    for (const label of labels) expect(row.textContent).toContain(label);
+    expect(row.querySelectorAll('.rt__projects .mark')).toHaveLength(2);
   });
 
   it('un viaje a Girona dentro de la ficha suelta de Girona es una fila de su día, con flecha, en la ficha (225)', () => {

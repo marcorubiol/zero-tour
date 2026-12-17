@@ -28,6 +28,7 @@
   interface Props {
     open?: boolean;
     performanceId: string;
+    standalone?: { slug: string; day: string };
     workspaceSlug: string;
     /** La zona de la sala: la hora de una función se dice donde ocurre. */
     tz: string;
@@ -39,6 +40,7 @@
     highlightMessageId?: string | null;
     /** Lo que la ficha deja en Info (ADR-344 § 8: el equipo de este bolo). */
     info?: Snippet;
+    onshow?: (section: 'roadsheet' | 'papers') => void;
     /** La conversación con la sala: con ella, las pestañas (ADR-345 § 2). */
     venue?: VenueChat | null;
     /** La pestaña con la que se abre: la sala, si se entra por su fila (ADR-345 § 2). */
@@ -49,12 +51,14 @@
   let {
     open = $bindable(false),
     performanceId,
+    standalone,
     workspaceSlug,
     tz,
     workspaceTz,
     going = [],
     highlightMessageId = null,
     info,
+    onshow,
     venue = null,
     startTab = 'team',
     locale,
@@ -150,12 +154,14 @@
           frame="sheet"
           facetId={null}
           {performanceId}
+          {standalone}
           {workspaceSlug}
           {tz}
           {workspaceTz}
           {going}
           {highlightMessageId}
           infoExtra={info}
+          {onshow}
           autofocus={open && tab === 'team' && !highlightMessageId}
           {locale}
           onclose={venue ? undefined : close}
@@ -336,6 +342,10 @@
       :global(.dialog__panel:has(> .dialog__body > .team-chat) > .dialog__grab) {
         margin-block-end: 0;
       }
+    }
+    /* A standalone call has a roster, without a scrollable message history. */
+    :global(.dialog__panel:has(.team-chat__panel:not([hidden]) .group__standalone)) {
+      block-size: min(24rem, calc(var(--vv-height, 100dvh) - 2 * var(--dialog-gutter)));
     }
   }
 </style>

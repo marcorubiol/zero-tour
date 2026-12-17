@@ -1009,12 +1009,12 @@
      open conversation mid-message, and pass `going` so Info › Invite works. */
   let ChatSheet = $state<typeof import('$lib/components/TeamChatSheet.svelte').default | null>(null);
   let boardOpen = $state(false);
-  let boardTarget = $state<{ id: string; slug: string; tz: string; workspaceTz: string; going: GoingPerson[] } | null>(null);
+  let boardTarget = $state<{ id: string; standalone?: { slug: string; day: string }; slug: string; tz: string; workspaceTz: string; going: GoingPerson[] } | null>(null);
   let boardSpace = $derived(actionPerf ? (workspaces.find((w) => w.id === perfWorkspaceId(actionPerf)) ?? null) : null);
   let boardSlug = $derived(boardSpace?.slug ?? slipCtx.workspaceSlug ?? '');
   let canOpenBoard = $derived(Boolean(actionPerf && boardSlug));
   let chatLabel = $derived(
-    t('ficha.talk_team_bare', locale) + (canOpenBoard && boardNew > 0 ? ' · ' + t('pass.talk_new', locale, { n: boardNew }) : ''),
+    canOpenBoard && boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : t('threads.team', locale),
   );
   function goingFor(perf: PerformanceEvent): GoingPerson[] {
     const ids = new Set<string>(perf.person_ids ?? []);
@@ -1037,6 +1037,7 @@
     if (!slug) return;
     boardTarget = {
       id: targetPerf.id,
+      standalone: targetPerf.slug ? { slug: targetPerf.slug, day: targetPerf.performed_at.slice(0, 10) } : undefined,
       slug,
       tz: targetPerf.venue?.timezone ?? space?.timezone ?? viewerTz,
       workspaceTz: space?.timezone ?? viewerTz,
@@ -1401,7 +1402,7 @@
       onclick={() => void openBoard()}>
       {@render actIcon('board')}
       <span class="road__thread">
-        {t('desk.chat', locale)}
+        {t('threads.team', locale)}
         {#if canOpenBoard && boardNew > 0}
           <strong aria-hidden="true">{boardNew}</strong>
         {/if}
@@ -1675,15 +1676,15 @@
               aria-label={chatLabel}
               data-testid="desk-hero-chat"
               onclick={() => void openBoard()}
-            >{@render actIcon('board')}<span>{t('ficha.talk_team_bare', locale)}</span>{#if boardNew > 0}<span class="piece__cta-n">{boardNew}</span>{/if}</button>
+            >{@render actIcon('board')}<span>{t('threads.team', locale)}</span>{#if boardNew > 0}<span class="piece__cta-n">{boardNew}</span>{/if}</button>
           {/if}
         </div>
       {/snippet}
-      <ShowBanner variant="hero" seed={heroProject?.slug || heroProject?.id} accent={heroAccent} stage={headRoadsheetHref ? gigStage : undefined}>
+      <ShowBanner variant="hero" projectId={heroProject?.id} seed={heroProject?.slug || heroProject?.id} accent={heroAccent} stage={headRoadsheetHref ? gigStage : undefined}>
         <div class="piece__poster-body">
           <div class="piece__head">
             <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
-              >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{#if heroProject}<IdentityMark decorative accent={heroAccent} icon={heroProject.icon} markMode={heroProject.mark_mode} markUrl={heroProject.mark_url} markStyle={heroProject.mark_style} slug={heroProject.slug} initials={heroProject.initials} name={heroProject.name} size="1.5rem" /><span class="piece__eye-project">{heroProject.name}</span><span aria-hidden="true">·</span>{/if}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
+              >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{#if heroProject}<IdentityMark decorative accent={heroAccent} icon={heroProject.icon} markMode={heroProject.mark_mode} markUrl={heroProject.mark_url} markStyle={heroProject.mark_style} slug={heroProject.slug} initials={heroProject.initials} name={heroProject.name} size="1.5rem" /><span class="piece__eye-project">{heroProject.name}</span>{#if eyeLabel || eyeTime}<span aria-hidden="true">·</span>{/if}{/if}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
                   class="piece__left"
                   class:piece__rel--urgent={eyeUrgent}
                   role={eyeUrgent ? 'status' : undefined}
@@ -1700,7 +1701,8 @@
                 {#if sub}<p class="piece__poster-venue" class:guess={leans}>{sub}</p>{/if}
                 <p class="piece__poster-time">
                   {#if head?.atParts && head.atParts.length > 1}<strong>{#each head.atParts as part, idx (idx)}{#if idx > 0} · {/if}{part.text}{/each}</strong>{:else if headAt}<strong>{headAt}</strong>{/if}
-                  {#if headPhrase.place && headPhrase.kind && !shows}<span>·</span><span>{cap(headPhrase.kind.replace(/\s+(en|in|a|à)$/i, ''))}</span>{/if}
+                  {#if departure && !shows}<span>·</span><span>{cap(word(focus))} · {departure.label}</span>
+                  {:else if headPhrase.place && headPhrase.kind && !shows}<span>·</span><span>{cap(headPhrase.kind.replace(/\s+(en|in|a|à)$/i, ''))}</span>{/if}
                 </p>
               </div>
             {/if}
@@ -1954,7 +1956,7 @@
           {/if}
         </div>
       {/snippet}
-      <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
+      <ShowBanner variant="hero" projectId={nextProject?.id} seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
         <div class="piece__poster-body">
           <span class="piece__eye"
             >{#if nextProject && count}<IdentityMark decorative accent={nextAccent} icon={nextProject.icon} markMode={nextProject.mark_mode} markUrl={nextProject.mark_url} markStyle={nextProject.mark_style} slug={nextProject.slug} initials={nextProject.initials} name={nextProject.name} size="1.5rem" /><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
@@ -2103,6 +2105,7 @@
     <ChatSheet
       bind:open={boardOpen}
       performanceId={boardTarget.id}
+      standalone={boardTarget.standalone}
       workspaceSlug={boardTarget.slug}
       tz={boardTarget.tz}
       workspaceTz={boardTarget.workspaceTz}
@@ -2357,6 +2360,9 @@
       --surface-focus-act: var(--bg-ultra-light);
       --surface-focus-act-hover: var(--bg-hover);
     }
+    .piece--poster :global(.show-banner) {
+      box-shadow: var(--shadow-card-hover);
+    }
     .piece__poster-body {
       display: grid;
       gap: var(--space-s);
@@ -2387,7 +2393,7 @@
     .piece--poster .piece__lead {
       color: var(--_fg, var(--heading-color));
       font-family: var(--font-sans);
-      font-size: var(--display-piece-hero) /* headline: poster hero city */;
+      font-size: var(--display-piece-hero) /* headline: destination on the active poster */;
       font-weight: 700;
       letter-spacing: var(--tracking-display);
       line-height: 1.06;
@@ -2415,7 +2421,8 @@
       font-variant-numeric: tabular-nums;
     }
     .piece__poster-time strong {
-      font-weight: 600;
+      font-size: var(--text-m);
+      font-weight: 700;
       color: var(--heading-color);
     }
     .piece__eye-project {

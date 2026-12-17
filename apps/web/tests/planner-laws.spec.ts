@@ -119,12 +119,9 @@ test.describe('planner laws (ADR-095)', () => {
         })(),
       };
     });
-    // ANSWER → REPORT → CONTROLS. The window states the date, the machine
-    // reports on THAT window, and the controls that change it close the band.
-    // With the meta underneath, the line summarising July sat below the
-    // buttons that leave July.
-    expect(head.title).toBeLessThan(head.meta);
-    expect(head.meta).toBeLessThan(head.views);
+    // The pinned title and tabs stay together above the scrolling report.
+    expect(head.title).toBeLessThan(head.views);
+    expect(head.views).toBeLessThan(head.meta);
     expect(head.titlePx).toBeGreaterThan(head.viewPx);
     expect(head.viewPx).toBeGreaterThan(head.metaPx);
     // …and the lit word keeps a STEP over its sisters (Marco, 16-11), in ink
@@ -138,9 +135,7 @@ test.describe('planner laws (ADR-095)', () => {
     // follow — so a reader who learns one has learned the other.
     await planner(page, 'month');
     const words = await page.locator('.cal__view').allInnerTexts();
-    // Three drawings of the same rows (ADR-209: the coming weeks are the
-    // Month now). The Day is not a word of it (ADR-155): it opens from a day.
-    expect(words.map((w) => w.trim().toLowerCase())).toEqual(['agenda', 'month', 'board']);
+    expect(words.map((w) => w.trim().toLowerCase())).toEqual(['agenda', 'month', 'board', 'season']);
   });
 
   test('A DATE OPENS IN PLACE (ADR-251): no Day screen on a wide screen either', async ({ page }) => {
@@ -159,32 +154,20 @@ test.describe('planner laws (ADR-095)', () => {
     await expect(page.locator('.cal__lens')).toHaveCount(0);
   });
 
-  test('THE HEAD AS DRAWN: «Hoy» at the end of the title row, ‹ › only where scrolling cannot move you', async ({
-    page,
-  }) => {
-    // ADR-209 head (16-11): the Agenda and the Month are scrolled, so no
-    // arrows; the Board too, since it is the Ruta with several lines
-    // (ADR-336: it used to pan sideways with ‹ › on its dial). The Day had them by its title,
-    // and there is no Day screen any more (ADR-251): its address opens a
-    // scrolled drawing with the day open in place, so no arrows there either.
-    await planner(page, 'agenda');
-    await expect(page.locator('.cal__arw')).toHaveCount(0);
-    await expect(page.locator('.lenshead__tools .cal__now:not(.cal__whoout)')).toHaveCount(1);
-    await planner(page, 'board');
-    await expect(page.locator('.cal__arw')).toHaveCount(0);
-    await expect(page.locator('.lenshead__tools .cal__now:not(.cal__whoout)')).toHaveCount(1);
-    await planner(page, 'day');
-    await expect(page.getByTestId('day-open').first()).toBeVisible();
-    await expect(page.locator('.cal__arw')).toHaveCount(0);
-    await planner(page, 'month');
-    await expect(page.locator('.cal__arw')).toHaveCount(0);
-    await expect(page.locator('.lenshead__tools .cal__now:not(.cal__whoout)')).toHaveCount(1);
+  test('THE HEAD AS DRAWN: step through periods or select a month and year directly', async ({ page }) => {
+    for (const view of ['agenda', 'board', 'day', 'month'] as const) {
+      await planner(page, view);
+      if (view === 'day') await expect(page.getByTestId('day-open').first()).toBeVisible();
+      await expect(page.locator('.cal__arw')).toHaveCount(2);
+      await expect(page.locator('.cal__period')).toBeVisible();
+      await expect(page.locator('.lenshead__tools .cal__now:not(.cal__whoout)')).toHaveCount(1);
+    }
 
     const geom = await page.evaluate(() => {
       const r = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? null;
       const title = r('.lenshead__title');
       const now = r('.cal__now:not(.cal__whoout)');
-      const add = r('.cal__add');
+      const add = r('.cal__travel');
       const keb = r('.cal__kebab');
       // Focus follows the eye: the title row first, then the view words.
       const focusable = [...document.querySelectorAll<HTMLElement>('.cal button')].filter(
@@ -205,11 +188,11 @@ test.describe('planner laws (ADR-095)', () => {
     expect(geom.titleRight).toBeLessThan(geom.nowLeft);
     expect(geom.nowFocus).toBeGreaterThanOrEqual(0);
     expect(geom.nowFocus, '«Hoy» comes before the view words in tab order').toBeLessThan(geom.viewFocus);
-    // ONE HEIGHT for the small controls, and none of them towers over the title.
-    expect(geom.addH).toBe(28);
-    expect(geom.kebH).toBe(28);
-    expect(geom.nowH).toBeLessThanOrEqual(28);
-    expect(geom.nowH, 'a control outgrew the title it sits by').toBeLessThanOrEqual(geom.titleH + 6);
+    // The toolbar uses one medium target, the title row uses the smaller scale.
+    expect(geom.addH).toBe(40);
+    expect(geom.kebH).toBe(geom.addH);
+    expect(geom.nowH).toBe(32);
+    expect(geom.nowH).toBeLessThanOrEqual(geom.titleH);
   });
 
   test('THE VIEW WORDS START AT THE SAME PLACE IN ALL FOUR VIEWS, and the title does not jump', async ({
@@ -225,7 +208,7 @@ test.describe('planner laws (ADR-095)', () => {
         view: v,
         ...(await page.evaluate(() => {
           const bar = document.querySelector('.cal__toolbar')!.getBoundingClientRect();
-          const word = document.querySelector('.cal__view')!.getBoundingClientRect();
+          const word = document.querySelector('.cal__views')!.getBoundingClientRect();
           const title = document.querySelector('.lenshead__title')!.getBoundingClientRect();
           const row = document.querySelector('.lenshead__titlerow')!.getBoundingClientRect();
           return {
@@ -307,9 +290,7 @@ test.describe('planner laws (ADR-095)', () => {
       [...document.querySelectorAll<HTMLButtonElement>('.cal__view')].filter((b) => b.disabled).length,
     );
     expect(inert).toBe(0);
-    // Three words, three drawings (ADR-209); the Day opens from a day
-    // (ADR-155).
-    await expect(page.locator('.cal__view')).toHaveCount(3);
+    await expect(page.locator('.cal__view')).toHaveCount(4);
   });
 
   /* ONE TEST PER VIEW. The five used to share one test: ten full loads of the
@@ -320,6 +301,8 @@ test.describe('planner laws (ADR-095)', () => {
   for (const view of ['month', 'agenda', 'board']) {
     test(`THE VIEWS SURVIVE A RELOAD — the state is in the URL (${view})`, async ({ page }) => {
       await planner(page, view);
+      // The board writes its resolved axis after its rows arrive. Reload the final address.
+      if (view === 'board') await expect(page).toHaveURL(/[?&]lanes=/);
       await page.reload();
       // Asked once the reloaded lens has mounted and settled: anything that
       // would rewrite the URL on the way in has run by then.

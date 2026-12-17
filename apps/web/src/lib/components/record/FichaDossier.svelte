@@ -24,6 +24,7 @@
 </script>
 
 <script lang="ts">
+  import RoadsheetIcon from '../RoadsheetIcon.svelte';
   /**
    * FichaDossier — matriz 2×2 unificada («Dossier Sereno», 5++, Marco 01-12).
    *
@@ -71,14 +72,7 @@
 
 {#snippet cellIcon(key: DossierSectionKey)}
   {#if key === 'roadsheet'}
-    <svg class="dossier__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3.3 3v10M7.2 3h6.2M7.2 8h4.2M7.2 13h6.2" stroke-width="1.45" />
-      <g fill="currentColor" stroke="none">
-        <circle cx="3.3" cy="3" r="1.55" />
-        <circle cx="3.3" cy="8" r="1.55" />
-        <circle cx="3.3" cy="13" r="1.55" />
-      </g>
-    </svg>
+    <span class="dossier__ico"><RoadsheetIcon /></span>
   {:else if key === 'venue'}
     <svg class="dossier__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M8 3.5h8M5.5 8q2 1.4 4.8 1.6m3.4 0q2.8-.2 4.8-1.6M4 12q2.8 2 6.3 2.2m3.4 0Q17.2 14 20 12M2 16q3.7 2.6 8.3 2.9m3.4 0q4.6-.3 8.3-2.9" />
@@ -283,6 +277,11 @@
     .dossier__chev {
       color: var(--text-faint);
       font-weight: 400;
+    }
+    span.dossier__ico :global(svg) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
     }
     .dossier__ico {
       inline-size: 0.95rem;

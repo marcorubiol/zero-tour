@@ -13,7 +13,7 @@
    * A combobox by the ARIA pattern, like PlaceField: ↑↓ move, ↵ picks while
    * the list is open, Esc closes it. The list is `styles/listbox.css`.
    */
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import Field from '$lib/components/Field.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -23,6 +23,8 @@
   interface Props {
     /** The people the host offers. */
     options: readonly PersonOption[];
+    /** A roster opens with the people in view, inside the scrolling sheet. */
+    inline?: boolean;
     /** The space a new person is created in. */
     workspaceId: string;
     label: string;
@@ -45,6 +47,7 @@
 
   let {
     options,
+    inline = false,
     workspaceId,
     label,
     placeholder = '',
@@ -64,15 +67,18 @@
   const SHOWN = 8;
 
   let open = $state(false);
+  let dismissed = $state(false);
   let cur = $state(0);
   let creating = $state(false);
 
   let found = $derived(matchPeople(options, text));
-  let shown = $derived(found.matches.slice(0, SHOWN));
+  let shown = $derived(inline ? found.matches : found.matches.slice(0, SHOWN));
   /** The rows of the list: the matches, then «Añadir» when it applies. */
   let rows = $derived<Array<PersonOption | null>>(found.canAdd && canCreate ? [...shown, null] : shown);
 
+  const visible = $derived((inline ? !dismissed : open) && rows.length > 0);
   function openList() {
+    dismissed = false;
     cur = 0;
     open = rows.length > 0;
   }
@@ -83,11 +89,13 @@
   $effect(() => {
     void options;
     untrack(() => {
-      if (inputEl && document.activeElement === inputEl && text.trim()) openList();
+      if (inputEl && document.activeElement === inputEl && (inline || text.trim())) openList();
     });
   });
 
   async function choose(row: PersonOption | null) {
+    if (creating || disabled) return;
+    cur = 0;
     open = false;
     if (row) {
       text = row.full_name;
@@ -113,7 +121,7 @@
   }
 
   function keys(e: KeyboardEvent) {
-    if (!open) {
+    if (!visible) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         openList();
@@ -128,37 +136,41 @@
       cur = (cur - 1 + rows.length) % rows.length;
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      void choose(rows[cur]);
+      if (rows[cur] !== undefined) void choose(rows[cur]);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       open = false;
+      dismissed = true;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      void tick().then(() => document.getElementById(listId + '-' + cur)?.scrollIntoView({ block: 'nearest' }));
     }
   }
 </script>
 
-<div class="picker">
+<div class="picker" class:picker--inline={inline}>
   <Field id={`${listId}-in`} label={showLabel ? label : undefined} {helper}>
     <input
       id={`${listId}-in`}
       role="combobox"
       aria-label={showLabel ? undefined : label}
-      aria-expanded={open}
-      aria-controls={listId}
+      aria-expanded={visible}
+      aria-controls={visible ? listId : undefined}
       aria-autocomplete="list"
-      aria-activedescendant={open ? `${listId}-${cur}` : undefined}
+      aria-activedescendant={visible ? `${listId}-${cur}` : undefined}
       {placeholder}
       autocomplete="off"
       bind:this={inputEl}
       bind:value={text}
-      oninput={openList}
+      oninput={() => void tick().then(openList)}
       onfocus={openList}
       onkeydown={keys}
       onblur={() => setTimeout(() => (open = false), 120)}
       disabled={disabled || creating}
     />
   </Field>
-  {#if open}
+  {#if visible}
     <div class="listbox" role="listbox" id={listId} aria-label={label}>
       {#each rows as row, i (row?.person_id ?? '+')}
         <div
@@ -175,7 +187,12 @@
           }}
           onmouseenter={() => (cur = i)}
         >
-          {#if row}{row.full_name}{:else}{t('people.add_named', locale, { name: text.trim() })}{/if}
+          {#if row}
+            <span>{row.full_name}</span>
+            {#if row.roleLabel || row.onProject}
+              <span class="picker__role">{row.roleLabel || t('ficha.on_project', locale)}</span>
+            {/if}
+          {:else}{t('people.add_named', locale, { name: text.trim() })}{/if}
         </div>
       {/each}
     </div>
@@ -187,6 +204,27 @@
     .picker {
       position: relative;
       min-inline-size: 0;
+    }
+    .picker--inline .listbox {
+      position: static;
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-block-size: min(16rem, 36dvh);
+      margin-block-start: var(--space-xs);
+      box-shadow: none;
+      overscroll-behavior: contain;
+    }
+    .picker--inline .listbox__opt {
+      flex: none;
+      min-block-size: var(--touch-target);
+      align-items: center;
+      overflow-wrap: anywhere;
+      font-size: var(--text-s);
+    }
+    .picker__role {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      text-align: end;
     }
     /* The verb, not a person: said in the voice of the other verbs. */
     .picker__add {

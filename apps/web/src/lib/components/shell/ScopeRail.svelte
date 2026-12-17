@@ -16,6 +16,7 @@
    * The big clock that took a column of its own left with ADR-349: the time
    * is a line of the head now. On a phone there is no rail (ADR-202 § 10).
    */
+  import { onMount } from 'svelte';
   import { useCalm } from '$lib/stores/calm.svelte';
   import { page } from '$app/state';
   import { createQuery } from '@tanstack/svelte-query';
@@ -102,6 +103,22 @@
     }),
   );
   let visibleProjects = $derived(calm.on ? projects.filter((p) => p.id === branch?.projectId) : shows.shown);
+  // Only ids are remembered for this browser tab. A remembered id never
+  // grants visibility: lines always come from the current navigation cache.
+  const expansionKey = 'zerotour.rail.expanded';
+  let expanded = $state<string[]>([]);
+  let collapsedPath = $state('');
+  onMount(() => {
+    try {
+      const ids: unknown = JSON.parse(sessionStorage.getItem(expansionKey) ?? '[]');
+      if (Array.isArray(ids)) expanded = ids.filter((id) => typeof id === 'string');
+    } catch { /* Storage unavailable in this tab. */ }
+  });
+  function toggleLines(id: string, shown: boolean) {
+    expanded = shown ? expanded.filter((item) => item !== id) : [...expanded, id];
+    collapsedPath = shown && branch?.projectId === id ? page.url.pathname : '';
+    try { sessionStorage.setItem(expansionKey, JSON.stringify(expanded)); } catch { /* Keep in memory. */ }
+  }
   let onNotes = $derived(/^\/app\/notes\/?$/.test(page.url.pathname));
 </script>
 
@@ -134,8 +151,24 @@
         <ul class="rail__list" role="list">
           {#each visibleProjects as p (p.id)}
             {@const open = branch?.projectId === p.id ? branch : null}
+            {@const tree = open ?? (calm.on ? null : railBranch(
+              { kind: 'project', workspaceSlug: p.workspaceSlug, projectSlug: p.slug }, [p], lines, { openLineIds }
+            ))}
+            {@const hasLines = tree && (tree.lines.length > 0 || tree.performance)}
+            {@const unfolded = Boolean(open && collapsedPath !== page.url.pathname) || expanded.includes(p.id)}
             <li>
               <div class="rail__show-row">
+                {#if hasLines && !calm.on}
+                  <button
+                    class="rail__toggle"
+                    type="button"
+                    aria-label={`${t('project.lines', locale)} · ${p.name}`}
+                    aria-expanded={unfolded}
+                    onclick={() => toggleLines(p.id, unfolded)}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>
+                  </button>
+                {/if}
                 <a
                   class="rail__show"
                   class:is-on={open?.here}
@@ -161,9 +194,9 @@
                   </button>
                 {/if}
               </div>
-              {#if open && (open.lines.length > 0 || open.performance)}
+              {#if tree && hasLines && unfolded}
                 <ul class="rail__branch" role="list" aria-label={t('project.lines', locale)} data-testid="rail-branch">
-                  {#each open.lines as l (l.id)}
+                  {#each tree.lines as l (l.id)}
                     <li>
                       <a
                         class="rail__twig"
@@ -181,11 +214,11 @@
                       {/if}
                     </li>
                   {/each}
-                  {#if open.performance}
-                    <li>{@render leaf(open.performance)}</li>
+                  {#if tree.performance}
+                    <li>{@render leaf(tree.performance)}</li>
                   {/if}
-                  {#if !calm.on && open.moreHref}
-                    <li><a class="rail__all" href={open.moreHref}>{t('project.lines_all', locale)}</a></li>
+                  {#if !calm.on && tree.moreHref}
+                    <li><a class="rail__all" href={tree.moreHref}>{t('project.lines_all', locale)}</a></li>
                   {/if}
                 </ul>
               {/if}
@@ -313,6 +346,25 @@
       align-items: center;
       min-inline-size: 0;
     }
+    .rail__toggle {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: var(--control-size-xs);
+      min-block-size: var(--touch-target);
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-s);
+      padding: 0;
+      cursor: pointer;
+    }
+    .rail__toggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+    @media (hover: hover) {
+      .rail__toggle:hover { background: var(--bg-box-hover); }
+    }
+    .rail__show-row:not(:has(.rail__toggle)) .rail__show { padding-inline-start: calc(var(--control-size-xs) + var(--space-2xs)); }
+    .rail__show-row:has(.rail__toggle) .rail__show { padding-inline-start: var(--space-2xs); }
     .rail__show {
       flex: 1 1 auto;
       display: flex;
@@ -355,7 +407,13 @@
       inline-size: 0.85rem;
       block-size: 0.85rem;
     }
-    .rail__show-row:focus-within .rail__show-edit,
+    @media (hover: none) {
+      .rail__show-edit { opacity: 1; }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .rail__show-row:not(:hover, :has(:focus-visible)) .rail__show-edit { pointer-events: none; }
+    }
+    .rail__show-row:has(:focus-visible) .rail__show-edit,
     .rail__show-edit:focus-visible {
       opacity: 1;
     }
@@ -395,7 +453,7 @@
       gap: var(--line-hairline);
       margin: 0;
       margin-block: var(--space-2xs) var(--space-xs);
-      margin-inline-start: calc(var(--space-s) + var(--_half-mark));
+      margin-inline-start: calc(var(--control-size-xs) + var(--space-2xs) + var(--_half-mark));
       padding: 0;
       padding-inline-start: calc(var(--_half-mark) - var(--line-hairline));
       border-inline-start: var(--line-hairline) solid var(--border-color-light);
@@ -486,6 +544,9 @@
     }
     .rail__notes {
       display: flex;
+      margin-block-end: var(--space-xs);
+      background: var(--bg-light);
+      justify-content: flex-start;
       align-items: center;
       gap: var(--space-s);
       min-block-size: max(2.25rem, var(--touch-target));
@@ -504,10 +565,11 @@
       font-weight: 500;
     }
     .rail__notes-word {
-      flex: 1;
+      flex: 0 1 auto;
       min-inline-size: 0;
     }
     .rail__count {
+      margin-inline-start: auto;
       flex: none;
       min-inline-size: 1.25rem;
       padding-inline: var(--space-xs);

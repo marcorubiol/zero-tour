@@ -90,6 +90,29 @@ describe('Te espera: «Ahora no» and the old (ADR-232)', () => {
 describe('Te espera: «Voy / No puedo» (ADR-235)', () => {
   afterEach(cleanup);
 
+  it.each([true, false])('shows every show before answering a group, clash=%s', async (clash) => {
+    const calls = ['Girona', 'Madrid', 'Lyon', 'Canet'].map((subject, i) =>
+      item({id: 'voy-' + i, subject, verbKey: 'answer', concern: 'decision', convocation: String(i)}));
+    const onanswer = vi.fn();
+    render(DeskWaiting, {
+      waiting: {rows: calls, total: calls.length, asking: calls.length, overdue: 0},
+      rows: 2, today: '2026-11-20', feed: [], loading: false, errored: false, onretry: vi.fn(),
+      locale: 'en', contextPath: () => '', conversationHref: () => null, money: String,
+      isGhost: () => false, ontoggle: vi.fn(), onremove: vi.fn(), onaccept: vi.fn(),
+      onanswer, conflictingCalls: new Set(clash ? ['3'] : []),
+    });
+    expect(screen.getByTestId('desk-calls').textContent).toContain('Canet');
+    if (clash) {
+      expect(screen.queryByTestId('desk-voy-all')).toBeNull();
+      await fireEvent.click(screen.getByRole('button', {name: 'Review individually'}));
+      expect(screen.getAllByRole('button', {name: "I'm going"})).toHaveLength(4);
+      expect(onanswer).not.toHaveBeenCalled();
+    } else {
+      await fireEvent.click(screen.getByRole('button', {name: 'Confirm all 4'}));
+      expect(onanswer).toHaveBeenCalledTimes(4);
+    }
+  });
+
   it('a convocation answers on the row', async () => {
     const call = item({ id: 'voy-p1', subject: 'Girona · Fri 24 Jul', verbKey: 'answer', concern: 'decision', convocation: 'p1' });
     const onanswer = vi.fn();

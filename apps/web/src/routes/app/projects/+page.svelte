@@ -32,7 +32,6 @@
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
   import Button from '$lib/components/Button.svelte';
-  import BlockHead from '$lib/components/BlockHead.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import ShowBanner from '$lib/components/ShowBanner.svelte';
@@ -93,7 +92,6 @@
       .filter((w) => byWs.has(w.id))
       .map((w) => ({ workspace: w, projects: [...(byWs.get(w.id) ?? [])].sort((a, b) => activityOf(b) - activityOf(a)) }));
   });
-  let grouped = $derived(groups.length > 1);
 
   // Where a new show goes: the company in scope, else the first one this person writes in.
   let writable = $derived(workspaces.filter((w) => writesSpaceIn(w)));
@@ -111,14 +109,6 @@
   <LensHeader>
     {#snippet title()}<LensTitle text={t('nav.projects', locale)} />{/snippet}
     {#snippet tools()}
-      {#if !grouped && groups.length === 1 && managesSpaceIn(groups[0].workspace)}
-        {@const soleWs = groups[0].workspace}
-        <Button
-          size="s"
-          variant="quiet"
-          onclick={() => creation.openEditWorkspace(soleWs.id)}
-        >{t('workspace.edit_title', locale)}</Button>
-      {/if}
       {#if createIn}
         <Button
           size="s"
@@ -133,11 +123,17 @@
     <EmptyLine text={t('projects.empty', locale)} />
   {/if}
 
+  <div class="projects__groups">
   {#each groups as g (g.workspace.id)}
-    <section class="projects__group" aria-labelledby={grouped ? `projects-ws-${g.workspace.id}` : undefined}>
-      {#if grouped}
+    <section class="projects__group" class:projects__group--single={g.projects.length === 1} aria-labelledby="projects-ws-{g.workspace.id}">
         <div class="projects__head">
-          <BlockHead title={spaceName(g.workspace.name)} titleId={`projects-ws-${g.workspace.id}`} count={g.projects.length}>
+          <h2 id="projects-ws-{g.workspace.id}" class="block-title">
+            <a href="/app/{g.workspace.slug}" class="projects__space">
+              <IdentityMark space={{ name: g.workspace.name, mark: g.workspace.mark_url }} size="1.5rem" decorative />
+              <span class="space-name">{spaceName(g.workspace.name)}</span>
+              <span class="projects__count">{g.projects.length}</span>
+            </a>
+          </h2>
             {#if managesSpaceIn(g.workspace)}
               <button
                 type="button"
@@ -149,19 +145,17 @@
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
                 </svg>
-                <span>{t('person.edit', locale)}</span>
+
               </button>
             {/if}
-          </BlockHead>
         </div>
-      {/if}
       <ul class="projects__grid" role="list">
         {#each g.projects as p (p.id)}
           {@const accent = p.mark?.accent ?? accentVarFor(p)}
           {@const meta = metaOf(p)}
           {@const next = statOf(p.id).next}
           <li class="pcard" style={`--c: ${accent}`} data-testid="project-card">
-            <ShowBanner variant="card" {accent} seed={p.slug || p.id} />
+            <ShowBanner projectId={p.id} variant="card" {accent} seed={p.slug || p.id} />
             <div class="pcard__body">
               <div class="pcard__kicker">
                 <span>{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
@@ -205,6 +199,7 @@
       </ul>
     </section>
   {/each}
+  </div>
 </div>
 
 <style>
@@ -222,10 +217,38 @@
     .projects :global(.lenshead__tools) {
       flex-wrap: wrap;
     }
+    .projects__groups {
+      display: grid;
+      gap: var(--space-l) var(--space-m);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      container-type: inline-size;
+    }
     .projects__group {
+      grid-column: 1 / -1;
+      min-inline-size: 0;
+      align-content: start;
       display: grid;
       gap: var(--space-s);
     }
+    .projects__group--single { grid-column: auto; }
+    .projects__head, .projects__space {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .projects__head h2 { min-inline-size: 0; margin: 0; }
+    .projects__space {
+      min-block-size: var(--touch-target);
+      color: var(--heading-color);
+      text-decoration: none;
+    }
+    @media (hover: hover) {
+      .projects__space:hover .space-name { color: var(--text-muted); }
+    }
+    .projects__space .space-name { overflow-wrap: anywhere; }
+    .projects__count { font: var(--text-xs)/1 var(--font-sans); color: var(--text-muted); }
+    .projects__head .projects__ws-edit { margin-inline-start: auto; }
     .projects__grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
@@ -299,13 +322,25 @@
       cursor: pointer;
       transition: background var(--transition), color var(--transition);
     }
-    .pcard__edit {
-      inline-size: var(--control-size-xs);
-      block-size: var(--control-size-xs);
+    .pcard .pcard__edit {
+      position: absolute;
+      inset-block-start: var(--space-s);
+      inset-inline-end: var(--space-s);
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      background: var(--bg-ultra-light);
+      box-shadow: var(--surface-rim);
       padding: 0;
     }
+    @media (hover: hover) and (pointer: fine) {
+      .pcard:not(:hover, :has(:focus-visible)) .pcard__edit,
+      .projects__head:not(:hover, :has(:focus-visible)) .projects__ws-edit {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
     .projects__ws-edit {
-      min-block-size: var(--control-size-xs);
+      min-block-size: var(--control-size-s);
       padding: 0 var(--space-xs);
     }
     .pcard__edit svg,

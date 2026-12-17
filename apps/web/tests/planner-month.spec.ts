@@ -56,6 +56,41 @@ test.describe('the month (ADR-209)', () => {
   test.beforeEach(async ({ page }) => forgetPlannerView(page.request));
   test.afterEach(async ({ page }) => forgetPlannerView(page.request));
 
+  test('a suggested tour opens, can be kept, split after reload and restored', async ({ page }) => {
+    const next = new Date(TODAY + 'T12:00:00Z');
+    next.setUTCDate(next.getUTCDate() + (next.getUTCDate() > 26 ? -1 : 1));
+    const city = 'Vilanova';
+    const res = await page.request.post('/api/performances', {
+      data: { project_id: PROJECT, performed_at: next.toISOString().slice(0, 10), venue_name: 'ZZZ E2E Tour', city, country: 'ES', status: 'confirmed' },
+    });
+    expect(res.ok()).toBe(true);
+    const json = await res.json();
+    const id = json.performance?.id ?? json.id;
+    try {
+      await open(page, '&view=month');
+      const rail = page.locator('.cal__rail[aria-label*="Vilanova"]').first();
+      await expect(rail).toHaveAccessibleName(/Suggested tour/);
+      await rail.click();
+      const review = page.getByRole('dialog');
+      await expect(review).toContainText('Girona');
+      await expect(review).toContainText(city);
+      await review.getByRole('button', { name: 'Keep as a tour' }).click();
+      await expect(review).toBeHidden();
+      await page.reload();
+      await waitForLoaded(page);
+      await expect(rail).toBeVisible();
+      await expect(rail).not.toHaveAccessibleName(/Suggested tour/);
+      await rail.click();
+      await review.getByRole('button', { name: 'Separate dates' }).click();
+      await expect(rail).toHaveCount(0);
+      await page.locator('.cal__kebab').click();
+      await page.getByRole('menuitem', { name: 'Reset all my tour groupings' }).click();
+      await expect(rail).toHaveAccessibleName(/Suggested tour/);
+    } finally {
+      await page.request.delete('/api/performances/' + id);
+    }
+  });
+
   test('THE DOOR OPENS THE LAST DRAWING CHOSEN, AND THE ADDRESS STILL RULES (ADR-192)', async ({ page }) => {
     test.setTimeout(90_000);
     const views = page.locator('.cal__view');
@@ -214,7 +249,7 @@ test.describe('the month (ADR-209)', () => {
       await expect(page).toHaveURL(new RegExp(`ym=${next}`));
       const strip = await page.evaluate(() => {
         const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-        return { head: r('.cal .lenshead'), axis: r('.cal__wkh'), views: r('.cal__views') };
+        return { head: r('.cal .cal__pinned'), axis: r('.cal__wkh'), views: r('.cal__views') };
       });
       // The title row is on screen, the axis right under it, no seam between.
       expect(strip.head.top).toBeGreaterThanOrEqual(0);
@@ -227,7 +262,8 @@ test.describe('the month (ADR-209)', () => {
       });
       expect(strip.head.top, 'a gap between the bar and the title').toBeLessThanOrEqual(frame.bottom);
       expect(frame.paper, 'the bar is see-through over the stuck strip').not.toMatch(/\/\s*0?\.\d|rgba\(.*,\s*0?\.\d+\)/);
-      // The rest of the head went with the scroll.
+      // All four views stay available between the period and the weekday axis.
+      expect(strip.views.top).toBeGreaterThanOrEqual(strip.head.top);
       expect(strip.views.bottom).toBeLessThanOrEqual(strip.head.bottom);
       await expect(page.locator('.lenshead__title')).toContainText(
         new Date(`${next}-01T12:00:00Z`).toLocaleString('en', { month: 'long', timeZone: 'UTC' }),

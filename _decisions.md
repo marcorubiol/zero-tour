@@ -11475,3 +11475,15 @@ sin el gate de la operación.
 7. **Bloque 7 · Brecha musical profunda (con migración BD + RLS):** promotor/contratante distinto de la sala en bolo y factura, acuerdos de taquilla (garantizado vs % de puerta + merchandising) y ficha técnica musical completa (`Backline · Input list · Stage plot`), por el gate completo de migración.
 
 **Cómo se revierte.** Cada bloque entra en carriles aislados y despliegues agrupados por bloque; los bloques 1–3, 5 y 6 se revierten por commit sin tocar base de datos. Los cambios de esquema de los bloques 4 y 7 llevarán su propia nota de rollback en su migración.
+
+## [2026-12-17] ADR-350 · Leer el día en ruta y trabajar en producción desde el mismo lugar
+
+**Decisión.** Hoy da prioridad al siguiente compromiso, a la hora y, antes de salir, al punto de encuentro. Las convocatorias identifican proyecto, lugar y fecha antes de responder. Si el planificador ya detecta un cruce personal, se revisan de una en una. Equipo abre el hilo privado del bolo con fecha y asistentes. Conversaciones conserva su identidad de bandeja. Notas queda junto a la cuenta.
+
+**Proyectos.** El nombre abre el proyecto y la flecha despliega sus líneas. La edición aparece en una posición estable al pasar el puntero o enfocar, con una vía visible en táctil. Nombre, descripción e identidad se editan desde el resumen con los permisos habituales. El diseño de portada generado se elige por espectáculo en ese navegador. La marca y el color del proyecto siguen siendo compartidos. La compañía admite símbolo o iniciales y no impone un color a todos sus espectáculos.
+
+**Planificador.** Las vistas quedan accesibles al recorrer las fechas en ambos sentidos. El período permite dar un salto directo. «Lo siguiente» reúne todo el primer día con actividad dentro del ámbito elegido. Abrir la ficha sobre el mes conserva el ancho del calendario. La opción lleva la información en cursiva y la etiqueta en redonda. Los días libres se indican dentro de la gira. Se mantienen los anagramas de espectáculo para leer varios proyectos a la vez.
+
+**Gira.** Una línea de gira explícita conserva el itinerario de la compañía. Una agrupación deducida por proximidad y ciudades es una sugerencia. Una vuelta marcada corta la sugerencia al final del viaje. El usuario puede confirmar el tramo, separar las fechas o señalar la noche en casa. Son preferencias de la cuenta en el dispositivo, reversibles desde el menú del planificador. Ninguna cambia los bolos ni la línea de la compañía.
+
+**Datos y reversión.** El selector de equipo muestra también los roles visibles del reparto y de los equipos de bolos. Se renueva la caché del dispositivo (71). Sin migración. La recarga explícita consulta la red y conserva la copia local si no hay conexión. Para revertir, retirar los cambios de interfaz y API juntos y renovar de nuevo la caché.
