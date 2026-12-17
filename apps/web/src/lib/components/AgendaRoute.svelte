@@ -846,9 +846,6 @@
       margin-inline-start: var(--space-2xs);
       font-weight: 500;
     }
-    .rt__head--show .rt__head-word {
-      max-inline-size: calc(var(--route-board-lane) * 2.2);
-    }
     .rt__head--show:only-of-type .rt__head-word {
       max-inline-size: min(55vw, 18rem);
       margin-inline-start: var(--space-2xs);

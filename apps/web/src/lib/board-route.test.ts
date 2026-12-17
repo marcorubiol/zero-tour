@@ -49,6 +49,20 @@ describe('boardLines by scope', () => {
     expect([...lines[1]!.ids]).toEqual(['p1', 'd1']);
     expect(lines[1]!.days).toEqual(['2026-12-05', '2026-12-22']);
   });
+  it('derives short monograms for shows without stored initials on multi-show boards', () => {
+    const postman = { id: 'pr-tp', name: 'The Postman', initials: null, slug: 'the-postman' };
+    const multi = boardLines(
+      'scope',
+      [
+        { id: 'r1', day: '2026-12-05', project: VR },
+        { id: 'r2', day: '2026-12-06', project: postman },
+      ],
+      { projects: [VR, postman] },
+    );
+    expect(multi.map((l) => l.word)).toEqual(['VR', 'TP']);
+    const solo = boardLines('scope', [{ id: 'r2', day: '2026-12-06', project: postman }], { projects: [postman] });
+    expect(solo[0]!.word).toBe('The Postman');
+  });
   it('counts the shows on screen', () => {
     expect(showCount(rows)).toBe(3);
     expect(showCount(rows.filter((r) => r.project?.id === 'pr-vr'))).toBe(1);

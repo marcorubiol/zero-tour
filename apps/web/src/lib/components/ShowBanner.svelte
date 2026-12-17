@@ -152,17 +152,18 @@
   @layer components {
     .show-banner {
       --_c: var(--c, var(--accent-1));
-      /* Rich editorial palette derived strictly from --_c in OKLCH.
-         When a monochrome theme sets c = 0, every derived tone stays neutral. */
-      --_paper: color-mix(in oklch, var(--_c) 14%, var(--bg-light));
-      --_paper-edge: color-mix(in oklch, var(--_c) 22%, var(--border-color-light));
+      /* Rich editorial palette derived strictly from --_c in OKLab (Cartesian
+         interpolation keeps cool blues/indigos true instead of swinging across
+         red/peach when mixed with warm paper). Monochrome stays c = 0. */
+      --_paper: color-mix(in oklab, var(--_c) 14%, var(--bg-light));
+      --_paper-edge: color-mix(in oklab, var(--_c) 22%, var(--border-color-light));
       --_fg: oklch(from var(--_c) var(--identity-ink-l) c h);
-      --_l1: color-mix(in oklch, var(--_c) 26%, var(--bg-light));
-      --_l2: color-mix(in oklch, var(--_c) 44%, var(--bg-light));
-      --_l3: color-mix(in oklch, var(--_c) 68%, var(--heading-color));
-      --_l4: color-mix(in oklch, var(--_c) 42%, var(--heading-color));
+      --_l1: color-mix(in oklab, var(--_c) 26%, var(--bg-light));
+      --_l2: color-mix(in oklab, var(--_c) 44%, var(--bg-light));
+      --_l3: color-mix(in oklab, var(--_c) 68%, var(--heading-color));
+      --_l4: color-mix(in oklab, var(--_c) 42%, var(--heading-color));
       --_glow: oklch(from var(--_c) 69% min(c, 0.16) calc(h + 150));
-      --_glow-soft: color-mix(in oklch, var(--_glow) 55%, var(--_paper));
+      --_glow-soft: color-mix(in oklab, var(--_glow) 55%, var(--_paper));
       position: relative;
       isolation: isolate;
       overflow: hidden;
@@ -171,17 +172,17 @@
     }
 
     :global(:root[data-mode='dark']) .show-banner {
-      --_paper: color-mix(in oklch, var(--_c) 16%, var(--bg-light));
-      --_l1: color-mix(in oklch, var(--_c) 24%, var(--bg-light));
-      --_l2: color-mix(in oklch, var(--_c) 38%, var(--bg-light));
-      --_l3: color-mix(in oklch, var(--_c) 56%, var(--bg));
-      --_l4: color-mix(in oklch, var(--_c) 34%, var(--bg));
+      --_paper: color-mix(in oklab, var(--_c) 16%, var(--bg-light));
+      --_l1: color-mix(in oklab, var(--_c) 24%, var(--bg-light));
+      --_l2: color-mix(in oklab, var(--_c) 38%, var(--bg-light));
+      --_l3: color-mix(in oklab, var(--_c) 56%, var(--bg));
+      --_l4: color-mix(in oklab, var(--_c) 34%, var(--bg));
       --_glow: oklch(from var(--_c) 66% min(c, 0.16) calc(h + 150));
     }
     :global(:root[data-mode='dark']) .show-banner--hero {
-      --_l2: color-mix(in oklch, var(--_c) 48%, var(--bg-light));
-      --_l3: color-mix(in oklch, var(--_c) 76%, var(--bg));
-      --_l4: color-mix(in oklch, var(--_c) 54%, var(--bg));
+      --_l2: color-mix(in oklab, var(--_c) 48%, var(--bg-light));
+      --_l3: color-mix(in oklab, var(--_c) 76%, var(--bg));
+      --_l4: color-mix(in oklab, var(--_c) 54%, var(--bg));
     }
 
     .show-banner--neutral {
@@ -213,7 +214,7 @@
     }
     @media (hover: hover) {
       .show-banner--hero:hover {
-        border-color: color-mix(in oklch, var(--_c) 34%, var(--border-color-light));
+        border-color: color-mix(in oklab, var(--_c) 34%, var(--border-color-light));
         box-shadow: var(--shadow-poster-hover);
       }
     }

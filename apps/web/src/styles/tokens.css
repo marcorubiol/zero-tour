@@ -308,8 +308,8 @@
        step (with the grid's gap) is wider than a face (20 px, rule 7), so the
        head fits over it. */
     --route-board-lane: 1.125rem;
-    /* On a desk the room is there: a first name reads whole over its line. */
-    --route-board-lane-wide: 2.5rem;
+    /* On a desk the room is there: a first name or 3-letter show mark reads whole over its line. */
+    --route-board-lane-wide: 2.75rem;
     /* The Board's phrase never goes under this (ADR-336, «Límite conocido»):
        the lines that fit are those that leave it; the rest wait behind «+N». */
     --route-board-say-min: 9.375rem;

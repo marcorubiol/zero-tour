@@ -23,6 +23,7 @@
  */
 import { firmClash } from './month-events';
 import { peopleOf, type Commitment, type TeamItem } from './people';
+import { markText } from './utils/identity';
 
 /**
  * The Board's dial: «by scope | person» (ADR-094). The URL vocabulary is
@@ -151,12 +152,22 @@ export function boardLines(
     const held = collect(rows, (r) => (r.project ? [showKey(r.project.id)] : r.guest ? [guestKey(r.guest)] : []));
     const projectOf = new Map(rows.flatMap((r) => (r.project ? [[r.project.id, r.project] as const] : [])));
     const order = [...new Set([...projects.map((p) => p.id), ...projectOf.keys()])];
-    const shows: BoardLine[] = order.flatMap((id) => {
+    const showEntries = order.flatMap((id) => {
       const h = held.get(showKey(id));
       const project = projectOf.get(id);
-      if (!h || !project) return [];
-      return [{ key: showKey(id), kind: 'show' as const, id, name: project.name, word: project.initials ?? project.name, project, ids: h.ids, days: sortedDays(h.days) }];
+      return h && project ? [{ id, h, project }] : [];
     });
+    const singleShow = showEntries.length === 1;
+    const shows: BoardLine[] = showEntries.map(({ id, h, project }) => ({
+      key: showKey(id),
+      kind: 'show' as const,
+      id,
+      name: project.name,
+      word: singleShow ? project.name : markText({ initials: project.initials, name: project.name }),
+      project,
+      ids: h.ids,
+      days: sortedDays(h.days),
+    }));
     const guests = [...new Set(rows.flatMap((r) => (!r.project && r.guest ? [r.guest] : [])))]
       .sort((a, b) => a.localeCompare(b))
       .map((g): BoardLine => {
