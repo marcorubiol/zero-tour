@@ -726,8 +726,8 @@
     }
     .board__grid {
       display: grid;
-      min-inline-size: max-content;
-      inline-size: 100%;
+      inline-size: max-content;
+      min-inline-size: 100%;
     }
 
     /* Sticky corner & left rail */

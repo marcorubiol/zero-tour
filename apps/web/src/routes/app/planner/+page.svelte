@@ -4451,7 +4451,9 @@
     inset-block-start: var(--pin-top);
     z-index: calc(var(--z-sticky) - 1);
     margin-block-start: calc(-1 * var(--space-s));
+    margin-inline: calc(-1 * var(--shell-gutter));
     padding-block-start: var(--space-s);
+    padding-inline: var(--shell-gutter);
     background: var(--bg);
   }
   .cal--pinned :global(.cal__toolbar) {
