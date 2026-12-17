@@ -287,20 +287,23 @@
     mesFrom = m;
     mesTo = addMonths(m.year, m.month, MONTH_SPAN - 1);
   }
-  /* THE MONTH STARTS AT THIS WEEK (P2, revisión 28-11): the paper used to
-     start at the month's first week, four weeks gone on the 28th, and no
-     day ahead fitted the fold. While the paper starts at this month, the
-     weeks before this one wait above until the reader goes up (ADR-340: a
-     month before comes and so shows them). A day asked for in them keeps its week. */
+  /* THE MONTH STARTS AT THIS WEEK (hard stop at today's week): earlier weeks
+     of this month wait behind the first tap on the top door, and the month
+     before behind the second tap, so scrolling up never drifts into the past. */
+  let monthShowPastWeeks = $state(false);
   const weekCutFrom = (() => {
     const from = dayIso && dayIso < todayIso && dayIso.slice(0, 7) === todayIso.slice(0, 7) ? dayIso : todayIso;
     const d = new Date(`${from}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
     return d.toISOString().slice(0, 10);
   })();
+  let monthHasHiddenWeeks = $derived.by(() => {
+    if (monthShowPastWeeks || ymKey(mesFrom) !== ymKey({ year: now.getFullYear(), month: now.getMonth() + 1 })) return false;
+    return monthSpanWeeks(mesFrom, mesTo).some((w) => w[6] < weekCutFrom);
+  });
   let gridWeeks = $derived.by(() => {
     const weeks = monthSpanWeeks(mesFrom, mesTo);
-    if (ymKey(mesFrom) !== ymKey({ year: now.getFullYear(), month: now.getMonth() + 1 })) return weeks;
+    if (monthShowPastWeeks || ymKey(mesFrom) !== ymKey({ year: now.getFullYear(), month: now.getMonth() + 1 })) return weeks;
     const kept = weeks.filter((w) => w[6] >= weekCutFrom);
     return kept.length > 0 ? kept : weeks;
   });
@@ -2536,6 +2539,53 @@
     }
   }
 
+  async function loadBoardEarlier() {
+    if (pastExhausted) return;
+    while (probing && inFlight) await inFlight;
+    if (probing || pastExhausted) return;
+    probing = true;
+    inFlight = lookBoardBehind();
+    await inFlight;
+  }
+  async function lookBoardBehind() {
+    try {
+      const monthStart = `${agendaFromIso.slice(0, 7)}-01`;
+      let newFrom: string;
+      if (agendaFromIso > monthStart) {
+        // Step 1 on Board: reveal the rest of the current month before Today.
+        newFrom = monthStart;
+      } else {
+        const first = await probePlan(agendaFloorIso, addDaysIso(agendaFromIso, -1));
+        if (!first) {
+          pastExhausted = true;
+          return;
+        }
+        const prevMonth = addMonths(Number(agendaFromIso.slice(0, 4)), Number(agendaFromIso.slice(5, 7)), -1);
+        const prevMonthStart = firstOfMonth(prevMonth);
+        // Step one month at a time when consecutive, or skip dead empty stretches.
+        newFrom = first >= prevMonthStart ? prevMonthStart : `${first.slice(0, 7)}-01`;
+        if (newFrom <= `${first.slice(0, 7)}-01`) {
+          const evenEarlier = await probePlan(agendaFloorIso, addDaysIso(newFrom, -1));
+          if (!evenEarlier) pastExhausted = true;
+        }
+      }
+      await primeAgendaWindow(queryClient, {
+        newFrom,
+        newTo: agendaToIso,
+        oldFrom: agendaFromIso,
+        oldTo: agendaToIso,
+        unresolved: scopeUnresolved,
+        filterIds,
+      });
+      agendaFromIso = newFrom;
+      if (agendaFromIso <= agendaFloorIso) pastExhausted = true;
+    } catch (err) {
+      console.warn('[calendar] board earlier failed:', err);
+    } finally {
+      probing = false;
+    }
+  }
+
   // Pre-migration DB → the feed marks itself absent → the margin reads
   // empty and the writer is simply not passed down (no write UI over a
   // missing table — same convention as blackouts).
@@ -2663,7 +2713,7 @@
      route, the E2E of the second round). Without it the window just moves
      and reads itself. */
   $effect(() => {
-    if (!routeDrawn) return;
+    if (view !== 'agenda' || !agendaFolded) return;
     const want = routeStart(todayIso);
     if (agendaFromIso <= want) return;
     const read = untrack(() =>
@@ -2789,7 +2839,7 @@
     const top = agendaTopDay || agendaFromIso;
     // Folded, the screen holds a month of rows: it is named by the day a week
     // below the reading edge, not by the lead-in Monday of the month before.
-    const at = routeDrawn ? addDaysIso(top, 6) : top;
+    const at = view === 'agenda' && agendaFolded ? addDaysIso(top, 6) : top;
     return { year: Number(at.slice(0, 4)), month: Number(at.slice(5, 7)) };
   });
   /* MORE LINES THAN FIT (ADR-336, «Límite conocido»; revisión 228, H1 and
@@ -2958,7 +3008,8 @@
   }
   function thisMonth() {
     const m = { year: now.getFullYear(), month: now.getMonth() + 1 };
-    if (ymKey(m) < ymKey(mesFrom) || ymKey(m) > ymKey(mesTo)) openMonthsAt(m);
+    monthShowPastWeeks = false;
+    openMonthsAt(m);
     void showMonth(m, todayIso);
   }
   /** The paper reached its foot: one more month, up to the cap. */
@@ -2983,9 +3034,33 @@
   let monthNoEarlier = $derived(
     gridFrom <= agendaFloorIso || (monthPastKnown !== null && (monthPastKnown.first === null || monthPastKnown.first >= gridFrom)),
   );
+  let monthCanEarlier = $derived(monthHasHiddenWeeks || !monthNoEarlier);
+  let monthEarlierLabel = $derived.by(() => {
+    if (monthHasHiddenWeeks) return t('planner.past_earlier_weeks', locale);
+    const prev = addMonths(mesFrom.year, mesFrom.month, -1);
+    const m = monthName(prev.year, prev.month, localeTag);
+    return `${m.charAt(0).toUpperCase()}${m.slice(1)}`;
+  });
   async function monthEarlier() {
-    if (monthNoEarlier) return;
+    if (!monthCanEarlier) return;
     try {
+      if (monthHasHiddenWeeks) {
+        const fullWeeks = monthSpanWeeks(mesFrom, mesTo);
+        const key = { from: addDaysIso(fullWeeks[0]![0]!, -(TOUR_GAP_MAX + 2)), to: fullWeeks[fullWeeks.length - 1]![6]!, unresolved: scopeUnresolved, ...filterIds };
+        const feeds = gridFeedOptions(key);
+        await Promise.all([queryClient.prefetchQuery(feeds.performances), queryClient.prefetchQuery(feeds.dates)]);
+        const edge = document.querySelector('.cal__wkh')?.getBoundingClientRect().bottom ?? 0;
+        const week = [...document.querySelectorAll<HTMLElement>('.cal__grid .cal__wk')].find((w) => w.getBoundingClientRect().bottom > edge);
+        const mon = week?.dataset.mon;
+        await growAbove(
+          () => (mon ? document.querySelector(`.cal__grid .cal__wk[data-mon="${mon}"]`) : null),
+          () => {
+            monthShowPastWeeks = true;
+          },
+          tick,
+        );
+        return;
+      }
       if (!monthPastKnown) monthPast = { before: gridFrom, first: await probePlan(agendaFloorIso, addDaysIso(gridFrom, -1)) };
       if (monthNoEarlier) return;
       const prev = addMonths(mesFrom.year, mesFrom.month, -1);
@@ -3069,14 +3144,14 @@
     // make) and resets its own furniture: doors to defaults, the months
     // before offered again to the reader going up.
     // Folded, the book opens on the route's own Monday, so nothing grows above today after the jump (revisión 220, A3).
-    const folded = routeDrawn;
+    const folded = view === 'agenda' && agendaFolded;
     agendaFromIso = folded ? routeStart(todayIso) : todayIso;
     agendaEnd = addMonths(now.getFullYear(), now.getMonth() + 1, 0);
     agendaExhausted = false;
     pastExhausted = false;
     if (view === 'board') boardAlignTick += 1;
     await tick();
-    if (folded) {
+    if (folded || view === 'board') {
       // The month is whole from its top; today is in it, under the stuck title row.
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (view === 'board') return;
@@ -4222,7 +4297,8 @@
       shownMonth={ym}
       gaps={monthGaps}
       onReachEnd={growMonths}
-      onReachStart={monthNoEarlier ? undefined : monthEarlier}
+      onReachStart={monthCanEarlier ? monthEarlier : undefined}
+      earlierLabel={monthEarlierLabel}
       loadingLabel={t('planner.agenda_loading', locale)}
       noEarlierLabel={t('planner.agenda_no_earlier', locale)}
       {onMonthShown}
@@ -4284,7 +4360,8 @@
       missingOf={agendaMissing}
       stepsFoldLabel={(n) => `${n === 1 ? t('planner.steps_one', locale) : t('planner.steps_n', locale, { n })} ›`}
       onReachEnd={probePlanAhead}
-      onReachStart={agendaFromIso <= agendaFloorIso || pastExhausted ? undefined : loadAllEarlier}
+      onReachStart={agendaFromIso <= agendaFloorIso || pastExhausted ? undefined : (view === 'board' ? loadBoardEarlier : loadAllEarlier)}
+      earlierLabel={view === 'board' ? t('planner.past_earlier_short', locale) : t('planner.past_earlier', locale)}
       loadingLabel={t('planner.agenda_loading', locale)}
       noEarlierLabel={agendaFromIso <= agendaFloorIso || pastExhausted
         ? t('planner.agenda_no_earlier', locale)

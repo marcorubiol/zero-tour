@@ -83,7 +83,6 @@
   import { timedStages } from '$lib/pulse';
   import { primaryTripMode } from '$lib/travel-stage';
   import { appLocale, appLocaleTag, t, tradeFor, type Voice } from '$lib/i18n';
-  import { watchEarlier } from '$lib/earlier-reach';
 
   interface Props {
     /** Ordered ISO days across the whole agenda span (multi-month). */
@@ -130,8 +129,9 @@
     dayBody?: Snippet<[string, PlanTour | null]>;
     /** Scroll nears the foot → the page grows the list forward. */
     onReachEnd?: () => void;
-    /** The months before, asked for when the reader goes up near the top (ADR-340 § 1). */
+    /** Earlier history, asked for explicitly via the discrete border door. */
     onReachStart?: () => void | Promise<void>;
+    earlierLabel?: string;
     loadingLabel?: string;
     noEarlierLabel?: string;
     /** The list's tail went quiet: the page looks ahead once. */
@@ -193,6 +193,7 @@
     dayBody,
     onReachEnd,
     onReachStart,
+    earlierLabel = '',
     loadingLabel = t('planner.agenda_loading', L),
     noEarlierLabel,
     onPlanEnds,
@@ -590,10 +591,6 @@
       pastLoading = false;
     }
   }
-  $effect(() => {
-    if (!listEl || !onReachStart) return;
-    return watchEarlier(listEl, () => void fireEarlier(), () => pastLoading);
-  });
 
   // ── LA RUTA: the Agenda folded (ADR-332 § 5) ─────────────────────────
   /* The same plan, the same rows, the same pieces: the route only draws
@@ -1393,21 +1390,34 @@
   <TourReview tour={reviewing} close={() => (reviewing = null)} openDay={onDayOpen} />
 {/if}
 <div class="ag" class:ag--board={!!board} class:ag--loading={loading} class:ag--bare={!marksShown} data-help-step="planner-agenda" bind:this={listEl}>
-  <!-- The months before (ADR-340 § 1): one line of the same height whether
-       they are coming, there is nothing further back, or neither, so what
-       follows never moves for it. A fact, not a door. It also says the
-       window's own loading: a line of its own above the rows came and went
-       with each growth and threw the reader 53 px for a frame (Neon C2). -->
-  {#if onReachStart || noEarlierLabel}
-    <p
-      class="ag__past"
-      class:ag__past--idle={!pastLoading && !loading && (onReachStart || !noEarlierLabel)}
-      role="status"
-      data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'}
-      data-testid="agenda-past"
-    >{#if pastLoading || loading}{loadingLabel}{:else if !onReachStart}{noEarlierLabel}{/if}</p>
-  {:else if loading}
-    <p class="ag__end" role="status">{loadingLabel}</p>
+  <!-- Hard stop at Today: explicit, quiet door to load earlier history (Board draws its own on the left edge). -->
+  {#if !(wideBoard && board)}
+    {#if onReachStart || noEarlierLabel}
+      <div
+        class="ag__past"
+        role="status"
+        data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'}
+        data-testid="agenda-past"
+      >
+        {#if pastLoading || loading}
+          <span>{loadingLabel}</span>
+        {:else if onReachStart}
+          <button
+            type="button"
+            class="ag__past-btn"
+            data-testid="agenda-earlier"
+            onclick={() => void fireEarlier()}
+          >
+            <span aria-hidden="true">↑</span>
+            <span>{earlierLabel || t('planner.past_earlier', L)}</span>
+          </button>
+        {:else}
+          <span>{noEarlierLabel}</span>
+        {/if}
+      </div>
+    {:else if loading}
+      <p class="ag__end" role="status">{loadingLabel}</p>
+    {/if}
   {/if}
 
   {#if wideBoard && board}
@@ -1415,6 +1425,10 @@
       aside={board.aside} groupHead={board.groupHead} note={board.note}
       alignTick={board.alignTick}
       onReachEnd={onReachEnd && !endStop ? onReachEnd : undefined}
+      onReachStart={onReachStart ? fireEarlier : undefined}
+      {pastLoading}
+      earlierLabel={earlierLabel || t('planner.past_earlier_short', L)}
+      {noEarlierLabel}
       {loading} {loadingLabel} {emptyLabel}
       {openDay} {onDayOpen} {onDateOpen} {opened} />
   {:else if routed}
@@ -1567,7 +1581,6 @@
       gap: var(--space-xs);
     }
     .ag--board .ag__past { padding-block: 0; margin: 0; }
-    .ag--board .ag__past--idle { margin-block: 0 calc(-1 * var(--space-xs)); }
     .ag--board .ag__open { max-inline-size: var(--agenda-measure); }
     .ag :global(.rt--board :is(.rt__wd, .rt__n)) {
       font-family: var(--font-sans);
@@ -1612,20 +1625,41 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* The months before: the line's own height, empty or not (no shift). */
+    /* Hard stop at Today: quiet top border door to step backwards intentionally. */
     .ag__past {
-      box-sizing: content-box;
-      block-size: 1lh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--space-l);
       margin: 0 0 calc(-1 * var(--space-s));
       padding-block: var(--space-2xs);
       text-align: center;
       color: var(--text-faint);
     }
-    .ag__past--idle {
-      block-size: 0;
-      padding-block: 0;
-      margin-block: 0 calc(-1 * var(--space-m));
-      overflow: hidden;
+    .ag__past-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    @media (hover: hover) {
+      .ag__past-btn:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
+    }
+    .ag__past-btn:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
     }
     .ag__end {
       margin: 0;

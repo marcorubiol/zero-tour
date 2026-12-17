@@ -633,11 +633,12 @@ test.describe('the diary', () => {
     const past = page.getByTestId('agenda-past');
     await expect(past, 'the diary offers no past').toHaveAttribute('data-past', 'more');
     await lookAheadAnswered(page);
-    // Opening, and coming back to the top, asked for nothing: only going up does.
-    await expect(past).toHaveAttribute('data-past', 'more');
-    await page.mouse.move(640, 300); // inside the 540 px window
+    // Hard stop at Today: scrolling up never loads the past accidentally; the explicit door does.
+    await page.mouse.move(640, 300);
     await page.mouse.wheel(0, -600);
-    await expect(past, 'going up was never answered').toHaveAttribute('data-past', 'none', { timeout: 0 });
+    await expect(past).toHaveAttribute('data-past', 'more');
+    await page.getByTestId('agenda-earlier').click();
+    await expect(past, 'earlier door was never answered').toHaveAttribute('data-past', 'none', { timeout: 0 });
 
     // Counted against the first day the diary opened with, not against the
     // total: the tail grows on its own (the look ahead) and is not this
@@ -670,9 +671,8 @@ test.describe('the diary', () => {
     const past = page.getByTestId('agenda-past');
     await expect(past, 'the diary offers no past').toHaveAttribute('data-past', 'more');
     await lookAheadAnswered(page);
-    await page.mouse.move(800, 500);
-    await page.mouse.wheel(0, -600);
-    await expect(past, 'going up was never answered').toHaveAttribute('data-past', 'none', { timeout: 0 });
+    await page.getByTestId('agenda-earlier').click();
+    await expect(past, 'earlier door was never answered').toHaveAttribute('data-past', 'none', { timeout: 0 });
     await page.click('.cal__now:not(.cal__whoout)');
     const measure = () =>
       page.evaluate(() => {

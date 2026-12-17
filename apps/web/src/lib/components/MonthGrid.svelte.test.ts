@@ -148,17 +148,20 @@ describe('MonthGrid — crear en el día de la celda', () => {
     await fireEvent.dblClick(cellOf(DAY));
   });
 
-  it('has no earlier-months door: the line is empty until there is nothing before, and opening asks for nothing', async () => {
+  it('offers an explicit border door for earlier weeks/months, asks nothing on open, and loads when clicked', async () => {
     const onReachStart = vi.fn();
-    const { container } = mount({ onReachStart, noEarlierLabel: 'nada más atrás' });
-    expect(container.querySelector('button.cal__earlier, [data-testid="month-earlier"]')).toBeNull();
-    const line = container.querySelector('[data-testid="month-past"]');
-    expect(line?.textContent?.trim()).toBe('');
+    const { container } = mount({ onReachStart, earlierLabel: 'Semanas anteriores', noEarlierLabel: 'nada más atrás' });
+    const btn = container.querySelector<HTMLButtonElement>('[data-testid="month-earlier"]');
+    expect(btn).not.toBeNull();
+    expect(btn?.textContent).toContain('Semanas anteriores');
     expect(onReachStart).not.toHaveBeenCalled();
+    await fireEvent.click(btn!);
+    expect(onReachStart).toHaveBeenCalledOnce();
   });
 
   it('says there is nothing before as a fact once the page stops offering the past', () => {
     const { container } = mount({ onReachStart: undefined, noEarlierLabel: 'nada más atrás' });
+    expect(container.querySelector('[data-testid="month-earlier"]')).toBeNull();
     expect(container.querySelector('[data-testid="month-past"]')?.textContent?.trim()).toBe('nada más atrás');
   });
 });

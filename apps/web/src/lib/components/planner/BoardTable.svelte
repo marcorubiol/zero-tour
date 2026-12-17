@@ -65,6 +65,11 @@
     alignTick?: number;
     /** Called when horizontal scroll nears the right edge so more months load on demand. */
     onReachEnd?: () => void;
+    /** Explicit left-edge door to reveal earlier days before Today. */
+    onReachStart?: () => void | Promise<void>;
+    pastLoading?: boolean;
+    earlierLabel?: string;
+    noEarlierLabel?: string;
     loading?: boolean;
     loadingLabel?: string;
     emptyLabel?: string;
@@ -80,6 +85,10 @@
     opened,
     alignTick = 0,
     onReachEnd,
+    onReachStart,
+    pastLoading = false,
+    earlierLabel = '',
+    noEarlierLabel = '',
     loading = false,
     loadingLabel = '',
     emptyLabel = '',
@@ -178,24 +187,33 @@
     }),
   );
 
+  let hasPastCol = $derived(Boolean(onReachStart));
   let gridCols = $derived(
-    `var(--board-rail) ${columns
-      .map((c) => (c.kind === 'gap' ? 'var(--board-gap-col)' : c.wide ? 'var(--board-wide-col)' : 'var(--board-slim-col)'))
-      .join(' ')}`,
+    [
+      'var(--board-rail)',
+      ...(hasPastCol ? ['var(--board-past-col)'] : []),
+      ...columns.map((c) => (c.kind === 'gap' ? 'var(--board-gap-col)' : c.wide ? 'var(--board-wide-col)' : 'var(--board-slim-col)')),
+    ].join(' '),
   );
 
-  let hasToday = $derived(columns.some((c) => c.kind === 'day' && c.day.today));
+  let todayIdx = $derived(columns.findIndex((c) => c.kind === 'day' && c.day.today));
+  let hasToday = $derived(todayIdx >= 0);
   let beforeTodaySig = $derived.by(() => {
-    const idx = columns.findIndex((c) => c.kind === 'day' && c.day.today);
-    if (idx <= 0) return '';
+    if (todayIdx <= 0) return '';
     return columns
-      .slice(0, idx)
+      .slice(0, todayIdx)
       .map((c) => (c.kind === 'gap' ? `g:${c.first.day}` : `${c.wide ? 'w' : 's'}:${c.day.day}`))
       .join('|');
   });
 
   function alignTimeline(smooth = false) {
     if (!scrollEl) return;
+    // When Today is the very first column (hard stop at Today), keep scrollLeft at 0
+    // so the discrete left-edge «Earlier» door and Today both sit cleanly beside the rail.
+    if (todayIdx <= 0) {
+      scrollEl.scrollTo({ left: 0, behavior: smooth ? 'smooth' : 'instant' });
+      return;
+    }
     const todayHead = scrollEl.querySelector<HTMLElement>('[data-board-today="true"]');
     const rail = scrollEl.querySelector<HTMLElement>('.board__corner');
     if (!todayHead || !rail) {
@@ -205,6 +223,22 @@
     const delta = todayHead.getBoundingClientRect().left - rail.getBoundingClientRect().right;
     const target = Math.max(0, Math.round(scrollEl.scrollLeft + delta));
     scrollEl.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  async function handleEarlier() {
+    if (!onReachStart || pastLoading) return;
+    userScrolled = true;
+    const el = scrollEl;
+    const prevWidth = el?.scrollWidth ?? 0;
+    const prevLeft = el?.scrollLeft ?? 0;
+    await onReachStart();
+    await new Promise((r) => requestAnimationFrame(r));
+    if (!el || !el.isConnected) return;
+    const added = el.scrollWidth - prevWidth;
+    if (added > 0) {
+      const target = Math.max(0, Math.round(prevLeft + added - 180));
+      el.scrollTo({ left: target, behavior: 'instant' });
+    }
   }
 
   const HORIZ_REACH = 260;
@@ -383,7 +417,9 @@
 
 <div class="board" data-testid="agenda-route">
   <div class="board__bar">
-    <span class="board__count">{railCountLabel()}</span>
+    <span class="board__count">
+      {railCountLabel()}{#if !hasPastCol && noEarlierLabel}<span class="board__past-none" role="status" data-testid="agenda-past" data-past="none"> · {noEarlierLabel}</span>{/if}
+    </span>
     <div class="board__controls">
       <div class="board__seg" role="group" aria-label={t('perf.date', locale)}>
         <button
@@ -413,6 +449,23 @@
       <div class="board__corner">
         <span>{byPerson ? t('planner.lanes_person', locale) : t('planner.lanes_scope', locale)}</span>
       </div>
+
+      <!-- Discrete left-edge door to reveal earlier days past Today's hard stop -->
+      {#if hasPastCol}
+        <button
+          type="button"
+          class="board__pasthead"
+          data-testid="agenda-past"
+          data-past={pastLoading ? 'loading' : 'more'}
+          disabled={pastLoading}
+          aria-label={earlierLabel || t('planner.past_earlier', locale)}
+          title={earlierLabel || t('planner.past_earlier', locale)}
+          onclick={() => void handleEarlier()}
+        >
+          <span class="board__past-chev" aria-hidden="true">‹</span>
+          <span class="board__past-word">{pastLoading ? '…' : (earlierLabel || t('planner.past_earlier_short', locale))}</span>
+        </button>
+      {/if}
 
       <!-- Sticky day column headers -->
       {#each columns as col (col.kind === 'day' ? col.day.day : `gap:${col.first.day}`)}
@@ -508,6 +561,16 @@
           </span>
         </div>
 
+        {#if hasPastCol}
+          <button
+            type="button"
+            class="board__pastcell"
+            disabled={pastLoading}
+            aria-label={earlierLabel || t('planner.past_earlier', locale)}
+            onclick={() => void handleEarlier()}
+          ></button>
+        {/if}
+
         {#each columns as col (col.kind === 'day' ? `${h.key}:${col.day.day}` : `${h.key}:gap:${col.first.day}`)}
           {#if col.kind === 'day'}
             {@const d = col.day}
@@ -596,6 +659,7 @@
   @layer components {
     .board {
       --board-rail: 12.5rem;
+      --board-past-col: 3.1rem;
       --board-wide-col: 12.25rem;
       --board-slim-col: 2.85rem;
       --board-gap-col: 3.5rem;
@@ -1087,6 +1151,60 @@
       max-inline-size: var(--agenda-measure);
     }
 
+    .board__past-none {
+      color: var(--text-faint);
+      font-weight: 400;
+    }
+
+    .board__pasthead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2xs);
+      padding: var(--space-xs) var(--space-2xs);
+      border: 0;
+      border-inline-end: var(--line-hairline) dashed var(--border-color-light);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    .board__pasthead:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+    .board__past-chev {
+      font-size: var(--text-s);
+      line-height: 1;
+    }
+    .board__past-word {
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .board__pastcell {
+      border: 0;
+      border-inline-end: var(--line-hairline) dashed var(--border-color-light);
+      border-block-end: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    @media (hover: hover) {
+      .board__pasthead:hover,
+      .board__pastcell:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
+    }
+
     .board__empty {
       margin: 0;
       padding: var(--space-l) var(--space-m);
@@ -1106,6 +1224,7 @@
     @media (max-width: 47.999rem) {
       .board {
         --board-rail: 7.5rem;
+        --board-past-col: 2.65rem;
         --board-wide-col: 11.25rem;
         --board-slim-col: 2.5rem;
         --board-gap-col: 2.85rem;

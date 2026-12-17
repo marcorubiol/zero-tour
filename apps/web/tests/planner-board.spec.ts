@@ -197,28 +197,35 @@ test.describe('the board (availability & roster matrix)', () => {
       expect(stats.legacyFlashes, 'Legacy AgendaRoute flashed before BoardTable').toBe(0);
       expect(stats.mounted, 'Board grid should mount once').toBe(1);
 
-      const todayDelta = () =>
-        page.evaluate(() => {
-          const today = document.querySelector<HTMLElement>('[data-board-today="true"]');
-          const rail = document.querySelector<HTMLElement>('.board__corner');
-          if (!today || !rail) return 9999;
-          return Math.abs(today.getBoundingClientRect().left - rail.getBoundingClientRect().right);
-        });
+      const boardScrollLeft = () =>
+        page.evaluate(() => document.querySelector<HTMLElement>('.board__scroll')?.scrollLeft ?? -1);
 
-      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+      await expect.poll(boardScrollLeft, { timeout: 3000 }).toBeLessThanOrEqual(4);
+      // Hard stop at Today: no past day columns before Today on open, scrollLeft === 0, and Today sits right after ‹ Earlier.
+      const firstBoardDay = await page.locator('.board__dayhead').first().getAttribute('data-day');
+      expect(firstBoardDay).toBe(made!.today);
+      expect(await boardScrollLeft()).toBe(0);
 
-      // Scroll horizontally away from Today, then tap the active Board button: refreshes and returns to Today.
+      // Tapping the discrete left-edge «Earlier» door reveals earlier days in this month.
+      const pastDoor = page.locator('.board__pasthead');
+      await expect(pastDoor).toBeVisible();
+      await pastDoor.tap();
+      await expect
+        .poll(async () => ((await page.locator('.board__dayhead').first().getAttribute('data-day')) ?? '9999') < made!.today)
+        .toBe(true);
+
+      // Scroll horizontally away from Today, then tap the active Board button: refreshes, restores hard stop at Today, and returns to Today.
       await page.evaluate(() => {
         const scroller = document.querySelector<HTMLElement>('.board__scroll');
         if (scroller) scroller.scrollLeft = scroller.scrollWidth;
       });
-      const movedAway = await todayDelta();
-      expect(movedAway).toBeGreaterThan(20);
+      expect(await boardScrollLeft()).toBeGreaterThan(20);
 
       const refetchFromBoard = page.waitForRequest((r) => r.url().includes('/api/'));
       await boardBtn.tap();
       await refetchFromBoard;
-      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+      await expect.poll(() => page.locator('.board__dayhead').first().getAttribute('data-day'), { timeout: 3000 }).toBe(made!.today);
+      await expect.poll(boardScrollLeft, { timeout: 3000 }).toBeLessThanOrEqual(4);
 
       // Wait for arrival guard + refresh mark to clear, scroll away again, then tap the bottom Planner tab.
       await page.waitForTimeout(1300);
@@ -227,12 +234,12 @@ test.describe('the board (availability & roster matrix)', () => {
         const scroller = document.querySelector<HTMLElement>('.board__scroll');
         if (scroller) scroller.scrollLeft = scroller.scrollWidth;
       });
-      expect(await todayDelta()).toBeGreaterThan(20);
+      expect(await boardScrollLeft()).toBeGreaterThan(20);
 
       const refetchFromNav = page.waitForRequest((r) => r.url().includes('/api/'));
       await page.locator('[data-testid="lens-nav"] a[href="/app/planner"]').tap();
       await refetchFromNav;
-      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+      await expect.poll(boardScrollLeft, { timeout: 3000 }).toBeLessThanOrEqual(4);
     } finally {
       await ctx.close();
     }

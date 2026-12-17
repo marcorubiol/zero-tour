@@ -26,7 +26,6 @@
   import { tourRestDays } from '$lib/agenda-tramos';
   import { performanceMissing } from '$lib/record-missing';
   import { urgentClaim } from '$lib/signal.svelte';
-  import { watchEarlier } from '$lib/earlier-reach';
   import {
     firmClash,
     monthTrip,
@@ -48,8 +47,10 @@
     gaps?: Array<{ from: string; to: string; nights: number }>;
     /** The paper's foot came into view: the page adds a month. */
     onReachEnd?: () => void;
-    /** The month before, asked for when the reader goes up near the top (ADR-340 § 1). */
+    /** The earlier weeks or month before, asked for explicitly from the top border door. */
     onReachStart?: () => void | Promise<void>;
+    /** Discrete label on the top border door (e.g. «Semanas anteriores» or «Noviembre»). */
+    earlierLabel?: string;
     /** «cargando…» while it comes; «nada más atrás» where nothing is before. */
     loadingLabel?: string;
     noEarlierLabel?: string;
@@ -107,6 +108,7 @@
     gaps = [],
     onReachEnd,
     onReachStart,
+    earlierLabel = t('planner.past_earlier', L),
     loadingLabel = t('planner.agenda_loading', L),
     noEarlierLabel,
     onMonthShown,
@@ -405,9 +407,8 @@
     };
   });
 
-  /* THE MONTH BEFORE COMES BY ITSELF (ADR-340 § 1, `$lib/earlier-reach`):
-     when the reader goes up and nears the top, never on opening, one at a
-     time; the page keeps the week on screen where it was. */
+  /* HARD STOP AT THIS WEEK: the past never loads accidentally by scrolling up;
+     the reader crosses into earlier weeks or months via the discrete border door. */
   let pastLoading = $state(false);
   async function fireEarlier() {
     if (!onReachStart || pastLoading) return;
@@ -418,10 +419,6 @@
       pastLoading = false;
     }
   }
-  $effect(() => {
-    if (!gridEl || !onReachStart) return;
-    return watchEarlier(gridEl, () => void fireEarlier(), () => pastLoading);
-  });
 
   /* ON A PHONE THE MONTH OPENS ON THIS WEEK (ADR-231). */
   let openedOnToday = false;
@@ -558,12 +555,25 @@
   aria-label={label}
   bind:this={gridEl}
 >
-  <!-- The months before: one line of the same height, coming, done or
-       neither, so the weeks never move for it. A fact, not a door. -->
+  <!-- Hard stop at this week: explicit, quiet door to reveal earlier weeks or months. -->
   {#if onReachStart || noEarlierLabel}
-    <p class="cal__past" role="status" data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'} data-testid="month-past">
-      {#if pastLoading}{loadingLabel}{:else if !onReachStart}{noEarlierLabel}{/if}
-    </p>
+    <div class="cal__past" role="status" data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'} data-testid="month-past">
+      {#if pastLoading}
+        <span class="cal__past-note">{loadingLabel}</span>
+      {:else if onReachStart}
+        <button
+          type="button"
+          class="cal__past-btn"
+          data-testid="month-earlier"
+          onclick={() => void fireEarlier()}
+        >
+          <span class="cal__past-arrow" aria-hidden="true">↑</span>
+          <span>{earlierLabel}</span>
+        </button>
+      {:else}
+        <span class="cal__past-note">{noEarlierLabel}</span>
+      {/if}
+    </div>
   {/if}
   <!-- THE WEEKDAY AXIS NEVER GOES: there is no weekend wash by law (in this
        trade Saturday is the best working day), so the names are the reading. -->
@@ -902,18 +912,52 @@
     .cal__grid--loading {
       opacity: 0.6;
     }
-    /* The months before: the line's own height, empty or not (no shift). */
+    /* Hard stop at this week: quiet top border door to step backwards intentionally. */
     .cal__past {
-      box-sizing: content-box;
-      block-size: 1lh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--space-l);
       margin: 0;
       padding-block: var(--space-2xs);
       text-align: center;
+      color: var(--text-faint);
+    }
+    .cal__past-note {
       font-family: var(--font-mono);
       font-size: var(--text-2xs);
       letter-spacing: var(--tracking-l);
       text-transform: uppercase;
       color: var(--text-faint);
+    }
+    .cal__past-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+    @media (hover: hover) {
+      .cal__past-btn:hover {
+        background: var(--bg-hover);
+        color: var(--text-color);
+      }
+    }
+    .cal__past-btn:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+    .cal__past-arrow {
+      font-size: var(--text-xs);
+      line-height: 1;
     }
 
     /* THE AXIS STAYS, under the stuck title (Marco, 16-11): the page
