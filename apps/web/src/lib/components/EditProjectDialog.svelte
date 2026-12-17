@@ -455,10 +455,12 @@
     .epj__preview {
       display: flex;
       align-items: center;
-      gap: var(--space-s);
+      gap: var(--space-m);
       min-inline-size: 0;
+      padding-inline-end: 26%;
     }
     .epj__preview-words {
+      flex: 1 1 0;
       display: grid;
       gap: var(--space-2xs);
       min-inline-size: 0;
@@ -535,8 +537,14 @@
     }
     .epj__fold-meta::after {
       content: '›';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 1em;
+      block-size: 1em;
       font-family: var(--font-sans);
       font-size: var(--text-m);
+      line-height: 1;
       transition: transform var(--transition);
     }
     .epj__fold[open] .epj__fold-meta::after {

@@ -3351,7 +3351,7 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: var(--space-xs) var(--space-s);
+      gap: var(--space-s);
     }
     .perf :global(.ficha-kv.perf__bolo-head .ficha-kv__val) {
       flex: 1 1 14rem;

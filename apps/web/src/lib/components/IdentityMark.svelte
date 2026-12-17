@@ -197,6 +197,13 @@
       gap: var(--mark-name-gap, var(--space-2xs, 0.375rem));
       min-inline-size: 0;
     }
+    /* Compact and bare marks hold a fixed-size tile with no truncating name:
+       they must never shrink inside flex containers or `.mark__chip` will
+       overflow onto the sibling beside it. */
+    .mark--compact,
+    .mark--bare {
+      flex-shrink: 0;
+    }
     /* Soft tint + forced-legible fg (relative color: same hue, fixed
        lightness → contrast holds on every hue). Worked out on each cell too,
        so a cell of `also` that sets its own --c takes its own hue. */

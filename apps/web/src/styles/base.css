@@ -1561,7 +1561,7 @@
   .dialog__actions {
     position: sticky;
     inset-block-end: calc(-1 * var(--dialog-padding));
-    z-index: 1;
+    z-index: 3;
     display: flex;
     flex-wrap: nowrap;
     justify-content: flex-end;
@@ -1655,7 +1655,7 @@
     .dialog__grab {
       position: sticky;
       inset-block-start: calc(-1 * var(--dialog-padding));
-      z-index: 1;
+      z-index: 3;
       flex: none;
       display: grid;
       place-items: center;

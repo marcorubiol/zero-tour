@@ -1205,7 +1205,7 @@
                 <circle cx="10" cy="12.5" r="1.13" stroke="none" fill="currentColor" />
               </svg>{/if}
             </svelte:element>
-            {#if liveNow?.current === i && liveNow.fill !== null}<span class="ro__fill" aria-hidden="true"></span>{/if}
+            {#if liveNow?.current === i && liveNow.fill !== null}<span class="ro__now-fill" aria-hidden="true"></span>{/if}
             {#if hangRow.get(i)}
               <div class="ro__hang">{#each hangRow.get(i) ?? [] as h, k (k)}{@render h()}{/each}</div>
             {/if}
@@ -1651,18 +1651,25 @@
       margin: 0;
     }
     .ro__fill {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-s) var(--space-l);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-s);
+      align-items: end;
+      margin-block: var(--space-xs);
     }
     .ro__fill-one {
-      display: inline-flex;
-      align-items: baseline;
-      gap: var(--space-xs);
-      font-size: var(--text-s);
+      display: grid;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      font-size: var(--text-xs);
     }
     .ro__fill-w {
       color: var(--text-muted);
+      line-height: 1.2;
+    }
+    .ro__fill .hours__in--clock {
+      inline-size: 100%;
+      min-inline-size: 0;
     }
 
     /* DARK GROWN CARD SURFACE (`surface="focus"`): same Hoy v4 rail & 3-ink
@@ -1796,7 +1803,7 @@
       box-shadow: 0 0 0 0.3rem color-mix(in oklch, var(--surface-focus-ink) 14%, transparent);
     }
     /* Its stretch of rail fills with the time gone by (`nowMark`). */
-    .ro__fill {
+    .ro__now-fill {
       position: absolute;
       grid-column: 2 / 3;
       z-index: 1;
@@ -1912,38 +1919,47 @@
     .ro--stops .hours__row--add:not(.ro__add)::before {
       display: none;
     }
-    .ro--focus .hours__row--edit,
-    .ro--focus .hours__row--add:not(.ro__add) {
+    .ro--stops .hours__row--edit,
+    .ro--stops .hours__row--add:not(.ro__add) {
       display: block;
       grid-column: 1 / -1;
       margin-block: var(--space-xs);
       padding: var(--space-s) var(--space-m);
-      border: var(--line-hairline) solid var(--surface-focus-rule);
+      border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-m);
-      background: var(--surface-focus-act);
+      background: var(--bg-light);
     }
-    .ro--focus .hours__row--edit .hours__form,
-    .ro--focus .hours__row--add:not(.ro__add) .hours__form {
+    .ro--stops .hours__row--edit .hours__form,
+    .ro--stops .hours__row--add:not(.ro__add) .hours__form {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       gap: var(--space-s) var(--space-m);
       align-items: baseline;
       padding: 0;
     }
-    .ro--focus .hours__row--edit .hours__in--word,
-    .ro--focus .hours__row--edit .hours__in--notes,
-    .ro--focus .hours__row--add:not(.ro__add) .hours__in--word,
-    .ro--focus .hours__row--add:not(.ro__add) .hours__in--notes {
+    .ro--stops .hours__row--edit .hours__in--word,
+    .ro--stops .hours__row--edit .hours__in--notes,
+    .ro--stops .hours__row--add:not(.ro__add) .hours__in--word,
+    .ro--stops .hours__row--add:not(.ro__add) .hours__in--notes {
       inline-size: 100%;
     }
-    .ro--focus .hours__row--edit .hours__acts,
-    .ro--focus .hours__row--add:not(.ro__add) .hours__acts {
+    .ro--stops .hours__row--edit .hours__acts,
+    .ro--stops .hours__row--add:not(.ro__add) .hours__acts {
       grid-column: 1 / -1;
       justify-content: flex-start;
       flex-wrap: wrap;
       gap: var(--space-s) var(--space-m);
       padding-block-start: var(--space-xs);
-      border-block-start: var(--line-hairline) solid var(--surface-focus-rule);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    .ro--focus .hours__row--edit,
+    .ro--focus .hours__row--add:not(.ro__add) {
+      border-color: var(--surface-focus-rule);
+      background: var(--surface-focus-act);
+    }
+    .ro--focus .hours__row--edit .hours__acts,
+    .ro--focus .hours__row--add:not(.ro__add) .hours__acts {
+      border-block-start-color: var(--surface-focus-rule);
     }
     .ro--focus .hours__in {
       color-scheme: dark;

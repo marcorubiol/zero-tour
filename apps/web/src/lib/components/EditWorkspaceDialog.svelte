@@ -310,6 +310,7 @@
       align-items: center;
       gap: var(--space-s);
       min-inline-size: 0;
+      padding-inline-end: 26%;
     }
     .ews__preview-bar {
       inline-size: var(--dot-s);
@@ -322,6 +323,7 @@
       background: oklch(from var(--c, var(--accent-1)) 0.44 c h);
     }
     .ews__preview-words {
+      flex: 1 1 0;
       display: grid;
       gap: var(--space-2xs);
       min-inline-size: 0;
@@ -383,8 +385,14 @@
     }
     .ews__fold-meta::after {
       content: '›';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 1em;
+      block-size: 1em;
       font-family: var(--font-sans);
       font-size: var(--text-m);
+      line-height: 1;
       transition: transform var(--transition);
       flex: none;
     }

@@ -164,6 +164,7 @@
       --_glow: oklch(from var(--_c) 69% min(c, 0.16) calc(h + 150));
       --_glow-soft: color-mix(in oklch, var(--_glow) 55%, var(--_paper));
       position: relative;
+      isolation: isolate;
       overflow: hidden;
       color: var(--_fg);
       background: var(--_paper);
@@ -254,11 +255,11 @@
 
     .show-banner--card .show-banner__scrim {
       background: linear-gradient(
-        104deg,
+        100deg,
         var(--_paper) 0%,
-        color-mix(in oklch, var(--_paper) 90%, transparent) 44%,
-        color-mix(in oklch, var(--_paper) 42%, transparent) 72%,
-        transparent 94%
+        color-mix(in oklch, var(--_paper) 95%, transparent) 56%,
+        color-mix(in oklch, var(--_paper) 48%, transparent) 78%,
+        transparent 96%
       );
     }
 
