@@ -644,10 +644,10 @@
     /* On its own page the group fills the screen, so the field sits at the
        foot even with three messages, as in a chat. */
     .group[data-chat-open] {
-      /* What the shell leaves: its top bar (set on .shell, so read here), the
-         page's own air above and under, the lens bar on a phone. */
-      min-block-size: calc(100dvh - var(--header-height) - var(--space-l) - var(--space-xxl) - var(--shell-foot));
-      --group-compose-foot: max(var(--shell-foot), var(--keyboard-inset, 0px));
+      /* On a phone the lens bar steps out while a chat is open (LensSwitcher),
+         so only the keyboard inset needs reserving above the composer. */
+      min-block-size: calc(var(--vv-height, 100dvh) - var(--header-height) - var(--space-l) - var(--space-xxl));
+      --group-compose-foot: var(--keyboard-inset, 0px);
       --group-compose-pad-end: max(var(--space-s), env(safe-area-inset-bottom));
     }
     .group:not(.group--sheet) {

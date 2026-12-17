@@ -322,6 +322,7 @@
          composer flush above the keyboard with zero blank gap. */
       :global(.dialog:has(> .dialog__panel > .dialog__body > .team-chat)) {
         align-items: flex-start;
+        margin-block-end: 0;
         padding-block-start: max(var(--dialog-gutter), var(--vv-top, 0px));
         padding-block-end: 0;
       }

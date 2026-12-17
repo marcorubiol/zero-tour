@@ -1854,7 +1854,7 @@
         max-block-size: min(55dvh, max(var(--touch-target), calc(100dvh - var(--dialog-gutter) - var(--keyboard-inset, 0px) - 7rem)));
       }
       .chat[data-chat-open] {
-        block-size: calc(100dvh - var(--header-height) - var(--shell-foot) - var(--space-l) - var(--space-s));
+        block-size: calc(var(--vv-height, 100dvh) - var(--header-height) - var(--space-l) - var(--space-s));
         margin-block-end: calc(var(--space-s) - var(--space-xxl));
       }
       .chat[data-chat-open] .chat__body {
@@ -1872,6 +1872,8 @@
       .chat[data-chat-open] .chat__foot {
         position: static;
         flex-shrink: 0;
+        margin-block-end: 0;
+        max-block-size: min(55dvh, max(var(--touch-target), calc(var(--vv-height, 100dvh) - var(--header-height) - 7rem)));
       }
       .chat__back {
         display: inline-flex;

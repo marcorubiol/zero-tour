@@ -239,11 +239,10 @@
     dragCloseCleanup = null;
   }
 
-  function startDrag(clientY: number) {
+  function startDrag(clientY: number, startedAt = performance.now()) {
     if (dragCloseCleanup) return;
     measure();
-    const now = performance.now();
-    drag = { y0: clientY, lastY: clientY, lastT: now, v: 0, moved: false };
+    drag = { y0: clientY, lastY: clientY, lastT: startedAt, v: 0, moved: false };
     settling = false;
   }
 
@@ -292,42 +291,97 @@
   }
 
   function onHeadDown(event: PointerEvent) {
-    if (!phone || event.button !== 0) return;
+    // Touch is handled by the non-passive sheetEl touch listeners below so iOS
+    // Safari never cancels pointer capture mid-swipe.
+    if (event.pointerType === 'touch' || !phone || event.button !== 0) return;
     if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select')) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     startDrag(event.clientY);
   }
   function onHeadMove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
     if (drag) moveDrag(event.clientY);
   }
+  function onHeadEnd(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    endDrag();
+  }
 
-  // El cuerpo: touch events no pasivos (para poder quitarle el gesto al scroll).
+  function hasScrolledAncestor(target: EventTarget | null, root: HTMLElement): boolean {
+    let el = target instanceof Element ? target : null;
+    while (el) {
+      if (el.scrollTop > 0) return true;
+      if (el === root) break;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  // Whole-sheet non-passive touch swipe-down (iOS Safari safe): claims downward
+  // pull on frame 1 from grip, head, sticky Ficha header, or body at scrollTop=0.
   $effect(() => {
-    const body = bodyEl;
-    if (!body || !phone) return;
+    const sheet = sheetEl;
+    if (!open || !sheet || !phone) return;
     let t0 = 0;
+    let x0 = 0;
+    let startT = 0;
+    let inChrome = false;
+    let blocked = false;
     const onStart = (e: TouchEvent) => {
-      t0 = e.touches[0]?.clientY ?? 0;
+      if (e.touches.length !== 1 || dragCloseCleanup) {
+        blocked = true;
+        return;
+      }
+      const touch = e.touches[0]!;
+      t0 = touch.clientY;
+      x0 = touch.clientX;
+      startT = performance.now();
+      const target = e.target instanceof Element ? e.target : null;
+      inChrome = Boolean(target?.closest('.peek__grab, .peek__head, .ficha__pin'));
+      // Never hijack sliders, foot buttons, or buttons/links inside chrome.
+      blocked = Boolean(
+        target?.closest('input[type="range"], [role="slider"], .peek__foot') ||
+          (inChrome && target?.closest('button, a, input, textarea, select')),
+      );
     };
     const onMove = (e: TouchEvent) => {
-      const cy = e.touches[0]?.clientY;
-      if (cy === undefined || y === null) return;
+      if (blocked || e.touches.length !== 1 || y === null) return;
+      const touch = e.touches[0]!;
+      const cy = touch.clientY;
+      const cx = touch.clientX;
       if (!drag) {
-        if (cy - t0 <= SHEET_SLOP || body.scrollTop > 0) return;
-        startDrag(cy);
+        const dy = cy - t0;
+        const dx = Math.abs(cx - x0);
+        if (dx > SHEET_SLOP && dx >= Math.abs(dy)) {
+          blocked = true;
+          return;
+        }
+        if (dy <= 0) return;
+        if (!inChrome && hasScrolledAncestor(e.target, sheet)) {
+          blocked = true;
+          return;
+        }
+        // Prevent iOS Safari from locking into native overscroll before SHEET_SLOP.
+        if (e.cancelable) e.preventDefault();
+        if (dy <= (inChrome ? SHEET_SLOP / 2 : SHEET_SLOP)) return;
+        startDrag(t0, startT);
       }
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       moveDrag(cy);
     };
-    body.addEventListener('touchstart', onStart, { passive: true });
-    body.addEventListener('touchmove', onMove, { passive: false });
-    body.addEventListener('touchend', endDrag);
-    body.addEventListener('touchcancel', endDrag);
+    const onEnd = () => {
+      blocked = false;
+      endDrag();
+    };
+    sheet.addEventListener('touchstart', onStart, { passive: true });
+    sheet.addEventListener('touchmove', onMove, { passive: false });
+    sheet.addEventListener('touchend', onEnd);
+    sheet.addEventListener('touchcancel', onEnd);
     return () => {
-      body.removeEventListener('touchstart', onStart);
-      body.removeEventListener('touchmove', onMove);
-      body.removeEventListener('touchend', endDrag);
-      body.removeEventListener('touchcancel', endDrag);
+      sheet.removeEventListener('touchstart', onStart);
+      sheet.removeEventListener('touchmove', onMove);
+      sheet.removeEventListener('touchend', onEnd);
+      sheet.removeEventListener('touchcancel', onEnd);
     };
   });
 </script>
@@ -368,8 +422,8 @@
       aria-hidden="true"
       onpointerdown={onHeadDown}
       onpointermove={onHeadMove}
-      onpointerup={endDrag}
-      onpointercancel={endDrag}
+      onpointerup={onHeadEnd}
+      onpointercancel={onHeadEnd}
     >
       <svg class="peek__grip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 8h12" />
@@ -380,8 +434,8 @@
       role="presentation"
       onpointerdown={onHeadDown}
       onpointermove={onHeadMove}
-      onpointerup={endDrag}
-      onpointercancel={endDrag}
+      onpointerup={onHeadEnd}
+      onpointercancel={onHeadEnd}
     >
       {#if back}
         <button type="button" class="peek__back hit" data-testid="peek-back" onclick={onback}><svg width="1em" height="1em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(20 0) scale(-1 1)"><path d="m8 5 5 5-5 5" /></g></svg> {back}</button>
@@ -487,6 +541,7 @@
       position: absolute;
       inset: 0;
       background: var(--peek-backdrop);
+      touch-action: none;
     }
     .peek__veil--settling {
       transition: opacity var(--morph-duration) var(--ease-snappy);

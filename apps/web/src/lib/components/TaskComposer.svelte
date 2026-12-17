@@ -190,7 +190,7 @@
   // can act. Uses mousedown so it settles before the trigger's own click.
   $effect(() => {
     if (!expanded && !pickerOpen) return;
-    function onDown(e: MouseEvent) {
+    function onDown(e: PointerEvent) {
       const target = e.target as Node;
       if (pickerOpen && whereEl && !whereEl.contains(target)) pickerOpen = false;
       if (formEl && !formEl.contains(target) && !dirty && !startExpanded) {
@@ -198,8 +198,8 @@
         pickerOpen = false;
       }
     }
-    window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
   });
 </script>
 

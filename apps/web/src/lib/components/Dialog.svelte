@@ -310,7 +310,7 @@
       inChrome = Boolean(target?.closest('.dialog__grab, .dialog__header'));
       // Never hijack sliders, or close button taps in the header.
       blocked = Boolean(
-        target?.closest('input[type="range"]') ||
+        target?.closest('input[type="range"], [role="slider"]') ||
           (inChrome && target?.closest('button, a')),
       );
     };

@@ -2,7 +2,7 @@
   import Peek from '../peek/Peek.svelte';
   import Ficha from '../record/Ficha.svelte';
 
-  let { withPaper = false }: { withPaper?: boolean } = $props();
+  let { withPaper = false, onclose = () => {} }: { withPaper?: boolean; onclose?: () => void } = $props();
 </script>
 
 {#snippet timeline()}<p>Load-in</p>{/snippet}
@@ -10,6 +10,6 @@
 {#snippet acts()}<nav data-testid="test-acts">Directions</nav>{/snippet}
 {#snippet dossier()}<section data-testid="test-dossier">Venue details</section>{/snippet}
 
-<Peek open phone label="Performance" where="Today" closeLabel="Close" onclose={() => {}}>
+<Peek open phone label="Performance" where="Today" closeLabel="Close" {onclose}>
   <Ficha locale="en" title="Performance in Chalon-sur-Saône" {timeline} {dock} {acts} dossier={withPaper ? dossier : undefined} />
 </Peek>

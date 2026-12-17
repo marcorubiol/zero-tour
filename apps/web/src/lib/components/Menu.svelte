@@ -101,11 +101,13 @@
 
   $effect(() => {
     if (!open || !wrapperEl) return;
-    const handleClickOutside = (event: MouseEvent) => {
+    // pointerdown (not mousedown): iOS Safari does not fire mousedown on empty
+    // non-interactive regions, which previously left menus stuck open on touch.
+    const handleClickOutside = (event: PointerEvent) => {
       if (!wrapperEl?.contains(event.target as Node)) close(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
   });
 
   $effect(() => {

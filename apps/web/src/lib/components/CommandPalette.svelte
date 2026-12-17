@@ -70,6 +70,7 @@
   import { enterAct, rowAct, rowAside, type PaletteMode } from '$lib/palette-mode';
   import { MediaQuery } from 'svelte/reactivity';
   import { MOBILE_QUERY } from '$lib/breakpoints';
+  import { SHEET_SLOP, dragY, sheetCloses } from '$lib/sheet';
 
   // El mismo par que usa el Planner: el locale detectado y su etiqueta BCP-47.
   const locale = appLocale();
@@ -882,6 +883,93 @@
       else toggleStage(r.token);
     }
   }
+  // Mobile bottom-sheet swipe-down to dismiss (iOS Safari safe, mirrors Peek/Dialog).
+  let cmdkDragY = $state<number | null>(null);
+  let cmdkSettling = $state(false);
+  let cmdkDrag: { y0: number; lastY: number; lastT: number; v: number; moved: boolean; height: number } | null = null;
+  $effect(() => {
+    if (!open) {
+      cmdkDragY = null;
+      cmdkSettling = false;
+      cmdkDrag = null;
+      return;
+    }
+    const panel = panelEl;
+    if (!panel || !phone.current) return;
+    let t0 = 0;
+    let x0 = 0;
+    let startT = 0;
+    let inChrome = false;
+    let blocked = false;
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        blocked = true;
+        return;
+      }
+      const touch = e.touches[0]!;
+      t0 = touch.clientY;
+      x0 = touch.clientX;
+      startT = performance.now();
+      const target = e.target instanceof Element ? e.target : null;
+      inChrome = Boolean(target?.closest('.cmdk__grab, .cmdk__head'));
+      blocked = Boolean(target?.closest('input, textarea, select') || (inChrome && target?.closest('button, a')));
+    };
+    const onMove = (e: TouchEvent) => {
+      if (blocked || e.touches.length !== 1) return;
+      const touch = e.touches[0]!;
+      const cy = touch.clientY;
+      const cx = touch.clientX;
+      if (!cmdkDrag) {
+        const dy = cy - t0;
+        const dx = Math.abs(cx - x0);
+        if (dx > SHEET_SLOP && dx >= Math.abs(dy)) {
+          blocked = true;
+          return;
+        }
+        if (dy <= 0) return;
+        if (!inChrome && listEl && listEl.scrollTop > 0) {
+          blocked = true;
+          return;
+        }
+        if (e.cancelable) e.preventDefault();
+        if (dy <= (inChrome ? SHEET_SLOP / 2 : SHEET_SLOP)) return;
+        cmdkDrag = { y0: t0, lastY: t0, lastT: startT, v: 0, moved: false, height: panel.offsetHeight || 400 };
+        cmdkSettling = false;
+      }
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      cmdkDrag.v = (cy - cmdkDrag.lastY) / Math.max(1, now - cmdkDrag.lastT);
+      cmdkDrag.lastY = cy;
+      cmdkDrag.lastT = now;
+      const dy = cy - cmdkDrag.y0;
+      if (Math.abs(dy) > SHEET_SLOP / 2) cmdkDrag.moved = true;
+      cmdkDragY = dragY(dy);
+    };
+    const onEnd = () => {
+      blocked = false;
+      if (!cmdkDrag) return;
+      const { v, moved, height } = cmdkDrag;
+      cmdkDrag = null;
+      if (!moved || cmdkDragY === null) {
+        cmdkDragY = null;
+        return;
+      }
+      const closes = sheetCloses(cmdkDragY, v, height);
+      cmdkSettling = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+      cmdkDragY = null;
+      if (closes) open = false;
+    };
+    panel.addEventListener('touchstart', onStart, { passive: true });
+    panel.addEventListener('touchmove', onMove, { passive: false });
+    panel.addEventListener('touchend', onEnd);
+    panel.addEventListener('touchcancel', onEnd);
+    return () => {
+      panel.removeEventListener('touchstart', onStart);
+      panel.removeEventListener('touchmove', onMove);
+      panel.removeEventListener('touchend', onEnd);
+      panel.removeEventListener('touchcancel', onEnd);
+    };
+  });
 </script>
 
 {#snippet rowIcon(kind: CreateKind | 'day' | 'create')}
@@ -956,16 +1044,20 @@
       open = false;
     }}
   >
-    <div class="cmdk__scrim" role="presentation" onmousedown={() => (open = false)}>
+    <div class="cmdk__scrim" role="presentation" onpointerdown={() => (open = false)}>
       <!-- The press inside the panel is not the scrim's (which closes). -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
         bind:this={panelEl}
         class="cmdk"
+        class:cmdk--settling={cmdkSettling}
+        style:--cmdk-y={cmdkDragY === null ? null : `${cmdkDragY}px`}
         role="group"
         tabindex="-1"
-        onmousedown={(e) => e.stopPropagation()}
+        ontransitionend={() => (cmdkSettling = false)}
+        onpointerdown={(e) => e.stopPropagation()}
       >
+        <div class="cmdk__grab" aria-hidden="true"><span class="cmdk__grip"></span></div>
         {#if mode !== 'search'}
           <p class="cmdk__head">{t(mode === 'filter' ? 'palette.filter_head' : 'palette.add_head', locale)}</p>
         {/if}
@@ -1625,19 +1717,41 @@
         display: block;
       }
     }
+    .cmdk__grab {
+      display: none;
+    }
     /* The search field rests over the phone keyboard (ADR-305), flush to the
        bottom edge so no floating gap exposes content underneath. */
     @media (max-width: 47.999rem) {
       .cmdk__scrim {
         --bottom: var(--keyboard-inset, 0px);
         align-items: flex-end;
-        padding: var(--space-s) 0 var(--bottom);
+        padding: max(var(--space-s), var(--vv-top, 0px)) 0 var(--bottom);
+        touch-action: none;
       }
       .cmdk {
         inline-size: 100%;
         max-block-size: calc(var(--vv-height, 100dvh) - var(--space-s));
         border-end-start-radius: 0;
         border-end-end-radius: 0;
+        transform: translateY(var(--cmdk-y, 0));
+      }
+      .cmdk--settling {
+        transition: transform var(--morph-duration) var(--ease-snappy);
+      }
+      .cmdk__grab {
+        display: grid;
+        place-items: center;
+        flex: none;
+        block-size: var(--sheet-grab);
+        touch-action: none;
+        cursor: grab;
+      }
+      .cmdk__grip {
+        inline-size: var(--sheet-grip-inline);
+        block-size: var(--sheet-grip-block);
+        border-radius: var(--radius-circle);
+        background: var(--border-color-dark);
       }
       .cmdk__list {
         max-block-size: none;
