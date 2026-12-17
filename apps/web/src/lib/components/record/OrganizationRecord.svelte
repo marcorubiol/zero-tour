@@ -130,6 +130,10 @@
           now,
           locale,
         );
+        const turnContext = chat.turn ?? { text: relationLabel(relation, locale) };
+        const duplicateLast =
+          Boolean(chat.last) &&
+          turnContext.text.trim().toLowerCase() === (chat.last ?? '').trim().toLowerCase();
         return {
           key: c.id,
           href: `/app/${workspaceSlug}/conversation/${c.id}`,
@@ -139,8 +143,8 @@
             : { kind: 'organization' as const, orgKind: organization?.kind ?? null },
           lead: chat.lead,
           last: chat.last,
-          // The turn in words; without one, the relation in words.
-          context: [chat.turn ?? { text: relationLabel(relation, locale) }],
+          // The turn in words; without one, the relation in words (unless it already repeats `last`).
+          context: duplicateLast ? [] : [turnContext],
           bolos: bolos
             .filter((b) => b.conversation_id === c.id)
             .map((b) =>

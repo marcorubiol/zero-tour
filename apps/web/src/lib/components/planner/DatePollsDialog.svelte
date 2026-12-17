@@ -313,7 +313,7 @@
           <input type="checkbox" bind:checked={showClosed} />
           <span>{t('poll.show_closed', locale)}</span>
         </label>
-        {#if canPlan && projects.length > 0}
+        {#if canPlan && projects.length > 0 && polls.length > 0}
           <Button variant="primary" size="xs" onclick={startCreate}>
             {t('poll.new_btn', locale)}
           </Button>

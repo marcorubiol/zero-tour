@@ -3195,10 +3195,9 @@
     }
 
     .perf__share-view-label {
-      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      letter-spacing: var(--tracking-s);
-      color: var(--text-faint);
+      font-weight: 500;
+      color: var(--text-muted);
     }
 
     .perf__share-back {
