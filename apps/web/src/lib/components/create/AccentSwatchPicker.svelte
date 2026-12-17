@@ -206,7 +206,7 @@
 
     .swatch {
       --_fill: color-mix(in oklch, var(--swatch-c, var(--accent-1)) 82%, var(--heading-color));
-      --_fill: oklch(from var(--swatch-c, var(--accent-1)) 0.46 c h);
+      --_fill: oklch(from var(--swatch-c, var(--accent-1)) var(--mark-enamel-mid) c h);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -217,10 +217,6 @@
       border-radius: var(--radius-50);
       background: transparent;
       cursor: pointer;
-    }
-    :global(html[data-mode='dark']) .swatch {
-      --_fill: color-mix(in oklch, var(--swatch-c, var(--accent-1)) 78%, var(--bg));
-      --_fill: oklch(from var(--swatch-c, var(--accent-1)) 0.44 c h);
     }
     .swatch:disabled {
       opacity: var(--disabled-opacity);
@@ -294,11 +290,8 @@
       inline-size: 0.75rem;
       block-size: 0.75rem;
       border-radius: var(--radius-50);
-      background: oklch(from var(--swatch-c, var(--accent-1)) 0.46 c h);
+      background: oklch(from var(--swatch-c, var(--accent-1)) var(--mark-enamel-mid) c h);
       flex: none;
-    }
-    :global(html[data-mode='dark']) .picker__custom-dot {
-      background: oklch(from var(--swatch-c, var(--accent-1)) 0.44 c h);
     }
 
     .picker__slider-wrap {

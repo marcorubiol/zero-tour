@@ -203,6 +203,9 @@
 
     --border-color-dark: color-mix(in oklch, var(--neutral) 13%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 7%, transparent);
+    /* Secondary cards on paper (Lo que viene, La temporada, Oficina, Cuentas):
+       a whisper edge so only the focal poster stands out. */
+    --border-color-subtle: color-mix(in oklch, var(--neutral) 4.2%, transparent);
     /* the border of a control the pointer is on */
     --border-color-hover: var(--neutral-semi-light);
 
@@ -492,8 +495,13 @@
 
     /* Envelope: L + C fixed so every accent (preset or custom hue) stays soft
        and only the hue varies. Dark mode lifts these; the accents follow. */
-    --accent-custom-l: 55%;
-    --accent-custom-c: 0.12;
+    --accent-custom-l: 56%;
+    --accent-custom-c: 0.145;
+    /* Enamel tile lightness stops (IdentityMark, IconPicker, Swatches): vivid
+       editorial tones that preserve AA contrast with white glyphs. */
+    --mark-enamel-top: 0.54;
+    --mark-enamel-mid: 0.51;
+    --mark-enamel-bot: 0.46;
     /* Pale "background" preview of the hue wheel in the picker bar — high L,
        low C so the hues read as clean pastels, not muddy mid-tones. */
     --accent-track-l: 91%;
@@ -1418,6 +1426,7 @@
     /* Borders — bumped opacity so they stay perceptible on warm dark bg */
     --border-color-dark: color-mix(in oklch, var(--neutral) 18%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 10%, transparent);
+    --border-color-subtle: color-mix(in oklch, var(--neutral) 6%, transparent);
     /* The alternate month's ground needs a step more on a dark canvas to be
        seen (ADR-209); it stays a wash, under the free nights' hatch (14%). */
     --month-alt-ground: color-mix(in oklch, var(--text-color) 6%, transparent);
@@ -1431,8 +1440,11 @@
 
     /* Accents inherit the equidistant hues from :root and adapt to dark via
        this lifted envelope (L up ~13%, C eased to soften vibration). */
-    --accent-custom-l: 68%;
-    --accent-custom-c: 0.1;
+    --accent-custom-l: 69%;
+    --accent-custom-c: 0.125;
+    --mark-enamel-top: 0.51;
+    --mark-enamel-mid: 0.48;
+    --mark-enamel-bot: 0.43;
     --accent-track-l: 34%;
     --accent-track-c: 0.055;
 
@@ -1629,6 +1641,7 @@
     --mark-stroke: 2.5px;
     --border-color-dark: color-mix(in oklch, var(--neutral) 45%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 22%, transparent);
+    --border-color-subtle: var(--border-color-light);
     --box-shadow-1: 2px 2px 0 0 color-mix(in oklch, var(--neutral) 35%, transparent);
     --box-shadow-2: 3px 3px 0 0 color-mix(in oklch, var(--neutral) 45%, transparent);
     --box-shadow-3: 5px 5px 0 0 color-mix(in oklch, var(--neutral) 55%, transparent);
@@ -1641,6 +1654,7 @@
     --surface-focus-ink: oklch(98% 0.01 95);
     --border-color-dark: color-mix(in oklch, var(--primary) 55%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 24%, transparent);
+    --border-color-subtle: var(--border-color-light);
     --box-shadow-1: 2px 2px 0 0 color-mix(in oklch, var(--primary) 45%, transparent);
     --box-shadow-2: 3px 3px 0 0 color-mix(in oklch, var(--primary) 55%, transparent);
     --box-shadow-3: 5px 5px 0 0 color-mix(in oklch, var(--primary) 65%, transparent);
@@ -1742,6 +1756,7 @@
 
     --border-color-dark: color-mix(in oklch, var(--primary) 55%, transparent);
     --border-color-light: color-mix(in oklch, var(--primary) 30%, transparent);
+    --border-color-subtle: var(--border-color-light);
     --border-color-hover: var(--primary);
     --backdrop: color-mix(in srgb, var(--primary) 30%, transparent);
     --dialog-backdrop: var(--backdrop);

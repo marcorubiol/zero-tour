@@ -316,11 +316,8 @@
       inline-size: var(--dot-s);
       block-size: 2.25rem;
       border-radius: var(--radius-xs);
-      background: oklch(from var(--c, var(--accent-1)) 0.46 c h);
+      background: oklch(from var(--c, var(--accent-1)) var(--mark-enamel-mid) c h);
       flex: none;
-    }
-    :global(html[data-mode='dark']) .ews__preview-bar {
-      background: oklch(from var(--c, var(--accent-1)) 0.44 c h);
     }
     .ews__preview-words {
       flex: 1 1 0;

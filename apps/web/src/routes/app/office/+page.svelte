@@ -127,7 +127,7 @@
       gap: var(--space-l);
     }
     .office__cards {
-      border: var(--line-hairline) solid var(--border-color-light);
+      border: var(--line-hairline) solid var(--border-color-subtle);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
       margin: 0;
@@ -135,7 +135,7 @@
       list-style: none;
     }
     .office__cards li + li {
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      border-block-start: var(--line-hairline) solid var(--border-color-subtle);
     }
     .office__card {
       --sicon-size: 1.25rem;
@@ -157,7 +157,7 @@
       inline-size: var(--control-size-m);
       block-size: var(--control-size-m);
       border-radius: var(--radius-l);
-      border: var(--line-hairline) solid var(--border-color-light);
+      border: var(--line-hairline) solid var(--border-color-subtle);
       background: var(--bg-light);
       color: var(--heading-color);
       transition:

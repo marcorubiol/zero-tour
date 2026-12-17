@@ -400,7 +400,7 @@
     align-items: start;
     gap: var(--space-s);
     padding: var(--space-s);
-    border: var(--line-hairline) solid var(--border-color-light);
+    border: var(--line-hairline) solid var(--border-color-subtle);
     border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
     color: var(--text-color);
@@ -524,7 +524,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .tile--card:hover {
-      border-color: var(--border-color-dark);
+      border-color: var(--border-color-light);
       box-shadow: var(--box-shadow-1);
     }
   }

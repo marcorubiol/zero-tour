@@ -177,17 +177,17 @@
     column-gap: var(--space-s);
     padding: var(--space-m);
     margin-inline: 0;
-    border: var(--line-hairline) solid var(--border-color-light);
+    border: var(--line-hairline) solid var(--border-color-subtle);
     border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
   }
   .doors--horizontal .door + .door {
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
+    border-block-start: var(--line-hairline) solid var(--border-color-subtle);
   }
   @media (hover: hover) and (pointer: fine) {
     .doors--horizontal .door:hover {
       background: var(--bg-ultra-light);
-      border-color: var(--border-color-dark);
+      border-color: var(--border-color-light);
       box-shadow: var(--box-shadow-1);
     }
   }

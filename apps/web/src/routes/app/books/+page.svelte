@@ -44,6 +44,8 @@
   import IssuerFiscalDialog from '$lib/components/IssuerFiscalDialog.svelte';
   import { draftNeed, draftNeedKeys, issuerNoticeKey, issuerNotices, issuerReadiness, workspaceFiscalQueryOptions, type IssuerNotice, type IssuerReadiness } from '$lib/issue-readiness';
   import { spaceName } from '$lib/utils/identity';
+  import { accentVarFor } from '$lib/utils/accent';
+  import IdentityMark from '$lib/components/IdentityMark.svelte';
   import { REQUIRED_FISCAL } from '$lib/proforma';
   import ResultSum from '$lib/components/ResultSum.svelte';
   import CompanyBar, { type BarCompany } from '$lib/components/books/CompanyBar.svelte';
@@ -765,19 +767,35 @@
       .filter((b) => matchesLedgerFilter(moneyOf(b), filter))
       .sort((a, c) => (a.first_performed_at ?? '9999').localeCompare(c.first_performed_at ?? '9999')),
   );
-  type LedgerGroup = { projectId: string; name: string; accent: string; slug: string; workspaceId: string; rows: MoneyBolo[] };
+  type LedgerGroup = {
+    projectId: string;
+    name: string;
+    accent: string;
+    slug: string;
+    icon: string | null;
+    initials: string | null;
+    workspaceId: string;
+    rows: MoneyBolo[];
+  };
+  let projectMetaById = $derived(
+    new Map(($projectsQuery.data?.items ?? []).map((p) => [p.id, p])),
+  );
   let ledgerGroups = $derived.by<LedgerGroup[]>(() => {
     const map = new Map<string, LedgerGroup>();
     for (const b of ledgerRows) {
       const key = b.project?.id ?? b.project_id;
+      const meta = projectMetaById.get(key);
+      const slug = meta?.slug ?? b.project?.slug ?? '';
       const group =
         map.get(key) ??
         {
           projectId: key,
-          name: b.project?.name ?? DASH,
-          accent: b.project?.accent ?? 'var(--text-faint)',
-          slug: b.project?.slug ?? '',
-          workspaceId: b.project?.workspace_id ?? '',
+          name: b.project?.name ?? meta?.name ?? DASH,
+          accent: accentVarFor({ slug: slug || null, accent: meta?.accent ?? b.project?.accent ?? null }),
+          slug,
+          icon: meta?.icon ?? null,
+          initials: meta?.initials ?? null,
+          workspaceId: b.project?.workspace_id ?? meta?.workspace_id ?? '',
           rows: [],
         };
       group.rows.push(b);
@@ -1874,7 +1892,7 @@
                     <tr class="book__group">
                       <th colspan="8" scope="rowgroup">
                         <button type="button" class="book__obra hit" onclick={() => group.slug && openProject(group.slug, group.workspaceId)} disabled={!group.slug}>
-                          <span class="book__dot"></span>{group.name}
+                          <IdentityMark decorative accent={group.accent} icon={group.icon} initials={group.initials} slug={group.slug} name={group.name} size="1.125rem" />{group.name}
                         </button>
                       </th>
                     </tr>
@@ -2214,7 +2232,7 @@
       flex-direction: column;
       padding: var(--space-m);
       gap: var(--space-xs);
-      border: var(--divider-light);
+      border: var(--line-hairline) solid var(--border-color-subtle);
       border-radius: var(--radius-xl);
       background: var(--bg-light);
       transition:
@@ -2229,7 +2247,7 @@
     }
     @media (hover: hover) {
       .card__summary:has(.card__jump:hover) {
-        border-color: var(--border-color-dark);
+        border-color: var(--border-color-light);
         box-shadow: var(--box-shadow-1);
       }
     }
@@ -2405,7 +2423,6 @@
     .book__group th { padding-block: var(--space-l) var(--space-xs); text-transform: none; letter-spacing: 0; border-block-end-color: var(--border-color-dark); }
     .book__obra { display: inline-flex; align-items: center; gap: var(--space-xs); border: 0; background: none; padding: 0; font: inherit; font-family: var(--font-sans); font-size: var(--text-s); font-weight: 500; color: var(--heading-color); cursor: pointer; }
     .book__obra:disabled { cursor: default; }
-    .book__dot { inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--radius-circle); background: var(--c); }
 
     .mny__expense-totals { display: flex; flex-wrap: wrap; gap: var(--space-m); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
     .mny__expenses { display: flex; flex-direction: column; }

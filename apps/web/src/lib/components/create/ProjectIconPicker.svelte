@@ -165,28 +165,15 @@
       background: color-mix(in oklch, var(--c, var(--accent-1)) 82%, var(--heading-color));
       background: linear-gradient(
         160deg,
-        oklch(from var(--c, var(--accent-1)) 0.50 c h),
-        oklch(from var(--c, var(--accent-1)) 0.42 c h)
+        oklch(from var(--c, var(--accent-1)) var(--mark-enamel-top) c h),
+        oklch(from var(--c, var(--accent-1)) var(--mark-enamel-bot) c h)
       );
       border-color: transparent;
       color: var(--accent-fg);
       box-shadow:
         var(--shadow-enamel),
         0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
-        0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.46 c h);
-    }
-    :global(html[data-mode='dark']) .icon-picker__btn--active {
-      background: color-mix(in oklch, var(--c, var(--accent-1)) 78%, var(--bg));
-      background: linear-gradient(
-        160deg,
-        oklch(from var(--c, var(--accent-1)) 0.48 c h),
-        oklch(from var(--c, var(--accent-1)) 0.39 c h)
-      );
-      color: var(--accent-fg);
-      box-shadow:
-        var(--shadow-enamel),
-        0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
-        0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.44 c h);
+        0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) var(--mark-enamel-mid) c h);
     }
     .icon-picker__btn:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
