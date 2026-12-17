@@ -32,30 +32,13 @@ function dayOf(ts: string): string {
   return ts.slice(0, 10);
 }
 
-export interface ProjectFacts {
-  /** Funciones de los bolos firmes (confirmado, hecho, facturado, cobrado). */
-  firmFunctions: number;
-  /** Lo vendido, por moneda: la suma del caché de los bolos firmes que lo tienen. */
-  sold: [string, number][];
-  /** La próxima función de un bolo vivo, desde hoy. */
-  next: { at: string; city: string | null } | null;
-}
-
-/** La línea de hechos con dinero de la ficha del proyecto. */
-export function projectFacts(bolos: readonly MirrorBolo[], today: string): ProjectFacts {
-  const live = bolos.filter((b) => !DEAD.has(b.status));
-  const firm = live.filter((b) => isContracted(b.status));
-  const firmFunctions = firm.reduce((n, b) => n + b.function_count, 0);
-  const sold = totalsByCurrency(
-    firm.filter((b) => typeof b.fee_amount === 'number'),
-    (b) => b.fee_currency || 'EUR',
-    (b) => b.fee_amount ?? 0,
+// Contract figures are independent from the calendar (a show can have no deal yet).
+export function projectSales(bolos: readonly MirrorBolo[]) {
+  return totalsByCurrency(
+    bolos.filter(b => isContracted(b.status) && typeof b.fee_amount === 'number'),
+    b => b.fee_currency || 'EUR',
+    b => b.fee_amount ?? 0,
   );
-  const coming = live
-    .filter((b) => b.first_performed_at && dayOf(b.first_performed_at) >= today)
-    .sort((a, b) => a.first_performed_at!.localeCompare(b.first_performed_at!));
-  const n = coming[0];
-  return { firmFunctions, sold, next: n ? { at: n.first_performed_at!, city: n.city } : null };
 }
 
 export interface SalaGroup<B> {

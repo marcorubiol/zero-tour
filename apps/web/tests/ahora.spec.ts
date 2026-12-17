@@ -175,7 +175,7 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await page.close();
   });
 
-  test('THE GIG DAY IS HOY\'S PIECE: THE DAY, FOUR FACTS AND THREE ACTIONS', async ({ page }) => {
+  test('Hoy shows the departure, directions to the station and one team chat', async ({ page }) => {
     test.setTimeout(90_000);
     await page.clock.setFixedTime(new Date(local('08:30')));
     await page.goto('/app/today');
@@ -184,12 +184,13 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     // Ahora is no longer a screen nor a button (ADR-202 § 5).
     await expect(page.getByTestId('ahora')).toHaveCount(0);
     await expect(page.getByTestId('ahora-enter')).toHaveCount(0);
-    // At 8h30 the piece is the train, in 42 minutes: the phrase («Trip to
-    // …») and its hour at one size, the countdown on the line above (ADR-310).
+    // The poster names the destination, the live band names the departure.
     const piece = page.getByTestId('desk-next');
-    await expect(page.getByTestId('desk-next-now')).toContainText('9h12', { timeout: 20_000 });
-    await expect(page.getByTestId('desk-next-what').locator('.phrase__kind')).toHaveText(/^Trip to$/);
-    await expect(piece).toContainText(/42\s*min/i);
+    await expect(piece).toContainText('9h12', { timeout: 20_000 });
+    await expect(page.getByTestId('desk-next-what')).toContainText('Girona');
+    const call = page.getByTestId('desk-road-call');
+    await expect(call).toContainText(/42\s*min/i);
+    await expect(call).toContainText('Train · Sants · Barcelona');
     // A day of tour uses the unified vertical schedule: the show stays visible with its hour.
     const agenda = page.getByTestId('desk-agenda');
     await expect(agenda).toContainText(/Performance|Show/);
@@ -197,30 +198,37 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     // ONE FICHA, TWO SIZES (ADR-307): the folded card says what and when,
     // what touches now and where; who and the detail are the open ficha's.
     await expect(page.getByTestId('desk-facts')).toHaveCount(0);
-    // Light utility links + sole bottom protagonist action: on a gig day the
-    // call to the venue and its map stay accessible. The road sheet left Hoy (ADR-225).
-    await expect(piece.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:612000000');
-    await expect(piece.locator('a[href^="https://maps.apple.com/"]').first()).toBeVisible();
-    await expect(piece.locator('a[href*="/roadsheet"]')).toHaveCount(0);
-    expect(await page.getByTestId('desk-acts').locator(':scope > a, :scope > button').count()).toBeLessThanOrEqual(2);
+    const acts = page.getByTestId('desk-acts');
+    await expect(acts.locator('a[href^="tel:"]')).toHaveAttribute('href', 'tel:612000000');
+    await expect(acts.getByRole('link', { name: /Sants/ })).toHaveAttribute('href', /daddr=Sants.*Barcelona/);
+    await expect(page.locator('[data-testid="desk-next-board"], [data-testid="desk-hero-chat"]')).toHaveCount(1);
+    expect(await acts.locator(':scope > a, :scope > button').count()).toBeLessThanOrEqual(2);
     // A gig day, «Te espera» keeps its rows: only calm hides them (ADR-238).
     await expect(page.getByTestId('desk-waits-line')).toHaveCount(0);
 
-    // THE CARD OPENS THE DAY (ADR-307): the same title, and what Ahora showed
-    // (ADR-203 § 4), in «dónde»: the venue's technical contact deduced from a
-    // free role, the load, the hotel.
-    const title = (await page.getByTestId('desk-next-what').innerText()).trim();
+    // The poster opens the performance with the venue, the dock and the stay.
     await page.getByTestId('desk-next-what').click();
     const peek = page.getByTestId('peek');
     await expect(peek).toBeVisible({ timeout: 15_000 });
-    await expect(page).toHaveURL(/peek=day%2F\d{4}-\d{2}-\d{2}/);
-    await expect(peek.getByTestId('ficha-title')).toHaveText(title);
+    await expect(page).toHaveURL(/peek=performance%2F/);
+    await expect(peek).toContainText(VENUE);
     await expect(peek.locator('a[href="tel:612000000"]').first()).toBeVisible({ timeout: 20_000 });
     await expect(peek).toContainText('c/ Ballesteries', { timeout: 20_000 });
     await expect(peek).toContainText('Hotel Ultònia', { timeout: 20_000 });
-    // Ficha v5 anatomy order: timeline before venue/papers.
-    const order = await peek.locator('[data-piece]').evaluateAll((els) => els.map((e) => e.getAttribute('data-piece')));
-    expect(order.indexOf('timeline')).toBeLessThan(order.indexOf('venue'));
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('desk-next-what')).toBeFocused();
+  });
+
+  test('Calm gives the same departure and station, then the load-in', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(local('08:30')));
+    await page.addInitScript(() => localStorage.setItem('zerotour_calm', '1'));
+    await page.goto('/app/today');
+    const quiet = page.getByTestId('desk-next');
+    await expect(quiet.getByRole('heading', { name: 'Train' })).toBeVisible();
+    await expect(quiet).toContainText('9h12');
+    await expect(quiet).toContainText('Sants · Barcelona');
+    await expect(quiet).toContainText(/11h.*Load/i);
+    await expect(quiet.locator('a[href*="daddr="]')).toHaveAttribute('href', /daddr=Sants.*Barcelona/);
   });
 
   test('DOING SOMETHING, THE BIG HOUR IS STILL THE EVENT\'S (ADR-310)', async ({ page }) => {
@@ -231,8 +239,8 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await page.clock.setFixedTime(new Date(local('12:00')));
     await page.goto('/app/today');
     await waitForLoaded(page);
-    await expect(page.getByTestId('desk-next-now')).toContainText('20h30', { timeout: 20_000 });
-    await expect(page.getByTestId('desk-next-now')).not.toContainText('→');
+    await expect(page.getByTestId('desk-next')).toContainText('20h30', { timeout: 20_000 });
+    await expect(page.getByTestId('desk-acts').locator('a[href*="daddr=Sants"]')).toHaveCount(0);
     await expect(page.getByTestId('desk-agenda').locator('[aria-current="time"]')).toContainText('17h');
   });
 
@@ -243,6 +251,24 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await expect(page).not.toHaveURL(/mode=ahora/, { timeout: 20_000 });
     await expect(page.getByTestId('desk-next')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ahora')).toHaveCount(0);
+  });
+
+  test('project cards and the record agree on a performance without a deal at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/app/projects');
+    const card = page.getByTestId('project-card').filter({ hasText: 'ZZZ e2e collab' });
+    const next = card.locator('.pcard__next');
+    await expect(next).toContainText('Girona');
+    const title = page.getByRole('heading', { name: 'Projects', exact: true }).first();
+    await expect(title).toBeVisible();
+    expect(await title.evaluate(el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThan(1.5);
+    await card.getByRole('link', { name: 'ZZZ e2e collab' }).click();
+    await expect(page.getByTestId('project-fact').filter({ hasText: 'Girona' })).toBeVisible();
+    await page.goto('/app/conversations?view=envios');
+    const list = page.getByTestId('mailout-list');
+    await list.locator('summary').first().click();
+    await list.getByRole('link', { name: /Audience.*ZZZ e2e collab/ }).click();
+    await expect(page.getByTestId('project-tab-publico')).toHaveAttribute('aria-selected', 'true');
   });
 
   test('ON THE PHONE THE ACTIONS RUN THE WHOLE WIDTH OF THE PIECE', async ({ browser }) => {

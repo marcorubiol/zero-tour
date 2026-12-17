@@ -169,6 +169,34 @@ test.describe('the dressing-room screen', () => {
     await expect(page.getByTestId('roadsheet-wall-open')).toHaveCount(0);
   });
 
+  test('an open technical sheet refreshes the dock, keeps the fold open and respects revocation', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-05T16:40:00Z') });
+    let dock = 'Gate A';
+    let status = 200;
+    await page.route(`**/api/public/roadsheet/${TOKEN}`, route => route.fulfill({
+      status,
+      json: { roadsheet: { ...sheet('tech_manager', DAY), logistics: { load_access: dock } }, venue_timezone: TZ },
+    }));
+    await page.goto(`/public/roadsheet/${TOKEN}`);
+    const where = page.getByTestId('roadsheet-where');
+    await expect(where).toContainText('Gate A');
+    const fold = page.locator('#ps-logistics button').first();
+    await fold.click();
+    dock = 'Gate B';
+    await page.clock.fastForward(121_000);
+    await expect(where.locator('strong')).toContainText('Gate B');
+    await expect(where).toContainText('Gate A');
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    status = 503;
+    await page.locator('.prs__refresh button').click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(where).toContainText('Gate B');
+    status = 404;
+    await page.locator('.prs__refresh button').click();
+    await expect(where).toHaveCount(0);
+    await expect(page.locator('.prs__gone')).toBeVisible();
+  });
+
   test('a link withdrawn while the screen shows says so', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-05T16:40:00Z') });
     let gone = false;

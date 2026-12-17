@@ -78,13 +78,13 @@
       <label class="field field--stack" class:field--error={error === 'email'}>
         <span class="field__label eyebrow">{t('audience.form_email', locale)}</span>
         <span class="field__control">
-          <input type="email" name="email" autocomplete="email" required value={form?.email ?? ''} />
+          <input type="email" name="email" autocomplete="email" required defaultValue={form?.email} />
         </span>
       </label>
       <label class="field field--stack">
         <span class="field__label eyebrow">{t('audience.form_name', locale)}</span>
         <span class="field__control">
-          <input type="text" name="name" autocomplete="name" maxlength="200" value={form?.name ?? ''} />
+          <input type="text" name="name" autocomplete="name" maxlength="200" defaultValue={form?.name} />
         </span>
       </label>
 

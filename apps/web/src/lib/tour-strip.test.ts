@@ -64,6 +64,14 @@ function strip(
 const iso = (from: string, i: number) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
 
 describe('tourStrip: only inside a tour', () => {
+  test('a guest sees a loose performance in the Planner without learning a project or tour', () => {
+    const row = perf(TODAY, { project: null, line_id: TOUR.id });
+    const input = { performances: [row], dates: [], viewerTz: TZ, me: null };
+    expect(tourMarks(input).marks).toEqual([]);
+    const { marks } = tourMarks(input, { everyone: true, tourLines: [TOUR] });
+    expect(marks).toMatchObject([{ day: TODAY, keys: [], line: null, confirmed: true, ref: { id: row.id } }]);
+  });
+
   test('nothing, or one lonely day, is no tour: Hoy stays calm', () => {
     expect(strip([])).toBeNull();
     expect(strip([perf(TODAY)])).toBeNull();

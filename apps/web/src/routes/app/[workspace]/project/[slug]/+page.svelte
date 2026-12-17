@@ -26,7 +26,7 @@
   import Switch from '$lib/components/Switch.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
   import {
-    workspacesQueryOptions,
+    workspacesQueryOptions, projectDates, projectDatesQuery,
     activeProjectsQueryOptions,
     allLinesQueryOptions,
   } from '$lib/nav-queries';
@@ -53,7 +53,7 @@
   import { projectBolosQueryOptions } from '$lib/bolo-queries';
   import { booksHref } from '$lib/bolo-pick';
   import { fmtCurrency } from '$lib/money';
-  import { boloLine, bolosBySala, orderBolos, projectFacts, type SalaGroup } from '$lib/sheet-mirror';
+  import { boloLine, bolosBySala, orderBolos, projectSales, type SalaGroup } from '$lib/sheet-mirror';
   import type { MoneyBolo } from '$lib/money';
   import MirrorRows, { type MirrorRow } from '$lib/components/MirrorRows.svelte';
   import ProjectAudience from '$lib/components/audience/ProjectAudience.svelte';
@@ -184,6 +184,7 @@
   // money. The feed answers only who reads money here (`list_money_bolos`):
   // without it there are no rows and no line, as everywhere money hides.
   const today = localDayISO();
+  const datesQuery = createQuery(projectDatesQuery());
   const bolosQuery = createQuery(ownedStore(() => projectBolosQueryOptions(project?.id ?? '')));
   let projectBolos = $derived($bolosQuery.data?.items ?? []);
 
@@ -232,21 +233,22 @@
   );
 
   let factsLine = $derived.by<string[]>(() => {
-    const f = projectFacts(projectBolos, today);
+    const f = projectDates(($datesQuery.data?.items ?? []).filter(p => p.project && p.project.id === project?.id), today);
+    const sold = projectSales(projectBolos);
     const out: string[] = [];
-    if (f.firmFunctions > 0) {
+    if (f.confirmed > 0) {
       out.push(
-        f.firmFunctions === 1
+        f.confirmed === 1
           ? t('project.facts_functions_one', locale)
-          : t('project.facts_functions', locale, { n: f.firmFunctions }),
+          : t('project.facts_functions', locale, { n: f.confirmed }),
       );
     }
-    if (f.sold.length > 0) {
-      out.push(t('project.facts_sold', locale, { amount: f.sold.map(([c, a]) => fmtCurrency(a, c, locale)).join(' + ') }));
+    if (sold.length > 0) {
+      out.push(t('project.facts_sold', locale, { amount: sold.map(([c, a]) => fmtCurrency(a, c, locale)).join(' + ') }));
     }
     if (f.next) {
       const tag = LOCALE_TAG[locale];
-      const day = localDayISO(new Date(f.next.at));
+      const day = f.next.performed_at.slice(0, 10);
       const when = [`${formatDay(day, { locale: tag })}`, f.next.city].filter(Boolean).join(' · ');
       out.push(t('project.facts_next', locale, { when }));
     }

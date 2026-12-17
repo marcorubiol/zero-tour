@@ -3044,7 +3044,12 @@
         <RoadsheetPreview {workspaceSlug} {slug} {locale} bind:role={shareRole} />
       {:else}
         <p class="perf__share-hint">{t('pass.share_hint', locale)}</p>
-        <RoadsheetShareList {workspaceSlug} {slug} {locale} />
+        <RoadsheetShareList
+          {workspaceSlug}
+          {slug}
+          {locale}
+          context={[perf?.project?.name, title, perf && dayLabel(perf.performed_at, 'short'), startTime].filter(Boolean).join(' · ')}
+        />
         <div class="perf__share-view">
           <span class="perf__share-view-label">{t('roadsheet.view_as', locale)}</span>
           <Segmented

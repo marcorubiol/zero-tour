@@ -456,6 +456,7 @@
     }
     .rt__row--full > :not(.rt__bg, .rt__door) {
       color: var(--surface-focus-ink);
+      --text-muted: var(--surface-focus-ink);
     }
     .rt__row--full .rt__rail {
       --rt-paper: var(--surface-focus);

@@ -162,7 +162,8 @@ export function tourMarks(
     if (r.of === 'performance') {
       const p = r.row;
       const keys = keysOf(p.line_id, project?.id);
-      if (keys.length === 0) continue;
+      // A single-bolo guest sees the performance without its project. Keep it as a loose stop.
+      if (!keys.length && !opts.everyone) continue;
       const city = clean(p.city) ?? clean(p.venue?.city);
       marks.push({
         day: p.performed_at.slice(0, 10),
@@ -171,7 +172,7 @@ export function tourMarks(
         label: city ?? clean(p.venue_name),
         city,
         ref: { of: 'performance', id: p.id },
-        line: own(p.line_id),
+        line: project ? own(p.line_id) : null,
         confirmed: performanceStatusFamily(p.status) === 'confirmed',
         at: clock(p.start_at),
       });

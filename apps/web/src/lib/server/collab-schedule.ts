@@ -36,7 +36,17 @@ interface HoursMoved {
 
 function stubFor(ns: DurableObjectNamespace, target: ScheduleTarget, id: string) {
   // Same name as the WebSocket path (`/api/collab/...`): one doc per target.
-  return ns.get(ns.idFromName(`${target}:${id}`));
+  const room = `${target}:${id}`;
+  const stub = ns.get(ns.idFromName(room));
+  // Across local Worker bindings the DO id can lose its name. PartyServer
+  // accepts the same server-selected room as a fallback on the first fetch.
+  return {
+    fetch(url: string, init?: RequestInit) {
+      const headers = new Headers(init?.headers);
+      headers.set('x-partykit-room', room);
+      return stub.fetch(url, { ...init, headers });
+    },
+  };
 }
 
 /**

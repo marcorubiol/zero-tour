@@ -57,7 +57,8 @@ test.describe('the board (ADR-336)', () => {
     const { ctx, page } = await phonePage(browser);
     await board(page);
     await expect(page).toHaveURL(/view=board/);
-    await expect(page.locator('.cal__view:visible')).toHaveCount(3);
+    await expect(page.locator('.cal__view:visible')).toHaveCount(4);
+    await expect(page.getByTestId('planner-season-toggle')).toBeVisible();
     await expect(page.locator('.cal__view--on')).toHaveText(/^(Board|Tablero)$/);
     await expect(page.locator('.cal__dial')).toBeVisible();
     // The Ruta's own drawing: a day a row, the rows of the Ruta's height, nothing sideways.

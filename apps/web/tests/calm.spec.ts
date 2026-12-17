@@ -23,11 +23,11 @@ async function open(page: Page, path: string, calm: boolean) {
 test.describe('Calm — a composition, not a grey (ADR-139 § 5)', () => {
   test.skip(!EMAIL || !PASSWORD, 'Set PW_TEST_EMAIL / PW_TEST_PASSWORD.');
 
-  test('Today in calm: the day and what comes, centred; what waits is one line (S8, ADR-283)', async ({ page }) => {
+  test('Today in calm shows a single appointment and a way back', async ({ page }) => {
     await open(page, '/app/today', true);
     const main = page.getByRole('main');
     await expect(page.getByTestId('desk-next').or(page.getByTestId('desk-hollow')).first()).toBeVisible();
-    await expect(main.getByRole('heading', { name: /^Coming up/ })).toBeVisible();
+    await expect(main.getByRole('heading', { name: /^Coming up/ })).toHaveCount(0);
     await expect(main.getByRole('heading', { name: /^Waiting for you/ })).toHaveCount(0);
     await expect(main.getByText(/wait outside calm/)).toBeVisible();
     await expect(page.getByTestId('desk-waiting-rows')).toHaveCount(0);
@@ -44,19 +44,23 @@ test.describe('Calm — a composition, not a grey (ADR-139 § 5)', () => {
     const lines = page.getByTestId('desk-coming-open').or(page.getByTestId('desk-coming-urgent'));
     test.skip((await lines.count()) === 0, 'nothing open in the next two weeks');
     await open(page, '/app/today', true);
-    await expect(page.getByTestId('desk-tile').first()).toBeVisible();
+    await expect(page.getByTestId('desk-tile')).toHaveCount(0);
+    await expect(page.getByRole('main').getByText(/see all/i).first()).toBeVisible();
     await expect(page.getByTestId('desk-tile-missing')).toHaveCount(0);
     await expect(page.getByTestId('desk-coming-open')).toHaveCount(0);
     await expect(page.getByTestId('desk-coming-urgent')).toHaveCount(0);
   });
 
-  test('the piece says the day; the lens title is heard, not seen (ADR-203 § 1)', async ({ page }) => {
+  test('Today has one visible heading: date or calm appointment', async ({ page }) => {
     for (const calm of [false, true]) {
       await open(page, '/app/today', calm);
       const piece = page.getByTestId('desk-next').or(page.getByTestId('desk-hollow')).first();
       await expect(piece).toBeVisible();
       await expect(piece).not.toContainText(/overdue|waiting for you/i);
-      await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toHaveClass(/visually-hidden/);
+      const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+      await expect(heading).toBeVisible();
+      if (calm) await expect(heading).toHaveAttribute('id', 'quiet-title');
+      else await expect(heading).toHaveClass(/desk__date/);
     }
   });
 

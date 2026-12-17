@@ -104,6 +104,8 @@ export function agendaDistances({ plan, today, gaps = [], closures = [], absence
   const from = (d: string) => (d < today ? addDays(today, 1) : d);
   const people = absences.filter((a) => a.to > today);
   for (const g of gaps) {
+    // A gap before the next commitment cannot be listed under «Después».
+    if (next && g.from <= partLast(next)) continue;
     if (inTour(g.from, addDays(g.from, g.nights - 1))) continue;
     for (const r of freeRuns([g], people)) after.push({ t: 'free', key: `f:${r.from}`, day: r.from, nights: r.nights });
   }

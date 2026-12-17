@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { boloLine, bolosBySala, orderBolos, projectFacts } from './sheet-mirror';
+import { boloLine, bolosBySala, orderBolos, projectSales } from './sheet-mirror';
+import { projectDates } from './nav-queries';
 
 const TODAY = '2026-11-04';
 
@@ -20,9 +21,9 @@ function bolo(over: Partial<B> & { id: string }): B {
   };
 }
 
-describe('projectFacts', () => {
-  test('counts the functions of firm bolos and what they sold, per currency', () => {
-    const f = projectFacts(
+describe('project overview', () => {
+  test('counts what firm bolos sold, per currency', () => {
+    const sold = projectSales(
       [
         bolo({ id: 'a', function_count: 2, fee_amount: 2400 }),
         bolo({ id: 'b', status: 'paid', fee_amount: 1200 }),
@@ -31,30 +32,21 @@ describe('projectFacts', () => {
         bolo({ id: 'e', fee_amount: 500, fee_currency: 'CHF' }),
         bolo({ id: 'f', fee_amount: null }),
       ],
-      TODAY,
     );
-    expect(f.firmFunctions).toBe(5);
-    expect(f.sold).toEqual([
+    expect(sold).toEqual([
       ['CHF', 500],
       ['EUR', 3600],
     ]);
   });
 
   test('without money there is nothing sold, never a zero', () => {
-    expect(projectFacts([bolo({ id: 'a', fee_amount: undefined })], TODAY).sold).toEqual([]);
+    expect(projectSales([bolo({ id: 'a', fee_amount: undefined })])).toEqual([]);
   });
 
-  test('next is the nearest live bolo from today, with its city', () => {
-    const f = projectFacts(
-      [
-        bolo({ id: 'past', first_performed_at: '2026-10-01T18:00:00Z', city: 'Vic' }),
-        bolo({ id: 'far', first_performed_at: '2027-03-07T19:00:00Z', city: 'Olot' }),
-        bolo({ id: 'near', status: 'hold', first_performed_at: '2026-12-01T19:00:00Z', city: 'Girona' }),
-        bolo({ id: 'dead', status: 'cancelled', first_performed_at: '2026-11-10T19:00:00Z' }),
-      ],
-      TODAY,
-    );
-    expect(f.next).toEqual({ at: '2026-12-01T19:00:00Z', city: 'Girona' });
+  test('the next date follows confirmed functions, including a second pass after the first', () => {
+    const row = { id: 'a', project: null, line_id: null, city: 'Girona', performed_at: TODAY, status: 'confirmed' };
+    const stats = projectDates([{ ...row, performed_at: '2026-10-01' }, { ...row, status: 'hold' }, row, { ...row, status: 'paid' }], TODAY);
+    expect(stats).toEqual({ confirmed: 2, holds: 1, next: row });
   });
 });
 

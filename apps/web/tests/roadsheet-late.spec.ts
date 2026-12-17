@@ -146,6 +146,31 @@ test.describe('«llego tarde» from his own road sheet (121 B)', () => {
     await page.close();
   });
 
+  test('production reviews a reminder with just the intended personal link', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text: string) => { window.name = text; } },
+      });
+    });
+    await page.goto(`/app/playwright/performance/${made.perf}`);
+    await waitForLoaded(page);
+    await page.getByTestId('pass-share').click();
+    const personal = page.getByTestId('roadsheet-personal-links');
+    await expect(personal).toContainText(PERSON);
+    await personal.getByRole('button', { name: 'Prepare reminder' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Prepare reminder' });
+    const text = dialog.getByRole('textbox');
+    await expect(text).toHaveValue(new RegExp(PERSON));
+    await expect(text).toHaveValue(new RegExp(VENUE));
+    await text.fill('Load-in moved. Can you make it?');
+    await dialog.getByRole('button', { name: 'Copy text and link' }).click();
+    await expect(dialog).toHaveCount(0);
+    const copied = await page.evaluate(() => window.name);
+    expect(copied).toContain('Load-in moved. Can you make it?');
+    expect(copied.endsWith('/public/roadsheet/' + made.personal!.token)).toBe(true);
+    expect(copied.includes(made.role!.token)).toBe(false);
+  });
+
   test('a role link has no «Llego tarde»', async ({ browser }) => {
     const anon = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 } });
     const page = await anon.newPage();

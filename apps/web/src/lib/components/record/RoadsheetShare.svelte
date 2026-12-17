@@ -19,6 +19,7 @@
   import Button from '$lib/components/Button.svelte';
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
+  import Textarea from '$lib/components/Textarea.svelte';
   import Input from '$lib/components/Input.svelte';
   import Select from '$lib/components/Select.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -30,12 +31,13 @@
   import type { TeamMember } from '$lib/roadsheet-late';
 
   interface Props {
+    context: string;
     workspaceSlug: string;
     slug: string;
     locale: Locale;
   }
 
-  let { workspaceSlug, slug, locale }: Props = $props();
+  let { workspaceSlug, slug, locale, context }: Props = $props();
 
   type Share = RoadsheetShare;
   /** The shape under `['roadsheet-shares', {ws, slug}]` everywhere it is read. */
@@ -156,6 +158,30 @@
         .reverse(),
     ),
   );
+
+  let linked = $derived(team.filter(m => personal.has(m.person_id)).length);
+  let reminder = $state<{ id: string; text: string } | null>(null);
+  const recipient = $derived(reminder && team.find(m => personal.get(m.person_id)?.id === reminder?.id));
+
+  function prepare(share: Share, name: string) {
+    reminder = { id: share.id, text: t('roadsheet.reminder_body', locale, { name, context }) };
+  }
+
+  async function copyReminder() {
+    if (!recipient || !reminder) return;
+    const link = personal.get(recipient.person_id);
+    if (!link || link.id !== reminder.id || shareExpired(link.expires_at)) {
+      refresh();
+      addToast({ tone: 'danger', message: t('roadsheet.gone_title', locale) });
+      return;
+    }
+    const url = `${appOrigin(publicEnv)}${publicSheetPath(link.token, link.role)}`;
+    const copied = await copyText(`${reminder.text.trim()}\n${url}`);
+    if (copied) reminder = null;
+    addToast(copied
+      ? { tone: 'success', message: t('books.remind_copied', locale) }
+      : { tone: 'danger', message: t('books.remind_copy_failed', locale) });
+  }
 
   function failed(titleKey: string) {
     return (err: unknown) =>
@@ -293,6 +319,7 @@
   {#if team.length > 0}
     <div class="rsh__personal" data-testid="roadsheet-personal-links">
       <h3 class="rsh__personal-head">{t('roadsheet.personal_heading', locale)}</h3>
+      <p class="rsh__hint">{t('roadsheet.personal_count', locale, { n: linked, total: team.length })}</p>
       <ul class="rsh__list" role="list">
         {#each team as m (m.person_id)}
           {@const own = personal.get(m.person_id)}
@@ -321,6 +348,9 @@
             {#if own}
               <p class="rsh__link">
                 <span class="rsh__when">{expiryWord(own)}</span>
+                <Button size="xs" variant="quiet" onclick={() => prepare(own, m.name)}>
+                  {t('roadsheet.reminder', locale)}
+                </Button>
                 <Button size="xs" variant="quiet" tone="warn" onclick={() => (revokingId = own.id)}>
                   {t('roadsheet.revoke', locale)}
                 </Button>
@@ -332,6 +362,21 @@
     </div>
   {/if}
 </div>
+
+<Dialog open={!!recipient} onclose={() => (reminder = null)} title={t('roadsheet.reminder', locale)} size="s">
+  {#if reminder && recipient}
+    <Textarea
+      label={recipient.name}
+      bind:value={reminder.text}
+      rows={5}
+      helper={t('roadsheet.reminder_hint', locale, { name: recipient.name })}
+    />
+  {/if}
+  {#snippet actions()}
+    <Button variant="quiet" onclick={() => (reminder = null)}>{t('create.cancel', locale)}</Button>
+    <Button onclick={copyReminder} disabled={!reminder?.text.trim()}>{t('roadsheet.reminder_copy', locale)}</Button>
+  {/snippet}
+</Dialog>
 
 <Dialog
   open={expiryShare !== null}

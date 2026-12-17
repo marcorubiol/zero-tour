@@ -361,7 +361,7 @@
     ...scopeLines.map((l) => ({ value: l.id, label: l.name })),
     { value: NO_LINE, label: t('overview.no_line', locale) },
   ]);
-  let scopeProjectCount = $derived(projectIndex.filter((p) => inScope(scope, { workspaceId: p.workspaceId, projectId: p.id })).length);
+  let scopeProjects = $derived(projectIndex.filter((p) => inScope(scope, { workspaceId: p.workspaceId, projectId: p.id })));
   let lineNameById = $derived(new Map(lineIndex.map((l) => [l.id, l.name])));
 
   const mailoutsQuery = createQuery(
@@ -1048,6 +1048,7 @@
   {#if envios}
     {#if !noAccess}
       <MailoutsView
+        projects={scopeProjects}
         filters={{ projectIds: filterIds.projectIds, workspaceIds: filterIds.workspaceIds, lineIds, enabled: !scopeUnresolved }}
         {scopeWorkspaceIds}
         {workspaces}
@@ -1191,7 +1192,7 @@
             tag={listChip === 'equipo' ? TEAM : tagFilter}
             {workspaceSlugById}
             {projectNameById}
-            showProject={scopeProjectCount > 1}
+            showProject={scopeProjects.length > 1}
             {tagNames}
             {locale}
             importEmptyState={canEdit}

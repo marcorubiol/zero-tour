@@ -84,6 +84,8 @@ const QuerySchema = v.object({
   status: v.optional(v.picklist(ALLOWED_STATUSES), 'any'),
   from: v.optional(v.pipe(v.string(), v.isoDate())),
   to: v.optional(v.pipe(v.string(), v.isoDate())),
+  project_dates: v.optional(v.picklist(['0', '1']), '0'),
+  offset: v.optional(v.pipe(v.string(), v.digits(), v.transform(Number), v.safeInteger()), '0'),
   rosters: v.optional(v.picklist(['0', '1']), '0'),
   notice: v.optional(v.picklist(['0', '1']), '0'),
   missing: v.optional(v.picklist(['0', '1']), '0'),
@@ -255,6 +257,15 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
   search.set('limit', String(limit));
 
   try {
+    if (parsed.output.project_dates === '1') {
+      // Project cards need the whole season, without rosters, contacts or schedules.
+      // Keep the project embed subject to its own RLS, also for a single-bolo guest.
+      search.set('select', 'id,performed_at,status,city,line_id,project:project_id(id)');
+      search.set('order', 'performed_at.asc.nullslast,id.asc');
+      search.set('offset', String(parsed.output.offset));
+      const { data } = await pgGet(env, 'performance', jwt, { search });
+      return json({ items: data, more: data.length === limit });
+    }
     let rows: PerformanceDbItem[];
     try {
       ({ data: rows } = await pgGet<PerformanceDbItem>(env, 'performance', jwt, { search }));

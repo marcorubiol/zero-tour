@@ -528,7 +528,7 @@
   data-testid="thread-composer"
 >
   <!-- Quién lo lee, antes de escribir (ADR-177 § 6). -->
-  <p class="composer__reads" class:visually-hidden={target === 'log' && !logDetailsOpen && !body} id={ids.reads} data-testid="composer-reads">
+  <p class="composer__reads" id={ids.reads} data-testid="composer-reads">
     {#if target === 'mail'}
       {#if mailBlocked}
         {t('thread.mail_off', locale, { reason: t(`record.write_${mailBlocked}`, locale) })}
@@ -615,7 +615,7 @@
             title={t(ch.label, locale)}
             data-testid="composer-to-{ch.id}"
             onclick={() => focus(ch.id)}
-            ><ThreadIcon name={ch.icon} /><span class:visually-hidden--narrow={target !== ch.id}>{t(ch.label, locale)}</span></button
+            ><ThreadIcon name={ch.icon} /><span>{t(ch.label, locale)}</span></button
           >
         {/each}
       {/if}
@@ -845,7 +845,7 @@
       }
     }
     @container (max-width: 39.999rem) {
-      .composer__target[aria-pressed='false'] span, .composer__verb {
+      .composer__verb {
         position: absolute;
         clip-path: inset(50%);
         inline-size: var(--line-hairline);

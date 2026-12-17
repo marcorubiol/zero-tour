@@ -184,6 +184,14 @@ test.describe('el marco de un guest de un solo bolo (comms carril 2, fase 3)', (
     await waitForLoaded(page);
     await expect(page.getByRole('main')).toContainText(venue.slice(0, 12));
     await expect(page.locator('.cal__add')).toHaveCount(0);
+    await expect(page.getByTestId('agenda-next')).toContainText(venue);
+    await page.goto(`/app/planner?view=month&${SCOPE}`);
+    await waitForLoaded(page);
+    await expect(page.getByRole('main')).toContainText(venue);
+    // «Travel days» shares the toolbar style, but is a filter, not an add action.
+    await expect(page.locator('.cal__add:not(.cal__travel)')).toHaveCount(0);
+    await page.locator(`[data-day="${inDays(3)}"] .cal__day-num`).click();
+    await expect(page.getByTestId('month-pick')).toContainText(venue);
 
     // ── ⌘K: ninguna fila de crear con la compañía en el ámbito ──
     await page.goto(`/app/today?${SCOPE}`);

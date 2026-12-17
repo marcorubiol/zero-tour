@@ -22,7 +22,7 @@
     type MailoutRow,
     type MailoutType,
   } from '$lib/mailout-list';
-  import type { NavWorkspace } from '$lib/nav';
+  import { projectUrl, type NavProject, type NavWorkspace } from '$lib/nav';
   import AudiencePanel from '$lib/components/AudiencePanel.svelte';
   import Button from '$lib/components/Button.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
@@ -32,6 +32,7 @@
     filters: { projectIds: string[]; workspaceIds: string[]; lineIds: string[]; enabled: boolean };
     /** The spaces on screen: the audience lists are per space. */
     scopeWorkspaceIds: string[];
+    projects: NavProject[];
     workspaces: NavWorkspace[];
     workspaceSlugById: Map<string, string>;
     locale: Locale;
@@ -51,6 +52,7 @@
   let {
     filters,
     scopeWorkspaceIds,
+    projects,
     workspaces,
     workspaceSlugById,
     locale,
@@ -129,7 +131,23 @@
     {#if canRead}
       <section class="envios__main" aria-labelledby="envios-list" data-testid="mailout-list">
         <h2 class="block-title block-title--s" id="envios-list">{t('envios.list_title', locale)}</h2>
-        <p class="envios__audience">{t('envios.audience_moved', locale)}</p>
+        {#if projects.length}
+          {#snippet audienceLinks()}
+            {#each projects as project (project.id)}
+              <a class="hit" href="{projectUrl(project)}?tab=publico">
+                {t('project.audience', locale)} · {project.name}{scopeWorkspaceIds.length > 1 ? ` · ${project.workspaceName}` : ''}
+              </a>
+            {/each}
+          {/snippet}
+          {#if projects.length === 1}
+            {@render audienceLinks()}
+          {:else}
+            <details class="envios__audience">
+              <summary class="hit">{t('envios.audience_moved', locale)}</summary>
+              {@render audienceLinks()}
+            </details>
+          {/if}
+        {/if}
 
         {#if $query.isPending}
           <EmptyLine text={t('envios.loading', locale)} busy />
@@ -224,9 +242,13 @@
       }
     }
     .envios__audience {
-      margin: 0;
-      color: var(--text-faint);
-      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-size: var(--text-s);
+    }
+    .envios__audience a {
+      display: flex;
+      align-items: center;
+      overflow-wrap: anywhere;
     }
     .envios__main {
       display: flex;

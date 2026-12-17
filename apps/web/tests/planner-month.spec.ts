@@ -61,7 +61,8 @@ test.describe('the month (ADR-209)', () => {
     const views = page.locator('.cal__view');
     // Nothing chosen yet: the Agenda, the default (ADR-211 § 4).
     await open(page);
-    await expect(views).toHaveCount(3);
+    await expect(views).toHaveCount(4);
+    await expect(page.getByTestId('planner-season-toggle')).toBeVisible();
     await expect(views.nth(0)).toHaveAttribute('aria-pressed', 'true');
 
     const choose = async (index: number, stored: string | null) => {
@@ -98,7 +99,8 @@ test.describe('the month (ADR-209)', () => {
     await open(page, '&view=overview');
     await expect(page).toHaveURL(/view=month/);
     await expect(page.locator('.cal__grid')).toBeVisible();
-    await expect(page.locator('.cal__view')).toHaveCount(3);
+    await expect(page.locator('.cal__view')).toHaveCount(4);
+    await expect(page.getByTestId('planner-season-toggle')).toBeVisible();
   });
 
   test('THE PAPER RUNS ON: no week column, the 1st named by its month, months by tone', async ({ page }) => {
@@ -301,7 +303,8 @@ test.describe('the month (ADR-209)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '&view=board');
     await expect(page.locator('.cal__view--on')).toHaveText('Board');
-    await expect(page.locator('.cal__view:visible')).toHaveCount(3);
+    await expect(page.locator('.cal__view:visible')).toHaveCount(4);
+    await expect(page.getByTestId('planner-season-toggle')).toBeVisible();
     await expect(page.getByTestId('board-heads')).toBeVisible();
   });
 });

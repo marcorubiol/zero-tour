@@ -106,7 +106,7 @@ describe('Hoy en el teléfono (ADR-349)', () => {
     const road = draw();
     expect(road.getByRole('link', { name: 'Hotel' })).toBeTruthy();
     expect(road.getByRole('button', { name: 'Comidas' }).hasAttribute('disabled')).toBe(false);
-    expect(road.getByRole('button', { name: /Hilo/ }).textContent).toContain('3');
+    expect(road.getByRole('button', { name: /Chat del equipo/ }).textContent).toContain('3');
     expect(screen.getByTestId('desk-road-call').textContent).toMatch(/En 45 min.*Pasada técnica.*18h45/);
     const earlier = screen.getByRole('button', { name: /Ver 3 anteriores/ });
     const list = screen.getByTestId('desk-agenda');
@@ -122,7 +122,7 @@ describe('Hoy en el teléfono (ADR-349)', () => {
     const road = draw(true);
     expect(road.getByRole('link', { name: 'Viaje' }).getAttribute('href')).toContain('dev-trip-el-masnou');
     expect(road.getByRole('button', { name: 'Hotel' }).hasAttribute('disabled')).toBe(true);
-    expect(road.getByRole('button', { name: 'Hilo' }).hasAttribute('disabled')).toBe(true);
+    expect(road.getByRole('button', { name: 'Chat del equipo' }).hasAttribute('disabled')).toBe(true);
     expect(screen.queryByTestId('desk-road-call')).toBeNull();
   });
 });

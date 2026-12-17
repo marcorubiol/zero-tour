@@ -552,8 +552,14 @@
     const to = d.destination_city ?? d.city;
     return to ? { parts: [to, d.country], word: to } : null;
   });
-  /** Where «Mapa» goes; the link picks the app (ADR-206): the venue of the
-      day's show, else the end of the leg the piece is on. */
+  /** Before boarding, directions start with the departure station. */
+  function origin(point: AgendaPoint | null) {
+    if (point?.what.of !== 'stage' || point.from <= now.getTime()) return null;
+    const { from_place, from_city } = point.what.stage;
+    const parts = [...new Set([from_place?.trim(), from_city?.trim()].filter(Boolean))];
+    return parts.length ? { parts, label: parts.join(' · ') } : null;
+  }
+  let departure = $derived(origin(focus));
   let mapParts = $derived.by(() => {
     if (sheet) {
       const v = sheet.venue;
@@ -567,7 +573,7 @@
     if (tripEnd) return tripEnd.parts;
     return [];
   });
-  let map = $derived(mapsHref(mapParts) !== null);
+  let map = $derived(mapsHref(departure?.parts ?? mapParts) !== null);
   /** The headline's door (ADR-309, amends ADR-307 § 4): a day of one thing
       opens that thing's ficha, which edits in its place (its state, its day,
       its place); a day of two or more opens the day's, and each row its own. */
@@ -1007,6 +1013,9 @@
   let boardSpace = $derived(actionPerf ? (workspaces.find((w) => w.id === perfWorkspaceId(actionPerf)) ?? null) : null);
   let boardSlug = $derived(boardSpace?.slug ?? slipCtx.workspaceSlug ?? '');
   let canOpenBoard = $derived(Boolean(actionPerf && boardSlug));
+  let chatLabel = $derived(
+    t('ficha.talk_team_bare', locale) + (canOpenBoard && boardNew > 0 ? ' · ' + t('pass.talk_new', locale, { n: boardNew }) : ''),
+  );
   function goingFor(perf: PerformanceEvent): GoingPerson[] {
     const ids = new Set<string>(perf.person_ids ?? []);
     for (const c of perf.commitments ?? []) {
@@ -1235,7 +1244,7 @@
   });
   let callRole = $derived(call ? (call.role || t(`ahora.contact_${call.by}`, locale)) : '');
   let mapSub = $derived(
-    actionPerf
+    departure ? departure.label : actionPerf
       ? (sheet?.venue?.name ?? actionPerf.venue?.name ?? actionPerf.venue_name ?? null)
       : (placedDate?.venue_name ?? (focus?.what.of === 'stage' ? focus.what.stage.to_place || focus.what.stage.to_city : null) ?? tripEnd?.word ?? null),
   );
@@ -1387,13 +1396,14 @@
     <button class="road__act" type="button" disabled={!eatOn} aria-haspopup="dialog" data-testid="desk-eat" onclick={(e) => void openEat(e.currentTarget)}>
       {@render actIcon('eat')}{t('facet.comidas', locale)}
     </button>
-    <button class="road__act" type="button" disabled={!canOpenBoard} aria-haspopup="dialog" data-testid="desk-next-board" onclick={() => void openBoard()}>
+    <button class="road__act" type="button" disabled={!canOpenBoard} aria-haspopup="dialog" data-testid="desk-next-board"
+      aria-label={chatLabel}
+      onclick={() => void openBoard()}>
       {@render actIcon('board')}
       <span class="road__thread">
-        {t('mail.thread', locale)}
+        {t('desk.chat', locale)}
         {#if canOpenBoard && boardNew > 0}
           <strong aria-hidden="true">{boardNew}</strong>
-          <span class="visually-hidden">{t('pass.talk_new', locale, { n: boardNew })}</span>
         {/if}
       </span>
     </button>
@@ -1412,7 +1422,7 @@
       >{@render actIcon('call')}<span class="piece__act-stack"
         ><span class="piece__big-word">{t('ahora.call', locale)}</span>{#if callWho}<span class="piece__act-sub">{callWho}</span>{/if}</span
       ></a
-    >{:else if key === 'map'}<MapLink class="piece__act" parts={mapParts} route changeIn="settings" ariaLabel={mapAria}
+    >{:else if key === 'map'}<MapLink class="piece__act" parts={departure?.parts ?? mapParts} route changeIn="settings" ariaLabel={mapAria}
       >{@render actIcon('map')}<span class="piece__act-stack"
         ><span class="piece__big-word">{t('ahora.directions', locale)}</span>{#if mapSub}<span class="piece__act-sub">{mapSub}</span>{/if}</span
       ></MapLink
@@ -1442,7 +1452,7 @@
 {#snippet pieceActs(at: 'card' | 'sheet')}
   {@const quick = at === 'card' && roadShortcuts}
   {@const shownSmall = quick ? cardSmallKeys.filter((k) => k !== 'stay' && (k !== 'eat' || nextMealPlace)) : cardSmallKeys}
-  {@const showChat = canOpenBoard ? !quick : Boolean(boardHref)}
+  {@const showChat = canOpenBoard ? at === 'sheet' || (!quick && !headRoadsheetHref) : Boolean(boardHref)}
   {@const tune = canTune && (at === 'card' ? shownSmall.length < 2 : shownSmall.length >= 2)}
   {#if shownSmall.length > 0 || showChat || tune}
     <nav class="piece__acts piece__acts--stacked piece__acts--card" aria-label={t('ahora.actions', locale)} data-testid={at === 'card' ? 'desk-acts' : 'sheet-acts'}>
@@ -1545,7 +1555,9 @@
       {@const venue = calmPerf?.venue?.name || calmPerf?.venue_name}
       {@const slip = !appointment && destination.of === 'date' ? nextSlip : null}
       {@const title = appointment ? cap(word(appointment)) : slip ? cap(kindLabel(slip.kind, tradeFor(space?.id))) : city || venue || t('perf.label', locale, undefined, tradeFor(space?.id))}
-      {@const subtitle = appointment ? words.place(appointment) : slip ? [slip.city, slip.name].filter(Boolean).join(' · ') : venue !== title ? venue : null}
+      {@const boarding = origin(appointment)}
+      {@const following = boarding && appointment && agenda?.points.find(p => p.at && p.from > appointment.from)}
+      {@const subtitle = boarding ? boarding.label : appointment ? words.place(appointment) : slip ? [slip.city, slip.name].filter(Boolean).join(' · ') : venue !== title ? venue : null}
       {@const date = appointment ? today : next?.day ?? today}
       {@const at = appointment?.at}
       {@const ride = agenda && roadTrip(agenda, me)}
@@ -1564,6 +1576,9 @@
       {#if subtitle || next?.at}<p class="quiet__place">
         {#if !appointment && next?.at}<time datetime={next.at}>{hour(next.at, next.ref.tz)}</time>{subtitle ? ' · ' : ''}{/if}{#if subtitle}<span>{subtitle}</span>{/if}
       </p>{/if}
+      {#if following && following.at}
+        <p class="quiet__byline">{t('planner.agenda_after', locale)} · {hour(following.at, following.tz)} {cap(word(following))}{following.ref.tentative ? '?' : ''}</p>
+      {/if}
       {#if project}
         <p class="quiet__byline">
           <IdentityMark decorative {accent} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} initials={project.initials} slug={project.slug} name={project.name} size="1.5rem" />
@@ -1577,11 +1592,11 @@
           <a class="btn--primary btn--s" href={peekHref({ kind: 'day', day: date }, page.url)}>{t('planner.open_day', locale, { day: formatDay(date, { locale, today }) })}</a>
         {:else if destination.of === 'date'}
           <a class="btn--primary btn--s" href={peekHref({ kind: 'date', id: destination.id }, page.url)}>
-            {t(ride?.point.ref.id === destination.id ? 'create.type_travel' : 'perf.date', locale)}
+            {t(ride?.point.ref.id === destination.id ? (ride.ticket ? 'desk.my_ticket' : 'create.type_travel') : 'perf.date', locale)}
           </a>
         {/if}
-        {#if address}
-          <MapLink class="btn--secondary btn--s" parts={[address, sheet?.venue?.city ?? city]} route changeIn="settings">
+        {#if boarding || address}
+          <MapLink class="btn--secondary btn--s" parts={boarding?.parts ?? [address, sheet?.venue?.city ?? city]} route changeIn="settings">
             {@render actIcon('map')}{t('ahora.directions', locale)}
           </MapLink>
         {:else if ride && ride.point.ref.id !== destination.id}
@@ -1652,15 +1667,15 @@
       {#snippet gigStage()}
         <div class="piece__cta-row">
           <a class="piece__cta-btn" href={headRoadsheetHref!}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
-          {#if canOpenBoard}
+          {#if canOpenBoard && !roadShortcuts}
             <button
               type="button"
               class="piece__cta-chat"
               aria-haspopup="dialog"
-              aria-label={boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : t('pass.talk', locale)}
+              aria-label={chatLabel}
               data-testid="desk-hero-chat"
               onclick={() => void openBoard()}
-            >{@render actIcon('board')}<span>{t('threads.team', locale)}</span>{#if boardNew > 0}<span class="piece__cta-n">{boardNew}</span>{/if}</button>
+            >{@render actIcon('board')}<span>{t('ficha.talk_team_bare', locale)}</span>{#if boardNew > 0}<span class="piece__cta-n">{boardNew}</span>{/if}</button>
           {/if}
         </div>
       {/snippet}
@@ -1716,9 +1731,10 @@
             <span class="day__sheet-now"><span class="piece__dot" aria-hidden="true"></span>{hour(now.toISOString(), viewerTz)}</span>
           </div>
           {#if band}
+            {@const station = origin(band.point)}
             <p class="piece__call" data-testid="desk-road-call">
               <strong>{band.minutes > 0 ? cap(t('ahora.in_min', locale, { m: band.minutes })) : t('ahora.title', locale)}</strong>
-              <span class:guess={band.point.ref.tentative}>{cap(word(band.point))}{band.point.ref.tentative ? '?' : ''}</span>
+              <span class:guess={band.point.ref.tentative}>{cap(word(band.point))}{band.point.ref.tentative ? '?' : ''}{station ? ` · ${station.label}` : ''}</span>
               <time datetime={band.at}>{hour(band.at, band.point.tz)}</time>
             </p>
           {/if}
@@ -2165,7 +2181,7 @@
       margin-block-start: var(--space-l);
     }
     .quiet :global(a) {
-      min-block-size: var(--piece-control);
+      min-block-size: max(2.75rem, var(--piece-control));
     }
     .quiet__clash {
       display: inline-flex;
@@ -3107,6 +3123,7 @@
     /* The verb is never cut: an act shrinks down to its icon and verb, and
        only its small line gives way (an ellipsis). */
     .piece__acts--card :global(.piece__act) {
+      min-block-size: 2.75rem;
       min-inline-size: min-content;
     }
     .piece__acts--card :global(.piece__act-stack) {

@@ -34,7 +34,7 @@
   import { performanceStatusLabel, performanceStatusTone } from '$lib/performance';
   import { materialHost, type Roadsheet, type RoadsheetTrip } from '$lib/roadsheet';
   import { nowLineIndex, pointWord, roadsheetDay, type RoadsheetDayPoint } from '$lib/roadsheet-day';
-  import { MAPS_APP_NAME, mapsHref, telHref, venueCall } from '$lib/ahora';
+  import { logisticsLines, MAPS_APP_NAME, mapsHref, telHref, venueCall } from '$lib/ahora';
   import { mapsPref } from '$lib/maps-app.svelte';
   import MapLink from '$lib/components/MapLink.svelte';
   import { firstName } from '$lib/acquaintance';
@@ -146,6 +146,16 @@
     }
     return out;
   });
+  let dock = $derived(sheet.role === 'tech_manager' ? logisticsLines(sheet.logistics).load_access ?? null : null);
+  // Only compare two consecutive reads of this open link. Never persist access details.
+  let previousDock = $state<string | null>(null);
+  let lastDock: string | null = null;
+  $effect(() => {
+    if (dock !== lastDock) {
+      previousDock = lastDock;
+      lastDock = dock;
+    }
+  });
   let address = $derived(
     [sheet.venue?.address, sheet.venue?.city ?? sheet.city].filter((x): x is string => Boolean(x)).join(' · '),
   );
@@ -241,8 +251,14 @@
     {/snippet}
   </RecordPass>
 
-  {#if roomName || address}
+  {#if roomName || address || dock}
     <div class="ps__where" data-testid="roadsheet-where">
+      {#if dock}
+        <span role="status">
+          <strong>{t('ahora.load_access', locale)} · {dock}</strong>
+          {#if previousDock}{t('roadsheet.moved', locale, { before: previousDock })}{/if}
+        </span>
+      {/if}
       {#if address}<span>{address}</span>{/if}
       {#if call}<span>{call.name}{call.role ? ` · ${call.role}` : ''}</span>{/if}
       {#if sheet.venue?.capacity}<span>{t('venue.capacity_short', locale, { n: sheet.venue.capacity })}</span>{/if}

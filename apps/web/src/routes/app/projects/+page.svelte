@@ -10,7 +10,6 @@
    */
   import { createQuery } from '@tanstack/svelte-query';
   import { docTitle } from '$lib/doc-title';
-  import { fetchJSON } from '$lib/api';
   import { formatDay, localDayISO } from '$lib/datetime';
   import { perfDayKey } from '$lib/month-events';
   import { appLocale, LOCALE_TAG, t, tradeFor } from '$lib/i18n';
@@ -26,7 +25,7 @@
     type NavWorkspace,
     type RawLine,
   } from '$lib/nav';
-  import { activeProjectsQueryOptions, allLinesQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
+  import { activeProjectsQueryOptions, allLinesQueryOptions, projectDates, projectDatesQuery, workspacesQueryOptions } from '$lib/nav-queries';
   import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
   import { managesSpaceIn, writesSpaceIn } from '$lib/workspace-role';
@@ -43,27 +42,10 @@
   const pins = usePins();
   const creation = useCreation();
 
-  type Performance = {
-    id: string;
-    status: string;
-    performed_at: string;
-    city: string | null;
-    project: { id: string } | null;
-  };
-
   const workspacesQuery = createQuery(workspacesQueryOptions());
   const projectsQuery = createQuery(activeProjectsQueryOptions());
   const linesQuery = createQuery(allLinesQueryOptions());
-  // The portada's own read (`HomeView`): the same key, the same shape.
-  const performancesQuery = createQuery({
-    queryKey: ['today-performances'],
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchJSON<{ items: Performance[] }>(
-        `/api/performances?status=any&from=${new Date().toISOString().slice(0, 10)}&limit=200`,
-        signal,
-      ),
-  });
-
+  const performancesQuery = createQuery(projectDatesQuery());
   let workspaces = $derived<NavWorkspace[]>(($workspacesQuery.data?.items ?? []) as NavWorkspace[]);
   let projectIndex = $derived(buildProjectIndex(workspaces, $projectsQuery.data?.items ?? []));
   let lineIndex = $derived(buildLineIndex(workspaces, ($linesQuery.data?.items as RawLine[]) ?? []));
@@ -76,22 +58,8 @@
 
   // The next confirmed day per project, from the existing portada feed.
   const today = localDayISO();
-  let nextByProject = $derived.by(() => {
-    const next = new Map<string, Performance>();
-    for (const p of $performancesQuery.data?.items ?? []) {
-      if (!p.project || p.status !== 'confirmed' || !p.performed_at || perfDayKey(p) < today) continue;
-      const previous = next.get(p.project.id);
-      if (!previous || p.performed_at < previous.performed_at) next.set(p.project.id, p);
-    }
-    return next;
-  });
-
   function statOf(projectId: string) {
-    const list = ($performancesQuery.data?.items ?? []).filter((p) => p.project?.id === projectId);
-    return {
-      confirmed: list.filter((p) => ['confirmed', 'done', 'invoiced', 'paid'].includes(p.status)).length,
-      holds: list.filter((p) => p.status.startsWith('hold')).length,
-    };
+    return projectDates(($performancesQuery.data?.items ?? []).filter(p => p.project?.id === projectId), today);
   }
   function linesOf(projectId: string): number {
     return lineIndex.filter((l) => l.projectId === projectId).length;
@@ -191,7 +159,7 @@
         {#each g.projects as p (p.id)}
           {@const accent = p.mark?.accent ?? accentVarFor(p)}
           {@const meta = metaOf(p)}
-          {@const next = nextByProject.get(p.id)}
+          {@const next = statOf(p.id).next}
           <li class="pcard" style={`--c: ${accent}`} data-testid="project-card">
             <ShowBanner variant="card" {accent} seed={p.slug || p.id} />
             <div class="pcard__body">
@@ -244,6 +212,15 @@
     .projects {
       display: grid;
       gap: var(--space-l);
+    }
+    .projects :global(.lenshead__titlerow) {
+      flex-wrap: wrap;
+    }
+    .projects :global(.lenshead__lead) {
+      flex: 1 0 max-content;
+    }
+    .projects :global(.lenshead__tools) {
+      flex-wrap: wrap;
     }
     .projects__group {
       display: grid;

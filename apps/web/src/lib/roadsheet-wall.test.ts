@@ -356,11 +356,19 @@ describe('wallRefetch: how often the public sheet reads again (review v2 2 and 8
   const state = (role: string, opts: { holder?: unknown; error?: unknown } = {}) => ({
     state: { data: { roadsheet: { role }, holder: opts.holder ?? null }, error: opts.error ?? null },
   });
-  it('every two minutes as the screen, never as a sheet in a hand', () => {
+  it('the screen keeps refreshing even without a show date', () => {
     expect(wallRefetch(true)(state('tech_manager'))).toBe(WALL_REFRESH_MS);
     expect(wallRefetch(false)(state('tech_manager'))).toBe(false);
     expect(wallRefetch(false)(state('wall'))).toBe(WALL_REFRESH_MS);
     expect(wallRefetch(true)(state('performer', { holder: { name: '' } }))).toBe(false);
+  });
+  it('a personal sheet refreshes through the night on the venue clock', () => {
+    const read = { state: { data: { roadsheet: { role: 'performer', performed_at: '2026-12-05' }, holder: {}, venue_timezone: TZ } } };
+    expect(wallRefetch(false, () => at('2026-12-03T22:59:00Z'))(read)).toBe(false);
+    expect(wallRefetch(false, () => at('2026-12-04T22:59:00Z'))(read)).toBe(60_000);
+    expect(wallRefetch(false, () => at('2026-12-04T23:00:00Z'))(read)).toBe(WALL_REFRESH_MS);
+    expect(wallRefetch(false, () => at('2026-12-06T03:59:00Z'))(read)).toBe(WALL_REFRESH_MS);
+    expect(wallRefetch(false, () => at('2026-12-06T04:00:00Z'))(read)).toBe(false);
   });
   it('the address is an input of the options: the sheet and the screen get different ones', () => {
     // The page builds the options with `isWall(page.url.searchParams)`, so

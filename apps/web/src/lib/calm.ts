@@ -87,9 +87,8 @@ export function nextCalmAppointment(coming: readonly PulseNext[], today: string)
   ) ?? null;
 }
 
-/** The next call, even when it is still hours away. On a gig day the
- * journey is a shortcut alongside the sheet. A final wrap or curfew
- * marks the end of the current stop, as on the normal card. */
+/** Keep a timed departure ahead of the call it takes you to.
+ * An untimed travel day must not displace an actual appointment. */
 export function calmAppointment(agenda: DayAgenda | null) {
   if (!agenda) return null;
   const { points, current, next, focus } = agenda;
@@ -99,7 +98,7 @@ export function calmAppointment(agenda: DayAgenda | null) {
     return points[current];
   }
   const point = ahead ?? stop;
-  if (point?.what.of === 'stage' || (point?.what.of === 'date' && point.what.kind === 'travel_day')) {
+  if (point?.what.of === 'date' && point.what.kind === 'travel_day' && !point.at) {
     return points.find((p, i) => p.ref.of === 'performance' && !agenda.past[i]) ?? point;
   }
   return point;

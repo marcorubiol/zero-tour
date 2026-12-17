@@ -16,10 +16,12 @@ describe('calm as focus (ADR-139 § 5): what each lens keeps', () => {
     expect(kept).toEqual(['day']);
   });
 
-  it('keeps the first stage call on a travel day and the journey itself when travelling alone', () => {
+  it('keeps the timed departure before the stage call, unless the viewer is not travelling', () => {
     const input = { performances: [packedTourGig()], dates: [tripWithHour()], viewerTz: DEV_TZ };
     const agenda = dayAgenda(input, DEV_TODAY, DEV_MORNING);
-    expect(calmAppointment(agenda)?.ref.id).toBe(input.performances[0].id);
+    expect(calmAppointment(agenda)?.ref.id).toBe(input.dates[0].id);
+    const dates = [{ ...tripWithHour(), commitments: [{ person_id: 'p', state: 'not_going' as const }] }];
+    expect(calmAppointment(dayAgenda({ ...input, dates, me: 'p' }, DEV_TODAY, DEV_MORNING))?.ref.id).toBe(input.performances[0].id);
     const trip = dayAgenda({ ...input, performances: [] }, DEV_TODAY, DEV_MORNING);
     expect(calmAppointment(trip)?.ref.id).toBe(input.dates[0].id);
     expect(calmAppointment(null)).toBeNull();

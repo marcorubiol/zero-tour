@@ -18,7 +18,6 @@
 
   import { docTitle } from '$lib/doc-title';
   import { createQuery } from '@tanstack/svelte-query';
-  import { fetchJSON } from '$lib/api';
   import { lineKindSvg } from '$lib/utils/line-kind';
   import { useCreation } from '$lib/stores/creation.svelte';
   import {
@@ -33,12 +32,13 @@
     type RawProject,
   } from '$lib/nav';
   import {
+    projectDatesQuery, projectDates, type ProjectPerformance as Performance,
     workspacesQueryOptions,
     activeProjectsQueryOptions,
     allLinesQueryOptions,
   } from '$lib/nav-queries';
   import { appLocale, t, tradeFor } from '$lib/i18n';
-  import { dayMonthYear } from '$lib/datetime';
+  import { dayMonthYear, localDayISO } from '$lib/datetime';
 
   const locale = appLocale();
   import { accentVarFor } from '$lib/utils/accent';
@@ -63,25 +63,10 @@
   // Space portada: the edit-space dialog (opened from the masthead pencil).
   let editOpen = $state(false);
 
-  type Performance = {
-    id: string;
-    status: string;
-    performed_at: string | null;
-    line_id: string | null;
-    project: { id: string; slug: string; name: string; workspace_id: string } | null;
-  };
-
   const workspacesQuery = createQuery(workspacesQueryOptions());
   const projectsQuery = createQuery(activeProjectsQueryOptions());
   const linesQuery = createQuery(allLinesQueryOptions());
-  const performancesQuery = createQuery({
-    queryKey: ['today-performances'],
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchJSON<{ items: Performance[] }>(
-        `/api/performances?status=any&from=${new Date().toISOString().slice(0, 10)}&limit=200`,
-        signal,
-      ),
-  });
+  const performancesQuery = createQuery(projectDatesQuery());
   let workspaces = $derived<NavWorkspace[]>($workspacesQuery.data?.items ?? []);
   // The workspace this portada is about (null while the list is loading).
   let currentWorkspace = $derived(
@@ -121,9 +106,7 @@
     return performances.filter((p) => p.project?.id === projectId);
   }
   function statOf(list: Performance[]) {
-    const confirmed = list.filter((p) => ['confirmed', 'done', 'invoiced', 'paid'].includes(p.status)).length;
-    const holds = list.filter((p) => p.status.startsWith('hold')).length;
-    return { confirmed, holds };
+    return projectDates(list, localDayISO());
   }
   /** Upcoming activity on the project and its lines, omitting zero counts. */
   function activityLabel(list: Performance[], workspaceId: string): string {

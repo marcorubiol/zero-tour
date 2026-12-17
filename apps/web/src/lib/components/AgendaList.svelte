@@ -987,7 +987,15 @@
               onclick={(e) => (lm.row?.kind === 'date' && onDateOpen ? onDateOpen(lm.row.date, e.currentTarget) : onDayOpen?.(day))}
             >
               <span class="ag-row__day" class:guess={lean}>{j === 0 ? shortDay(day) : ''}</span>
-              <span class="ag-row__what"><span class:guess={lean}>{@render legArrow()}{lm.word}{#if lean}?{/if}</span></span>
+              <span class="ag-row__what">
+                <span class:guess={lean}>
+                  {lm.word}{#if lean}?{/if}
+                  {#if lm.row?.kind === 'date' && lm.row.date.origin_city && leg.to}
+                    · {lm.row.date.origin_city}
+                  {/if}
+                  {@render legArrow()}{#if leg.to}<span class="visually-hidden">{t('planner.slip_to', L)} </span>{leg.to}{/if}
+                </span>
+              </span>
               <span class="ag-row__hh" class:guess={lean}>{hh ?? ''}</span>
             </button>
           </li>
@@ -1746,6 +1754,10 @@
       cursor: pointer;
     }
     .ag-row__no-hour {
+      display: block;
+      max-inline-size: 10ch;
+      white-space: normal;
+      text-align: end;
       font-weight: 400;
       color: var(--text-muted);
     }

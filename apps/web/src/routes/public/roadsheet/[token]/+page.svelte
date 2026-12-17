@@ -30,10 +30,11 @@
   import RoadsheetWall from '$lib/components/RoadsheetWall.svelte';
   import { WALL_PARAM, isWall, wallDay, wallLinkGone, wallMode, wallRefetch } from '$lib/roadsheet-wall';
   import { wallSurface } from '$lib/wall-surface';
-  import { viewerTimeZone } from '$lib/datetime';
+  import { formatClock, formatDay, viewerTimeZone } from '$lib/datetime';
   import { ApiError } from '$lib/api';
   import { loadFailKind } from '$lib/load-fail';
-  import { appLocale, setTrade, t, tradeOf } from '$lib/i18n';
+  import { dayKeyInTz } from '$lib/planner';
+  import { LOCALE_TAG, appLocale, setTrade, t, tradeOf } from '$lib/i18n';
   import type { Roadsheet } from '$lib/roadsheet';
   import type { PublicLate, RoadsheetHolder } from '$lib/roadsheet-late';
 
@@ -45,6 +46,7 @@
     trade?: string | null;
   };
 
+  let online = $state(typeof navigator === 'undefined' || navigator.onLine);
   let token = $derived(page.params.token ?? '');
 
   /** An anonymous reader: the browser's language if Zerø Tour speaks it (ca, es,
@@ -64,6 +66,10 @@
     return data ? wallMode(data.roadsheet.role, !!data.holder, isWall(page.url.searchParams)) : null;
   }
 
+  function refreshOnReturn(q: { state: { error: unknown } }) {
+    return !wallLinkGone(q.state.error) && 'always' as const;
+  }
+
   const queryOptions = ownedStore(() => {
     const k = token;
     // Read here, not in the callback: going from the sheet to `?pared=1`
@@ -74,9 +80,8 @@
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         fetchPublic(`/api/public/roadsheet/${encodeURIComponent(k)}`, signal),
       retry: false,
-      // The screen on the stand reads the sheet again every two minutes while
-      // it shows (TanStack stops in a hidden tab); the sheet in a hand does
-      // not, nor a link already withdrawn (review v2 8).
+      refetchOnWindowFocus: refreshOnReturn,
+      refetchOnReconnect: refreshOnReturn,
       refetchInterval: wallRefetch(pared),
     };
   });
@@ -90,7 +95,7 @@
   /* A link withdrawn while the screen shows says so on the next read (review
      3); a failed read keeps what it had, and the screen says how old it is. */
   let gone = $derived(
-    $query.isError && (sheet && wall ? wallLinkGone($query.error) : !sheet && loadFailKind($query.error) === 'missing'),
+    $query.isError && (sheet ? wallLinkGone($query.error) : loadFailKind($query.error) === 'missing'),
   );
   let lateState = $derived($query.data?.late ?? null);
   let holder = $derived.by(() => {
@@ -119,8 +124,9 @@
   });
 </script>
 
+<svelte:window ononline={() => online = true} onoffline={() => online = false} />
 <svelte:head>
-  <title>{docTitle(sheet?.title, t('roadsheet.title', locale))}</title>
+  <title>{docTitle(gone ? undefined : sheet?.title, t('roadsheet.title', locale))}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -148,20 +154,30 @@
       backHref={mode === 'from-sheet' ? page.url.pathname : null}
     />
   {:else if sheet}
-    <PassSheet {sheet} {venueTz} {locale} {holder}>
-      {#snippet late()}
-        {#if lateState && (lateState.open || lateState.last)}
-          <RoadsheetLate
-            {token}
-            late={lateState}
-            {moments}
-            {venueTz}
-            {locale}
-            onsent={() => void $query.refetch()}
-          />
-        {/if}
-      {/snippet}
-    </PassSheet>
+    {@const updated = new Date($query.dataUpdatedAt)}
+    {@const zone = venueTz || viewerTimeZone()}
+    {@const day = formatDay(dayKeyInTz(updated.toISOString(), zone), { locale: LOCALE_TAG[locale] })}
+    <div class="prs__refresh">
+      <span>{t(online ? 'ahora.fresh_day' : 'pocket.offline_day', locale, { day, time: formatClock(updated, LOCALE_TAG[locale], zone) })}</span>
+      <button type="button" class="hit" disabled={!online || $query.isFetching} onclick={() => void $query.refetch()}>{t('offline.reload', locale)}</button>
+    </div>
+    {#if $query.isRefetchError}<p role="alert">{t('refresh.failed', locale)}</p>{/if}
+    {#key token}
+      <PassSheet {sheet} {venueTz} {locale} {holder}>
+        {#snippet late()}
+          {#if lateState && (lateState.open || lateState.last)}
+            <RoadsheetLate
+              {token}
+              late={lateState}
+              {moments}
+              {venueTz}
+              {locale}
+              onsent={() => void $query.refetch()}
+            />
+          {/if}
+        {/snippet}
+      </PassSheet>
+    {/key}
     {#if hasDay && canWall}
       <a class="prs__wall" href="?{WALL_PARAM}=1" title={t('wall.open_hint', locale)} data-testid="roadsheet-wall-open">
         {t('wall.open', locale)}
@@ -179,6 +195,17 @@
       max-inline-size: 30rem;
       margin-inline: auto;
       padding: var(--space-l) var(--space-m) var(--space-xxl);
+    }
+    .prs__refresh {
+      display: flex;
+      align-items: center;
+      gap: var(--space-m);
+      margin-block-end: var(--space-s);
+      font-size: var(--text-s);
+      color: var(--text-muted);
+    }
+    @media print {
+      .prs__refresh button { display: none; }
     }
     .prs > :global(*) {
       min-inline-size: 0;

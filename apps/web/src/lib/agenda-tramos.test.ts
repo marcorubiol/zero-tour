@@ -34,6 +34,13 @@ describe('agendaDistances', () => {
     expect(e.before).toEqual([]);
   });
 
+  test('the gap leading up to a guest’s only performance does not appear after it', () => {
+    const planForGuest = plan(stop('2026-12-06'));
+    const d = agendaDistances({ plan: planForGuest, today: TODAY, gaps: [{ from: TODAY, nights: 3 }] });
+    expect(d.next).toMatchObject({ first: '2026-12-06' });
+    expect(d.after).toEqual([]);
+  });
+
   test('holes of two days or more are named, never one, never inside a tour', () => {
     const d = agendaDistances({
       plan: plan(stop('2026-12-04'), tour('2026-12-17', '2026-12-21')),

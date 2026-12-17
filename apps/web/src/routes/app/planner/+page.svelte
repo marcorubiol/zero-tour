@@ -4204,7 +4204,7 @@
       dateKindLabel={kindLabel}
       statusLabel={agendaStatusLabel}
       emptyLabel={t('planner.empty_month', locale)}
-      noHourWord={t('planner.no_hour', locale)}
+      noHourWord={t('planner.time_pending', locale)}
       gaps={agendaGaps}
       missingOf={agendaMissing}
       stepsFoldLabel={(n) => `${n === 1 ? t('planner.steps_one', locale) : t('planner.steps_n', locale, { n })} ›`}

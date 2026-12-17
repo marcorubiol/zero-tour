@@ -43,7 +43,7 @@ test.describe('organization record', () => {
       await page.getByRole('button', { name: /^Add:/ }).click();
       await page.getByRole('menuitem', { name: 'Conversation' }).click();
       const dialog = page.locator('dialog[open]');
-      await dialog.getByLabel(PROJECT).check({ force: true });
+      await dialog.locator('label').filter({ hasText: PROJECT }).click();
       await dialog.getByLabel('Organization').fill(ORG);
       await dialog.getByRole('button', { name: 'Add conversation' }).click();
       await expect(dialog).not.toBeVisible({ timeout: 10_000 });

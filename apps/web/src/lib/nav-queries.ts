@@ -6,6 +6,8 @@
  */
 
 import { fetchJSON } from './api';
+import { localDayISO } from './datetime';
+import { performanceStatusFamily } from './performance';
 import type { NavWorkspace, RawLine, RawProject } from './nav';
 import type { TeamItem } from './people';
 
@@ -128,3 +130,40 @@ export function meQueryOptions() {
   };
 }
 
+export type ProjectPerformance = {
+  id: string;
+  status: string;
+  performed_at: string;
+  city: string | null;
+  line_id: string | null;
+  project: { id: string } | null;
+};
+
+export function projectDatesQuery() {
+  return {
+    queryKey: ['today-performances'] as const,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const items: ProjectPerformance[] = [];
+      const from = localDayISO();
+      const limit = 200;
+      for (;;) {
+        const page = await fetchJSON<{ items: ProjectPerformance[]; more: boolean }>(
+          `/api/performances?project_dates=1&status=not_cancelled&from=${from}&limit=${limit}&offset=${items.length}`,
+          signal,
+        );
+        items.push(...page.items);
+        if (!page.more || page.items.length < limit) return { items };
+      }
+    },
+  };
+}
+
+/** The first confirmed function and count come from the same feed, even without a contract. */
+export function projectDates(rows: readonly ProjectPerformance[], today: string) {
+  const confirmed = rows.filter((p) => performanceStatusFamily(p.status) === 'confirmed' && p.performed_at >= today);
+  return {
+    confirmed: confirmed.length,
+    holds: rows.filter((p) => performanceStatusFamily(p.status) === 'hold' && p.performed_at >= today).length,
+    next: confirmed[0], // /api/performances orders by performed_at.
+  };
+}

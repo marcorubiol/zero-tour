@@ -79,7 +79,8 @@ test.describe('the agenda (ADR-211)', () => {
     await expect(trip).toHaveCount(1);
     const tomorrow = new Date(Date.parse(`${made!.today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     await expect(trip).toHaveAttribute('data-day', tomorrow);
-    expect(await trip.innerText()).toMatch(/→/);
+    await expect(trip.locator('svg.ag-leg__arrow')).toBeVisible();
+    await expect(trip.getByRole('button')).toHaveAccessibleName(/Barcelona.*Girona/);
     await expect(page.getByTestId('agenda-leg')).toHaveCount(0);
     await expect(page.getByTestId('agenda-line').filter({ hasText: '→' })).toHaveCount(0);
     await expect(page.getByTestId('agenda-row').filter({ hasText: `${AGENDA_MARK} trip` })).toHaveCount(0);
@@ -189,9 +190,10 @@ test.describe('the agenda (ADR-211)', () => {
     const after = await piece.boundingBox();
     expect(after?.x).toBe(before?.x);
     expect(after?.width, 'the column grew when a day opened').toBe(before?.width);
-    // The margin is beside it: the open day reaches past the column's edge.
-    const open = await page.getByTestId('agenda-day').boundingBox();
-    expect((open?.x ?? 0) + (open?.width ?? 0)).toBeGreaterThan((before?.x ?? 0) + (before?.width ?? 0));
+    // Since ADR-342 the day and its notes stay inside the reading column.
+    const open = (await page.getByTestId('agenda-day').boundingBox())!;
+    expect(open.x).toBeGreaterThanOrEqual(before!.x);
+    expect(open.x + open.width).toBeLessThanOrEqual(before!.x + before!.width);
   });
 
   test('AN OPTION DECIDES FROM ITS LINE: «Decidir» opens confirm and release, without opening the day', async ({ page }) => {

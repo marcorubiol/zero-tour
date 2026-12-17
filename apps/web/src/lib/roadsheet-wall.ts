@@ -191,21 +191,24 @@ export function wallMode(role: string | null | undefined, personal: boolean, par
 }
 
 /** What the public sheet's answer says about its link, as `wallMode` reads it. */
-type WallRead = { roadsheet: { role?: string | null }; holder?: unknown };
+type WallRead = { roadsheet: { role?: string | null; performed_at?: string }; venue_timezone?: string | null; holder?: unknown };
 
-/**
- * HOW OFTEN THE PUBLIC SHEET READS AGAIN: every two minutes while it is the
- * screen, never as a sheet in a hand, and never again once the link is gone
- * (review v2 8: a withdrawn link has nothing more to say). `pared` is the
- * address's `?pared=1`, given where the query's options are made, so going
- * from the sheet to the screen renews them and starts the refresh (review v2
- * 2: read inside the callback, the change of address went unseen).
- */
-export function wallRefetch(pared: boolean) {
+/** Refresh a visible personal or role sheet on the gig day, including overnight work. */
+export function wallRefetch(pared: boolean, clock = () => new Date()) {
   return (q: { state: { data?: WallRead; error?: unknown } }): number | false => {
     const d = q.state.data;
     if (!d || wallLinkGone(q.state.error)) return false;
-    return wallMode(d.roadsheet.role, !!d.holder, pared) ? WALL_REFRESH_MS : false;
+    if (wallMode(d.roadsheet.role, !!d.holder, pared)) return WALL_REFRESH_MS;
+    const day = d.roadsheet.performed_at?.slice(0, 10);
+    if (!day) return false;
+    const tz = d.venue_timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = clock();
+    const today = dayKeyInTz(now.toISOString(), tz);
+    if (day === today || day === operativeDay(now, tz)) return WALL_REFRESH_MS;
+    // A sheet left open the night before must wake up at venue midnight.
+    if (day !== addDaysIso(today, 1)) return false;
+    const midnight = wallClockToInstant(`${day}T00:00`, tz);
+    return midnight ? Math.max(1000, Date.parse(midnight) - now.getTime()) : false;
   };
 }
 

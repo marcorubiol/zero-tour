@@ -76,6 +76,7 @@ export const GET: RequestHandler = async ({ request, url, params, platform, loca
   const headers = new Headers(request.headers);
   headers.delete('authorization');
   headers.delete('cookie');
+  headers.set('x-partykit-room', `${targetTable}:${targetId}`);
   headers.set('x-zerotour-collab-user-id', auth.userId);
   headers.set('x-zerotour-collab-expires-at', String(auth.expiresAt));
   const forwarded = new Request(request, { headers });
