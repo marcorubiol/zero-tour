@@ -1396,6 +1396,20 @@
   });
   // The trade's words («sin formación», «formación» in music), by the first show on screen.
   let boardVoice = $derived(voiceFor(projectById.get(boardRows.find((r) => r.project)?.project?.id ?? '')?.workspace_id));
+  let boardExtraPeople = $derived.by((): string[] => {
+    if (view !== 'board' || laneAxis !== 'person') return [];
+    const out: string[] = [];
+    const team = $teamQuery.data?.items ?? [];
+    for (const m of team) {
+      if ((m.project_ids ?? []).some((id) => projectById.has(id)) && !out.includes(m.person_id)) {
+        out.push(m.person_id);
+      }
+    }
+    for (const b of blackoutVMs) {
+      if (b.personId && !out.includes(b.personId)) out.push(b.personId);
+    }
+    return out;
+  });
   let boardLinesAll = $derived(
     view === 'board'
       ? boardLines(laneAxis, boardRows, {
@@ -1403,9 +1417,25 @@
           team: $teamQuery.data?.items ?? [],
           names: personNames,
           noCast: t('planner.no_cast', locale, undefined, boardVoice),
+          extraPeople: boardExtraPeople,
         })
       : [],
   );
+  let boardRosterById = $derived.by(() => {
+    const out = new Map<string, string[]>();
+    if (view !== 'board') return out;
+    const firstWord = (n: string) => n.trim().split(/\s+/)[0] ?? n;
+    for (const r of boardRows) {
+      const ids = peopleOf({ roster: r.roster, commitments: r.commitments }).personIds;
+      if (ids.length > 0) {
+        out.set(
+          r.id,
+          ids.map((id) => firstWord(personNames.get(id) ?? id)),
+        );
+      }
+    }
+    return out;
+  });
 
   /** The slip's state line — the month's own wording, said by every drawing. */
   function slipState(sl: SlipVM): string | null {
@@ -2819,6 +2849,12 @@
   });
   let boardNoted = $derived(boardGrouping.alike || boardGrouping.apart || boardGrouping.pulled.length > 0);
   const listWords = (names: readonly string[]) => new Intl.ListFormat(localeTag, { type: 'conjunction' }).format(names);
+  let boardAllRanked = $derived.by(() => {
+    if (view !== 'board') return [];
+    const ranked = rankLines(boardLinesAll, boardRowsSeen, { marked: boardMarked });
+    // Keep «no cast» pinned at the foot so real people (including available ones) read together.
+    return [...ranked.filter((l) => l.kind !== 'nocast'), ...ranked.filter((l) => l.kind === 'nocast')];
+  });
   let boardFold = $derived(pageLines(boardGrouping.lines, boardRanked, boardRoom ?? Infinity, boardPage));
   /* A GROUP'S WAY OUT AND BACK keeps the reader where they read (ADR-338):
      the note under the heads comes or goes above them, so the day on screen
@@ -3659,7 +3695,7 @@
       {/if}
     {/snippet}
     {#snippet tools()}
-      {#if (view === 'month' || view === 'board') && shows('planner', 'blackouts', calm.on)}
+      {#if view === 'month' && shows('planner', 'blackouts', calm.on)}
         <!-- «Quién falta» in the Month and the Board (ADR-332 § 6, ADR-336 § 5).
              The Agenda shows every absence without asking (ADR-339): no button there.
              Calm already takes every absence off the sheet; the button would
@@ -4215,7 +4251,7 @@
       workspaceSlug={defaultWorkspaceSlug}
       {loading}
       blackouts={blackoutVMs}
-      showAbsences={(view === 'agenda' || whoOut) && shows('planner', 'blackouts', calm.on)}
+      showAbsences={(view === 'agenda' || view === 'board' || whoOut) && shows('planner', 'blackouts', calm.on)}
       {clashesByDay}
       {tourLines}
       me={myPersonId}
@@ -4253,6 +4289,8 @@
         ? {
             axis: laneAxis,
             lines: boardFold.shown,
+            allLines: boardAllRanked,
+            rosterOf: (id: string) => boardRosterById.get(id) ?? [],
             label: t(`planner.lanes_${laneAxis}`, locale),
             aside: boardFold.folded.length > 0 ? boardMore : undefined,
             onRoom: (n: number) => (boardRoom = n),

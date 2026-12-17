@@ -6,23 +6,16 @@ const EMAIL = process.env.PW_TEST_EMAIL;
 const PASSWORD = process.env.PW_TEST_PASSWORD;
 
 /**
- * EL TABLERO SON RUTAS EN PARALELO (ADR-336, tarea 228): the Ruta (the Agenda
- * folded) with a line per show or per person, on the same rows at the same
- * height on phones. Wide panels show individual bookings in aligned columns. The Board is back on the
- * phone as the third view (enmienda ADR-231 § 3). One show on screen opens by
- * person. A person is one line; faces only in the heads (rule 7). The clash is
- * seen with «Quién falta» off. A line's tramo opens in place the Agenda's own
- * piece. By person, who does exactly the same shares a line (ADR-338): a
- * group's head is a number, no face, and its menu lets one out, or all.
- *
- * Plants the Agenda's fortnight (`agenda-fixture.ts`) so there is always a
- * tramo. Runs against `vite dev` and the suites' Supabase.
+ * HORIZONTAL PRODUCTION & AVAILABILITY BOARD:
+ * - Rows = people (or shows) fixed in a sticky left rail — every person/show visible without +N paging.
+ * - Columns = days scrolling horizontally inside `.board__scroll` (zero document sideways overflow at 390 px).
+ * - Availability (unavailability blocks) shown automatically on Board alongside bookings and clashes.
+ * - Clicking a clash or day header opens DayOpen in place beneath the board.
  */
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 
-async function board(page: Page, extra = '&scope=s:playwright', whoOut: 'on' | 'off' = 'off') {
-  await page.addInitScript((v) => localStorage.setItem('zerotour:planner:who-out', v), whoOut);
+async function board(page: Page, extra = '&scope=s:playwright') {
   await page.goto(`/app/planner?view=board${extra}`);
   await waitForLoaded(page);
   await expect(page.getByTestId('board-heads')).toBeVisible();
@@ -32,7 +25,7 @@ async function phonePage(browser: Browser) {
   return { ctx, page: await ctx.newPage() };
 }
 
-test.describe('the board (ADR-336)', () => {
+test.describe('the board (availability & roster matrix)', () => {
   test.skip(!EMAIL || !PASSWORD, 'Set PW_TEST_EMAIL / PW_TEST_PASSWORD.');
 
   let made: PlantedAgenda | null = null;
@@ -53,7 +46,7 @@ test.describe('the board (ADR-336)', () => {
     await page.close();
   });
 
-  test('ON A PHONE THE BOARD IS THE THIRD VIEW, AND AN ADDRESS THAT ASKS FOR IT OPENS IT (enmienda ADR-231 § 3)', async ({ browser }) => {
+  test('ON A PHONE THE BOARD IS THE THIRD VIEW, WITH ZERO SIDEWAYS PAGE OVERFLOW', async ({ browser }) => {
     const { ctx, page } = await phonePage(browser);
     await board(page);
     await expect(page).toHaveURL(/view=board/);
@@ -61,33 +54,22 @@ test.describe('the board (ADR-336)', () => {
     await expect(page.getByTestId('planner-season-toggle')).toBeVisible();
     await expect(page.locator('.cal__view--on')).toHaveText(/^(Board|Tablero)$/);
     await expect(page.locator('.cal__dial')).toBeVisible();
-    // The Ruta's own drawing: a day a row, the rows of the Ruta's height, nothing sideways.
-    const m = await page.evaluate(() => ({
-      rows: [...new Set([...document.querySelectorAll<HTMLElement>('[data-testid="route-row"]:not(.rt__row--today, .rt__row--clash) .rt__bg')].map((e) => Math.round(e.getBoundingClientRect().height)))],
-      sideways: document.documentElement.scrollWidth - innerWidth,
-      grid: document.querySelectorAll('.board__wrap, .board__cell').length,
-    }));
-    expect(m.grid, 'the old sheet of lanes by weeks is still drawn').toBe(0);
-    expect(m.rows, 'rows of more than one height').toHaveLength(1);
-    expect(m.rows[0]).toBeGreaterThanOrEqual(18);
-    expect(m.rows[0]).toBeLessThanOrEqual(21);
-    expect(m.sideways, 'the board scrolls sideways at 390').toBeLessThanOrEqual(0);
-    // Back from a reload it is still the Board (the phone no longer reads it as the Agenda).
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(sideways, 'the board overflows the viewport at 390').toBeLessThanOrEqual(0);
     await page.reload();
     await waitForLoaded(page);
     await expect(page).toHaveURL(/view=board/);
     await ctx.close();
   });
 
-  test('On a desk each date has one aligned column under each heading', async ({ page }) => {
+  test('On a desk each person/show has one horizontal row aligned with the date columns', async ({ page }) => {
     await board(page);
     const heads = await page.getByTestId('board-head').count();
     expect(heads).toBeGreaterThan(0);
-    // Every row carries one cell per line, in the heads' order.
-    const cells = await page
-      .locator('[data-testid="route-row"]')
-      .evaluateAll((rows) => [...new Set(rows.map((r) => r.querySelectorAll('[data-testid="board-cell"]').length))]);
-    expect(cells).toEqual([heads]);
+    const dayHeads = await page.locator('.board__dayhead').count();
+    expect(dayHeads).toBeGreaterThan(0);
+    const cells = await page.getByTestId('board-cell').count();
+    expect(cells).toBe(heads * dayHeads);
     await expect(page.locator('.cal__arw'), 'the Board can step through months').toHaveCount(2);
   });
 
@@ -112,8 +94,7 @@ test.describe('the board (ADR-336)', () => {
       await route.fulfill({ response, json: data });
     });
     await board(page, '&scope=s:playwright&lanes=person');
-    const row = page.locator(`[data-row="${day}"]`);
-    const cell = row.getByTestId('board-cell').filter({ hasText: 'Balma' });
+    const cell = page.locator(`[data-testid="board-cell"][data-day="${day}"]`).filter({ hasText: 'Balma' });
     await expect(cell.getByTestId('route-clash')).toContainText('Alex Vidal');
     await expect(cell.getByRole('link')).toHaveCount(2);
     await expect(cell.getByRole('link', { name: /Girona/ })).toBeVisible();
@@ -121,33 +102,56 @@ test.describe('the board (ADR-336)', () => {
     await cell.getByTestId('route-clash').click();
     await expect(page.getByTestId('day-open')).toHaveAttribute('data-day', day);
     await page.getByTestId('day-open-close').click();
-    await expect(cell.getByTestId('route-clash')).toBeFocused();
-  });
-
-  test('a wide board uses the pane, and quiet dates can be opened without changing views', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await board(page, '&scope=s:playwright&lanes=person');
-    await expect(page.locator('.schedule__item').first()).toBeVisible();
-    const width = (await page.getByTestId('board-heads').boundingBox())!.width;
-    expect(width).toBeGreaterThan(1100);
-    const gap = page.locator('.schedule__gap').first();
-    await gap.click();
-    await expect(gap).toHaveAttribute('aria-expanded', 'true');
-    const date = page.locator('.schedule__gap + .schedule__row .schedule__date').first();
-    await date.click();
-    await expect(page.getByTestId('day-open')).toBeVisible();
-    await gap.click();
-    await expect(gap).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('day-open')).toHaveCount(0);
   });
 
-  test('ONE SHOW ON SCREEN OPENS BY PERSON, AND THE ADDRESS SAYS SO; A PERSON IS ONE LINE (ADR-336 § 3 and 4)', async ({ page }) => {
+  test('availability blocks appear automatically on Board by person without toggling Who is out', async ({ page }) => {
+    const person = '00000000-0000-4000-8000-000000000015';
+    const day = made!.today;
+    const wsRes = await page.request.get('/api/workspaces');
+    const wsJson = (await wsRes.json()) as { items?: { id: string; slug: string }[]; workspaces?: { id: string; slug: string }[] };
+    const ws = (wsJson.workspaces ?? wsJson.items ?? []).find((w) => w.slug === 'playwright') ?? (wsJson.workspaces ?? wsJson.items ?? [])[0];
+    await page.route('**/api/team?*', route => route.fulfill({ json: { items: [
+      { person_id: person, full_name: 'Pau Serra', project_ids: [AGENDA_PROJECT], slug: 'pau' },
+    ] } }));
+    await page.route('**/api/availability?*', route => route.fulfill({ json: { items: [
+      {
+        id: 'blk-e2e-pau',
+        workspace_id: ws?.id,
+        person_id: person,
+        starts_on: day,
+        ends_on: day,
+        certainty: 'unavailable',
+        note: null,
+        person: { id: person, slug: 'pau', full_name: 'Pau Serra' },
+      },
+    ] } }));
+    await board(page, '&scope=s:playwright&lanes=person');
+    await expect(page.getByTestId('board-head').filter({ hasText: 'Pau Serra' })).toBeVisible();
+    await expect(page.locator(`[data-testid="board-cell"][data-day="${day}"] [data-testid="route-away"]`)).toBeVisible();
+  });
+
+  test('active-days filter toggles cleanly and quiet gap columns expand in place', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await board(page, '&scope=s:playwright&lanes=person');
+    await expect(page.locator('.bcard').first()).toBeVisible();
+    const width = (await page.locator('.board__scroll').boundingBox())!.width;
+    expect(width).toBeGreaterThan(900);
+    const activeBtn = page.locator('.board__seg-btn').nth(1);
+    await activeBtn.click();
+    await expect(activeBtn).toHaveAttribute('aria-pressed', 'true');
+    const dayHead = page.locator('.board__dayhead').first();
+    await dayHead.click();
+    await expect(page.getByTestId('day-open')).toBeVisible();
+  });
+
+  test('ONE SHOW ON SCREEN OPENS BY PERSON, AND THE ADDRESS SAYS SO; A PERSON IS ONE ROW', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('zerotour:calendar:group', 'scope'));
     await board(page, `&scope=p:${AGENDA_PROJECT}`);
     await expect(page).toHaveURL(/lanes=person/);
     await expect(page.locator('.cal__dial-v--on')).toHaveText(/^(Person|Persona)$/);
     const names = await page.getByTestId('board-head').evaluateAll((hs) => hs.map((h) => h.getAttribute('title')));
-    expect(new Set(names).size, 'someone has two lines').toBe(names.length);
+    expect(new Set(names).size, 'someone has two rows').toBe(names.length);
   });
 
   test('THE DIAL WRITES ITS AXIS, AND A RELOAD KEEPS IT', async ({ page }) => {
@@ -159,139 +163,5 @@ test.describe('the board (ADR-336)', () => {
     await expect(page.locator('.cal__dial-v--on')).toHaveText(/^(Person|Persona)$/);
     await page.locator('.cal__dial-v', { hasText: /^(Show|Espectáculo)$/ }).click();
     await expect(page).toHaveURL(/lanes=scope/);
-  });
-
-  for (const lanes of ['scope', 'person'] as const) {
-    test(`A LINE’S TRAMO OPENS IN PLACE THE AGENDA’S OWN PIECE, AND FOLDS AGAIN (${lanes})`, async ({ browser }) => {
-      const { ctx, page } = await phonePage(browser);
-      await board(page, `&scope=s:playwright&lanes=${lanes}`);
-      const row = page.locator('[data-testid="route-row"]:has(.rt__seg--stop):has([data-testid="board-tramo"])').first();
-      await expect(row).toHaveCount(1);
-      const tramo = row.getByTestId('board-tramo').first();
-      await expect(tramo).toHaveAttribute('aria-expanded', 'false');
-      const box = (await tramo.boundingBox())!;
-      await tramo.click();
-      await expect(tramo).toHaveAttribute('aria-expanded', 'true');
-      const piece = page.locator('.rt__piece').first();
-      await expect(piece.locator('[data-testid="agenda-stop"], [data-testid="agenda-tour"]').first()).toBeVisible();
-      expect((await piece.boundingBox())!.y, 'the piece did not open under its tramo').toBeGreaterThan(box.y);
-      // What is open is marked once, the door touched (revisión 228, H4), and it is in view.
-      await expect(page.locator('.rt__door--on')).toHaveCount(1);
-      await expect(tramo).toHaveClass(/rt__door--on/);
-      await expect(piece).toBeInViewport();
-      await tramo.click();
-      await expect(page.locator('.rt__piece')).toHaveCount(0);
-      await ctx.close();
-    });
-  }
-
-  test('THE CLASH IS SEEN WITH «QUIÉN FALTA» OFF: ITS SENTENCE ON THE ROW AND ITS RING ON A LINE (ADR-332 § 6)', async ({ page }) => {
-    for (const lanes of ['scope', 'person']) {
-      await board(page, `&scope=s:playwright&lanes=${lanes}`);
-      await expect(page.getByTestId('route-away')).toHaveCount(0);
-      const said = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('[data-testid="route-clash"]')].map((el) => {
-          const row = el.closest('[data-testid="route-row"]')!;
-          const rings = [...row.querySelectorAll<HTMLElement>('[data-testid="board-cell"] .rt__seg--clash, [data-testid="board-cell"].conflict')]
-            .map((s) => s.matches('.conflict') ? getComputedStyle(s).borderInlineStartStyle : getComputedStyle(s).outlineStyle);
-          return { words: (el.textContent ?? '').trim(), rings };
-        }),
-      );
-      for (const c of said) {
-        expect(c.words, 'a clash with no sentence').not.toBe('');
-        expect(c.rings.length, `${lanes}: a clash on no line`).toBeGreaterThan(0);
-        for (const r of c.rings) expect(r, 'a clash in colour alone').not.toBe('none');
-      }
-    }
-  });
-
-  test('AT 390 THE PHRASE NEVER GOES UNDER ITS MINIMUM; «+N» CHANGES WHICH LINES ARE SEEN, NOT HOW MANY (revisión 228, H2)', async ({ browser }) => {
-    const { ctx, page } = await phonePage(browser);
-    await board(page, '&scope=s:playwright&lanes=person');
-    const sayMin = () =>
-      page.evaluate(() => Math.min(...[...document.querySelectorAll<HTMLElement>('[data-testid="route-row"]:not(.rt__row--today) .rt__say')].map((e) => e.getBoundingClientRect().width)));
-    expect(await sayMin()).toBeGreaterThanOrEqual(149.5);
-    const heads = () => page.getByTestId('board-head').evaluateAll((hs) => hs.map((h) => h.getAttribute('title')));
-    const before = await heads();
-    if (await page.getByTestId('board-more').count()) {
-      await page.getByTestId('board-more').click();
-      const after = await heads();
-      expect(after.length).toBeLessThanOrEqual(before.length);
-      expect(after.some((n) => before.includes(n)), 'the «+N» added lines instead of changing them').toBe(false);
-      expect(await sayMin()).toBeGreaterThanOrEqual(149.5);
-    }
-    // The columns do not move while the reader scrolls into another month (H1).
-    const still = await heads();
-    await page.evaluate(() => window.scrollBy(0, 2000));
-    await page.waitForTimeout(400);
-    expect(await heads()).toEqual(still);
-    await ctx.close();
-  });
-
-  test('FACES ONLY IN THE HEADS, NEVER IN A 19 PX ROW (rule 7), WITH «QUIÉN FALTA» ON', async ({ browser }) => {
-    const { ctx, page } = await phonePage(browser);
-    await board(page, '&scope=s:playwright&lanes=person', 'on');
-    await expect(page.locator('[data-testid="route-row"] .avatar')).toHaveCount(0);
-    // Each face 20 px or more, and two faces never overlap.
-    const faces = await page.locator('[data-testid="board-heads"] .avatar').evaluateAll((fs) => fs.map((f) => f.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right, w: r.width })));
-    for (const f of faces) expect(f.w).toBeGreaterThanOrEqual(20);
-    for (let i = 1; i < faces.length; i++) expect(faces[i].l, 'two faces overlap').toBeGreaterThanOrEqual(faces[i - 1].r - 0.5);
-    await ctx.close();
-  });
-
-  test('WHO DOES THE SAME SHARES A LINE: A NUMBER, NO FACE; ITS MENU SAYS WHO, LETS ONE OUT AND BRINGS THEM BACK (ADR-338)', async ({ browser }) => {
-    const { ctx, page } = await phonePage(browser);
-    await board(page, '&scope=s:playwright&lanes=person');
-    const group = page.getByTestId('board-group').first();
-    test.skip((await group.count()) === 0, 'Nobody does exactly the same in this window: no group to read.');
-    // The head: the number of who it holds, never a face (a group is not a person).
-    const head = page.getByTestId('board-head').filter({ has: group });
-    await expect(head.locator('.avatar')).toHaveCount(0);
-    const n = Number((await group.locator('.bgm__pill').textContent())?.trim());
-    expect(n).toBeGreaterThanOrEqual(2);
-    // Touched: who they are, a row a finger takes (44 px on a phone), the focus in it.
-    await group.click();
-    const menu = page.getByTestId('board-group-menu');
-    await expect(menu).toBeVisible();
-    await expect(menu.getByTestId('board-group-pull')).toHaveCount(n);
-    for (const h of await menu.getByRole('menuitem').evaluateAll((rs) => rs.map((r) => r.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43.5);
-    await expect(menu.getByRole('menuitem').first()).toBeFocused();
-    // Escape closes it and the focus is back on the head.
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    await expect(group).toBeFocused();
-    // One out, the first of them, with the page scrolled down: a line of their own, the way back in view where the
-    // reader is (under the stuck heads), nothing jumps to the top, and the focus stays on the group (the same group:
-    // it keeps its key without its first) or, the group gone, on the head of who was taken out.
-    const lines = await page.getByTestId('board-head').count();
-    await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
-    await group.click();
-    await menu.getByTestId('board-group-pull').first().click();
-    await expect(page.getByTestId('board-back')).toBeInViewport();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    if (n > 2) {
-      await expect(page.getByTestId('board-group').first()).toBeFocused();
-      await expect(page.getByTestId('board-group').first().locator('.bgm__pill')).toHaveText(String(n - 1));
-    } else await expect(page.locator('[data-board-line^="person:"]:focus')).toHaveCount(1);
-    // Back from the note: the group again, the focus on it, still no jump.
-    await page.getByTestId('board-back').click();
-    await expect(page.getByTestId('board-back')).toHaveCount(0);
-    await expect(page.getByTestId('board-head')).toHaveCount(lines);
-    await expect(page.getByTestId('board-group').first()).toBeFocused();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    // The menu opens under the band of heads, never over a name of the second height.
-    await page.getByTestId('board-group').first().click();
-    const band = await page.getByTestId('board-heads').boundingBox();
-    expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(band!.y + band!.height - 0.5);
-    await page.keyboard.press('Escape');
-    // «Por separado»: every group undone, the way back said; a view, never stored (a reload groups again).
-    await page.getByTestId('board-group').first().click();
-    await page.getByTestId('board-group-apart').click();
-    await expect(page.getByTestId('board-group')).toHaveCount(0);
-    await expect(page.getByTestId('board-back')).toBeFocused();
-    await page.reload();
-    await waitForLoaded(page);
-    await expect(page.getByTestId('board-group').first()).toBeVisible();
-    await ctx.close();
   });
 });

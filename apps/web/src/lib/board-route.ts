@@ -139,6 +139,7 @@ export function boardLines(
     team = [],
     names = new Map(),
     noCast = '',
+    extraPeople = [],
   }: {
     /** The app's project order (the shows the scope can show). */
     projects?: readonly { id: string }[];
@@ -146,6 +147,8 @@ export function boardLines(
     names?: ReadonlyMap<string, string>;
     /** «sin reparto», worded by the page. */
     noCast?: string;
+    /** Additional people to keep visible (e.g. team members with blackouts or free in scope). */
+    extraPeople?: readonly string[];
   } = {},
 ): BoardLine[] {
   if (axis === 'scope') {
@@ -185,6 +188,7 @@ export function boardLines(
   const order: string[] = [];
   for (const m of team) if (!order.includes(m.person_id) && (m.project_ids ?? []).some((id) => onScreen.has(id))) order.push(m.person_id);
   for (const k of held.keys()) if (k !== NOCAST_LINE && !order.includes(k.slice(personKey('').length))) order.push(k.slice(personKey('').length));
+  for (const id of extraPeople) if (id && !order.includes(id)) order.push(id);
   const fullName = (id: string) => names.get(id) ?? team.find((m) => m.person_id === id)?.full_name ?? id;
   const people: BoardLine[] = order.map((id) => {
     const h = held.get(personKey(id));

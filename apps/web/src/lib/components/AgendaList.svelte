@@ -146,6 +146,10 @@
     board?: {
       axis: LaneAxis;
       lines: readonly BoardLine[];
+      /** Full un-paged, un-grouped lines for the horizontal availability board. */
+      allLines?: readonly BoardLine[];
+      /** First names of people going on a given performance/date id (shown in Show mode). */
+      rosterOf?: (id: string) => string[];
       label: string;
       aside?: Snippet;
       onRoom?: (n: number) => void;
@@ -641,19 +645,42 @@
 
   // Read every mark, not just the first stop that wins the folded route.
   // Two engagements at the same hour keep separate destinations and links.
+  let boardTableLines = $derived(board ? (board.allLines ?? board.lines) : []);
+  let boardTableHeads = $derived(
+    boardTableLines.map(
+      (l): RouteHeadVM => ({
+        key: l.key,
+        kind: l.kind,
+        name: l.name,
+        word: l.word,
+        accent: l.project ? accentVarFor({ slug: l.project.slug ?? null, accent: l.project.accent }) : null,
+        initials: l.project?.initials ?? null,
+        icon: l.project?.icon,
+        markMode: l.project?.mark_mode,
+        markUrl: l.project?.mark_url,
+        markStyle: l.project?.mark_style,
+        slug: l.project?.slug,
+        members: l.members,
+        marks: l.marks,
+      }),
+    ),
+  );
   let tableDays = $derived.by((): BoardDay[] => {
     if (!board || !wideBoard) return [];
     const { marks } = tourMarks(input, { tourLines, everyone: true });
     const dates = new Map(rowsByDay(marks).map(d => [d.day, d.rows]));
-    const lines = board.lines.map(line => ({ line, people: lineMembers(line) }));
+    const lines = boardTableLines.map(line => ({ line, people: lineMembers(line) }));
     const byPerson = board.axis === 'person';
     const firstMonth = (days[6] ?? days[0] ?? '').slice(0, 7);
     return days.map(day => {
       const rows = dates.get(day) ?? [];
       const away = blackouts.filter(a => (a.company || showAbsences) && a.from <= day && a.to >= day);
+      const companyAway = away.find(a => a.company);
       const notes = away.filter(a => a.company || !byPerson || !lines.some(l => l.people.includes(a.personId ?? ''))).map(a => a.label);
       const cells = lines.map(({ line, people }) => {
-        const out = away.filter(a => !a.company && byPerson && people.includes(a.personId ?? '')).map(a => a.label);
+        const out = away
+          .filter(a => !a.company && byPerson && people.includes(a.personId ?? ''))
+          .map(a => ({ label: a.label, tentative: Boolean(a.tentative) }));
         const bookings = rows.filter(r => line.ids.has(r.slip.id)).map((r): Booking => {
           const { slip } = r;
           const c = r.kind === 'perf' ? firmOn(day, new Set([r.perf.id])) : null;
@@ -667,6 +694,7 @@
             held: held(slip), hour: hourOf(r),
             urgent: day === urgentDay ? hotOf([r])?.word.text ?? null : null,
             clash: affected ? rowClash(r) : null,
+            people: !byPerson ? board.rosterOf?.(slip.id) : undefined,
           };
         });
         return { bookings, out };
@@ -674,10 +702,25 @@
       const other = rows.filter(r => !lines.some(l => l.line.ids.has(r.slip.id)));
       if (other.length) notes.push(...other.map(r => [r.slip.project?.name, r.slip.city || r.slip.name, hourOf(r), rowClash(r)].filter(Boolean).join(' · ')));
       const lead = day.slice(0, 7) < firstMonth;
+      const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+      const hasClash = cells.some(c => c.bookings.some(b => Boolean(b.clash)));
       return {
-        day, lead, label: lead ? dayWithMonth(day) : shortDay(day), today: day === todayIso, past: day < todayIso,
+        day,
+        lead,
+        label: lead ? dayWithMonth(day) : shortDay(day),
+        weekday: localeWeekdayShort(day, locale),
+        dayNum: String(Number(day.slice(8, 10))),
+        monthShort: monthName(day).slice(0, 3),
+        weekend: dow === 0 || dow === 6,
+        today: day === todayIso,
+        past: day < todayIso,
         month: day.endsWith('-01') && day.slice(0, 7) > firstMonth ? routeMonth(day) : null,
-        cells, notes, occupied: rows.length > 0 || away.length > 0,
+        closed: Boolean(companyAway),
+        closedLabel: companyAway?.label ?? null,
+        hasClash,
+        cells,
+        notes,
+        occupied: rows.length > 0 || away.length > 0,
       };
     });
   });
@@ -1361,8 +1404,8 @@
     <p class="ag__end" role="status">{loadingLabel}</p>
   {/if}
 
-  {#if wideBoard && board && boardHeads}
-    <BoardTable days={tableDays} heads={boardHeads} byPerson={board.axis === 'person'}
+  {#if wideBoard && board && boardTableHeads.length > 0}
+    <BoardTable days={tableDays} heads={boardTableHeads} byPerson={board.axis === 'person'}
       aside={board.aside} groupHead={board.groupHead} note={board.note}
       {openDay} {onDayOpen} {onDateOpen} {opened} />
   {:else if routed}
