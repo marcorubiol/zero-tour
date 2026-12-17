@@ -916,6 +916,31 @@
       // The folded route names a run once. On the Board each occupied day needs its own label beside the hour or deadline.
       const labelDay = cell?.head || (board && dayRows.length > 0);
       let say: RouteRowVM['say'] = labelDay && m ? sayOf(m, main, dayRows, lm, held_) : null;
+      // Within a multi-day stop, speak again if the day's kind shifts (e.g. rehearsal → show, or show → day off) without repeating the city.
+      if (!say && !board && m?.t === 'stop' && main && i > 0 && line.marks[i - 1]?.item === m) {
+        const prev = mainOf(rowsOn(m.stop.marks, routeFrameRows[i - 1]!.day));
+        const kindOf = (r: Row) => (r.kind === 'perf' ? 'perf' : `date:${r.date.kind === 'other' && r.date.label ? r.date.label : r.date.kind}`);
+        if (prev && kindOf(main) !== kindOf(prev)) {
+          if (dayRows.every((r) => r.kind === 'date' && r.date.kind === 'day_off')) {
+            const title = main.kind === 'date' ? main.date.title?.trim() : null;
+            say = { text: title || dateKindLabel('day_off').toLocaleLowerCase(), lean: false, quiet: true };
+          } else if (main.kind === 'perf') {
+            const all = rowsByDay(m.stop.marks).flatMap((d) => d.rows);
+            const city = cityOf(m.stop, all);
+            const venue = venueOf([main]);
+            say = {
+              text: venue && venue !== city ? venue : t('planner.kind_show', L, undefined, voiceOf(main)).toLocaleLowerCase(),
+              lean: held(main.slip),
+              quiet: false,
+            };
+          } else {
+            const what =
+              main.date.title?.trim() ||
+              dateKindLabel(main.date.kind === 'other' && main.date.label ? main.date.label : main.date.kind, voiceOf(main)).toLocaleLowerCase();
+            say = { text: what, lean: held(main.slip), quiet: false };
+          }
+        }
+      }
       /* A DAY WITH A CLASH SAYS WHERE, THEN THE CLASH (revisión 228, H10): its
          city, never crushed out by it, and the clash after, fading if it must. */
       if (clash && m?.t === 'stop') say = { text: cityOf(m.stop, rowsByDay(m.stop.marks).flatMap((d) => d.rows)), lean: false, quiet: false };

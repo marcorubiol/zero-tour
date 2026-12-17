@@ -70,6 +70,8 @@
     asideEnd,
   }: Props = $props();
 
+  let compactMobile = $derived(!aside && view !== 'board' && !(view === 'month' && Boolean(onTravelDays)));
+
 </script>
 
 <!-- THE ROW OF VIEWS (ADR-095 § «El encabezado: el título es la fecha»).
@@ -129,7 +131,7 @@
   </div>
 {/snippet}
 
-<div class="cal__toolbar">
+<div class="cal__toolbar" class:cal__toolbar--compact={compactMobile}>
   <!-- THE VIEW WORDS OPEN THE ROW, in all five drawings (ADR-136). The
        window's controls went up beside the title they move, so nothing here
        is reserved for a drawing that has no window: the Season's row starts
@@ -409,6 +411,9 @@
         row-gap: var(--space-xs);
         column-gap: var(--space-xs);
       }
+      .cal__toolbar--compact {
+        flex-wrap: nowrap;
+      }
       .cal__lead {
         display: contents;
       }
@@ -418,8 +423,12 @@
         min-inline-size: 0;
         align-self: center;
       }
+      .cal__toolbar--compact .cal__views,
       .cal__views--lens {
         flex: 1 1 auto;
+      }
+      .cal__toolbar--compact .cal__spacer {
+        display: none;
       }
       .cal__views .cal__view {
         flex: 1 1 auto;

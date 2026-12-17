@@ -1009,13 +1009,19 @@
             </Button>
           </span>
         {/if}
-        <!-- Un solo «+» (tarea 130): conversación, llamada (121 A, ADR-182), importar chat (128,
-             ADR-189) e importar contactos (138), igual en el móvil. En Equipo sólo la conversación. -->
-        <Menu items={addItems} align="end" label={t('conversations.add_menu_aria', locale)} triggerClass="btn--secondary btn--s">
-          {#snippet trigger()}<span class="conversations__plus" aria-hidden="true">+</span><span class="conversations__add-long"
-              >{t('conversations.add_menu', locale)}</span
-            >{/snippet}
-        </Menu>
+        {#if listChip === 'equipo'}
+          <Button size="s" variant="secondary" onclick={openAdd} label={t('palette.new_conversation', locale)}
+            ><span class="conversations__plus" aria-hidden="true">+</span><span class="conversations__add-long">{t('palette.new_conversation', locale)}</span></Button
+          >
+        {:else}
+          <!-- Un solo «+» (tarea 130): conversación, llamada (121 A, ADR-182), importar chat (128,
+               ADR-189) e importar contactos (138), igual en el móvil. -->
+          <Menu items={addItems} align="end" label={t('conversations.add_menu_aria', locale)} triggerClass="btn--secondary btn--s">
+            {#snippet trigger()}<span class="conversations__plus" aria-hidden="true">+</span><span class="conversations__add-long"
+                >{t('conversations.add_menu', locale)}</span
+              >{/snippet}
+          </Menu>
+        {/if}
       {/if}
     </div>
   {/snippet}

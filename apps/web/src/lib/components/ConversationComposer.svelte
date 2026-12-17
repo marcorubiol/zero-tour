@@ -857,8 +857,24 @@
       }
     }
     @container (max-width: 27.999rem) {
-      .composer__target, .composer__log-toggle {
-        padding-inline: var(--space-xs);
+      .composer__targets {
+        flex-wrap: nowrap;
+        min-inline-size: 0;
+      }
+      .composer__target {
+        font-size: var(--text-xs);
+        padding-inline: var(--space-2xs);
+        gap: var(--space-2xs);
+        min-inline-size: 0;
+        white-space: nowrap;
+      }
+      .composer__log-toggle {
+        padding-inline: var(--space-2xs);
+        margin-inline-start: 0;
+        min-inline-size: var(--control-size-s);
+      }
+      .composer__btns {
+        flex-shrink: 0;
       }
     }
     @media (pointer: coarse) {

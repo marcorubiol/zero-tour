@@ -302,7 +302,7 @@
   function onHeadDown(event: PointerEvent) {
     // Touch is handled by the non-passive sheetEl touch listeners below so iOS
     // Safari never cancels pointer capture mid-swipe.
-    if (event.pointerType === 'touch' || !phone || event.button !== 0) return;
+    if (event.pointerType === 'touch' || !phone || pageHead || event.button !== 0) return;
     if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select')) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     startDrag(event.clientY);
@@ -330,7 +330,7 @@
   // pull on frame 1 from grip, head, sticky Ficha header, or body at scrollTop=0.
   $effect(() => {
     const sheet = sheetEl;
-    if (!open || !sheet || !phone) return;
+    if (!open || !sheet || !phone || pageHead) return;
     let t0 = 0;
     let x0 = 0;
     let startT = 0;
@@ -428,18 +428,20 @@
     bind:this={sheetEl}
     data-testid="peek-sheet"
   >
-    <div
-      class="peek__grab"
-      aria-hidden="true"
-      onpointerdown={onHeadDown}
-      onpointermove={onHeadMove}
-      onpointerup={onHeadEnd}
-      onpointercancel={onHeadEnd}
-    >
-      <svg class="peek__grip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2 8h12" />
-      </svg>
-    </div>
+    {#if !pageHead}
+      <div
+        class="peek__grab"
+        aria-hidden="true"
+        onpointerdown={onHeadDown}
+        onpointermove={onHeadMove}
+        onpointerup={onHeadEnd}
+        onpointercancel={onHeadEnd}
+      >
+        <svg class="peek__grip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 8h12" />
+        </svg>
+      </div>
+    {/if}
     <div
       class="peek__head"
       role="presentation"
@@ -475,14 +477,16 @@
             <a class="block-head__act" href={full.href} data-peek="off" data-testid="peek-full">{full.label}</a>
           {/if}
         {/if}
-        <button
-          type="button"
-          class="peek__x"
-          aria-label={closeLabel}
-          aria-keyshortcuts="Escape"
-          data-testid="peek-close"
-          onclick={() => requestClose()}><span aria-hidden="true">×</span></button
-        >
+        {#if !(pageHead && phone)}
+          <button
+            type="button"
+            class="peek__x"
+            aria-label={closeLabel}
+            aria-keyshortcuts="Escape"
+            data-testid="peek-close"
+            onclick={() => requestClose()}><span aria-hidden="true">×</span></button
+          >
+        {/if}
       </span>
     </div>
     <div class="peek__body" bind:this={bodyEl} tabindex="-1">

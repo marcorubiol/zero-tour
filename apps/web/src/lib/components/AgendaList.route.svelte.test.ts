@@ -212,4 +212,17 @@ describe('AgendaList plegada: la Ruta', () => {
     expect(tramo.classList.contains('hit')).toBe(false);
     expect(tramo.style.getPropertyValue('--rows')).toBe('2');
   });
+
+  it('una parada de varios días vuelve a hablar si cambia de clase (ensayo → función), sin repetir la ciudad', () => {
+    const ensayo = date('2026-12-18', 'rehearsal', { city: 'Girona', title: 'Ensayo general', line_id: 'ln-w', project: VR as DateEvent['project'] });
+    const show = perf('2026-12-19', 'Girona', { venue_name: 'Teatre Girona', start_at: null, line_id: 'ln-w' });
+    const show2 = perf('2026-12-20', 'Girona', { venue_name: 'Teatre Girona', line_id: 'ln-w' });
+    const { container } = mount({ ...base, performances: [show, show2], dates: [ensayo] });
+    expect(row(container, '2026-12-18').querySelector('.rt__where')?.textContent).toContain('Girona · Ensayo general');
+    const day2 = row(container, '2026-12-19').querySelector('.rt__where')?.textContent ?? '';
+    expect(day2).toContain('Teatre Girona');
+    expect(day2).not.toContain('Girona ·');
+    // Same kind (perf → perf) stays silent as before.
+    expect(row(container, '2026-12-20').querySelector('.rt__where')).toBeNull();
+  });
 });
