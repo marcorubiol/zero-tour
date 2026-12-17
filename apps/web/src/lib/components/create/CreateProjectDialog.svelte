@@ -60,7 +60,15 @@
   let workspaces = $derived(spaceWriteWorkspaces($workspacesQ.data?.items ?? []));
   // <option> text: a stylesheet cannot be trusted here, so the writer runs
   // where the labels are built.
-  let workspaceOptions = $derived(workspaces.map((w) => ({ value: w.id, label: spaceName(w.name) })));
+  let workspaceOptions = $derived(
+    workspaces.map((w) => ({
+      value: w.id,
+      label:
+        workspaces.length > 1 && w.kind === 'personal'
+          ? `${spaceName(w.name)} (${t('project.personal_badge', locale)})`
+          : spaceName(w.name),
+    })),
+  );
   let lockedWorkspace = $derived(Boolean(workspaceId && lockWorkspace));
   let effectiveWorkspaceId = $derived(lockedWorkspace ? workspaceId! : wsSelected);
   /** The trade of the space this writes to (tarea 142); the screen's voice until one is chosen. */

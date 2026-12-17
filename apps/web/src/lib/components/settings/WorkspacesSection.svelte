@@ -5,7 +5,7 @@
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
-  import { managesSpaceIn } from '$lib/workspace-role';
+  import { managesGovernanceIn, managesSpaceIn } from '$lib/workspace-role';
   import type { NavWorkspace } from '$lib/nav';
   import EditWorkspaceDialog from '$lib/components/EditWorkspaceDialog.svelte';
   import { fetchJSON, mutateJSON, ApiError } from '$lib/api';
@@ -58,18 +58,27 @@
   const queryClient = useQueryClient();
 
   // ─── workspace access lifecycle ──────────────────────────────────────
+  type AccessRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
   type AccessItem = {
     access_kind: 'member' | 'invitation';
     id: string;
     user_id: string | null;
     email: string;
     display_name: string;
-    role: 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
+    role: AccessRole;
     project_id: string | null;
     project_name: string | null;
     project_role_code: string | null;
     status: 'active' | 'pending' | 'accepted' | 'revoked' | 'expired';
     expires_at: string | null;
+  };
+  type MemberOverviewRow = {
+    membership_id: string;
+    user_id: string;
+    workspace_role: AccessRole;
+    workspace_diners: 'view' | 'edit' | null;
+    projects: { id: string; name: string; initials: string | null; accent: string | null; preset: string | null }[];
+    circles: { id: string; name: string; visibility: 'open' | 'closed' }[];
   };
 
   const accessOptions = ownedStore(() => ({
@@ -77,8 +86,8 @@
     enabled: Boolean(currentWorkspace?.id),
     retry: false,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchJSON<{ items: AccessItem[] }>(
-        `/api/workspaces/${currentWorkspace!.id}/access`,
+      fetchJSON<{ items: AccessItem[]; overview?: MemberOverviewRow[] }>(
+        `/api/workspaces/${currentWorkspace!.id}/access?overview=1`,
         signal,
       ),
   }));
@@ -87,22 +96,30 @@
   let memberNames = $derived(
     new Map(($accessQuery.data?.items ?? []).filter((a) => a.user_id).map((a) => [a.user_id as string, a.display_name])),
   );
+  let overviewByMembership = $derived(
+    new Map(($accessQuery.data?.overview ?? []).map((row) => [row.membership_id, row])),
+  );
   let accessItems = $derived($accessQuery.data?.items ?? []);
   let activeMembers = $derived(
     accessItems.filter((item) => item.access_kind === 'member' && item.status === 'active'),
   );
+  let ownerCount = $derived(activeMembers.filter((m) => m.role === 'owner').length);
+  let canManageGovernance = $derived(managesGovernanceIn(currentWorkspace));
   let pendingInvitations = $derived(
     accessItems.filter((item) => item.access_kind === 'invitation' && item.status === 'pending'),
   );
 
   let inviteEmail = $state('');
-  let inviteRole = $state<'admin' | 'member' | 'viewer' | 'guest'>('guest');
+  let inviteRole = $state<'admin' | 'member' | 'viewer' | 'guest' | 'finance'>('guest');
   let inviteProjectId = $state('');
   let inviteProjectRole = $state('performer');
   // El acceso lo da el paquete; el rol es etiqueta. Por defecto, Mínim (ADR-085 §11).
-  let inviteProjectPreset = $state<'minim' | 'equip' | 'coordinacio' | 'direccio'>('minim');
-  // Turning the invitation into a guest's takes away a package that edits.
+  let inviteProjectPreset = $state<'minim' | 'equip' | 'tecnica' | 'coordinacio' | 'direccio'>('minim');
+  // Turning the invitation into a guest's takes away a package that edits; finance spans whole books with no project.
   $effect(() => {
+    if (inviteRole === 'finance' && inviteProjectId) {
+      inviteProjectId = '';
+    }
     if (inviteRole === 'guest' && (inviteProjectPreset === 'coordinacio' || inviteProjectPreset === 'direccio')) {
       inviteProjectPreset = 'equip';
     }
@@ -169,6 +186,34 @@
         title: t('settings.access_role_not_updated', locale),
         message: error instanceof Error ? error.message : t('perf.unexpected', locale),
       });
+    }
+  }
+
+  // Voluntary leave from a workspace (ADR-351 P1).
+  let leaving = $state<NavWorkspace | null>(null);
+  let leavingBusy = $state(false);
+  async function confirmLeave() {
+    const ws = leaving;
+    leaving = null;
+    if (!ws) return;
+    leavingBusy = true;
+    try {
+      await mutateJSON('POST', `/api/workspaces/${ws.id}/leave`);
+      await queryClient.invalidateQueries({ queryKey: ['workspaces'] });
+      addToast({ tone: 'success', message: t('settings.ws_leave_done', locale, { space: spaceName(ws.name) }) });
+    } catch (error) {
+      addToast({
+        tone: 'danger',
+        title: t('settings.ws_leave_title', locale),
+        message:
+          error instanceof ApiError && error.status === 403
+            ? t('settings.ws_leave_last_owner', locale)
+            : error instanceof Error
+              ? error.message
+              : t('perf.unexpected', locale),
+      });
+    } finally {
+      leavingBusy = false;
     }
   }
 
@@ -287,14 +332,27 @@
           </div>
           <div class="set-ws__meta">
             {t(projectCount === 1 ? 'settings.ws_projects_one' : 'settings.ws_projects_other', locale, { n: projectCount })}
+            {#if w.kind === 'personal'}
+              · {t('settings.ws_kind_personal', locale)}
+            {/if}
           </div>
-          {#if managesSpaceIn(w)}
-            <button
-              type="button"
-              class="btn--quiet btn--s set-ws__edit"
-              onclick={() => openEditWorkspace(w)}
-            >{t('person.edit', locale)}</button>
-          {/if}
+          <div class="set-ws__acts">
+            {#if managesSpaceIn(w)}
+              <button
+                type="button"
+                class="btn--quiet btn--s set-ws__edit"
+                onclick={() => openEditWorkspace(w)}
+              >{t('person.edit', locale)}</button>
+            {/if}
+            {#if workspaces.length > 1 && !(w.my_role === 'owner' && w.id === currentWorkspace?.id && ownerCount <= 1)}
+              <button
+                type="button"
+                class="btn--quiet btn--s"
+                disabled={leavingBusy}
+                onclick={() => (leaving = w)}
+              >{t('settings.ws_leave', locale)}</button>
+            {/if}
+          </div>
         </div>
       {/each}
     </div>
@@ -306,9 +364,10 @@
   <section class="set-group set-access">
     <div class="set-access__head">
       <BlockHead title={t('settings.access_kicker', locale)} count={spaceName(currentWorkspace.name)}>
-        <span class="set-access__count"
-          >{t(activeMembers.length === 1 ? 'settings.ws_active_one' : 'settings.ws_active_other', locale, { n: activeMembers.length })}</span
-        >
+        <span class="set-access__count">
+          {t(activeMembers.length === 1 ? 'settings.ws_active_one' : 'settings.ws_active_other', locale, { n: activeMembers.length })}
+          · {t(ownerCount === 1 ? 'settings.access_governance_one' : 'settings.access_governance_other', locale, { n: ownerCount })}
+        </span>
       </BlockHead>
     </div>
 
@@ -318,30 +377,36 @@
         <option value="guest">{t('settings.access_opt_guest', locale)}</option>
         <option value="viewer">{t('settings.access_opt_viewer', locale)}</option>
         <option value="member">{t('settings.access_opt_member', locale)}</option>
+        <option value="finance">{t('settings.access_opt_finance', locale)}</option>
         <option value="admin">{t('settings.access_opt_admin', locale)}</option>
       </Select>
-      <Select id="invite-project" label={t('settings.access_project', locale)} bind:value={inviteProjectId}>
-        <option value="">{t('settings.access_no_project', locale)}</option>
-        {#each currentProjects as project (project.id)}
-          <option value={project.id}>{project.name}</option>
-        {/each}
-      </Select>
-      <Select id="invite-project-role" label={t('settings.access_project_role', locale)} bind:value={inviteProjectRole} disabled={!inviteProjectId}>
-        <option value="performer">{t('settings.prole_performer', locale)}</option>
-        <option value="viewer">{t('settings.prole_viewer', locale)}</option>
-        <option value="director">{t('settings.prole_director', locale)}</option>
-        <option value="production_manager">{t('settings.prole_production_manager', locale)}</option>
-        <option value="distribution">{t('settings.prole_distribution', locale)}</option>
-      </Select>
-      <Select id="invite-project-preset" label={t('settings.access_project_preset', locale)} bind:value={inviteProjectPreset} disabled={!inviteProjectId}>
-        <option value="minim">{t('preset.minim', locale)}</option>
-        <option value="equip">{t('preset.equip', locale)}</option>
-        <!-- 229 (ADR-334): a guest never edits a show, so is never invited with Coordinació or Direcció. -->
-        {#if inviteRole !== 'guest'}
-          <option value="coordinacio">{t('preset.coordinacio', locale)}</option>
-          <option value="direccio">{t('preset.direccio', locale)}</option>
-        {/if}
-      </Select>
+      {#if inviteRole === 'finance'}
+        <p class="set-access__hint">{t('settings.access_finance_hint', locale)}</p>
+      {:else}
+        <Select id="invite-project" label={t('settings.access_project', locale)} bind:value={inviteProjectId}>
+          <option value="">{t('settings.access_no_project', locale)}</option>
+          {#each currentProjects as project (project.id)}
+            <option value={project.id}>{project.name}</option>
+          {/each}
+        </Select>
+        <Select id="invite-project-role" label={t('settings.access_project_role', locale)} bind:value={inviteProjectRole} disabled={!inviteProjectId}>
+          <option value="performer">{t('settings.prole_performer', locale)}</option>
+          <option value="viewer">{t('settings.prole_viewer', locale)}</option>
+          <option value="director">{t('settings.prole_director', locale)}</option>
+          <option value="production_manager">{t('settings.prole_production_manager', locale)}</option>
+          <option value="distribution">{t('settings.prole_distribution', locale)}</option>
+        </Select>
+        <Select id="invite-project-preset" label={t('settings.access_project_preset', locale)} bind:value={inviteProjectPreset} disabled={!inviteProjectId}>
+          <option value="minim">{t('preset.minim', locale)}</option>
+          <option value="equip">{t('preset.equip', locale)}</option>
+          <option value="tecnica">{t('preset.tecnica', locale)}</option>
+          <!-- 229 (ADR-334): a guest never edits a show, so is never invited with Coordinació or Direcció. -->
+          {#if inviteRole !== 'guest'}
+            <option value="coordinacio">{t('preset.coordinacio', locale)}</option>
+            <option value="direccio">{t('preset.direccio', locale)}</option>
+          {/if}
+        </Select>
+      {/if}
       <Button
         disabled={!inviteEmail || $inviteMember.isPending}
         onclick={() => $inviteMember.mutate()}
@@ -366,13 +431,28 @@
 
     <div class="set-access__ledger">
       {#each activeMembers as member (member.id)}
+        {@const ov = overviewByMembership.get(member.id)}
+        {@const isSoleOwner = member.role === 'owner' && ownerCount <= 1}
         <div class="set-access__row">
           <span class="set-access__mark" aria-hidden="true"></span>
           <div class="set-access__identity">
             <strong>{member.display_name}</strong>
             <span>{member.email}</span>
+            {#if ov && (member.role === 'finance' || ov.workspace_diners || ov.projects.length > 0 || ov.circles.length > 0)}
+              <div class="set-access__chips">
+                {#if member.role === 'finance' || ov.workspace_diners}
+                  <span class="set-access__chip">{t('settings.access_overview_books', locale)}</span>
+                {/if}
+                {#each ov.projects as pr (pr.id)}
+                  <span class="set-access__chip">{pr.name}{pr.preset ? ` · ${t(`preset.${pr.preset}`, locale).split(' · ')[0]}` : ''}</span>
+                {/each}
+                {#each ov.circles as c (c.id)}
+                  <span class="set-access__chip">{c.name}</span>
+                {/each}
+              </div>
+            {/if}
           </div>
-          {#if member.role === 'owner'}
+          {#if member.role === 'owner' && (!canManageGovernance || isSoleOwner)}
             <span class="set-access__role">{roleLabel('owner')}</span>
           {:else}
             <div class="set-access__role-select">
@@ -384,8 +464,12 @@
                 onchange={(event) =>
                   changeMemberRole(member.id, (event.currentTarget as HTMLSelectElement).value)}
               >
+                {#if canManageGovernance}
+                  <option value="owner">{t('settings.access_opt_owner', locale)}</option>
+                {/if}
                 <option value="admin">{roleLabel('admin')}</option>
                 <option value="member">{roleLabel('member')}</option>
+                <option value="finance">{roleLabel('finance')}</option>
                 <option value="viewer">{roleLabel('viewer')}</option>
                 <option value="guest">{roleLabel('guest')}</option>
               </Select>
@@ -480,6 +564,19 @@
 {/if}
 
 <Dialog
+  open={leaving !== null}
+  onclose={() => (leaving = null)}
+  size="s"
+  title={t('settings.ws_leave_title', locale)}
+  description={leaving ? t('settings.ws_leave_confirm', locale, { space: spaceName(leaving.name) }) : ''}
+>
+  {#snippet actions()}
+    <Button variant="quiet" onclick={() => (leaving = null)}>{t('create.cancel', locale)}</Button>
+    <Button tone="warn" loading={leavingBusy} onclick={confirmLeave}>{t('settings.ws_leave', locale)}</Button>
+  {/snippet}
+</Dialog>
+
+<Dialog
   open={revoking !== null}
   onclose={() => (revoking = null)}
   size="s"
@@ -537,8 +634,37 @@
     color: var(--text-faint);
     overflow-wrap: anywhere;
   }
+  .set-ws__acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    justify-self: end;
+  }
   .set-ws__edit {
     justify-self: end;
+  }
+  .set-access__hint {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .set-access__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-2xs);
+  }
+  .set-access__chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-xs);
+    min-block-size: 1.35rem;
+    border: var(--line-hairline) solid var(--border-color-light);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    background: var(--bg);
   }
 
   .set-alias-list {

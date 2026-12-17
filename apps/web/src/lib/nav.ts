@@ -55,10 +55,10 @@ export type NavWorkspace = {
       linked venue (timezone rule, spec § Timezone rule). */
   timezone?: string;
   /** The caller's role in this workspace (`$lib/workspace-role`): a `guest`
-      is here through a bolo or a project only, and the frame offers them
-      no door of the space's own. Absent reads as able. */
-  my_role?: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | null;
-  /** The caller's access package here (Mínim, Equip, Coordinació, Direcció), when one was granted. */
+      is here through a bolo or a project only; `finance` is external books/fiscal
+      administration. Absent reads as able. */
+  my_role?: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance' | null;
+  /** The caller's access package here (Mínim, Equip, Técnica, Coordinació, Direcció), when one was granted. */
   my_preset?: string | null;
   /** ADR-151 — «lo mío / todo» here (`mine` | `all`); null = the package's default (`$lib/view-scope`). */
   view_scope?: string | null;
@@ -66,6 +66,8 @@ export type NavWorkspace = {
   planner_view?: string | null;
   /** ADR-241 — personal calendar scope here (`mine` | `all` | `none`); null follows `view_scope`. */
   calendar_scope?: string | null;
+  /** ADR-351 (P4) — opt-in blind busy projection from other workspaces into this one. */
+  share_cross_workspace_busy?: boolean;
 };
 
 /** Row shape of GET /api/projects — the shared ['projects', …] cache. */

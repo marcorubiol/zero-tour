@@ -807,13 +807,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bolo_promoter_organization_id_fkey"
-            columns: ["promoter_organization_id"]
-            isOneToOne: false
-            referencedRelation: "workspace_organization"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "bolo_conversation_id_fkey"
             columns: ["conversation_id"]
             isOneToOne: false
@@ -832,6 +825,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "project"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bolo_promoter_organization_id_fkey"
+            columns: ["promoter_organization_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_organization"
             referencedColumns: ["id"]
           },
           {
@@ -1023,12 +1023,12 @@ export type Database = {
           created_at: string
           credentials_ciphertext: string
           dirty: boolean
-          managed_calendar_id: string | null
           id: string
           key_version: number
           last_error: string | null
           last_synced_at: string | null
           leased_until: string | null
+          managed_calendar_id: string | null
           principal_url: string | null
           provider: string
           status: string
@@ -1049,12 +1049,12 @@ export type Database = {
           created_at?: string
           credentials_ciphertext: string
           dirty?: boolean
-          managed_calendar_id?: string | null
           id?: string
           key_version?: number
           last_error?: string | null
           last_synced_at?: string | null
           leased_until?: string | null
+          managed_calendar_id?: string | null
           principal_url?: string | null
           provider: string
           status?: string
@@ -1075,12 +1075,12 @@ export type Database = {
           created_at?: string
           credentials_ciphertext?: string
           dirty?: boolean
-          managed_calendar_id?: string | null
           id?: string
           key_version?: number
           last_error?: string | null
           last_synced_at?: string | null
           leased_until?: string | null
+          managed_calendar_id?: string | null
           principal_url?: string | null
           provider?: string
           status?: string
@@ -4151,6 +4151,7 @@ export type Database = {
           preset: string | null
           project_id: string | null
           roles: string[]
+          share_cross_workspace_busy: boolean
           updated_at: string
           user_id: string
           view_scope: string | null
@@ -4176,6 +4177,7 @@ export type Database = {
           preset?: string | null
           project_id?: string | null
           roles?: string[]
+          share_cross_workspace_busy?: boolean
           updated_at?: string
           user_id: string
           view_scope?: string | null
@@ -4201,6 +4203,7 @@ export type Database = {
           preset?: string | null
           project_id?: string | null
           roles?: string[]
+          share_cross_workspace_busy?: boolean
           updated_at?: string
           user_id?: string
           view_scope?: string | null
@@ -5887,6 +5890,7 @@ export type Database = {
       thread: {
         Row: {
           bolo_id: string | null
+          circle_id: string | null
           conversation_id: string | null
           created_at: string
           created_by: string | null
@@ -5896,10 +5900,12 @@ export type Database = {
           line_id: string | null
           project_id: string | null
           updated_at: string
+          workspace_general: boolean
           workspace_id: string
         }
         Insert: {
           bolo_id?: string | null
+          circle_id?: string | null
           conversation_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -5909,10 +5915,12 @@ export type Database = {
           line_id?: string | null
           project_id?: string | null
           updated_at?: string
+          workspace_general?: boolean
           workspace_id: string
         }
         Update: {
           bolo_id?: string | null
+          circle_id?: string | null
           conversation_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -5922,6 +5930,7 @@ export type Database = {
           line_id?: string | null
           project_id?: string | null
           updated_at?: string
+          workspace_general?: boolean
           workspace_id?: string
         }
         Relationships: [
@@ -5930,6 +5939,13 @@ export type Database = {
             columns: ["bolo_id"]
             isOneToOne: false
             referencedRelation: "bolo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "thread_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_circle"
             referencedColumns: ["id"]
           },
           {
@@ -7024,6 +7040,82 @@ export type Database = {
           },
         ]
       }
+      workspace_circle: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+          visibility: string
+          workspace_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          visibility?: string
+          workspace_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          visibility?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_circle_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_circle_member: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          circle_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          circle_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          circle_id?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_circle_member_circle_fk"
+            columns: ["circle_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_circle"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
+      }
       workspace_conversation_tag_setting: {
         Row: {
           active: boolean
@@ -7847,12 +7939,12 @@ export type Database = {
           created_at: string
           credentials_ciphertext: string
           dirty: boolean
-          managed_calendar_id: string | null
           id: string
           key_version: number
           last_error: string | null
           last_synced_at: string | null
           leased_until: string | null
+          managed_calendar_id: string | null
           principal_url: string | null
           provider: string
           status: string
@@ -7902,12 +7994,12 @@ export type Database = {
           created_at: string
           credentials_ciphertext: string
           dirty: boolean
-          managed_calendar_id: string | null
           id: string
           key_version: number
           last_error: string | null
           last_synced_at: string | null
           leased_until: string | null
+          managed_calendar_id: string | null
           principal_url: string | null
           provider: string
           status: string
@@ -8322,6 +8414,11 @@ export type Database = {
           p_venue_name?: string
         }
         Returns: {
+          box_office_basis: string
+          box_office_deductions: number | null
+          box_office_gross: number | null
+          box_office_split_pct: number | null
+          box_office_threshold: number | null
           card_display_prefs: Json | null
           city: string | null
           confirmed_at: string | null
@@ -8331,12 +8428,15 @@ export type Database = {
           country: string | null
           created_at: string
           created_by: string | null
+          deal_type: string
           deleted_at: string | null
           fee_amount: number | null
           fee_currency: string | null
           id: string
           line_id: string | null
+          merch_amount: number | null
           project_id: string
+          promoter_organization_id: string | null
           status: Database["public"]["Enums"]["performance_status"]
           updated_at: string
           venue_name: string | null
@@ -8941,6 +9041,7 @@ export type Database = {
           performed_at: string
           previous_slugs: string[]
           project_id: string
+          rider_overrides: Json | null
           series_id: string | null
           shared_note: string | null
           slug: string | null
@@ -8991,6 +9092,7 @@ export type Database = {
           performed_at: string
           previous_slugs: string[]
           project_id: string
+          rider_overrides: Json | null
           series_id: string | null
           shared_note: string | null
           slug: string | null
@@ -9360,6 +9462,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_workspace_circle: {
+        Args: {
+          p_description?: string
+          p_member_ids?: string[]
+          p_name: string
+          p_visibility?: string
+          p_workspace_id: string
+        }
+        Returns: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+          visibility: string
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workspace_circle"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_workspace_invitation: {
         Args: {
           p_email: string
@@ -9586,6 +9714,16 @@ export type Database = {
         Args: { p_performance_id?: string; p_workspace_id: string }
         Returns: Json
       }
+      get_cross_workspace_busy_in_window: {
+        Args: { p_from: string; p_to: string; p_workspace_ids?: string[] }
+        Returns: {
+          busy_day: string
+          full_name: string
+          person_id: string
+          slug: string
+          workspace_id: string
+        }[]
+      }
       get_my_availability_share: {
         Args: never
         Returns: {
@@ -9624,7 +9762,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      get_personal_calendar: { Args: { p_token: string }; Returns: Json }
       get_performance_promoter: {
         Args: { p_performance_id: string }
         Returns: {
@@ -9636,6 +9773,7 @@ export type Database = {
           website: string
         }[]
       }
+      get_personal_calendar: { Args: { p_token: string }; Returns: Json }
       get_project_public_share: {
         Args: { p_project_id: string }
         Returns: {
@@ -9792,6 +9930,7 @@ export type Database = {
         }
       }
       late_state: { Args: { p_performance_id: string }; Returns: Json }
+      leave_workspace: { Args: { p_workspace_id: string }; Returns: undefined }
       list_calendar_shares: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -9861,6 +10000,11 @@ export type Database = {
           p_workspace_ids?: string[]
         }
         Returns: {
+          box_office_basis: string
+          box_office_deductions: number
+          box_office_gross: number
+          box_office_split_pct: number
+          box_office_threshold: number
           city: string
           collected: number
           confirmed_at: string
@@ -9869,6 +10013,8 @@ export type Database = {
           conversation_id: string
           country: string
           created_at: string
+          deal_amount: number
+          deal_type: string
           fee_amount: number
           fee_currency: string
           first_performed_at: string
@@ -9876,20 +10022,13 @@ export type Database = {
           id: string
           last_performed_at: string
           line_id: string
+          merch_amount: number
           project: Json
           project_id: string
+          promoter: Json
+          promoter_organization_id: string
           status: Database["public"]["Enums"]["performance_status"]
           venue_name: string
-          promoter_organization_id: string
-          promoter: Json
-          deal_type: string
-          box_office_split_pct: number
-          box_office_basis: string
-          box_office_threshold: number
-          box_office_gross: number
-          box_office_deductions: number
-          merch_amount: number
-          deal_amount: number
         }[]
       }
       list_money_payer_organizations: {
@@ -9915,10 +10054,10 @@ export type Database = {
           busy_calendar_ids: Json
           created_at: string
           dirty: boolean
-          managed_calendar_id: string
           id: string
           last_error: string
           last_synced_at: string
+          managed_calendar_id: string
           provider: string
           status: string
         }[]
@@ -9990,6 +10129,14 @@ export type Database = {
           status: string
           user_id: string
         }[]
+      }
+      list_workspace_member_overview: {
+        Args: { p_workspace_id: string }
+        Returns: Json
+      }
+      list_workspace_rooms: {
+        Args: { p_project_ids?: string[]; p_workspace_ids?: string[] }
+        Returns: Json
       }
       mail_account_eligible_conversation: {
         Args: {
@@ -10666,15 +10813,15 @@ export type Database = {
         }
         Returns: {
           backline: Json
-          input_list: Json
-          stage_plot_name: string | null
-          stage_plot_path: string | null
           change_note: string | null
           created_at: string
           created_by: string | null
           file_url: string | null
           id: string
+          input_list: Json
           project_id: string
+          stage_plot_name: string | null
+          stage_plot_path: string | null
           summary: string | null
           title: string
           version: number
@@ -11074,6 +11221,10 @@ export type Database = {
       }
       roadsheet_late_move_plan: { Args: { p_notice_id: string }; Returns: Json }
       roadsheet_late_notices: { Args: never; Returns: Json }
+      room_thread: {
+        Args: { p_anchor_id: string; p_anchor_kind: string }
+        Returns: Json
+      }
       rotate_date_poll_link: {
         Args: { p_poll_id: string; p_ttl_days?: number }
         Returns: Json
@@ -11555,6 +11706,10 @@ export type Database = {
         Args: { p_scope: string; p_workspace_id: string }
         Returns: undefined
       }
+      set_my_cross_workspace_busy: {
+        Args: { p_enabled: boolean; p_workspace_id: string }
+        Returns: undefined
+      }
       set_my_mail_signature: {
         Args: { p_signature: string; p_workspace_id: string }
         Returns: undefined
@@ -11566,17 +11721,6 @@ export type Database = {
       set_my_view_scope: {
         Args: { p_scope: string; p_workspace_id: string }
         Returns: undefined
-      }
-      set_performance_promoter: {
-        Args: { p_organization_id: string; p_performance_id: string }
-        Returns: {
-          city: string
-          email: string
-          name: string
-          organization_id: string
-          phone: string
-          website: string
-        }[]
       }
       set_organization_fiscal_identity: {
         Args: { p_fiscal: Json; p_organization_id: string }
@@ -11620,6 +11764,17 @@ export type Database = {
       set_performance_preparation: {
         Args: { p_estado: string; p_performance_id: string; p_thing: string }
         Returns: Json
+      }
+      set_performance_promoter: {
+        Args: { p_organization_id: string; p_performance_id: string }
+        Returns: {
+          city: string
+          email: string
+          name: string
+          organization_id: string
+          phone: string
+          website: string
+        }[]
       }
       set_project_editor: {
         Args: { p_preset: string; p_project_id: string; p_user_id: string }
@@ -11678,6 +11833,65 @@ export type Database = {
       set_workspace_card_display_prefs: {
         Args: { p_prefs: Json; p_workspace_id: string }
         Returns: Json
+      }
+      set_workspace_circle_members: {
+        Args: { p_circle_id: string; p_user_ids: string[] }
+        Returns: undefined
+      }
+      set_workspace_issuer_fiscal: {
+        Args: { p_fiscal_identity_id: string; p_workspace_id: string }
+        Returns: undefined
+      }
+      set_workspace_kind: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["workspace_kind"]
+          p_workspace_id: string
+        }
+        Returns: {
+          accent: string | null
+          account_id: string
+          alias: string | null
+          card_display_prefs: Json | null
+          city: string | null
+          country: string | null
+          created_at: string
+          custom_fields: Json
+          deleted_at: string | null
+          description: string | null
+          domain: Database["public"]["Enums"]["workspace_domain"] | null
+          fiscal_identity_id: string | null
+          id: string
+          invitation_daily_cap: number
+          invitation_reviewed_at: string | null
+          invitation_reviewed_by: string | null
+          kind: Database["public"]["Enums"]["workspace_kind"]
+          lenses_off: string[]
+          logo_url: string | null
+          mail_signature: string | null
+          mailout_daily_cap: number
+          mailout_reviewed_at: string | null
+          mailout_reviewed_by: string | null
+          mailout_simulator_only: boolean
+          mark_url: string | null
+          name: string
+          new_conversations_private: boolean
+          phone: string | null
+          previous_slugs: string[]
+          privacy_url: string | null
+          season_start_month: number
+          settings: Json
+          slug: string
+          timezone: string
+          trade: string
+          updated_at: string
+          website: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workspace"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_workspace_person_face: {
         Args: {
@@ -12243,6 +12457,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      update_workspace_circle: {
+        Args: {
+          p_archived?: boolean
+          p_circle_id: string
+          p_description?: string
+          p_name?: string
+        }
+        Returns: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+          visibility: string
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workspace_circle"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_workspace_member_role: {
         Args: {
           p_membership_id: string
@@ -12338,8 +12577,8 @@ export type Database = {
           p_available_calendars?: Json
           p_calendar_home_url?: string
           p_credentials_ciphertext: string
-          p_managed_calendar_id?: string
           p_key_version?: number
+          p_managed_calendar_id?: string
           p_principal_url?: string
           p_provider: string
         }
@@ -12539,7 +12778,13 @@ export type Database = {
         | "paused"
         | "done"
         | "cancelled"
-      membership_role: "owner" | "admin" | "member" | "viewer" | "guest"
+      membership_role:
+        | "owner"
+        | "admin"
+        | "member"
+        | "viewer"
+        | "guest"
+        | "finance"
       note_visibility: "private" | "workspace"
       payment_method: "transfer" | "card" | "cash" | "other"
       performance_status:
@@ -12836,7 +13081,14 @@ export const Constants = {
         "done",
         "cancelled",
       ],
-      membership_role: ["owner", "admin", "member", "viewer", "guest"],
+      membership_role: [
+        "owner",
+        "admin",
+        "member",
+        "viewer",
+        "guest",
+        "finance",
+      ],
       note_visibility: ["private", "workspace"],
       payment_method: ["transfer", "card", "cash", "other"],
       performance_status: [

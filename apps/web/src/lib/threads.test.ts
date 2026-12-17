@@ -285,8 +285,11 @@ describe('esquemas', () => {
       v.safeParse(MessageCreateSchema, { anchor_kind: 'bolo', anchor_id: UUID, body: 'x'.repeat(10_001) }).success,
     ).toBe(false);
   });
-  test('no hay campo de autor ni anclas fuera de bolo y conversación', () => {
-    expect(v.safeParse(MessageCreateSchema, { anchor_kind: 'project', anchor_id: UUID, body: 'x' }).success).toBe(false);
+  test('no hay campo de autor ni anclas fuera de los 5 permitidos (ADR-106 + ADR-351)', () => {
+    expect(v.safeParse(MessageCreateSchema, { anchor_kind: 'line', anchor_id: UUID, body: 'x' }).success).toBe(false);
+    expect(v.safeParse(MessageCreateSchema, { anchor_kind: 'project', anchor_id: UUID, body: 'x' }).success).toBe(true);
+    expect(v.safeParse(MessageCreateSchema, { anchor_kind: 'workspace', anchor_id: UUID, body: 'x' }).success).toBe(true);
+    expect(v.safeParse(MessageCreateSchema, { anchor_kind: 'circle', anchor_id: UUID, body: 'x' }).success).toBe(true);
     const withAuthor = v.safeParse(MessageCreateSchema, { anchor_kind: 'bolo', anchor_id: UUID, body: 'x', author_id: UUID });
     expect(withAuthor.success && 'author_id' in withAuthor.output).toBe(false);
   });

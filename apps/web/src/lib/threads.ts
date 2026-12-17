@@ -28,7 +28,7 @@ export const BOARD_MESSAGE_LIMIT = 500;
 /** Sin realtime (ADR-083 §2): una pantalla abierta recarga sus hilos cada tanto. La cifra es la del plan, sin medir. */
 export const THREAD_REFRESH_MS = 30_000;
 
-export type AnchorKind = 'bolo' | 'conversation';
+export type AnchorKind = 'bolo' | 'conversation' | 'project' | 'workspace' | 'circle';
 
 interface BoardBolo {
   id: string;
@@ -121,7 +121,48 @@ export interface ConversationThreadView {
 type AudienceReason =
   | { kind: 'container'; level: string }
   | { kind: 'facet'; facet_key: string; label: string | null; labels: Record<string, string> }
-  | { kind: 'conversation' };
+  | { kind: 'conversation' }
+  | { kind: 'circle'; visibility: 'open' | 'closed'; name: string; external_ids?: string[] };
+
+/** ADR-351 (P3): una sala de equipo (General del espacio, círculo o espectáculo). */
+export interface WorkspaceRoom {
+  anchor_kind: 'workspace' | 'circle' | 'project';
+  anchor_id: string;
+  workspace_id: string;
+  workspace_slug: string;
+  workspace_name: string;
+  project_id: string | null;
+  title: string;
+  visibility: 'open' | 'closed';
+  has_external: boolean;
+  member_count: number;
+  thread_id: string | null;
+  message_count: number;
+  unread_count: number;
+  last_message_at: string | null;
+  last_message: { author_id: string | null; body: string; created_at: string } | null;
+}
+
+/** ADR-351 (P3): respuesta de `GET /api/rooms/thread`. */
+export interface RoomThreadView {
+  me: string;
+  room: {
+    anchor_kind: 'workspace' | 'circle' | 'project';
+    anchor_id: string;
+    workspace_id: string;
+    title: string;
+    visibility: 'open' | 'closed';
+    description: string | null;
+    can_manage: boolean;
+    thread_id: string | null;
+    last_message_at: string | null;
+  };
+  thread: BoardThread;
+  messages: ThreadMessage[];
+  authors: Record<string, string>;
+  reads: Record<string, string>;
+  truncated: boolean;
+}
 
 export interface ThreadAudience {
   count: number;
@@ -146,7 +187,7 @@ const Uuid = v.pipe(v.string(), v.uuid());
 const Body = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(MESSAGE_MAX));
 
 export const MessageCreateSchema = v.object({
-  anchor_kind: v.picklist(['bolo', 'conversation']),
+  anchor_kind: v.picklist(['bolo', 'conversation', 'project', 'workspace', 'circle']),
   anchor_id: Uuid,
   facet_id: v.optional(v.nullable(Uuid)),
   performance_id: v.optional(v.nullable(Uuid)),
@@ -157,7 +198,7 @@ export type MessageCreate = v.InferOutput<typeof MessageCreateSchema>;
 export const MessageEditSchema = v.object({ body: Body });
 
 export const AudienceQuerySchema = v.object({
-  anchor_kind: v.picklist(['bolo', 'conversation']),
+  anchor_kind: v.picklist(['bolo', 'conversation', 'project', 'workspace', 'circle']),
   anchor_id: Uuid,
   facet_id: v.optional(v.pipe(v.string(), v.transform((s) => s || null), v.nullable(Uuid))),
 });
@@ -185,9 +226,13 @@ export function audienceLine(audience: Pick<ThreadAudience, 'count' | 'reason'>,
       ? t('threads.why_facet', locale, { facet: facetName(r, locale, voice) }, voice)
       : r.kind === 'conversation'
         ? t('threads.why_conversation', locale, undefined, voice)
-        : r.level === 'bolo'
-          ? t('threads.why_bolo', locale, undefined, voice)
-          : t('threads.why_container', locale, undefined, voice);
+        : r.kind === 'circle'
+          ? t(r.visibility === 'closed' ? 'threads.why_circle_closed' : 'threads.why_circle_open', locale, undefined, voice)
+          : r.level === 'bolo'
+            ? t('threads.why_bolo', locale, undefined, voice)
+            : r.level === 'workspace'
+              ? t('threads.why_workspace', locale, undefined, voice)
+              : t('threads.why_container', locale, undefined, voice);
   return audience.count === 1
     ? t('threads.seen_by_one', locale, { why }, voice)
     : t('threads.seen_by', locale, { n: audience.count, why }, voice);

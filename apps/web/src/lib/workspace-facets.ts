@@ -22,7 +22,7 @@ import { tagKeyFromLabel } from '$lib/conversation-tags';
 
 export type ContainerLevel = 'workspace' | 'project' | 'line' | 'bolo' | 'performance';
 export type AccessVerb = 'view' | 'edit';
-export type PresetKey = 'minim' | 'equip' | 'coordinacio' | 'direccio';
+export type PresetKey = 'minim' | 'equip' | 'tecnica' | 'coordinacio' | 'direccio';
 
 /** Los niveles por debajo del espacio, en el orden de la escalera. */
 export const LEVELS: readonly ContainerLevel[] = ['workspace', 'project', 'line', 'bolo', 'performance'];
@@ -230,10 +230,11 @@ export interface PersonGrant {
 }
 
 /**
- * Las facetas que se dan a mano a una membresía del espacio: solo Público
- * (ADR-173 § 4). Owner y admin no salen: ya lo llevan todo.
+ * Las facetas que se dan a mano a una membresía del espacio: Público
+ * (ADR-173 § 4) y Cuentas/Diners (ADR-351 P2). Owner y admin no salen: ya lo
+ * llevan todo.
  */
-export const WORKSPACE_FACETS: readonly string[] = ['audience'];
+export const WORKSPACE_FACETS: readonly string[] = ['audience', 'diners'];
 
 /**
  * Las membresías bajo el espacio con sus facetas posibles en su nivel. Solo

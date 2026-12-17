@@ -62,8 +62,8 @@ export type AvailabilityItem = Omit<
   'deleted_at' | 'created_by'
 > & {
   person: { id: string; slug: string; full_name: string } | null;
-  /** ADR-241 Fase 3: `'calendar'` when synthesized from external busy times (read-only, never titles/locations). */
-  source?: 'manual' | 'calendar';
+  /** ADR-241 Fase 3: `'calendar'` (external busy); ADR-351 P4: `'cross_workspace'` (blind opt-in busy from another space). */
+  source?: 'manual' | 'calendar' | 'cross_workspace';
   /** Timed calendar busy window (only when `source === 'calendar'` and not all-day). */
   starts_at?: string | null;
   ends_at?: string | null;

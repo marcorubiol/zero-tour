@@ -229,7 +229,8 @@ describe.skipIf(!envReady())('RLS: hilos con facetas (ADR-106)', () => {
 
     expect((await post(adminJwt, { anchor: boloId, body: '   ' })).status).toBe(400);
     expect((await post(adminJwt, { anchor: boloId, body: 'x'.repeat(10_001) })).status).toBe(400);
-    expect((await post(adminJwt, { kind: 'project', anchor: homeProjectId })).status, 'este corte abre bolo y conversación').toBe(400);
+    // ADR-351 (P3) abre `project`, `workspace` y `circle`; otros anclas siguen rechazados.
+    expect((await post(adminJwt, { kind: 'line', anchor: homeProjectId })).status, 'ancla fuera de lista se rechaza').toBe(400);
   });
 
   test('11 · el mensaje y su hilo son del espacio del bolo', async () => {

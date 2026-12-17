@@ -9,12 +9,13 @@ import { pgErrorResponse } from '$lib/server/errors';
 import { jsonNoStore } from '$lib/server/http';
 
 const UUID = v.pipe(v.string(), v.uuid());
-const Role = v.picklist(['admin', 'member', 'viewer', 'guest']);
-/** Paquete de acceso en el proyecto (ADR-100 §6); sin él, la RPC da Mínim. */
-const Preset = v.picklist(['minim', 'equip', 'coordinacio', 'direccio']);
+const InviteRole = v.picklist(['admin', 'member', 'viewer', 'guest', 'finance']);
+const PatchRole = v.picklist(['owner', 'admin', 'member', 'viewer', 'guest', 'finance']);
+/** Paquete de acceso en el proyecto (ADR-100 §6, ADR-351 P5); sin él, la RPC da Mínim. */
+const Preset = v.picklist(['minim', 'equip', 'tecnica', 'coordinacio', 'direccio']);
 const InviteBody = v.object({
   email: v.pipe(v.string(), v.trim(), v.email(), v.maxLength(320)),
-  role: Role,
+  role: InviteRole,
   project_id: v.optional(v.nullable(UUID)),
   project_role_code: v.optional(
     v.nullable(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64))),
@@ -25,7 +26,7 @@ const InviteBody = v.object({
 });
 const PatchBody = v.object({
   membership_id: UUID,
-  role: Role,
+  role: PatchRole,
 });
 const DeleteBody = v.variant('kind', [
   v.object({ kind: v.literal('member'), id: UUID }),
@@ -38,7 +39,7 @@ interface AccessRow {
   user_id: string | null;
   email: string;
   display_name: string;
-  role: 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
+  role: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
   project_id: string | null;
   project_name: string | null;
   project_role_code: string | null;
@@ -93,14 +94,29 @@ function rpcError(err: unknown, route: string, requestId: string | undefined): R
   );
 }
 
-export const GET: RequestHandler = async ({ request, params, platform, locals }) => {
+export const GET: RequestHandler = async ({ request, params, platform, locals, url }) => {
   const ctx = context(request, platform, params.id);
   if (!ctx.ok) return ctx.response;
+  const includeOverview = url.searchParams.get('overview') === '1';
   try {
-    const { data } = await pgPostRpc<AccessRow>(ctx.env, 'list_workspace_access', ctx.jwt, {
-      p_workspace_id: ctx.workspaceId,
-    });
-    return jsonNoStore({ items: data });
+    const [accessRes, overviewRes] = await Promise.all([
+      pgPostRpc<AccessRow>(ctx.env, 'list_workspace_access', ctx.jwt, {
+        p_workspace_id: ctx.workspaceId,
+      }),
+      includeOverview
+        ? pgPostRpc<unknown>(ctx.env, 'list_workspace_member_overview', ctx.jwt, {
+            p_workspace_id: ctx.workspaceId,
+          }).catch(() => ({ data: [] }))
+        : Promise.resolve(null),
+    ]);
+    if (includeOverview) {
+      const rawOverview = overviewRes?.data[0];
+      return jsonNoStore({
+        items: accessRes.data,
+        overview: Array.isArray(rawOverview) ? rawOverview : [],
+      });
+    }
+    return jsonNoStore({ items: accessRes.data });
   } catch (err) {
     return rpcError(err, 'GET /api/workspaces/[id]/access', locals.requestId);
   }
