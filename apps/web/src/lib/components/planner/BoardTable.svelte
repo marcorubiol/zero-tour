@@ -61,14 +61,37 @@
     onDayOpen?: (iso: string) => void;
     onDateOpen?: (date: DateEvent, from?: Element) => void;
     opened: Snippet<[string]>;
+    /** Incremented by the page to return the horizontal scroll back to Today. */
+    alignTick?: number;
+    /** Called when horizontal scroll nears the right edge so more months load on demand. */
+    onReachEnd?: () => void;
+    loading?: boolean;
+    loadingLabel?: string;
+    emptyLabel?: string;
   }
 
-  let { days, heads, byPerson, openDay, onDayOpen, onDateOpen, opened }: Props = $props();
+  let {
+    days,
+    heads,
+    byPerson,
+    openDay,
+    onDayOpen,
+    onDateOpen,
+    opened,
+    alignTick = 0,
+    onReachEnd,
+    loading = false,
+    loadingLabel = '',
+    emptyLabel = '',
+  }: Props = $props();
   const locale = appLocale();
   const expandedGaps = new SvelteSet<string>();
   let activeOnly = $state(false);
   let scrollEl = $state<HTMLDivElement | null>(null);
   let didInitialScroll = false;
+  let userScrolled = false;
+  let prevBeforeTodaySig = '';
+  let lastAlignTick = untrack(() => alignTick);
 
   type ColItem =
     | { kind: 'day'; day: BoardDay; wide: boolean; showMonth: boolean }
@@ -162,6 +185,14 @@
   );
 
   let hasToday = $derived(columns.some((c) => c.kind === 'day' && c.day.today));
+  let beforeTodaySig = $derived.by(() => {
+    const idx = columns.findIndex((c) => c.kind === 'day' && c.day.today);
+    if (idx <= 0) return '';
+    return columns
+      .slice(0, idx)
+      .map((c) => (c.kind === 'gap' ? `g:${c.first.day}` : `${c.wide ? 'w' : 's'}:${c.day.day}`))
+      .join('|');
+  });
 
   function alignTimeline(smooth = false) {
     if (!scrollEl) return;
@@ -176,11 +207,64 @@
     scrollEl.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'instant' });
   }
 
+  const HORIZ_REACH = 260;
+  function checkHorizontalEnd() {
+    if (!scrollEl || !onReachEnd || scrollEl.clientWidth === 0 || heads.length === 0 || columns.length === 0) return;
+    const remaining = scrollEl.scrollWidth - scrollEl.scrollLeft - scrollEl.clientWidth;
+    if (remaining < HORIZ_REACH) onReachEnd();
+  }
+
   $effect(() => {
-    void days.length;
-    if (didInitialScroll || !scrollEl || !hasToday) return;
+    const el = scrollEl;
+    if (!el) return;
+    const markUser = () => { userScrolled = true; };
+    const onScroll = () => checkHorizontalEnd();
+    const passive = { passive: true } as const;
+    el.addEventListener('pointerdown', markUser, passive);
+    el.addEventListener('touchstart', markUser, passive);
+    el.addEventListener('wheel', markUser, passive);
+    el.addEventListener('scroll', onScroll, passive);
+    return () => {
+      el.removeEventListener('pointerdown', markUser);
+      el.removeEventListener('touchstart', markUser);
+      el.removeEventListener('wheel', markUser);
+      el.removeEventListener('scroll', onScroll);
+    };
+  });
+
+  $effect(() => {
+    const sig = beforeTodaySig;
+    if (!scrollEl || !hasToday || heads.length === 0) return;
+    if (!didInitialScroll) {
+      didInitialScroll = true;
+      prevBeforeTodaySig = sig;
+      untrack(() => requestAnimationFrame(() => alignTimeline(false)));
+      return;
+    }
+    if (sig !== prevBeforeTodaySig) {
+      prevBeforeTodaySig = sig;
+      if (!userScrolled) {
+        untrack(() => requestAnimationFrame(() => alignTimeline(false)));
+      }
+    }
+  });
+
+  $effect(() => {
+    const tickVal = alignTick;
+    if (tickVal === lastAlignTick) return;
+    lastAlignTick = tickVal;
+    userScrolled = false;
     didInitialScroll = true;
-    untrack(() => requestAnimationFrame(() => alignTimeline(false)));
+    const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    untrack(() => requestAnimationFrame(() => alignTimeline(!reduce)));
+  });
+
+  $effect(() => {
+    void columns.length;
+    void heads.length;
+    if (!scrollEl || !onReachEnd || heads.length === 0 || columns.length === 0) return;
+    const id = requestAnimationFrame(checkHorizontalEnd);
+    return () => cancelAnimationFrame(id);
   });
 
   function setActiveOnly(next: boolean) {
@@ -320,6 +404,9 @@
     </div>
   </div>
 
+  {#if heads.length === 0}
+    <p class="board__empty" role="status">{loading ? loadingLabel : emptyLabel}</p>
+  {:else}
   <div class="board__scroll" bind:this={scrollEl}>
     <div class="board__grid" style:grid-template-columns={gridCols} data-testid="board-heads" data-board-band>
       <!-- Top-left sticky corner -->
@@ -496,6 +583,7 @@
       {/each}
     </div>
   </div>
+  {/if}
 
   {#if openDay}
     <div class="board__opened">
@@ -997,6 +1085,17 @@
 
     .board__opened {
       max-inline-size: var(--agenda-measure);
+    }
+
+    .board__empty {
+      margin: 0;
+      padding: var(--space-l) var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-muted);
+      font-size: var(--text-s);
+      text-align: center;
     }
 
     .board :is(button, a):focus-visible {

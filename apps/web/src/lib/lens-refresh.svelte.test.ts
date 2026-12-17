@@ -7,6 +7,7 @@ import {
   RETURN_MARGIN_MS,
   addressDoor,
   doorBack,
+  doorRefresh,
   holdDoor,
   lensTap,
   refreshActive,
@@ -54,6 +55,15 @@ describe('the door: what is open over a lens (233, second round)', () => {
     stop();
     doorBack('conversations', at('/app/conversations?view=envios'), go)?.();
     expect(go).toHaveBeenCalledWith('/app/conversations');
+  });
+  it('doorRefresh invokes the active page refresh hook and cleans up on release', () => {
+    const onRefresh = vi.fn();
+    const stop = holdDoor({ away: () => false, back: vi.fn(), onRefresh });
+    doorRefresh();
+    expect(onRefresh).toHaveBeenCalledOnce();
+    stop();
+    doorRefresh();
+    expect(onRefresh).toHaveBeenCalledOnce();
   });
 });
 

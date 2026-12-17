@@ -152,8 +152,10 @@ export async function primeAgendaWindow(
   const perfs: PerformanceEvent[] = [];
   const dates: DateEvent[] = [];
   const notes: NoteEvent[] = [];
+  const avail: AvailabilityItem[] = [];
+  let availOk = true;
   for (const [f, t] of stretches) {
-    const [p, d, n] = await Promise.all([
+    const [p, d, n, a] = await Promise.all([
       pagedFeed<PerformanceEvent>(
         (from) =>
           `/api/performances?status=any&rosters=1&notice=1&missing=1&${feedParams(filterIds, from, t)}`,
@@ -171,10 +173,15 @@ export async function primeAgendaWindow(
       fetchJSON<{ items: NoteEvent[] }>(`/api/notes?from=${f}&to=${t}`, signal).catch(() => ({
         items: [] as NoteEvent[],
       })),
+      fetchJSON<{ items: AvailabilityItem[] }>(`/api/availability?from=${f}&to=${t}&limit=500`, signal).catch(() => {
+        availOk = false;
+        return { items: [] as AvailabilityItem[] };
+      }),
     ]);
     perfs.push(...p.items);
     dates.push(...d.items);
     notes.push(...n.items);
+    avail.push(...a.items);
   }
 
   const merge = <T extends { id: string }>(a: T[], b: T[]): T[] => {
@@ -203,11 +210,20 @@ export async function primeAgendaWindow(
       'planner-agenda-notes',
       { from: oldFrom, to: oldTo },
     ])?.items ?? [];
+  const curA = queryClient.getQueryData<{ items: AvailabilityItem[]; absent?: boolean }>([
+    'planner-agenda-availability',
+    { from: oldFrom, to: oldTo },
+  ]);
   queryClient.setQueryData(['planner-agenda-performances', newKey], { items: merge(curP, perfs) });
   queryClient.setQueryData(['planner-agenda-dates', newKey], { items: merge(curD, dates) });
   queryClient.setQueryData(['planner-agenda-notes', { from: newFrom, to: newTo }], {
     items: merge(curN, notes),
   });
+  if (availOk && !curA?.absent) {
+    queryClient.setQueryData(['planner-agenda-availability', { from: newFrom, to: newTo }], {
+      items: merge(curA?.items ?? [], avail),
+    });
+  }
 }
 
 /** A window of the book under a scope: what its four reads are keyed by. */
@@ -520,6 +536,7 @@ export function createPlannerFeeds(inputs: PlannerFeedInputs) {
     return {
       ...agendaFeedOptions(k).performances,
       enabled: (inputs.view() === 'agenda' || inputs.view() === 'board') && !k.unresolved,
+      placeholderData: keepPreviousData,
     };
   });
   const agendaDatesOptions = ownedStore(() => {
@@ -527,6 +544,7 @@ export function createPlannerFeeds(inputs: PlannerFeedInputs) {
     return {
       ...agendaFeedOptions(k).dates,
       enabled: (inputs.view() === 'agenda' || inputs.view() === 'board') && !k.unresolved,
+      placeholderData: keepPreviousData,
     };
   });
   const agendaAvailabilityOptions = ownedStore(() => {
@@ -534,6 +552,7 @@ export function createPlannerFeeds(inputs: PlannerFeedInputs) {
     return {
       ...agendaFeedOptions(k).availability,
       enabled: (inputs.view() === 'agenda' || inputs.view() === 'board') && !k.unresolved,
+      placeholderData: keepPreviousData,
     };
   });
 

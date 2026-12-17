@@ -164,4 +164,77 @@ test.describe('the board (availability & roster matrix)', () => {
     await page.locator('.cal__dial-v', { hasText: /^(Show|Espectáculo)$/ }).click();
     await expect(page).toHaveURL(/lanes=scope/);
   });
+
+  test('Agenda -> Board opens stably without vanish/reappear flicker, and Board + bottom Planner tab refresh back to Today', async ({ browser }) => {
+    const { ctx, page } = await phonePage(browser);
+    try {
+      await page.goto('/app/planner?view=agenda&scope=s:playwright');
+      await waitForLoaded(page);
+
+      // Watch the DOM for any BoardTable unmount/remount or fallback AgendaRoute flash while switching Agenda -> Board.
+      await page.evaluate(() => {
+        const w = window as unknown as { __boardStats: { mounted: number; unmounted: number; legacyFlashes: number } };
+        w.__boardStats = { mounted: 0, unmounted: 0, legacyFlashes: 0 };
+        let hadGrid = false;
+        const obs = new MutationObserver(() => {
+          const grid = document.querySelector('.board__grid');
+          const hasGrid = Boolean(grid);
+          if (hasGrid && !hadGrid) w.__boardStats.mounted += 1;
+          if (!hasGrid && hadGrid) w.__boardStats.unmounted += 1;
+          hadGrid = hasGrid;
+          if (document.querySelector('.rt')) w.__boardStats.legacyFlashes += 1;
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+      });
+
+      const boardBtn = page.locator('.cal__view', { hasText: /^(Board|Tablero)$/ });
+      await boardBtn.tap();
+      await expect(page.getByTestId('board-heads')).toBeVisible();
+      // Let any background fetches settle and confirm the grid never disappeared and reappeared.
+      await page.waitForTimeout(1500);
+      const stats = await page.evaluate(() => (window as unknown as { __boardStats: { mounted: number; unmounted: number; legacyFlashes: number } }).__boardStats);
+      expect(stats.unmounted, 'Board grid unmounted after appearing (flicker)').toBe(0);
+      expect(stats.legacyFlashes, 'Legacy AgendaRoute flashed before BoardTable').toBe(0);
+      expect(stats.mounted, 'Board grid should mount once').toBe(1);
+
+      const todayDelta = () =>
+        page.evaluate(() => {
+          const today = document.querySelector<HTMLElement>('[data-board-today="true"]');
+          const rail = document.querySelector<HTMLElement>('.board__corner');
+          if (!today || !rail) return 9999;
+          return Math.abs(today.getBoundingClientRect().left - rail.getBoundingClientRect().right);
+        });
+
+      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+
+      // Scroll horizontally away from Today, then tap the active Board button: refreshes and returns to Today.
+      await page.evaluate(() => {
+        const scroller = document.querySelector<HTMLElement>('.board__scroll');
+        if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+      });
+      const movedAway = await todayDelta();
+      expect(movedAway).toBeGreaterThan(20);
+
+      const refetchFromBoard = page.waitForRequest((r) => r.url().includes('/api/'));
+      await boardBtn.tap();
+      await refetchFromBoard;
+      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+
+      // Wait for arrival guard + refresh mark to clear, scroll away again, then tap the bottom Planner tab.
+      await page.waitForTimeout(1300);
+      await page.evaluate(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        const scroller = document.querySelector<HTMLElement>('.board__scroll');
+        if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+      });
+      expect(await todayDelta()).toBeGreaterThan(20);
+
+      const refetchFromNav = page.waitForRequest((r) => r.url().includes('/api/'));
+      await page.locator('[data-testid="lens-nav"] a[href="/app/planner"]').tap();
+      await refetchFromNav;
+      await expect.poll(todayDelta, { timeout: 3000 }).toBeLessThanOrEqual(4);
+    } finally {
+      await ctx.close();
+    }
+  });
 });

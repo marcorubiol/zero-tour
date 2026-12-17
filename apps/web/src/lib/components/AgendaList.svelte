@@ -158,6 +158,8 @@
       note?: Snippet;
       /** The note holds the way back: it stays in view. */
       noteStuck?: boolean;
+      /** Incremented by the page to return the horizontal board to Today. */
+      alignTick?: number;
     } | null;
   }
 
@@ -573,6 +575,7 @@
   }
   $effect(() => {
     void days.length;
+    if (wideBoard && board) return;
     return watch(endSentinel, onReachEnd, REACH_END);
   });
 
@@ -626,7 +629,10 @@
   });
   // A wide board has room for real bookings under each name. Use the
   // available pane, including when a side panel or the navigation is open.
-  let boardWidth = $state(0);
+  // Seed synchronously from window.innerWidth in real browsers (where
+  // ResizeObserver exists) so BoardTable mounts on frame 0 without flashing
+  // AgendaRoute first; jsdom stays 0 when ResizeObserver is absent.
+  let boardWidth = $state(typeof window !== 'undefined' && typeof ResizeObserver !== 'undefined' ? window.innerWidth : 0);
   const isBoard = $derived(!!board);
   $effect(() => {
     const pane = listEl;
@@ -1404,9 +1410,12 @@
     <p class="ag__end" role="status">{loadingLabel}</p>
   {/if}
 
-  {#if wideBoard && board && boardTableHeads.length > 0}
+  {#if wideBoard && board}
     <BoardTable days={tableDays} heads={boardTableHeads} byPerson={board.axis === 'person'}
       aside={board.aside} groupHead={board.groupHead} note={board.note}
+      alignTick={board.alignTick}
+      onReachEnd={onReachEnd && !endStop ? onReachEnd : undefined}
+      {loading} {loadingLabel} {emptyLabel}
       {openDay} {onDayOpen} {onDateOpen} {opened} />
   {:else if routed}
     <AgendaRoute
@@ -1528,7 +1537,7 @@
           >{endBeyond.label} ›</button
         >{/if}
     </p>
-  {:else if onReachEnd && !endStop}
+  {:else if onReachEnd && !endStop && !(wideBoard && board)}
     <div class="ag__sentinel" bind:this={endSentinel} aria-hidden="true"></div>
   {/if}
 </div>

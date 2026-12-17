@@ -61,6 +61,8 @@ export function addressDoor(lens: string, url: URL): string | null {
 interface PageDoor {
   away: () => boolean;
   back: () => void;
+  /** Optional reset run when the active lens refreshes (e.g. Board aligns back to Today). */
+  onRefresh?: () => void;
 }
 let pageDoor: PageDoor | null = null;
 /** The page on screen tells the lens what it holds open; returns the cleanup. */
@@ -75,6 +77,10 @@ export function doorBack(lens: string, url: URL, go: (href: string) => void): ((
   if (pageDoor?.away()) return pageDoor.back;
   const href = addressDoor(lens, url);
   return href ? () => go(href) : null;
+}
+/** Let the active page run its own refresh reset (e.g. return a horizontal board to Today). */
+export function doorRefresh(): void {
+  pageDoor?.onRefresh?.();
 }
 
 /** What a touch on the lens on screen does (the ladder above). */

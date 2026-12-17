@@ -26,7 +26,7 @@
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
-  import { doorBack, lensTap, refreshActive, refreshMark, watchReturn } from '$lib/lens-refresh.svelte';
+  import { doorBack, doorRefresh, lensTap, refreshActive, refreshMark, watchReturn } from '$lib/lens-refresh.svelte';
   import { useLens } from '$lib/stores/lens.svelte';
   import { appLocale, t } from '$lib/i18n';
   import { moneyAccessAnyQueryOptions } from '$lib/bolo-queries';
@@ -101,7 +101,10 @@
     const act = lensTap({ atDoor: !back, scrollY: window.scrollY, sinceArrival: performance.now() - arrivedAt });
     if (act === 'door') back?.();
     else if (act === 'up') window.scrollTo({ top: 0, behavior: motion() });
-    else if (act === 'refresh') void refreshActive(queryClient, locale, true);
+    else if (act === 'refresh') {
+      doorRefresh();
+      void refreshActive(queryClient, locale, true);
+    }
   }
 
   function onItem(e: MouseEvent, item: SectionItem) {

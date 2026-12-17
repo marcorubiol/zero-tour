@@ -168,7 +168,7 @@
   } from '$lib/planner-feeds.svelte';
   import { createPlannerEngine } from '$lib/planner-engine.svelte';
   import { growAbove } from '$lib/scroll-hold';
-  import { holdDoor } from '$lib/lens-refresh.svelte';
+  import { holdDoor, refreshActive } from '$lib/lens-refresh.svelte';
   import PlannerStatus from '$lib/components/planner/PlannerStatus.svelte';
   import CalmLine from '$lib/components/CalmLine.svelte';
   import { seasonActivity } from '$lib/components/planner/season-activity';
@@ -486,7 +486,8 @@
   }
   /* TOUCHING «PLANIFICADOR» AGAIN (ADR-340 § 2, 233): the drawing chosen is
      the door, so it stays; what is open over it closes first: Season (as its
-     own button closes it) or a day open in place. */
+     own button closes it) or a day open in place. When refreshing on Board,
+     re-align the horizontal timeline back to Today too. */
   $effect(() =>
     holdDoor({
       away: () => view === 'season' || openDay !== null,
@@ -494,6 +495,9 @@
         if (view === 'season') return closeDay();
         openDay = null;
         syncUrl('replace');
+      },
+      onRefresh: () => {
+        if (view === 'board') void scrollToToday();
       },
     }),
   );
@@ -776,12 +780,24 @@
       failed one only means the next visit opens where it did before. */
   function chooseView(v: PlannerView) {
     entryOwed = false;
+    const same = v === view;
     // Another drawing chosen in the bar starts closed (ADR-249).
-    if (v === 'season' && view !== 'season') {
+    if (v === 'season' && !same) {
       seasonYear = seasonYearOf(firstOfMonth(titleYm), seasonStartMonth);
     }
-    if (v !== view) openDay = null;
+    if (!same || openDay !== null) {
+      openDay = null;
+      if (same) syncUrl('replace');
+    }
+    if (same) {
+      goToday();
+      void refreshActive(queryClient, locale, true);
+      return;
+    }
     setView(v);
+    if (v === 'board') {
+      void scrollToToday().then(() => refreshActive(queryClient, locale, true));
+    }
     const writes = plannerViewWrites(onScreenSpaces, v);
     if (writes.length === 0) return;
     const next = new Map(writes.map((w) => [w.workspace_id, w.planner_view]));
@@ -2783,6 +2799,7 @@
      reader scrolls; the «+N» shows the next ones. */
   let boardRoom = $state<number | null>(null);
   let boardPage = $state(0);
+  let boardAlignTick = $state(0);
   /* THE WINDOW THE BOARD COMPARES (ADR-338 § 2, amended; `boardWindow`):
      loaded when the Board opens or the scope changes, grown only to the
      furthest month the reader has reached. The quiet look-ahead loads the
@@ -3057,10 +3074,12 @@
     agendaEnd = addMonths(now.getFullYear(), now.getMonth() + 1, 0);
     agendaExhausted = false;
     pastExhausted = false;
+    if (view === 'board') boardAlignTick += 1;
     await tick();
     if (folded) {
       // The month is whole from its top; today is in it, under the stuck title row.
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (view === 'board') return;
       const row = document.querySelector<HTMLElement>(`[data-testid="agenda-route"] [data-day="${todayIso}"]`);
       const r = row?.getBoundingClientRect();
       if (row && r && r.bottom > window.innerHeight * 0.75) row.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -4297,6 +4316,7 @@
             groupHead: boardGroupHead,
             note: boardNoted ? boardNote : undefined,
             noteStuck: boardGrouping.apart || boardGrouping.pulled.length > 0,
+            alignTick: boardAlignTick,
           }
         : null}
       stepsByDay={shows('planner', 'margin', calm.on) ? stepVMsByDay : undefined}
