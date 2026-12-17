@@ -38,13 +38,13 @@
 <section class="fold" {id} data-testid={testid} bind:this={el}>
   <button type="button" class="lid hit" aria-expanded={open} aria-controls={bodyId} onclick={() => (open = !open)}>
     <span class="lid__w">{word}</span>
-    <span class="lid__n">{keeps}
-      <svg class="lid__sign" width="1.25em" height="1.25em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <span class="lid__n"
+      >{#if keeps}<span>{keeps}</span>{/if}<svg class="lid__sign" width="1.25em" height="1.25em" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <g transform={open ? 'translate(0 20) scale(1 -1)' : undefined}>
           <path d="m5 7.5 5 5 5-5" />
         </g>
-      </svg>
-    </span>
+      </svg></span
+    >
   </button>
   {#if open}
     <div class="fold__body" id={bodyId}>{@render children()}</div>

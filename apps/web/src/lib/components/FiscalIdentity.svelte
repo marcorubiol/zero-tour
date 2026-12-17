@@ -66,6 +66,8 @@
     headed?: boolean;
     /** The block's anchor (`#fiscal`) and the class of the page it sits in. */
     id?: string;
+    /** Optional form id when the host dialog owns the sticky Save button. */
+    formId?: string;
     class?: string;
   }
 
@@ -86,6 +88,7 @@
     level = 3,
     headed = false,
     id,
+    formId,
     class: className,
   }: Props = $props();
 
@@ -253,7 +256,7 @@
     {/if}
 
     {#if editing}
-      <form class="org-fiscal__form" onsubmit={submit}>
+      <form id={formId} class="org-fiscal__form" onsubmit={submit}>
         {#each coreFields as field (field)}
           <Input
             id={`${idPrefix}-${field}`}
@@ -281,10 +284,12 @@
           </details>
         {/if}
         <p class="org-fiscal__hint">{hint ?? t('fiscal.hint', locale)}</p>
-        <div class="org-fiscal__actions">
-          {#if !embedded}<Button size="xs" variant="quiet" onclick={() => (editing = false)}>{t('create.cancel', locale)}</Button>{/if}
-          <Button size="xs" type="submit" loading={$save.isPending}>{t('fiscal.save', locale)}</Button>
-        </div>
+        {#if !formId}
+          <div class="org-fiscal__actions">
+            {#if !embedded}<Button size="xs" variant="quiet" onclick={() => (editing = false)}>{t('create.cancel', locale)}</Button>{/if}
+            <Button size="xs" type="submit" loading={$save.isPending}>{t('fiscal.save', locale)}</Button>
+          </div>
+        {/if}
       </form>
     {:else if fiscal}
       <p class="org-fiscal__summary">{receiverFiscalSummary({ legal_name: fiscal.legal_name ?? null, tax_id: fiscal.tax_id ?? null, city: fiscal.city ?? null })}</p>

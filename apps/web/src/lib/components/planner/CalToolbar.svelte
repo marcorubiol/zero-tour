@@ -336,6 +336,9 @@
       backdrop-filter: blur(8px);
       padding-block: var(--space-2xs);
     }
+    .cal__toolbar:has(:global(.menu)) {
+      z-index: var(--z-dropdown);
+    }
     .cal__spacer {
       flex: 1;
     }

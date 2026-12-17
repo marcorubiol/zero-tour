@@ -72,11 +72,15 @@
   }
   .lid__n {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   /* The fold's state is a chevron, apart from what it keeps (ADR-167 § 2):
      «vacío −» read as a word and a loose dash, the `−` as punctuation. */
   .lid__sign {
-    margin-inline-start: var(--space-xs);
+    flex: none;
   }
 }

@@ -4287,6 +4287,11 @@
     position: relative;
     inset-block-start: 0;
     z-index: auto;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .cal--pinned :global(.lenshead:has(.menu)) {
+    z-index: var(--z-dropdown);
   }
   .cal__yr {
     font-size: var(--text-l);

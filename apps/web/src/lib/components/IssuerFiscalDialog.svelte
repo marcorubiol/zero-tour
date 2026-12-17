@@ -38,6 +38,7 @@
       fields={ISSUER_FISCAL_FIELDS}
       hint={t('issue.issuer_hint', locale)}
       idPrefix="sheet-issuer"
+      formId="sheet-issuer-form"
       required={REQUIRED_FISCAL}
       startEditing
       embedded
@@ -52,5 +53,6 @@
   {/if}
   {#snippet actions()}
     <Button variant="quiet" onclick={() => (open = false)}>{t('create.cancel', locale)}</Button>
+    <Button onclick={() => (document.getElementById('sheet-issuer-form') as HTMLFormElement | null)?.requestSubmit()}>{t('fiscal.save', locale)}</Button>
   {/snippet}
 </Dialog>
