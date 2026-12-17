@@ -4437,6 +4437,9 @@
     .cal__fold {
       padding-inline: var(--space-s);
     }
+    .cal__agenda-acts > .cal__fold:first-child:not(.cal__fold--on) {
+      margin-inline-start: calc(-1 * var(--space-s));
+    }
     /* …and closer together, so the last ends on the rule's edge (revisión 218, 12). */
     .cal__now + .cal__now {
       margin-inline-start: calc(var(--space-xs) - var(--space-s));

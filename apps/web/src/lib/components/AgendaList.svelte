@@ -1100,12 +1100,16 @@
               <span class="ag-row__what">
                 {#if !one}{@render mark(row.slip.project)}{/if}
                 <span class:guess={held(row.slip)}>{whatOf(row)}{#if held(row.slip)}?{/if}</span>
-                {@render missWords(miss?.words ?? [], 'ag-row__miss')}
-                {#if clash}<span class="ag-clash" data-testid="agenda-clash">{clash}</span>{/if}
               </span>
               <span class="ag-row__hh" class:guess={held(row.slip)}
                 >{#if hh}{hh}{:else if miss?.noTime}<span class="ag-row__no-hour">{noHourWord}</span>{/if}</span
               >
+              {#if (miss?.words.length ?? 0) > 0 || clash}
+                <span class="ag-row__meta">
+                  {@render missWords(miss?.words ?? [], 'ag-row__miss')}
+                  {#if clash}<span class="ag-clash" data-testid="agenda-clash">{clash}</span>{/if}
+                </span>
+              {/if}
             </button>
             {#if isOption(row)}{@render decide(row, Boolean(miss?.words.some((w) => w.urgent && urgent.holds)))}{/if}
           </li>
@@ -1346,9 +1350,13 @@
        window's own loading: a line of its own above the rows came and went
        with each growth and threw the reader 53 px for a frame (Neon C2). -->
   {#if onReachStart || noEarlierLabel}
-    <p class="ag__past" role="status" data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'} data-testid="agenda-past">
-      {#if pastLoading || loading}{loadingLabel}{:else if !onReachStart}{noEarlierLabel}{/if}
-    </p>
+    <p
+      class="ag__past"
+      class:ag__past--idle={!pastLoading && !loading && (onReachStart || !noEarlierLabel)}
+      role="status"
+      data-past={pastLoading ? 'loading' : onReachStart ? 'more' : 'none'}
+      data-testid="agenda-past"
+    >{#if pastLoading || loading}{loadingLabel}{:else if !onReachStart}{noEarlierLabel}{/if}</p>
   {:else if loading}
     <p class="ag__end" role="status">{loadingLabel}</p>
   {/if}
@@ -1507,6 +1515,7 @@
       gap: var(--space-xs);
     }
     .ag--board .ag__past { padding-block: 0; margin: 0; }
+    .ag--board .ag__past--idle { margin-block: 0 calc(-1 * var(--space-xs)); }
     .ag--board .ag__open { max-inline-size: var(--agenda-measure); }
     .ag :global(.rt--board :is(.rt__wd, .rt__n)) {
       font-family: var(--font-sans);
@@ -1559,6 +1568,12 @@
       padding-block: var(--space-2xs);
       text-align: center;
       color: var(--text-faint);
+    }
+    .ag__past--idle {
+      block-size: 0;
+      padding-block: 0;
+      margin-block: 0 calc(-1 * var(--space-m));
+      overflow: hidden;
     }
     .ag__end {
       margin: 0;
@@ -1714,7 +1729,7 @@
       /* The thread falls under the centre of the ficha's mark: its padding,
          its edge and half the 5:3 box. */
       --ag-stop-pad: var(--space-m);
-      --ag-thread: calc(var(--ag-stop-pad) + var(--line-hairline) + var(--mark-mini) * 5 / 6);
+      --ag-thread: calc(var(--ag-stop-pad) + var(--line-hairline) + var(--scope-mark) / 2);
       display: grid;
       gap: var(--space-2xs);
       padding: var(--space-s);
@@ -1807,8 +1822,8 @@
     }
     .ag-stop__head {
       display: grid;
-      grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr);
-      column-gap: var(--space-xs);
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--space-s);
       align-items: baseline;
       padding-block-end: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
@@ -1864,6 +1879,7 @@
       display: grid;
       grid-template-columns: 3.5rem minmax(0, 1fr) auto;
       column-gap: var(--space-s);
+      row-gap: var(--space-2xs);
       align-items: baseline;
       inline-size: 100%;
       min-block-size: var(--touch-target);
@@ -1874,6 +1890,14 @@
       text-align: start;
       color: inherit;
       cursor: pointer;
+    }
+    .ag-row__meta {
+      grid-column: 2 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2xs) var(--space-s);
+      min-inline-size: 0;
     }
     .ag-row__no-hour {
       display: block;
@@ -1897,7 +1921,7 @@
     /* «◌ faltan 2»: the row's own voice, quiet; amber only with hurry (S1). */
     .ag-row__miss {
       font-family: inherit;
-      font-size: var(--text-s);
+      font-size: var(--text-xs);
       letter-spacing: normal;
       text-transform: none;
       white-space: normal;
@@ -1912,6 +1936,7 @@
       color: var(--text-muted);
     }
     .ag-row__hh {
+      justify-self: end;
       font-size: var(--text-m);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
@@ -2020,7 +2045,7 @@
     /* ── «DESPUÉS» · one line each ── */
     .ag-line {
       display: grid;
-      grid-template-columns: 4.5rem calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto; /* the date's column: «17 a 21» */
+      grid-template-columns: 4.5rem auto minmax(0, 1fr) auto; /* the date's column: «17 a 21» */
       column-gap: var(--space-s);
       align-items: baseline;
       inline-size: 100%;
@@ -2059,7 +2084,7 @@
        column on both desktop and mobile: give them their own top row so they
        never collide with the project mark or city. */
     .ag-line--cross {
-      grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       row-gap: var(--space-2xs);
     }
     .ag--bare .ag-line--cross {
@@ -2074,6 +2099,7 @@
        the line under them. */
     .ag-line__mark {
       display: flex;
+      min-inline-size: var(--scope-mark);
       translate: 0 -0.17em;
     }
     .ag--bare .ag-line {
@@ -2168,13 +2194,13 @@
 
     @media (max-width: 47.999rem) {
       .ag-line {
-        grid-template-columns: 3.75rem calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto; /* «sáb 12» at 390 */
+        grid-template-columns: 3.75rem auto minmax(0, 1fr) auto; /* «sáb 12» at 390 */
       }
       .ag--bare .ag-line {
         grid-template-columns: 3.75rem minmax(0, 1fr) auto;
       }
       .ag-line--span {
-        grid-template-columns: calc(var(--mark-mini) * 5 / 3) minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         row-gap: var(--space-2xs);
       }
       .ag--bare .ag-line--span {

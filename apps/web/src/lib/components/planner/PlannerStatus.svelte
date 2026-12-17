@@ -104,7 +104,7 @@
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
-    .pstat__line :global(.cal__stat + .cal__stat)::before {
+    .pstat__line :global(.cal__stat + .cal__stat:not(.pstat__ask))::before {
       content: '·';
       margin-inline-end: var(--space-s);
       color: var(--border-color-dark);
@@ -164,20 +164,24 @@
       color: var(--heading-color);
       margin-inline-end: var(--space-2xs);
     }
-    /* The two that ask for something, underlined because they open what
-       they name: a clash in red, a call to make in amber (S1, ADR-284). */
+    /* The two that ask for something, as crisp inline pills that keep the
+       single-line height: a clash in red, a call to make in amber (S1, ADR-284). */
     .pstat__ask {
       --ask: var(--signal-clash);
       --ask-strong: var(--signal-clash-strong);
+      display: inline-flex;
+      align-items: center;
       font: inherit;
+      font-weight: 600;
       letter-spacing: inherit;
       text-transform: inherit;
       color: var(--ask);
-      background: none;
+      background: color-mix(in oklch, var(--ask) 10%, transparent);
       border: 0;
-      border-block-end: var(--line-hairline) solid color-mix(in oklch, var(--ask) 40%, transparent);
-      padding: 0;
+      border-radius: var(--radius-circle);
+      padding: 0 var(--space-s);
       cursor: pointer;
+      transition: background var(--transition), color var(--transition);
     }
     .pstat__ask--decide {
       --ask: var(--signal-urgent);
@@ -190,7 +194,7 @@
     @media (hover: hover) {
       .pstat__ask:hover {
         color: var(--ask-strong);
-        border-color: var(--ask);
+        background: color-mix(in oklch, var(--ask) 16%, transparent);
       }
     }
     .pstat__list {
