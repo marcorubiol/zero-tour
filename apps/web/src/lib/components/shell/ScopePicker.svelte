@@ -349,7 +349,7 @@
       --mark-name-ink: currentColor;
       gap: 0;
       padding: var(--space-s);
-      inline-size: min(21rem, 100vw - 2 * var(--shell-gutter));
+      inline-size: min(23rem, 100vw - 2 * var(--shell-gutter));
       max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
       overflow-y: auto;
       overscroll-behavior: contain;

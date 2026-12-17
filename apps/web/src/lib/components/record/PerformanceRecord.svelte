@@ -3316,6 +3316,7 @@
     }
     .perf__actions :global(.piece__act) {
       align-items: center;
+      text-align: start;
       color: var(--heading-color);
       font-size: var(--text-s);
       min-block-size: var(--piece-control);
@@ -3490,9 +3491,15 @@
         gap: var(--space-s);
         justify-content: space-between;
       }
+      .perf__actions :global(.piece__act) {
+        flex: 1 1 0;
+        min-inline-size: 0;
+      }
       .perf__actions :global(.piece__act .piece__big-word) {
-        white-space: normal;
-        overflow-wrap: anywhere;
+        max-inline-size: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .perf__actions :global(.piece__chat--labeled) {
         padding-inline: var(--space-xs);
@@ -3847,11 +3854,11 @@
       color: var(--text-muted);
       font-size: var(--text-xs);
     }
-  }
-  /* 217 in the sheet: the switch and the sun stand apart from the card above. */
-  .perf__sheet-sun {
-    display: grid;
-    gap: var(--space-l);
-    margin-block-start: var(--space-l);
+    /* 217 in the sheet: the switch and the sun stand apart from the card above. */
+    .perf__sheet-sun {
+      display: grid;
+      gap: var(--space-l);
+      margin-block-start: var(--space-l);
+    }
   }
 </style>

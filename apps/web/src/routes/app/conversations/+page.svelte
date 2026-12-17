@@ -999,9 +999,7 @@
     <div class="inbox-tools">
       {#if envios && canNewMailout}
         <Button size="s" variant="secondary" onclick={() => void goto(conversationsHref('seleccionar=1'))} label={t('envios.new', locale)}
-          ><span class="conversations__add-long">{t('envios.new', locale)}</span><span class="conversations__add-short" aria-hidden="true"
-            >+</span
-          ></Button
+          ><span class="conversations__plus" aria-hidden="true">+</span><span class="conversations__add-long">{t('envios.new', locale)}</span></Button
         >
       {:else if !envios && canEdit && !noAccess}
         {#if listChip !== 'equipo' && shows('conversations', 'list', calm.on)}
@@ -1493,12 +1491,6 @@
       .conversations__pick-door {
         display: none;
       }
-      .conversations .conversations__add-short {
-        display: inline;
-      }
-    }
-    .conversations__add-short {
-      display: none;
     }
     .conversations__plus:not(:last-child) {
       margin-inline-end: var(--space-2xs);

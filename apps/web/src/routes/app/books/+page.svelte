@@ -1666,7 +1666,7 @@
             {@render cardFigure(owedSums, 'owed', owedSums.length > 0 ? owedNote : null, documentsReady)}
           </div>
           <div class="card__detail">
-            {#if documentsReady}
+            {#if documentsReady && (owedLate.length > 0 || owedList.length > 0 || (position[0] && position[0].inflow30 > 0))}
               <p class="card__sub">
                 <!-- The one amber of the screen (S1): what is late. -->
                 {#if owedLate.length > 0}<span class:card__urgent={overdueUrgent.holds}>{t('books.card_owed_late', locale, { amount: owedLate.map(([c, n]) => fmtAmount(n, c)).join(' · ') })}</span>{:else if owedList.length > 0}{t('books.fig_nothing_late', locale)}{/if}{#if position[0] && position[0].inflow30 > 0}{owedList.length > 0 ? ' · ' : ''}{t('books.card_inflow30', locale, { amount: fmtAmount(position[0].inflow30, position[0].currency) })}{/if}
@@ -2204,6 +2204,9 @@
     .mny__seasons { position: relative; display: inline-flex; align-items: center; }
     /* As wide as the season it shows, not the widest it could (ADR-167 § 2): the caret sat a word away and read as a loose «·». */
     .mny__season { appearance: none; field-sizing: content; border: 0; background: none; padding: 0 1.2em 0 0; font: inherit; color: inherit; cursor: pointer; }
+    @media (pointer: coarse) {
+      .mny__season { min-block-size: var(--touch-target); }
+    }
     .mny__seasons .status-caret { position: absolute; inset-inline-end: 0; pointer-events: none; color: var(--text-muted); }
     .mny__ghost { display: grid; gap: var(--space-xs); font-size: var(--text-s); }
     .mny__note { font-size: var(--text-xs); color: var(--text-muted); }
@@ -2366,7 +2369,7 @@
       .card__amt { align-self: start; white-space: normal; }
     }
     /* Calm (S8, ADR-283): one column at the reading measure, centred, as in every lens. */
-    .mny--calm > :global(:not(.lenshead)) { inline-size: 100%; max-inline-size: var(--calm-measure); margin-inline: auto; }
+    .mny--calm > :global(*) { inline-size: 100%; max-inline-size: var(--calm-measure); margin-inline: auto; }
     .mny--calm .cards { grid-template-columns: minmax(0, 1fr); }
 
     /* ── 2 · what the cards do not say ── */

@@ -563,7 +563,7 @@
       {:else if onReachStart}
         <button
           type="button"
-          class="cal__past-btn"
+          class="cal__past-btn hit"
           data-testid="month-earlier"
           onclick={() => void fireEarlier()}
         >
@@ -862,6 +862,7 @@
     }
 
     .cal__side.cal__index { gap: var(--space-2xs); }
+    .cal__side.cal__index > strong::first-letter { text-transform: uppercase; }
     .cal__index-day {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);

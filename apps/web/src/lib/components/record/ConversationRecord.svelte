@@ -681,6 +681,7 @@
           <span class="fact-word">{stage ? t(`stage.${stage}`, locale) : relationLabel(conv.relation, locale)}</span>
         {/if}
       </span>
+      <span class="chat__tools">
       {#if conv.can_edit && !hasStep}
         <button type="button" class="chat__tool hit" aria-expanded={stepOpen}
           title={`${t('mail.next_step', locale)} · ${t('record.step_none', locale)}`} aria-label={t('mail.next_step', locale)}
@@ -709,6 +710,7 @@
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9-9 9" /></svg>
         </button>
       {/if}
+      </span>
     </header>
 
     {#if bolos.length || hasStep || conv.private}
@@ -1237,6 +1239,15 @@
       content: '·';
       margin-inline-end: var(--space-xs);
       color: var(--text-faint);
+    }
+    .chat__tools {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      flex: none;
+    }
+    .chat__tools:empty {
+      display: none;
     }
     .chat__tool {
       display: inline-grid;
@@ -1796,7 +1807,7 @@
         column-gap: var(--space-xs);
         row-gap: 0;
         align-items: center;
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         padding-block-end: var(--space-s);
       }
       .chat__head .chat__back {
@@ -1822,7 +1833,7 @@
         grid-row: 2;
       }
       .chat__status {
-        grid-column: 3 / -1;
+        grid-column: 3;
         grid-row: 2;
         justify-self: end;
         max-inline-size: 42cqi;
@@ -1831,8 +1842,10 @@
         font-size: var(--text-xs);
         white-space: normal;
       }
-      .chat__tool {
+      .chat__tools {
+        grid-column: 3;
         grid-row: 1;
+        justify-self: end;
       }
       .bub {
         max-inline-size: 100%;

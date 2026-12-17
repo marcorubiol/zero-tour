@@ -297,6 +297,23 @@
     !isLoading && !isError && (activeProject === null || activeLine === null),
   );
 
+  let chipsEl = $state<HTMLElement>();
+  let chipsMoreEnd = $state(false);
+  function measureChipsOverflow() {
+    const el = chipsEl;
+    if (!el) return;
+    chipsMoreEnd = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+  }
+  $effect(() => {
+    const el = chipsEl;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    measureChipsOverflow();
+    const ro = new ResizeObserver(measureChipsOverflow);
+    ro.observe(el);
+    for (const child of el.children) ro.observe(child);
+    return () => ro.disconnect();
+  });
+
   function formatDateRange(start: string | null, end: string | null): string {
     if (!start && !end) return '';
     if (start && end) return `${dayMonthYear(start)} → ${dayMonthYear(end)}`;
@@ -400,7 +417,13 @@
     {/if}
 
     {#if stack.length > 1}
-      <nav class="viewtabs line-detail__chips" aria-label={t('line.modules', locale)}>
+      <nav
+        class="viewtabs line-detail__chips"
+        class:line-detail__chips--more-end={chipsMoreEnd}
+        aria-label={t('line.modules', locale)}
+        bind:this={chipsEl}
+        onscroll={measureChipsOverflow}
+      >
         {#each stack as key (key)}
           <a class="viewtabs__tab line-detail__chip" href={`#mod-${key}`} aria-current={key === activeModule ? 'location' : undefined}>
             {moduleLabel(key, locale)}
@@ -534,6 +557,16 @@
       background: var(--bg);
       border-block-end: 0;
       box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0 var(--border-color-light);
+    }
+    .line-detail__chips--more-end {
+      mask-image: linear-gradient(to right, black calc(100% - var(--space-xl)), transparent);
+      -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--space-xl)), transparent);
+    }
+    @media (max-width: 47.999rem) {
+      .line-detail__chips {
+        gap: var(--space-m);
+        padding-inline-end: var(--space-l);
+      }
     }
     .line-detail__chip {
       flex: none;

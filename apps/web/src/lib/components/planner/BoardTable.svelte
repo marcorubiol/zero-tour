@@ -424,14 +424,14 @@
       <div class="board__seg" role="group" aria-label={t('perf.date', locale)}>
         <button
           type="button"
-          class="board__seg-btn"
+          class="board__seg-btn hit"
           class:board__seg-btn--on={!activeOnly}
           aria-pressed={!activeOnly}
           onclick={() => setActiveOnly(false)}
         >{t('planner.board_all_days', locale)}</button>
         <button
           type="button"
-          class="board__seg-btn"
+          class="board__seg-btn hit"
           class:board__seg-btn--on={activeOnly}
           aria-pressed={activeOnly}
           onclick={() => setActiveOnly(true)}
@@ -717,6 +717,8 @@
     /* Horizontally scrollable matrix — strictly contained so page never overflows at 390px. */
     .board__scroll {
       position: relative;
+      inline-size: fit-content;
+      max-inline-size: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
       -webkit-overflow-scrolling: touch;
@@ -727,7 +729,6 @@
     .board__grid {
       display: grid;
       inline-size: max-content;
-      min-inline-size: 100%;
     }
 
     /* Sticky corner & left rail */
@@ -1224,9 +1225,9 @@
     @media (max-width: 47.999rem) {
       .board {
         --board-rail: 7.5rem;
-        --board-past-col: 2.65rem;
+        --board-past-col: 2.75rem;
         --board-wide-col: 11.25rem;
-        --board-slim-col: 2.5rem;
+        --board-slim-col: 3.1rem;
         --board-gap-col: 2.85rem;
       }
       .board__rowhead {

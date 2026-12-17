@@ -1404,7 +1404,7 @@
         {:else if onReachStart}
           <button
             type="button"
-            class="ag__past-btn"
+            class="ag__past-btn hit"
             data-testid="agenda-earlier"
             onclick={() => void fireEarlier()}
           >

@@ -125,17 +125,17 @@
       </a>
       <div class="cover__title">
         {#if editable && !section}
-          <button type="button" class="cover__edit" aria-label={t('project.icon', locale)} data-edit="icon" onclick={() => begin('icon')}>
+          <button type="button" class="cover__edit hit" aria-label={t('project.icon', locale)} data-edit="icon" onclick={() => begin('icon')}>
             {@render mark()}
           </button>
-          <h1><button type="button" class="cover__edit" data-edit="text" onclick={() => begin('text')}>{project.name}</button></h1>
+          <h1><button type="button" class="cover__edit hit" data-edit="text" onclick={() => begin('text')}>{project.name}</button></h1>
         {:else}
           {@render mark()}
           <h1>{section === 'text' ? name.trim() || project.name : project.name}</h1>
         {/if}
       </div>
       {#if editable && !section}
-        <button type="button" class="cover__edit cover__about" data-testid="project-description" data-edit="description" onclick={() => begin('text', true)}>
+        <button type="button" class="cover__edit cover__about hit" data-testid="project-description" data-edit="description" onclick={() => begin('text', true)}>
           {project.description || t('project.description_add', locale)}
         </button>
       {:else if project.description}

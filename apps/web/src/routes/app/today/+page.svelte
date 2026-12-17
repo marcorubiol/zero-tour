@@ -1597,7 +1597,7 @@
     {:else}
       <button
         type="button"
-        class="lenshead__act desk__add"
+        class="lenshead__act desk__add hit"
         bind:this={addBtn}
         aria-label={t('desk.add_task', locale)}
         title={t('desk.add_task', locale)}

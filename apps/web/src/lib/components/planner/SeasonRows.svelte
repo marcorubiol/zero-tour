@@ -302,7 +302,11 @@
       overflow-wrap: anywhere;
     }
     .season__legend .season__mark { block-size: var(--season-bar); }
-    .season__legend .season__mark--clash { flex: none; inline-size: 1.25rem; }
+    .season__legend .season__mark--clash {
+      flex: none;
+      inline-size: 1.25rem;
+      margin-inline: calc(var(--signal-clash-rule) + var(--line-hairline));
+    }
     @media (max-width: 47.999rem) {
       .season__mbtn, .season__cell { min-block-size: var(--touch-target); }
       .season__month { padding-inline: var(--space-xs); }

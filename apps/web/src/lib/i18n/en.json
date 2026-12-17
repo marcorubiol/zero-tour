@@ -660,7 +660,7 @@
   "settings.profile_sub@music": "The basics. Used across your projects and on press kits.",
   "settings.profile_sub@mixed": "The basics. Used across your projects and on press kits.",
   "settings.profile_avatar": "Avatar",
-  "settings.profile_avatar_hint": "Your photo, in your account and on the team. Without one, a calm face.",
+  "settings.profile_avatar_hint": "Your photo, in your account and on the team. Without one, your initials.",
   "settings.profile_name": "Full name",
   "settings.profile_name_hint": "How every company you work with sees you: it is the name copied into each space below.",
   "settings.profile_email_hint": "Sign-in and show invitations.",

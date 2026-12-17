@@ -106,7 +106,12 @@
       <span class="office__calm"><CalmMark /><ConceptHint concept="calm" /></span>
       <span class="office__theme"><span>{t('shell.theme_mode', locale)}</span><ThemeToggle variant="plain" /></span>
       {#if settingsSlug}
-        <a class="office__settings" href="/app/{settingsSlug}/settings">{t('shell.all_settings', locale)}</a>
+        <a class="office__settings" href="/app/{settingsSlug}/settings">
+          <span>{t('shell.all_settings', locale)}</span>
+          <svg class="office__go" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m8 5 5 5-5 5" />
+          </svg>
+        </a>
       {/if}
     </div>
   </div>
