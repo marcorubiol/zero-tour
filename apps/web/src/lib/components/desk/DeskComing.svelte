@@ -406,6 +406,7 @@
     border: var(--line-hairline) solid var(--border-color-subtle);
     border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
+    box-shadow: var(--shadow-card-subtle);
     color: var(--text-color);
     text-decoration: none;
     min-inline-size: 0;

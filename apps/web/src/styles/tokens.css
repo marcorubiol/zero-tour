@@ -205,7 +205,7 @@
     --border-color-light: color-mix(in oklch, var(--neutral) 7%, transparent);
     /* Secondary cards on paper (Lo que viene, La temporada, Oficina, Cuentas):
        a whisper edge so only the focal poster stands out. */
-    --border-color-subtle: color-mix(in oklch, var(--neutral) 4.2%, transparent);
+    --border-color-subtle: color-mix(in oklch, var(--neutral) 5.8%, transparent);
     /* the border of a control the pointer is on */
     --border-color-hover: var(--neutral-semi-light);
 
@@ -917,6 +917,7 @@
       var(--surface-rim),
       0 2px 4px color-mix(in oklch, var(--neutral) 8%, transparent),
       0 10px 26px -6px color-mix(in oklch, var(--neutral) 15%, transparent);
+    --shadow-card-subtle: 0 1px 2px color-mix(in oklch, var(--neutral) 3.5%, transparent);
     --shadow-card-rest: var(--surface-rim), var(--box-shadow-1);
     --shadow-card-hover: var(--surface-rim), var(--box-shadow-2);
     --shadow-btn-primary: var(--surface-rim-ink), var(--box-shadow-1);
@@ -1426,7 +1427,7 @@
     /* Borders — bumped opacity so they stay perceptible on warm dark bg */
     --border-color-dark: color-mix(in oklch, var(--neutral) 18%, transparent);
     --border-color-light: color-mix(in oklch, var(--neutral) 10%, transparent);
-    --border-color-subtle: color-mix(in oklch, var(--neutral) 6%, transparent);
+    --border-color-subtle: color-mix(in oklch, var(--neutral) 8%, transparent);
     /* The alternate month's ground needs a step more on a dark canvas to be
        seen (ADR-209); it stays a wash, under the free nights' hatch (14%). */
     --month-alt-ground: color-mix(in oklch, var(--text-color) 6%, transparent);
@@ -1504,6 +1505,7 @@
     --surface-rim: inset 0 1px 0 color-mix(in oklch, var(--text-color) 7%, transparent);
     --surface-rim-ink: inset 0 1px 0 color-mix(in oklch, var(--bg) 16%, transparent);
     --shadow-sunk: inset 0 1px 2px color-mix(in srgb, var(--black) 28%, transparent);
+    --shadow-card-subtle: 0 1px 2px color-mix(in srgb, var(--black) 20%, transparent);
     --shadow-poster-rest:
       var(--surface-rim),
       0 2px 4px -1px color-mix(in srgb, var(--black) 44%, transparent),

@@ -180,6 +180,7 @@
     border: var(--line-hairline) solid var(--border-color-subtle);
     border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
+    box-shadow: var(--shadow-card-subtle);
   }
   .doors--horizontal .door + .door {
     border-block-start: var(--line-hairline) solid var(--border-color-subtle);
