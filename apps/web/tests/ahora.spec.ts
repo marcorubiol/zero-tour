@@ -175,6 +175,29 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await page.close();
   });
 
+  test('the Today poster moves its scenery on hover and respects reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.clock.setFixedTime(new Date(local('08:30')));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/app/today');
+    const poster = page.getByTestId('desk-next').locator('.show-banner--hero');
+    const title = poster.getByTestId('desk-next-what');
+    await expect(title).toContainText('Girona');
+    const position = await title.boundingBox();
+    const moving = () => poster.locator('.art__cue').evaluateAll(nodes =>
+      nodes.filter(node => getComputedStyle(node).transform !== 'none').length,
+    );
+    expect(await moving()).toBe(0);
+    await poster.hover();
+    await expect.poll(moving).toBeGreaterThanOrEqual(2);
+    expect(await title.boundingBox()).toEqual(position);
+    await page.mouse.move(0, 0);
+    await expect.poll(moving).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await poster.hover();
+    expect(await moving()).toBe(0);
+  });
+
   test('Hoy shows the departure, directions to the station and one team entry point', async ({ page }) => {
     test.setTimeout(90_000);
     await page.clock.setFixedTime(new Date(local('08:30')));
