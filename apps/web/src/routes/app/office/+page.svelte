@@ -130,7 +130,6 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
-      box-shadow: var(--shadow-card-rest);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -160,7 +159,6 @@
       border-radius: var(--radius-l);
       border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
-      box-shadow: var(--shadow-card-rest);
       color: var(--heading-color);
       transition:
         background var(--transition),

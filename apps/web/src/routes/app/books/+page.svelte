@@ -2217,11 +2217,9 @@
       border: var(--divider-light);
       border-radius: var(--radius-xl);
       background: var(--bg-light);
-      box-shadow: var(--shadow-card-rest);
       transition:
         border-color var(--transition),
-        box-shadow var(--duration-fast) var(--ease-snappy),
-        transform var(--duration-fast) var(--ease-snappy);
+        box-shadow var(--duration-fast) var(--ease-snappy);
     }
     .card[data-card='owed'] .card__summary {
       background: color-mix(in oklch, var(--brand) 9%, var(--bg-light));
@@ -2232,8 +2230,7 @@
     @media (hover: hover) {
       .card__summary:has(.card__jump:hover) {
         border-color: var(--border-color-dark);
-        box-shadow: var(--shadow-card-hover);
-        transform: translateY(-1px);
+        box-shadow: var(--box-shadow-1);
       }
     }
     .card__summary :global(.block-head) {

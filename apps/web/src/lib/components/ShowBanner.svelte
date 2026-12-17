@@ -206,7 +206,7 @@
       padding: var(--space-l);
       border-radius: var(--radius-xl);
       border: var(--line-hairline) solid var(--_paper-edge);
-      box-shadow: var(--shadow-card-rest);
+      box-shadow: var(--shadow-poster-rest);
       transition:
         box-shadow var(--duration-slow) var(--ease-snappy),
         border-color var(--transition);
@@ -214,7 +214,7 @@
     @media (hover: hover) {
       .show-banner--hero:hover {
         border-color: color-mix(in oklch, var(--_c) 34%, var(--border-color-light));
-        box-shadow: var(--shadow-card-hover);
+        box-shadow: var(--shadow-poster-hover);
       }
     }
 

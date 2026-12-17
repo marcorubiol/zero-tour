@@ -2474,15 +2474,12 @@
       border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-ultra-light);
       color: var(--heading-color);
-      box-shadow: var(--shadow-card-rest);
     }
     @media (hover: hover) {
       .day__sheet .piece__act:hover,
       .day__sheet .piece__chat:hover {
         border-color: var(--border-color-dark);
-        background: var(--bg-ultra-light);
-        box-shadow: var(--shadow-card-hover);
-        transform: translateY(-1px);
+        background: var(--bg-hover);
       }
     }
     .day__sheet .piece__call {

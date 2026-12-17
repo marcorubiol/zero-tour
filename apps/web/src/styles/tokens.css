@@ -895,10 +895,20 @@
       inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 75%, transparent),
       0 1px 2px color-mix(in oklch, var(--text-color) 9%, transparent),
       0 3px 8px -2px color-mix(in oklch, var(--text-color) 6%, transparent);
-    /* Tactile surface rim + layered card / enamel / button depth tokens. */
+    /* Tactile surface rim + layered depth tokens:
+       - --shadow-poster-*: reserved exclusively for focal posters (Hoy hero, Project cards).
+       - --shadow-card-*: quiet control elevation (active pills, secondary buttons). */
     --surface-rim: inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
     --surface-rim-ink: inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 18%, transparent);
     --shadow-sunk: inset 0 1px 2px color-mix(in oklch, var(--neutral) 6%, transparent);
+    --shadow-poster-rest:
+      var(--surface-rim),
+      0 1px 2px color-mix(in oklch, var(--neutral) 7%, transparent),
+      0 6px 18px -6px color-mix(in oklch, var(--neutral) 12%, transparent);
+    --shadow-poster-hover:
+      var(--surface-rim),
+      0 2px 4px color-mix(in oklch, var(--neutral) 8%, transparent),
+      0 10px 26px -6px color-mix(in oklch, var(--neutral) 15%, transparent);
     --shadow-card-rest: var(--surface-rim), var(--box-shadow-1);
     --shadow-card-hover: var(--surface-rim), var(--box-shadow-2);
     --shadow-btn-primary: var(--surface-rim-ink), var(--box-shadow-1);
@@ -1482,6 +1492,14 @@
     --surface-rim: inset 0 1px 0 color-mix(in oklch, var(--text-color) 7%, transparent);
     --surface-rim-ink: inset 0 1px 0 color-mix(in oklch, var(--bg) 16%, transparent);
     --shadow-sunk: inset 0 1px 2px color-mix(in srgb, var(--black) 28%, transparent);
+    --shadow-poster-rest:
+      var(--surface-rim),
+      0 2px 4px -1px color-mix(in srgb, var(--black) 44%, transparent),
+      0 10px 24px -8px color-mix(in srgb, var(--black) 52%, transparent);
+    --shadow-poster-hover:
+      var(--surface-rim),
+      0 3px 6px -1px color-mix(in srgb, var(--black) 50%, transparent),
+      0 14px 32px -8px color-mix(in srgb, var(--black) 62%, transparent);
     --shadow-enamel:
       inset 0 1px 0 color-mix(in oklch, var(--accent-fg) 22%, transparent),
       0 1px 3px color-mix(in srgb, var(--black) 42%, transparent);

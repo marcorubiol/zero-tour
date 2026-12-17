@@ -406,12 +406,10 @@
     color: var(--text-color);
     text-decoration: none;
     min-inline-size: 0;
-    box-shadow: var(--shadow-card-rest);
     transition:
       background var(--transition),
       border-color var(--transition),
-      box-shadow var(--duration-fast) var(--ease-snappy),
-      transform var(--duration-fast) var(--ease-snappy);
+      box-shadow var(--duration-fast) var(--ease-snappy);
   }
   /* The screen's one amber (ADR-227): the tile of what falls due first. */
   .tile--urgent {
@@ -527,8 +525,7 @@
   @media (hover: hover) and (pointer: fine) {
     .tile--card:hover {
       border-color: var(--border-color-dark);
-      box-shadow: var(--shadow-card-hover);
-      transform: translateY(-1px);
+      box-shadow: var(--box-shadow-1);
     }
   }
   .tile--card .tile__date {
