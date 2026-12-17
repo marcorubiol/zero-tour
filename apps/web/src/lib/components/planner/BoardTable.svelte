@@ -192,18 +192,17 @@
     });
   }
 
-  function rowSubtitle(s: { dates: number; awayDays: number; clashes: number }, kind: RouteHeadVM['kind']): { text: string; clash: boolean } {
-    if (s.clashes > 0) {
-      return {
-        text: `${s.clashes} ${t(s.clashes === 1 ? 'planner.season_clash_one' : 'planner.season_clashes', locale)}`,
-        clash: true,
-      };
-    }
+  function rowSubtitle(s: { dates: number; awayDays: number; clashes: number }, kind: RouteHeadVM['kind']): { text: string; clashText: string | null } {
+    const clashText =
+      s.clashes > 0
+        ? `${s.clashes} ${t(s.clashes === 1 ? 'planner.season_clash_one' : 'planner.season_clashes', locale)}`
+        : null;
     const parts: string[] = [];
     if (s.dates > 0) parts.push(t(s.dates === 1 ? 'planner.board_dates_one' : 'planner.board_dates_many', locale, { n: s.dates }));
     if (s.awayDays > 0) parts.push(t(s.awayDays === 1 ? 'planner.board_out_one' : 'planner.board_out_many', locale, { n: s.awayDays }));
-    if (parts.length > 0) return { text: parts.join(' · '), clash: false };
-    return { text: kind === 'person' ? t('planner.board_available', locale) : '', clash: false };
+    if (parts.length > 0) return { text: parts.join(' · '), clashText };
+    if (clashText) return { text: '', clashText };
+    return { text: kind === 'person' ? t('planner.board_available', locale) : '', clashText: null };
   }
 
   function railCountLabel(): string {
@@ -267,8 +266,11 @@
       {:else if !item.date}
         <span class="bcard__sub bcard__sub--empty">{t('planner.no_cast', locale)}</span>
       {/if}
-    {:else if item.detail}
-      <span class="bcard__sub">{item.detail}</span>
+    {:else}
+      {@const personSub = [project?.name, item.detail].filter(Boolean).join(' · ')}
+      {#if personSub}
+        <span class="bcard__sub">{personSub}</span>
+      {/if}
     {/if}
     {#if item.urgent}
       <span class="bcard__due" data-testid="route-due">{item.urgent}</span>
@@ -410,8 +412,10 @@
             {/if}
             <span class="board__rowhead-text">
               <span class="board__rowhead-name">{h.name}</span>
-              {#if sub.text}
-                <span class="board__rowhead-sub" class:board__rowhead-sub--clash={sub.clash}>{sub.text}</span>
+              {#if sub.text || sub.clashText}
+                <span class="board__rowhead-sub">
+                  {#if sub.clashText}<span class="board__rowhead-clash">{sub.clashText}</span>{/if}{#if sub.clashText && sub.text}{' · '}{/if}{#if sub.text}<span>{sub.text}</span>{/if}
+                </span>
               {/if}
             </span>
           </span>
@@ -477,11 +481,7 @@
                   class="board__free"
                   aria-label={`${h.name} · ${d.label} · ${t('planner.board_available', locale)}`}
                   onclick={() => onDayOpen?.(d.day)}
-                >
-                  {#if col.wide && !d.closed}
-                    <span class="board__free-dot" aria-hidden="true"></span>
-                  {/if}
-                </button>
+                ></button>
               {/if}
             </div>
           {:else}
@@ -601,8 +601,8 @@
     }
     .board__rowhead {
       display: flex;
-      align-items: center;
-      padding: var(--space-xs) var(--space-s);
+      align-items: flex-start;
+      padding: var(--space-s);
       min-block-size: 3.5rem;
       min-inline-size: 0;
     }
@@ -611,7 +611,7 @@
     }
     .board__rowhead-id {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: var(--space-xs);
       min-inline-size: 0;
       inline-size: 100%;
@@ -624,25 +624,24 @@
       display: grid;
       min-inline-size: 0;
       gap: var(--space-2xs);
+      padding-block-start: var(--space-2xs);
     }
     .board__rowhead-name {
       font-size: var(--text-s);
       font-weight: 600;
       color: var(--heading-color);
       line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
     .board__rowhead-sub {
       font-size: var(--text-2xs);
       color: var(--text-muted);
-      line-height: 1.15;
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .board__rowhead-sub--clash {
+    .board__rowhead-clash {
       color: var(--signal-clash);
       font-weight: 600;
     }
@@ -776,7 +775,7 @@
     .board__cell {
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       gap: var(--space-2xs);
       padding: var(--space-xs);
       border-inline-end: var(--line-hairline) solid var(--border-color-light);
@@ -817,12 +816,13 @@
 
     /* Individual booking card inside a cell */
     .bcard {
+      position: relative;
+      overflow: hidden;
       display: grid;
       gap: var(--space-2xs);
       inline-size: 100%;
-      padding: var(--space-xs);
+      padding: var(--space-xs) var(--space-xs) var(--space-xs) calc(var(--space-xs) + var(--line-thick));
       border: var(--line-hairline) solid var(--border-color-light);
-      border-inline-start: var(--line-thick) solid var(--card-accent, var(--border-color-dark));
       border-radius: var(--radius-m);
       background: var(--bg-ultra-light);
       color: var(--text-color);
@@ -833,10 +833,21 @@
       min-inline-size: 0;
       transition: background var(--transition), border-color var(--transition);
     }
+    .bcard::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: var(--line-thick);
+      background: var(--card-accent, var(--border-color-dark));
+    }
     .bcard--held {
       border-style: dashed;
-      border-inline-start-style: dashed;
       background: transparent;
+    }
+    .bcard--held::before {
+      background: transparent;
+      border-inline-start: var(--line-thick) dashed var(--card-accent, var(--border-color-dark));
     }
     .bcard--held .bcard__place {
       font-style: italic;
@@ -850,8 +861,8 @@
     }
     .bcard__top {
       display: flex;
-      align-items: center;
-      gap: var(--space-2xs);
+      align-items: flex-start;
+      gap: var(--space-xs);
       min-inline-size: 0;
     }
     .bcard__mark {
@@ -865,15 +876,14 @@
       font-weight: 600;
       color: var(--heading-color);
       line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
     .bcard__hour {
       flex: none;
       font-size: var(--text-2xs);
       font-weight: 600;
       color: var(--text-color);
+      line-height: 1.45;
       white-space: nowrap;
     }
     .bcard__hour--pending {
@@ -952,7 +962,7 @@
       font-weight: 500;
     }
 
-    /* Free / available slot */
+    /* Free / available slot — pure clean empty space (dots/dashes reserved for doubts). */
     .board__free {
       display: flex;
       align-items: center;
@@ -966,19 +976,9 @@
       background: transparent;
       cursor: pointer;
     }
-    .board__free-dot {
-      inline-size: var(--dot-s);
-      block-size: var(--dot-s);
-      border-radius: var(--radius-circle);
-      background: var(--border-color-dark);
-      opacity: 0.45;
-    }
     @media (hover: hover) {
       .board__free:hover {
         background: var(--bg-hover);
-      }
-      .board__free:hover .board__free-dot {
-        opacity: 0.9;
       }
     }
 
@@ -1006,8 +1006,8 @@
 
     @media (max-width: 47.999rem) {
       .board {
-        --board-rail: 7.25rem;
-        --board-wide-col: 10.5rem;
+        --board-rail: 7.5rem;
+        --board-wide-col: 11.25rem;
         --board-slim-col: 2.5rem;
         --board-gap-col: 2.85rem;
       }
