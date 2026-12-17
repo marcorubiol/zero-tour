@@ -1919,6 +1919,8 @@
         </div>
       {/if}
     </div>
+  {:else}
+    <p class="perf__empty perf__team-empty">{t('planner.no_cast', locale)}</p>
   {/if}
 {/snippet}
 
@@ -2034,7 +2036,8 @@
     {/snippet}
 
     {#snippet fichaSubline()}
-      {@const room = heroVenue || placeLine || passPlace}
+      {@const rawRoom = heroVenue || placeLine || passPlace}
+      {@const room = rawRoom && rawRoom !== heroTitle ? rawRoom : ''}
       {#if editingDate}
         {@render dateEdit()}
       {:else if canEdit}
@@ -2436,7 +2439,17 @@
     {/snippet}
 
     {#snippet panelHoja()}
+      {@const hasVenueDetails = Boolean(
+        perf!.venue?.address ||
+        perf!.venue?.capacity ||
+        venueCallRow ||
+        hasJsonContent(perf!.logistics) ||
+        hasJsonContent(perf!.hospitality) ||
+        hasJsonContent(perf!.technical) ||
+        perf!.outdoor,
+      )}
       {@render tripRows()}
+      {#if canEdit || hasVenueDetails}
       <details class="perf__room" id="venue">
         <summary>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2466,6 +2479,7 @@
           </div>
         </div>
       </details>
+      {/if}
       {#if boardView?.bolo || withWhom}
         <section class="perf__block perf__team-chat" aria-label={t('pass.talk', locale)}>
           <FichaTalk
@@ -2489,7 +2503,29 @@
          they are only listed, so nothing is offered twice. -->
     {#snippet panelViaje()}
       <section class="perf__block" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
-        <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
+          {#if canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
+            <span class="perf__travel-acts">
+              {#if !hasBoloOutbound}
+                <button
+                  type="button"
+                  class="btn--secondary btn--s"
+                  disabled={$addTripMutation.isPending}
+                  onclick={() => $addTripMutation.mutate('outbound')}>+ {t('trip.add_outbound', locale)}</button
+                >
+              {/if}
+              {#if !hasBoloReturn}
+                <button
+                  type="button"
+                  class="btn--secondary btn--s"
+                  disabled={$addTripMutation.isPending}
+                  onclick={() => $addTripMutation.mutate('return')}>+ {t('trip.add_return', locale)}</button
+                >
+              {/if}
+            </span>
+          {/if}
+        </div>
         {#if dayTrips.length > 0}
           <div class="perf__trips" data-testid="perf-trips">
             {#each dayTrips as tr (tr.id)}
@@ -2531,6 +2567,9 @@
       <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
         <div class="perf__block-bar">
           <h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>
+          {#if stayAddQuiet}
+            <button type="button" class="btn--secondary btn--s" onclick={openStayDraft}>{t('stay.add', locale)}</button>
+          {/if}
         </div>
         {#if dayStays.length > 0}
           <ul class="perf__stays" role="list" data-testid="perf-stays">
@@ -2638,7 +2677,7 @@
       {@const hasBoloFacts = boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
       {#if hasBoloFacts}
         <section class="perf__block" id="money" aria-label={t('perf.bolo', locale)}>
-          <div class="ficha-kv" data-testid="perf-bolo-head">
+          <div class="ficha-kv perf__bolo-head" data-testid="perf-bolo-head">
             <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
             <span class="ficha-kv__val">{@render boloFacts()}</span>
             {#if boloHead?.href}<span class="ficha-kv__act"
@@ -2976,7 +3015,7 @@
   <Dialog
     keepsDraft
     bind:open={shareOpen}
-    title={t('pass.share_title', locale)}
+    title={sharePreviewing && !canEdit ? t('pass.see_sheet', locale) : t('pass.share_title', locale)}
     size={sharePreviewing ? 'm' : 's'}
     onclose={() => ((shareView = false), (shareRole = 'full'))}
   >
@@ -3307,14 +3346,29 @@
     .perf :global(.ro__bookend--bottom) {
       border-block-start: var(--line-hairline) solid var(--border-color-light);
     }
-    .perf__room-content :global(.ficha-kv.prom) {
+    .perf__room-content :global(.ficha-kv.prom),
+    .perf :global(.ficha-kv.perf__bolo-head) {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: var(--space-xs) var(--space-s);
     }
-    .perf__room-content :global(.prom .ficha-kv__act) {
+    .perf :global(.ficha-kv.perf__bolo-head .ficha-kv__val) {
+      flex: 1 1 14rem;
+      min-inline-size: 0;
+    }
+    .perf__room-content :global(.prom .ficha-kv__act),
+    .perf :global(.ficha-kv.perf__bolo-head .ficha-kv__act) {
       margin-inline-start: auto;
+    }
+    .perf__travel-acts {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .perf__team-empty {
+      margin: 0;
+      padding: 0 var(--space-m) var(--space-m);
     }
     .perf__attn, .perf__room, .perf__team-chat {
       border-radius: var(--radius-l);
@@ -3491,10 +3545,10 @@
       display: flex;
       flex-direction: column;
     }
-    /* E05-tablon on the dock. */
+    /* Speech bubble with message lines on the dock (unmistakably messages, never a clipboard/note). */
     .piece__icon--chat {
       background: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4'/%3E%3Ccircle cx='8' cy='3.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.2A1.7 1.7 0 0 1 4.2 2.5h7.6a1.7 1.7 0 0 1 1.7 1.7v5.6a1.7 1.7 0 0 1-1.7 1.7H6.6L3.4 14v-2.5H4.2a1.7 1.7 0 0 1-1.7-1.7V4.2Z'/%3E%3Cpath d='M5.5 6h5M5.5 8.5h3.2'/%3E%3C/svg%3E") center / contain no-repeat;
     }
     .perf__team-chat :global(.talk__row) {
       padding-block: 0;

@@ -125,6 +125,12 @@
 
 <style>
   @layer components {
+    .table-wrap {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     /* Two actions at the end of the head (or of the empty line). */
     .lcal__acts {
       display: inline-flex;

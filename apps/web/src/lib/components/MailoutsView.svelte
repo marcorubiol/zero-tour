@@ -128,7 +128,7 @@
   <div class="envios__body" class:envios__body--solo={orphanLists.length === 0}>
     {#if canRead}
       <section class="envios__main" aria-labelledby="envios-list" data-testid="mailout-list">
-        <h2 class="visually-hidden" id="envios-list">{t('envios.list_title', locale)}</h2>
+        <h2 class="block-title block-title--s" id="envios-list">{t('envios.list_title', locale)}</h2>
         <p class="envios__audience">{t('envios.audience_moved', locale)}</p>
 
         {#if $query.isPending}

@@ -159,5 +159,18 @@
       color: var(--text-color);
       font-weight: 600;
     }
+    @media (max-width: 47.999rem) {
+      .welcome.welcome--help {
+        padding: var(--space-xs) var(--space-s);
+        gap: var(--space-2xs);
+      }
+      .welcome.welcome--help .welcome__title {
+        font-size: var(--text-m);
+      }
+      .welcome.welcome--help .welcome__body {
+        font-size: var(--text-xs);
+        line-height: 1.35;
+      }
+    }
   }
 </style>

@@ -111,6 +111,17 @@
 <li role="none">
   <a
     role="menuitem"
+    href="/app/notes"
+    class="menu__item"
+    tabindex="0"
+    onclick={() => close(false)}
+  >
+    {t('nav.notes', locale)}
+  </a>
+</li>
+<li role="none">
+  <a
+    role="menuitem"
     href={inSettings ? `/app/${menuWorkspaceSlug}/` : `/app/${menuWorkspaceSlug}/settings`}
     class="menu__item"
     tabindex="0"
@@ -148,7 +159,7 @@
 </li>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     /* :global because these rows render inside a host <Menu>'s snippet. */
 
     :global(.menu-header) {

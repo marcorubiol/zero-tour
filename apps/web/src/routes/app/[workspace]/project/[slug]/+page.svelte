@@ -365,12 +365,10 @@
 {/snippet}
 
 {#snippet resumen()}
-  {#if project}
+  {#if project && project.description?.trim()}
     <div class="project__cover">
       <ShowBanner accent={accentVarFor(project)} seed={project.slug} variant="strip" />
-      {#if project.description?.trim()}
-        <p class="project__about" data-testid="project-description">{project.description}</p>
-      {/if}
+      <p class="project__about" data-testid="project-description">{project.description}</p>
     </div>
   {/if}
 

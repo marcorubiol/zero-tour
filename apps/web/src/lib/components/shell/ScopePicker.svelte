@@ -49,7 +49,8 @@
   let spoken = $derived(head.company ? `${head.company}, ${what}` : what);
 
   let companyOnly = $derived(head.all && head.company && picked?.kind === 'space');
-  let words = $derived(!compact || head.words);
+  // Keep the chosen show/space legible on phones too (never an unlabeled 16px square).
+  let words = $derived(true);
   // A company's symbol (ADR-327), by the name the trigger says and by a row's space.
   let symbolByName = $derived(new Map(workspaces.map((w) => [spaceName(w.name), w.mark_url ?? null])));
   let symbolById = $derived(new Map(workspaces.map((w) => [w.id, w.mark_url ?? null])));
@@ -188,7 +189,7 @@
 </Menu>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     :global(.pick) {
       --mark-name-ink: currentColor;
       --mark-name-max: var(--scope-title-max);
@@ -220,7 +221,9 @@
     }
     @media (max-width: 47.999rem) {
       :global(.pick.pick--compact) {
+        --mark-name-max: min(44vw, 11rem);
         min-block-size: var(--shell-field-size, var(--control-size-s));
+        max-inline-size: min(56vw, 14rem);
         padding-inline: var(--space-s) var(--space-xs);
         gap: var(--space-2xs);
         border-color: var(--border-color-dark);

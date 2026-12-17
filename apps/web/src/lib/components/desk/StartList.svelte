@@ -155,7 +155,9 @@
             {:else if row.status === 'later'}
               <p class="start__fact">
                 {tr('start.later_note')} ·
-                {#if row.step !== 'team'}<button type="button" class="fact-act" onclick={() => act(row.step)}
+                {#if row.step === 'contacts' && !made?.project}<button type="button" class="fact-act" disabled
+                    >{tr('start.team_needs_project')}</button
+                  >{:else if row.step !== 'team'}<button type="button" class="fact-act" onclick={() => act(row.step)}
                     >{tr('start.do_now')}</button
                   >{:else if door}<a class="fact-act" href={door}>{tr('start.do_now')}</a
                   >{:else}<button type="button" class="fact-act" disabled>{tr('start.team_needs_project')}</button
@@ -170,7 +172,12 @@
               <button type="button" class="btn--quiet btn--s" onclick={() => markHelpSeen(startLaterKey(row.step))}
                 >{tr('start.later')}</button
               >
-              {#if row.step !== 'team'}
+              {#if row.step === 'contacts' && !made?.project}
+                <!-- Conversations hang from a show: disable until the first show exists. -->
+                <button type="button" class="btn--secondary btn--s start__act" disabled
+                  >{tr('start.team_needs_project')}</button
+                >
+              {:else if row.step !== 'team'}
                 <button
                   type="button"
                   class="{primary === row.step ? 'btn--primary' : 'btn--secondary'} btn--s start__act"

@@ -43,6 +43,6 @@
 <Dialog bind:open title={t('palette.new_task', locale)} size="m">
   <!-- Mounted per opening, so each one starts from what ⌘K brings. -->
   {#if open}
-    <TaskComposer {locale} {target} presetTitle={title} onCreated={created} />
+    <TaskComposer {locale} {target} presetTitle={title} startExpanded onCreated={created} onCancel={() => (open = false)} />
   {/if}
 </Dialog>

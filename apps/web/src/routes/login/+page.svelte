@@ -56,6 +56,12 @@
   let confirmationRequired = $state(false);
   /** recover: the request went out (the same answer for any address). */
   let recoverSent = $state(false);
+
+  // Switching mode (e.g. Sign in → Recover) starts fresh without carrying over old errors.
+  $effect(() => {
+    void mode;
+    errorMsg = '';
+  });
   /** reset: what the mail's link carried. */
   let fragmentTokens = $state<{ access_token: string; refresh_token: string } | null>(null);
   let fragmentError = $state(false);
@@ -553,6 +559,11 @@
       font-size: var(--text-xs);
       color: var(--text-faint);
       flex-wrap: wrap;
+    }
+    @media (max-width: 47.999rem) {
+      .login__foot {
+        justify-content: center;
+      }
     }
 
     /* ── right: brand promise ── */

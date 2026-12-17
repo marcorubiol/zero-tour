@@ -77,7 +77,7 @@
 </Menu>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     :global(.menu:has(> .menu-header)) {
       inline-size: min(19rem, 100vw - 2 * var(--shell-gutter));
       min-inline-size: 0;

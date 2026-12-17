@@ -136,6 +136,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      inline-size: 100%;
       min-block-size: max(var(--control-size-m), var(--touch-target));
       aspect-ratio: 1;
       padding: 0;

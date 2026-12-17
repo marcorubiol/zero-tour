@@ -104,14 +104,22 @@
   });
 
   /** After the parent's open-reset has painted: remember the fields and
-      put the caret in the first one (unless a field asked for autofocus). */
+      put the caret in the first one on pointer-fine devices (never on touch,
+      where auto-focus pops the virtual keyboard over half the screen). */
   async function settle() {
     await tick();
     if (!panelEl) return;
     snapshot = snapshotControls(panelEl);
     const active = document.activeElement;
     const autofocused = active instanceof HTMLElement && active.hasAttribute('autofocus');
-    if (!autofocused && !noAutoFocus) firstField(panelEl.querySelector<HTMLElement>('.dialog__body') ?? panelEl)?.focus();
+    const isTouch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+    if (!autofocused && !noAutoFocus && !isTouch) {
+      firstField(panelEl.querySelector<HTMLElement>('.dialog__body') ?? panelEl)?.focus();
+    } else if (!autofocused) {
+      // Keep focus inside the dialog without letting showModal() leave a
+      // heavy focus ring on the first close/back button or opening the keyboard.
+      panelEl.focus({ preventScroll: true });
+    }
   }
 
   $effect(() => {
@@ -268,6 +276,7 @@
     class="dialog__panel"
     class:dialog__panel--settling={settling}
     style:--dialog-y={dragOffset === null ? null : `${dragOffset}px`}
+    tabindex="-1"
     ontransitionend={() => (settling = false)}
     bind:this={panelEl}
     oninput={() => (touched = true)}
@@ -295,7 +304,19 @@
         onpointerup={onGrabEnd}
         onpointercancel={onGrabEnd}
       >
-        {#if title}<h2 id={titleId} class="dialog__title"><LensTitle text={title} /></h2>{/if}
+        <div class="dialog__head-row">
+          {#if title}<h2 id={titleId} class="dialog__title"><LensTitle text={title} /></h2>{/if}
+          <button
+            type="button"
+            class="dialog__close hit"
+            aria-label={t('peek.close', locale)}
+            onclick={() => void requestClose()}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        </div>
         {#if description}
           <p class="dialog__description">{description}</p>
         {/if}
@@ -326,7 +347,7 @@
 </dialog>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .dialog {
       --dialog-radius: var(--sheet-radius);
       --dialog-padding: clamp(var(--space-m), 4vw, calc(var(--space-m) + var(--space-xs)));
@@ -339,9 +360,39 @@
       box-shadow: var(--box-shadow-4);
       scroll-padding-block-start: var(--sheet-grab);
     }
+    .dialog__panel:focus {
+      outline: none;
+    }
     .dialog__header {
       gap: var(--space-xs);
       overflow-wrap: anywhere;
+    }
+    .dialog__head-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-s);
+    }
+    .dialog__close {
+      flex: none;
+      margin-inline-start: auto;
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      border-radius: var(--radius-m);
+      color: var(--text-muted);
+      transition: background var(--transition), color var(--transition);
+    }
+    @media (hover: hover) {
+      .dialog__close:hover {
+        background: var(--bg-box-hover);
+        color: var(--heading-color);
+      }
+    }
+    .dialog__close:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
     }
     .dialog__title {
       font-size: var(--text-l);
@@ -369,7 +420,11 @@
     .dialog__body > :global(.tc) {
       padding: 0;
       border: 0;
+      outline: none;
       gap: var(--space-m);
+    }
+    .dialog__body > :global(.tc:has(.tc__title:focus-visible)) {
+      outline: none;
     }
     .dialog__body :global(.tc__title) {
       font-size: max(var(--text-m), var(--text-field-min));

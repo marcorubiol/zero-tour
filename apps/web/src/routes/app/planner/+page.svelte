@@ -3947,7 +3947,7 @@
       {#if !todoMode}
         <button
           type="button"
-          class="cal__fold hit"
+          class="cal__fold cal__fold--collapse hit"
           data-testid="agenda-fold"
           aria-label={t(agendaFolded ? 'planner.agenda_unfold_label' : 'planner.agenda_fold_label', locale)}
           onclick={toggleFolded}>{t(agendaFolded ? 'planner.agenda_unfold' : 'planner.agenda_fold', locale)}</button
@@ -4354,7 +4354,10 @@
   @media (max-width: 47.999rem) {
     .cal__now,
     .cal__fold {
-      padding-inline: var(--space-xs);
+      padding-inline: var(--space-s);
+    }
+    .cal__fold--collapse {
+      display: none;
     }
     /* …and closer together, so the last ends on the rule's edge (revisión 218, 12). */
     .cal__now + .cal__now {

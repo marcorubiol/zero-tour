@@ -396,6 +396,11 @@
       field-sizing: content;
       resize: none;
     }
+    .thread--group .thread__bar textarea:focus {
+      outline: none;
+      box-shadow: none;
+      border-color: var(--heading-color);
+    }
     .thread__send {
       display: inline-grid;
       flex: none;

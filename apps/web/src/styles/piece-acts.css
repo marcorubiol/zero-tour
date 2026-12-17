@@ -17,8 +17,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-xs);
-    min-block-size: var(--piece-control);
-    padding: var(--space-xs) var(--space-m);
+    min-block-size: max(var(--control-size-m), var(--touch-target));
+    padding: var(--space-2xs) var(--space-m);
     border: 0;
     border-radius: var(--btn-border-radius);
     background: var(--surface-focus-act-lead);

@@ -447,7 +447,14 @@
       .cal__dial {
         margin-inline-end: auto;
       }
-      .cal__add, .cal__toolbar :global(.cal__kebab) {
+      .cal__add {
+        inline-size: auto;
+        block-size: var(--control-size-s);
+        padding-inline: var(--space-s);
+        white-space: nowrap;
+        align-self: center;
+      }
+      .cal__toolbar :global(.cal__kebab) {
         inline-size: var(--control-size-s);
         block-size: var(--control-size-s);
         align-self: center;
@@ -460,19 +467,15 @@
       .cal__views--lens > .cal__view {
         display: none;
       }
-      .cal__add {
-        padding-inline: 0;
-        justify-content: center;
-      }
-      .cal__add-word {
-        display: none;
-      }
     }
     @media (pointer: coarse) and (max-width: 47.999rem) {
       .cal__views .cal__view {
         min-block-size: var(--touch-target);
       }
-      .cal__add, .cal__toolbar :global(.cal__kebab) {
+      .cal__add {
+        min-block-size: var(--touch-target);
+      }
+      .cal__toolbar :global(.cal__kebab) {
         inline-size: var(--touch-target);
         block-size: var(--touch-target);
       }

@@ -247,7 +247,7 @@
             <!-- A face's room, empty: «sin reparto» is said at the names' height (revisión 228, H11). -->
             <span class="rt__head-blank avatar--2xs" aria-hidden="true"></span>
           {/if}
-          {#if h.kind !== 'group' && (h.kind !== 'show' || !h.accent)}<span class="rt__head-word fade-end" aria-hidden={h.kind === 'person' ? undefined : 'true'}>{h.word}</span>{/if}
+          {#if h.kind !== 'group'}<span class="rt__head-word fade-end" aria-hidden={h.kind === 'person' ? undefined : 'true'}>{h.word}</span>{/if}
           {#if h.kind !== 'group'}<span class="visually-hidden">{h.name}</span>{/if}
         </span>
       {/each}
@@ -825,7 +825,8 @@
        height (its own of the two on a phone, so it never runs into the name
        before it), a step in from its line (revisión 228, H11). */
     .rt__head--nocast,
-    .rt__head--guest {
+    .rt__head--guest,
+    .rt__head--show:only-of-type {
       justify-self: start;
       align-items: start;
     }
@@ -839,6 +840,14 @@
     .rt__head--nocast .rt__head-word,
     .rt__head--guest .rt__head-word {
       max-inline-size: none;
+      margin-inline-start: var(--space-2xs);
+      font-weight: 500;
+    }
+    .rt__head--show .rt__head-word {
+      max-inline-size: calc(var(--route-board-lane) * 2.2);
+    }
+    .rt__head--show:only-of-type .rt__head-word {
+      max-inline-size: min(55vw, 18rem);
       margin-inline-start: var(--space-2xs);
       font-weight: 500;
     }

@@ -178,7 +178,7 @@
           {#if timeEnd}<span class="pass__until" data-testid="pass-time-end">{timeEnd}</span>{/if}
         {:else}
           <span class="pass__date" class:pass__date--open={!timeOptional} data-testid={timeOptional ? undefined : 'pass-no-time'}
-            >{day.month}{#if dayEnd} – {dayEnd.short}{/if}{#if !timeOptional} · {t('pass.no_time', locale)}{/if}</span
+            >{day.month}{#if dayEnd} – {dayEnd.short}{/if}{#if !timeOptional}{' · '}{t('pass.no_time', locale)}{/if}</span
           >
           <span class="pass__time pass__time--date">{day.big}</span>
         {/if}

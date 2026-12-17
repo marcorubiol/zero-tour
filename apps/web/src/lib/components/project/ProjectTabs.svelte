@@ -35,6 +35,13 @@
 
   let bar = $state<HTMLElement>();
   let buttons = $state<Partial<Record<ProjectTab, HTMLElement>>>({});
+  let moreEnd = $state(false);
+
+  function measureOverflow() {
+    const el = bar;
+    if (!el) return;
+    moreEnd = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+  }
 
   function onkeydown(event: KeyboardEvent) {
     const next = projectTabByKey(active, event.key);
@@ -61,13 +68,26 @@
     if (!scroller || !el) return;
     reveal(scroller, el);
     if (typeof ResizeObserver === 'undefined') return;
-    const sizes = new ResizeObserver(() => reveal(scroller, el));
+    const sizes = new ResizeObserver(() => {
+      reveal(scroller, el);
+      measureOverflow();
+    });
+    measureOverflow();
     for (const child of scroller.children) sizes.observe(child);
+    sizes.observe(scroller);
     return () => sizes.disconnect();
   });
 </script>
 
-<div class="viewtabs ptabs" role="tablist" aria-label={label} data-testid="project-tabs" bind:this={bar}>
+<div
+  class="viewtabs ptabs"
+  class:ptabs--more-end={moreEnd}
+  role="tablist"
+  aria-label={label}
+  data-testid="project-tabs"
+  bind:this={bar}
+  onscroll={measureOverflow}
+>
   {#each tabs as tab (tab.id)}
     <button
       type="button"
@@ -101,6 +121,16 @@
       scrollbar-width: none;
       border-block-end: 0;
       box-shadow: inset 0 calc(-1 * var(--line-hairline)) 0 var(--border-color-light);
+    }
+    .ptabs--more-end {
+      mask-image: linear-gradient(to right, black calc(100% - var(--space-xl)), transparent);
+      -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--space-xl)), transparent);
+    }
+    @media (max-width: 47.999rem) {
+      .ptabs {
+        gap: var(--space-m);
+        padding-inline-end: var(--space-l);
+      }
     }
 
     .ptabs__tab {

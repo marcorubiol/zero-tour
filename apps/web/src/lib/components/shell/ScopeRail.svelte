@@ -194,7 +194,7 @@
 </aside>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .rail {
       inline-size: var(--rail-width);
       display: flex;

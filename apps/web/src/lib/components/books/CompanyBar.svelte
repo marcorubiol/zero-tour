@@ -136,6 +136,12 @@
     /* In a hand the pinned row stays one line: the companies side by side
        (they scroll if they are many), the tax id only of the one on screen. */
     @media (max-width: 47.999rem) {
+      .cbar {
+        inset-block-start: calc(var(--header-height) - 1px);
+        margin-inline: calc(-1 * var(--gutter));
+        padding-inline: var(--gutter);
+        z-index: calc(var(--z-sticky) - 2);
+      }
       .cbar__label { position: absolute; inline-size: var(--line-hairline); block-size: var(--line-hairline); margin: calc(-1 * var(--line-hairline)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .cbar__list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
       .cbar__co { flex: none; flex-wrap: nowrap; }

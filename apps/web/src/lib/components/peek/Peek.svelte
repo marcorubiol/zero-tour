@@ -563,10 +563,15 @@
       flex: none;
       display: grid;
       gap: var(--space-xs);
-      padding: var(--space-s) var(--space-l) max(var(--space-s), env(safe-area-inset-bottom));
+      padding: var(--space-xs) var(--space-l) max(var(--space-xs), env(safe-area-inset-bottom));
       background: var(--bg-light);
       color: var(--heading-color);
       border-block-start: var(--line-hairline) solid var(--border-color-light);
+    }
+    @media (max-width: 47.999rem) {
+      .peek__foot {
+        padding-inline: var(--space-m);
+      }
     }
     .peek__foot :global(.piece__act-sub),
     .peek__foot :global(.piece__icon) {
@@ -658,17 +663,17 @@
     .peek__sheet--sticky:has(.peek__tools > :global(:nth-child(3))) {
       --sheet-tools: calc(3 * var(--sheet-close) + var(--space-m));
     }
-    .peek__sheet--sticky .peek__grab {
+    .peek__sheet--sticky > .peek__grab {
       z-index: 5;
       block-size: var(--sheet-chrome-top);
       align-items: start;
       background: transparent;
     }
-    .peek__sheet--sticky .peek__grip {
+    .peek__sheet--sticky > .peek__grab > .peek__grip {
       margin-block-start: calc((var(--sheet-chrome-top) - var(--sheet-grab)) / 2);
       color: color-mix(in oklch, var(--text-color) 28%, transparent);
     }
-    .peek__sheet--sticky .peek__head {
+    .peek__sheet--sticky > .peek__head {
       position: absolute;
       inset-block-start: var(--sheet-chrome-top);
       inset-inline: 0;
@@ -677,12 +682,12 @@
       padding: 0 var(--space-m);
       pointer-events: none;
     }
-    .peek__sheet--sticky .peek__back,
-    .peek__sheet--sticky .peek__tools {
+    .peek__sheet--sticky > .peek__head .peek__back,
+    .peek__sheet--sticky > .peek__head .peek__tools {
       pointer-events: auto;
       gap: var(--space-2xs);
     }
-    .peek__sheet--sticky .peek__back {
+    .peek__sheet--sticky > .peek__head .peek__back {
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-circle);
       background: var(--bg-ultra-light);
@@ -690,15 +695,15 @@
       font-size: var(--text-s);
       font-weight: 500;
     }
-    .peek__sheet--sticky .peek__full {
+    .peek__sheet--sticky > .peek__head .peek__full {
       text-decoration: none;
     }
-    .peek__sheet--sticky .peek__full svg {
+    .peek__sheet--sticky > .peek__head .peek__full svg {
       inline-size: 1em;
       block-size: 1em;
       font-size: var(--text-l);
     }
-    .peek__sheet--sticky .peek__body {
+    .peek__sheet--sticky > .peek__body {
       padding: 0 var(--sheet-pad) var(--space-l);
       scroll-padding-block-start: 10rem; /* sticky event header */
       --ficha-bleed-inline: var(--sheet-pad);
@@ -706,28 +711,28 @@
       --ficha-chrome-top: var(--sheet-chrome-top);
       --ficha-top-end: var(--sheet-tools);
     }
-    .peek__sheet--sticky:has(.peek__back) .peek__body {
+    .peek__sheet--sticky:has(> .peek__head .peek__back) > .peek__body {
       --ficha-chrome-row: calc(var(--sheet-close) + var(--space-xs));
       --ficha-top-end: var(--sheet-pad);
     }
-    .peek__sheet--sticky .peek__foot {
+    .peek__sheet--sticky > .peek__foot {
       padding-inline: var(--sheet-pad);
       background: var(--bg-ultra-light);
       --surface-focus-act: var(--bg-box);
     }
-    .peek__sheet--sticky .peek__content {
+    .peek__sheet--sticky > .peek__body > .peek__content {
       overflow-anchor: none;
       gap: 0;
     }
-    .peek__sheet--sticky .peek__tools .peek__x,
-    .peek__sheet--sticky .peek__tools :global(.peek__x) {
+    .peek__sheet--sticky > .peek__head .peek__tools .peek__x,
+    .peek__sheet--sticky > .peek__head .peek__tools :global(.peek__x) {
       background: transparent;
       color: var(--heading-color);
       border-radius: var(--radius-m);
     }
     @media (hover: hover) {
-      .peek__sheet--sticky .peek__tools .peek__x:hover,
-      .peek__sheet--sticky .peek__tools :global(.peek__x:hover) {
+      .peek__sheet--sticky > .peek__head .peek__tools .peek__x:hover,
+      .peek__sheet--sticky > .peek__head .peek__tools :global(.peek__x:hover) {
         background: var(--bg-box-hover);
       }
     }

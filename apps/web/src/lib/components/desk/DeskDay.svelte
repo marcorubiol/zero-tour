@@ -759,10 +759,10 @@
     if (!online) return d === today ? t('pocket.offline', locale, { time }) : t('pocket.offline_day', locale, { day, time });
     return d === today ? t('ahora.fresh', locale, { time }) : t('ahora.fresh_day', locale, { day, time });
   });
-  /* «Guardado para sin red» (G5): on a day of travel, a gig or a hotel, once
-     the day is kept on the device. One quiet word, where the freshness goes. */
+  /* «Guardado para sin red» (G5): only on an active today gig or tonight's
+     hotel, never cluttering a quiet/tomorrow preview card while online. */
   let pocketed = $derived(
-    online && !fresh && deviceCacheActive() && Boolean(gig || stay.tonight || tomorrowRows.length > 0 || agenda?.points.some((p) => p.what.of === 'stage')),
+    online && !fresh && deviceCacheActive() && viewingToday && Boolean(gig || stay.tonight),
   );
 
   /* THE WEATHER WHEN IT CHANGES SOMETHING (216, ADR-335): one line, only
@@ -1349,7 +1349,7 @@
   {:else if key === 'eat'}
     <svg class="piece__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v3.8a2.25 2.25 0 0 0 4.5 0V2M4.25 2v12M12.9 14V2C11 2.8 10 5 10 8.5h2.9" /></svg>
   {:else if key === 'board'}
-    <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5H3.2A1.2 1.2 0 0 0 2 4.7v8.1A1.2 1.2 0 0 0 3.2 14h9.6a1.2 1.2 0 0 0 1.2-1.2V4.7a1.2 1.2 0 0 0-1.2-1.2H11M5 8h6M5 11h4" /><circle cx="8" cy="3.5" r="1.5" /></svg>
+    <svg class="piece__icon piece__icon--chat" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.2A1.7 1.7 0 0 1 4.2 2.5h7.6a1.7 1.7 0 0 1 1.7 1.7v5.6a1.7 1.7 0 0 1-1.7 1.7H6.6L3.4 14v-2.5H4.2a1.7 1.7 0 0 1-1.7-1.7V4.2Z" /><path d="M5.5 6h5M5.5 8.5h3.2" /></svg>
   {:else if key === 'ticket'}
     <svg class="piece__icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v1.7a1.8 1.8 0 0 0 0 3.6v1.7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.8a1.8 1.8 0 0 0 0-3.6V4.5a1 1 0 0 1 1-1Z" /><path d="M10 3.7V5M10 7.7v.6M10 11v1.3" stroke-width="1.25" /></svg>
   {:else if key === 'sheet'}
@@ -1924,9 +1924,10 @@
                 ><span class:guess={nextPlace.held}>{nextPlace.text}</span></svelte:element
               >
             </div>
-            {#if nextVenue || nextStop || next.at}
+            {@const distinctNextVenue = nextVenue && nextVenue !== nextPlace.text ? nextVenue : ''}
+            {#if distinctNextVenue || nextStop || next.at}
               <div class="piece__poster-meta">
-                {#if nextVenue}<p class="piece__poster-venue">{nextVenue}</p>{/if}
+                {#if distinctNextVenue}<p class="piece__poster-venue">{distinctNextVenue}</p>{/if}
                 {#if nextStop || next.at}
                   <p class="piece__poster-time">
                     {#if nextStop}<strong>{t('desk.you_at', locale, { time: hour(nextStop.at, next.ref.tz) })}</strong>{:else if next.at}<strong>{hour(next.at, next.ref.tz)}</strong>{/if}
@@ -1998,7 +1999,9 @@
               {/if}
             </nav>
           {/if}
-          {@render tomorrow(Boolean(count && count.days === 1))}
+          {#if !(count && count.days === 1 && tomorrowRows.length === 1 && next?.at)}
+            {@render tomorrow(Boolean(count && count.days === 1))}
+          {/if}
         </div>
       </ShowBanner>
     </div>
@@ -2083,7 +2086,7 @@
 {/if}
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .quiet {
       container-type: inline-size;
       overflow-wrap: anywhere;

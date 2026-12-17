@@ -772,12 +772,26 @@
     const vv = window.visualViewport;
     if (!vv) return;
     const root = document.documentElement;
-    let last = -1;
+    let lastInset = -1;
+    let lastH = -1;
+    let lastTop = -1;
     const measure = () => {
-      const inset = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      if (inset === last) return;
-      last = inset;
-      root.style.setProperty('--keyboard-inset', `${inset}px`);
+      const zoomed = vv.scale > 1.01;
+      const inset = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height));
+      const vh = Math.round(vv.height);
+      const top = zoomed ? 0 : Math.max(0, Math.round(vv.offsetTop));
+      if (inset !== lastInset) {
+        lastInset = inset;
+        root.style.setProperty('--keyboard-inset', `${inset}px`);
+      }
+      if (vh !== lastH) {
+        lastH = vh;
+        root.style.setProperty('--vv-height', `${vh}px`);
+      }
+      if (top !== lastTop) {
+        lastTop = top;
+        root.style.setProperty('--vv-top', `${top}px`);
+      }
     };
     measure();
     vv.addEventListener('resize', measure);
@@ -786,6 +800,8 @@
       vv.removeEventListener('resize', measure);
       vv.removeEventListener('scroll', measure);
       root.style.removeProperty('--keyboard-inset');
+      root.style.removeProperty('--vv-height');
+      root.style.removeProperty('--vv-top');
     };
   });
 

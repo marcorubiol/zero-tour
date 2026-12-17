@@ -316,12 +316,19 @@
       }
     }
     @media (max-width: 47.999rem) {
-      /* The paper stays the window's height; what is in it ends over the
-         keyboard (--keyboard-inset, the frame's measure), so the field to
-         write in is never under it. */
+      /* On iOS Safari, opening the virtual keyboard shrinks visualViewport
+         (`--vv-height`) and scrolls it down (`--vv-top`). Pinning the sheet to
+         the visual viewport keeps the chat header visible at the top and the
+         composer flush above the keyboard with zero blank gap. */
+      :global(.dialog:has(> .dialog__panel > .dialog__body > .team-chat)) {
+        align-items: flex-start;
+        padding-block-start: max(var(--dialog-gutter), var(--vv-top, 0px));
+        padding-block-end: 0;
+      }
       :global(.dialog__panel:has(> .dialog__body > .team-chat)) {
-        block-size: calc(100dvh - var(--dialog-gutter));
-        padding-block-end: var(--keyboard-inset, 0px);
+        block-size: calc(var(--vv-height, 100dvh) - var(--dialog-gutter));
+        max-block-size: calc(var(--vv-height, 100dvh) - var(--dialog-gutter));
+        padding-block-end: 0;
       }
       /* The grip sits on the chat's own bar: no gap to give back. */
       :global(.dialog__panel:has(> .dialog__body > .team-chat) > .dialog__grab) {

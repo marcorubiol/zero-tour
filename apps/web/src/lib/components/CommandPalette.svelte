@@ -451,7 +451,7 @@
     token: `c:${c.kind}`,
     kind: 'create',
     name: t(CREATE_LABEL_KEYS[c.kind], locale),
-    path: c.title ? `«${c.title}»` : descriptions[c.kind] ?? '',
+    path: c.title ? (locale === 'en' ? `"${c.title}"` : `«${c.title}»`) : descriptions[c.kind] ?? '',
     drill: null,
     create: c,
   });
@@ -521,8 +521,8 @@
       const found = (rows: typeof finds.contacts): Row[] =>
         rows.map((f) => ({ token: f.token, kind: f.kind, name: f.name, path: f.path, drill: null, href: f.href, peek: f.peek, stale: findStale }));
       const contacts = found(finds.contacts);
-      // The team is empty but a contact matched: «nobody yet» would read as
-      // the search failing, which is the bug this group exists to fix.
+      // During a search, never clutter results with a "nobody on a cast" notice
+      // when the user is looking for venues, cities, shows or performances.
       const peopleNote =
         persons.length > 0 || contacts.length > 0
           ? undefined
@@ -530,9 +530,7 @@
             ? t('palette.team_loading', locale)
             : $teamQuery.data?.absent
               ? t('palette.team_absent', locale)
-              : people.length === 0
-                ? t('palette.team_empty', locale)
-                : undefined;
+              : undefined;
       return (
         [
           { key: 'space', header: t('picker.spaces', locale), rows: spaces },
@@ -1225,7 +1223,7 @@
 {/if}
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .cmdk__icon {
       --chat-mono: var(--glyph);
       flex: none;
@@ -1580,12 +1578,17 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
+      gap: var(--space-2xs);
       font-weight: 500;
       color: var(--heading-color);
     }
     .cmdk__foot-new button {
       color: inherit;
       min-inline-size: var(--touch-target);
+      padding-inline: var(--space-xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-s);
+      background: var(--bg-ultra-light);
     }
     @media (hover: hover) and (pointer: fine) {
       .cmdk__row:not(.cmdk__row--on, :hover, :focus-within) .cmdk__aside {
@@ -1622,16 +1625,17 @@
         display: block;
       }
     }
-    /* The search field rests over the phone keyboard (ADR-305). */
+    /* The search field rests over the phone keyboard (ADR-305), flush to the
+       bottom edge so no floating gap exposes content underneath. */
     @media (max-width: 47.999rem) {
       .cmdk__scrim {
-        --bottom: max(var(--keyboard-inset, 0px), var(--lensbar-block));
+        --bottom: var(--keyboard-inset, 0px);
         align-items: flex-end;
         padding: var(--space-s) 0 var(--bottom);
       }
       .cmdk {
         inline-size: 100%;
-        max-block-size: calc(100dvh - var(--bottom) - var(--space-s));
+        max-block-size: calc(var(--vv-height, 100dvh) - var(--space-s));
         border-end-start-radius: 0;
         border-end-end-radius: 0;
       }
@@ -1641,7 +1645,7 @@
       .cmdk__search {
         order: 1;
         border: 0;
-        padding-block: var(--space-xs) var(--space-s);
+        padding-block: var(--space-xs) max(var(--space-s), env(safe-area-inset-bottom));
         background: var(--dialog-paper);
       }
       .cmdk__field {

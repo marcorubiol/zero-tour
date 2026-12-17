@@ -183,7 +183,7 @@
 </div>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .cast {
       display: flex;
       flex-direction: column;

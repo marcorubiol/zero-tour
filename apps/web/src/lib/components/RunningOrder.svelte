@@ -1607,8 +1607,19 @@
     .ro__ask-row {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-s) var(--space-m);
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .ro__ask .hours__in--clock {
+      inline-size: 6.5rem;
+      min-block-size: max(var(--control-size-m), var(--touch-target));
+      padding: var(--space-xs) var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+    }
+    .ro__ask .hours__in--clock:focus {
+      border-color: var(--heading-color);
     }
     .ro__ask-go {
       min-block-size: var(--touch-target);

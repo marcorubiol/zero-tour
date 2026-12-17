@@ -184,7 +184,7 @@
     const id = activeLine?.id ?? null;
     return {
       queryKey: ['line-performances', id] as const,
-      enabled: id !== null && isTour,
+      enabled: id !== null && (isTour || isBooking),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         fetchJSON<{ items: LinePerf[] }>(
           `/api/performances?line_id=${id}&status=any&limit=200`,
@@ -343,8 +343,10 @@
       <p class="line-detail__stats">
         <span class="line-detail__stat"><b class:figure--zero={st.total === 0}>{st.total}</b> {t(st.total === 1 ? 'line.stat_conversations_one' : 'line.stat_conversations', locale)}</span>
         {#if st.byBolo}
-          <span class="line-detail__stat"><b class:figure--zero={st.byBolo.option === 0}>{st.byBolo.option}</b> {t(st.byBolo.option === 1 ? 'line.stat_holds_one' : 'line.stat_holds', locale)}</span>
-          <span class="line-detail__stat"><b class:figure--zero={st.byBolo.firm === 0}>{st.byBolo.firm}</b> {t(st.byBolo.firm === 1 ? 'line.stat_confirmed_one' : 'line.stat_confirmed', locale)}</span>
+          {@const holdsCount = Math.max(st.byBolo.option, tourStats.holds)}
+          {@const firmCount = Math.max(st.byBolo.firm, tourStats.confirmed)}
+          <span class="line-detail__stat"><b class:figure--zero={holdsCount === 0}>{holdsCount}</b> {t(holdsCount === 1 ? 'line.stat_holds_one' : 'line.stat_holds', locale)}</span>
+          <span class="line-detail__stat"><b class:figure--zero={firmCount === 0}>{firmCount}</b> {t(firmCount === 1 ? 'line.stat_confirmed_one' : 'line.stat_confirmed', locale)}</span>
         {/if}
         {#if overdue > 0}
           <span class="line-detail__stat line-detail__stat--danger"

@@ -155,8 +155,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--space-s);
-      padding: var(--space-s) var(--space-m);
+      gap: var(--space-xs) var(--space-s);
+      padding: var(--space-xs) var(--space-s);
       border-radius: var(--radius-l);
       background: var(--bg-light);
     }

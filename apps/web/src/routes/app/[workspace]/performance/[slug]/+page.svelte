@@ -69,7 +69,7 @@
 {/if}
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     /* Match the unlayered shell layout. The wall also leaves the navigation
        out of the tab order instead of covering it with a fixed panel. */
     :global(.shell:has(.sheet-output--wall) > :not(main)),

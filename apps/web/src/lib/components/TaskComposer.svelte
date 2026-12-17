@@ -48,6 +48,10 @@
     invalidateKeys?: readonly (readonly unknown[])[];
     /** host hook after a create (e.g. the Desk out-of-scope toast) */
     onCreated?: (task: TaskItem) => void;
+    /** Optional cancel callback (e.g. inside CreateTaskDialog). */
+    onCancel?: () => void;
+    /** Start with full controls visible (used inside dedicated dialogs on touch devices). */
+    startExpanded?: boolean;
     /** The title it opens with (typed in ⌘K); read once, at mount. */
     presetTitle?: string;
   }
@@ -59,6 +63,8 @@
     conversations = [],
     invalidateKeys = [],
     onCreated,
+    onCancel,
+    startExpanded = false,
     presetTitle = '',
   }: Props = $props();
 
@@ -91,7 +97,7 @@
   // Disclosure is LATCHED (opened on focus, not collapsed on input blur) so a
   // click into the picker or a date field never unmounts the control under the
   // pointer. It closes only on save, or an outside click with nothing typed.
-  let expanded = $state(false);
+  let expanded = $state(untrack(() => startExpanded));
   let pickerOpen = $state(false);
   let formEl = $state<HTMLFormElement | null>(null);
   let whereEl = $state<HTMLDivElement | null>(null);
@@ -187,7 +193,7 @@
     function onDown(e: MouseEvent) {
       const target = e.target as Node;
       if (pickerOpen && whereEl && !whereEl.contains(target)) pickerOpen = false;
-      if (formEl && !formEl.contains(target) && !dirty) {
+      if (formEl && !formEl.contains(target) && !dirty && !startExpanded) {
         expanded = false;
         pickerOpen = false;
       }
@@ -289,6 +295,12 @@
       {:else}
         <button type="button" class="btn--secondary btn--s" onclick={() => (showNote = true)}>
           + {t('composer.note', locale)}
+        </button>
+      {/if}
+
+      {#if onCancel}
+        <button type="button" class="btn--quiet btn--s" onclick={onCancel}>
+          {t('create.cancel', locale)}
         </button>
       {/if}
 

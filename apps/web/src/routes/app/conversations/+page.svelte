@@ -1273,7 +1273,7 @@
                   >
                 {/if}
               {:else}
-                {#if dueCount === 0}<p class="conversations__rest-big">{t('chat.pane_calm', locale)}</p>{/if}
+                {#if dueCount === 0 && (activeStage !== 'to_write' || (stageCounts?.to_write.count ?? 0) === 0)}<p class="conversations__rest-big">{t('chat.pane_calm', locale)}</p>{/if}
                 <p class="conversations__rest-sub">{t('chat.pick_one', locale)}</p>
               {/if}
             </div>
@@ -1489,8 +1489,7 @@
        Picking there (from «Nuevo envío»), the bar says «Dejar de seleccionar»: the head's
        long button pushed «+» out of the margin (revisión 28-11). */
     @media (max-width: 47.999rem) {
-      .conversations__pick-door,
-      .conversations__add-long {
+      .conversations__pick-door {
         display: none;
       }
       .conversations .conversations__add-short {

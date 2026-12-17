@@ -117,7 +117,7 @@
 </article>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     /* The page is rendered inside .workspace-shell__content (which already
        paints background + outer padding). We just need a centred article
        with a sensible reading measure. */

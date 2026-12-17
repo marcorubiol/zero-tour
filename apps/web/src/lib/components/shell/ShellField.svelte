@@ -41,7 +41,7 @@
 </search>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     /* The field's frame: a soft capsule. Its height
        is the frame's (`--shell-field-size`, the /app layout), its width the
        cell's. One line, always: what does not fit ellipsizes. */
@@ -49,9 +49,11 @@
       --field-glass: 0.875rem;
       position: relative;
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
       gap: var(--space-s);
       min-inline-size: 0;
+      overflow: hidden;
       block-size: var(--shell-field-size, auto);
       padding-block: var(--space-xs);
       padding-inline: var(--space-m) var(--space-s);
@@ -84,6 +86,8 @@
       align-items: center;
       gap: var(--space-s);
       min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow: hidden;
       padding: 0;
       border: 0;
       background: none;

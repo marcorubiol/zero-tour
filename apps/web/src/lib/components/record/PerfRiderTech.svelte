@@ -46,8 +46,14 @@
   let overrides = $derived<RiderOverrides>($riderQuery.data?.overrides ?? {});
   let rider = $derived(effectiveRider(master, overrides));
   let varied = $derived(Object.keys(overrides).length > 0);
+  let hasContent = $derived(
+    rider.backline.length > 0 ||
+      rider.input_list.length > 0 ||
+      Boolean(master?.stage_plot_path || overrides.stage_plot_note),
+  );
 
   let editing = $state(false);
+  let visible = $derived(canEdit || editing || $riderQuery.isPending || $riderQuery.isError || hasContent);
   let eBackline = $state<BacklineDraft[]>([]);
   let eInputs = $state<InputDraft[]>([]);
   let eNote = $state('');
@@ -88,6 +94,7 @@
   }
 </script>
 
+{#if visible}
 <section class="prt" aria-label={t('rider_tech.title', locale)} data-testid="perf-rider-tech">
   <div class="prt__bar">
     <h3 class="block-title block-title--s">{t('rider_tech.title', locale)}</h3>
@@ -130,6 +137,7 @@
     />
   {/if}
 </section>
+{/if}
 
 <style>
   @layer components {

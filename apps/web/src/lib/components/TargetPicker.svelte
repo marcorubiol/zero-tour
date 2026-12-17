@@ -397,7 +397,7 @@
 </div>
 
 <style>
-  @layer components.overrides {
+  @layer components-overrides {
     .tp {
       --glyph: 1.5rem; /* same tile as the scope picker */
       --mark-name-ink: currentColor;
