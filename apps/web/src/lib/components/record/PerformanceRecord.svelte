@@ -2363,7 +2363,7 @@
           {#if boardView?.bolo}
             <button
               type="button"
-              class="piece__chat"
+              class="piece__chat piece__chat--labeled"
               class:piece__chat--unread={boardNew > 0}
               aria-haspopup="dialog"
               aria-label={boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : t('pass.talk', locale)}
@@ -2372,6 +2372,7 @@
               onclick={() => (talkOpen = true)}
             >
               <span class="piece__icon piece__icon--chat" aria-hidden="true"></span>
+              <span class="piece__chat-word">{t('threads.team', locale)}</span>
               {#if boardNew > 0}<span class="piece__chat-n" data-testid="pass-talk-count">{boardNew}</span>{/if}
             </button>
           {/if}
@@ -2502,6 +2503,7 @@
             conversation={withWhom}
             onboard={boardView?.bolo ? (msgId) => { talkHighlight = msgId ?? null; talkOpen = true; } : null}
             onvenue={venueChat && boardView?.bolo ? () => { talkTab = 'venue'; talkOpen = true; } : null}
+            inlineCompose
             {locale}
           />
         </section>
@@ -3332,6 +3334,17 @@
       min-block-size: max(var(--touch-target), var(--control-size-s));
       color: var(--heading-color);
       background: var(--bg-light);
+      border: var(--line-hairline) solid var(--border-color-light);
+    }
+    .perf__actions :global(.piece__chat--labeled) {
+      gap: var(--space-xs);
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-l);
+      font-size: var(--text-s);
+      font-weight: 500;
+    }
+    .perf__actions :global(.piece__chat-word) {
+      line-height: 1;
     }
     .perf__share {
       margin-inline-start: auto;
@@ -3482,6 +3495,10 @@
       .perf__actions :global(.piece__act .piece__big-word) {
         white-space: normal;
         overflow-wrap: anywhere;
+      }
+      .perf__actions :global(.piece__chat--labeled) {
+        padding-inline: var(--space-xs);
+        gap: var(--space-2xs);
       }
       .perf__share {
         inline-size: 100%;

@@ -120,8 +120,8 @@ test.describe('el tablón del bolo (ADR-106)', () => {
     await expect(group.getByTestId('chat-archive-bar')).toHaveCount(0);
     const general = group.locator('article[data-facet="general"]');
     await expect(general.locator('.thread__compose textarea')).toBeVisible();
-    // La hoja no enfoca el compositor al abrir, para no levantar el teclado móvil.
-    await expect(general.locator('.thread__compose textarea')).not.toBeFocused();
+    // En escritorio (pointer: fine) la hoja enfoca el compositor al abrir para escribir en 1 clic.
+    await expect(general.locator('.thread__compose textarea')).toBeFocused();
     // La garantía de audiencia y exclusión de sala va en la cabecera.
     await expect(group.getByTestId('group-outside')).toContainText(/\d/);
 

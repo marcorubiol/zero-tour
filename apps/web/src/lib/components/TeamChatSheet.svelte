@@ -107,7 +107,7 @@
   const close = () => (open = false);
 </script>
 
-<Dialog bind:open title={t('threads.team', locale)} size="l" keepsDraft noAutoFocus>
+<Dialog bind:open title={t('threads.team', locale)} size="l" keepsDraft noAutoFocus={Boolean(highlightMessageId)}>
   {#if open}
     <div class="team-chat" data-testid="team-chat-sheet">
       {#if venue}
@@ -156,6 +156,7 @@
           {going}
           {highlightMessageId}
           infoExtra={info}
+          autofocus={open && tab === 'team' && !highlightMessageId}
           {locale}
           onclose={venue ? undefined : close}
         />
@@ -170,7 +171,7 @@
           hidden={tab !== 'venue'}
         >
           {#if Venue}
-            <Venue {workspaceSlug} slug={venue.slug} inSheet />
+            <Venue {workspaceSlug} slug={venue.slug} inSheet autofocus={open && tab === 'venue'} />
           {:else}
             <div class="team-chat__status">
               <h3 class="block-title block-title--s">{t('ficha.talk_with_venue', locale, { venue: venue.name })}</h3>

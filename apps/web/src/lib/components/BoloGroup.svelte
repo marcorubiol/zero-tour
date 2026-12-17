@@ -90,6 +90,8 @@
     /** Lo que la ficha deja en Info, encima de quién lo lee (ADR-344 § 8: el
         equipo de este bolo, en el móvil de la ficha de hoy). */
     infoExtra?: Snippet;
+    /** Auto-focus the message composer on pointer-fine (desktop) devices. */
+    autofocus?: boolean;
   }
 
   let {
@@ -105,6 +107,7 @@
     locale: localeProp,
     onclose,
     infoExtra,
+    autofocus = false,
   }: Props = $props();
 
   const appLang = appLocale();
@@ -629,6 +632,7 @@
           {venue}
           {readonly}
           highlightMessageId={highlightedId}
+          autofocus={autofocus || frame === 'peek'}
           readsInHead={frame !== 'page'}
           {locale}
           onchange={refresh}

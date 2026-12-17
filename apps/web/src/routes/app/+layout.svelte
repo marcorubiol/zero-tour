@@ -720,6 +720,8 @@
     deal: lazy(() => import('$lib/components/create/CreateDealDialog.svelte')),
     call: lazy(() => import('$lib/components/CallLogDialog.svelte')),
     note: lazy(() => import('$lib/components/create/CreateNoteDialog.svelte')),
+    editProject: lazy(() => import('$lib/components/EditProjectDialog.svelte')),
+    editWorkspace: lazy(() => import('$lib/components/EditWorkspaceDialog.svelte')),
   };
   $effect(() => {
     if (paletteOpen) void palette.load();
@@ -736,7 +738,45 @@
     if (creation.dealOpen) void dialogs.deal.load();
     if (creation.callOpen) void dialogs.call.load();
     if (creation.noteOpen) void dialogs.note.load();
+    if (creation.editProjectOpen) void dialogs.editProject.load();
+    if (creation.editWorkspaceOpen) void dialogs.editWorkspace.load();
   });
+  let editingProject = $derived.by(() => {
+    const id = creation.editProjectId;
+    if (!id) return null;
+    const raw = ($projectsQuery.data?.items ?? []).find((p) => p.id === id);
+    if (!raw) return null;
+    return {
+      id: raw.id,
+      slug: raw.slug,
+      name: raw.name,
+      description: raw.description ?? null,
+      accent: raw.accent ?? null,
+      initials: raw.initials ?? null,
+      icon: raw.icon ?? null,
+      mark_mode: raw.mark_mode ?? null,
+      mark_url: raw.mark_url ?? null,
+      mark_style: raw.mark_style ?? null,
+      outdoor: Boolean(raw.outdoor),
+      workspace_id: raw.workspace_id,
+      preparation: raw.preparation,
+    };
+  });
+  let editingProjectSiblings = $derived.by(() => {
+    if (!editingProject) return [];
+    return ($projectsQuery.data?.items ?? [])
+      .filter((p) => p.workspace_id === editingProject.workspace_id && p.id !== editingProject.id)
+      .map((p) => ({
+        id: p.id,
+        initials: p.initials,
+        slug: p.slug,
+        name: p.name,
+        accent: p.accent,
+      }));
+  });
+  let editingWorkspace = $derived(
+    creation.editWorkspaceId ? (wsItems.find((w) => w.id === creation.editWorkspaceId) ?? null) : null,
+  );
   // A dialog of adding closes, from any door: what a space has (Hoy's start
   // list, the empties of the Planner, tarea 137) is read again, so a step
   // crosses itself out wherever the thing was made.
@@ -1259,6 +1299,19 @@
       body={creation.note.body}
       day={creation.note.day}
       workspaceId={createPresets.workspaceId}
+    />
+  {/if}
+  {#if dialogs.editProject.component}
+    <dialogs.editProject.component
+      bind:open={creation.editProjectOpen}
+      project={editingProject}
+      siblings={editingProjectSiblings}
+    />
+  {/if}
+  {#if dialogs.editWorkspace.component}
+    <dialogs.editWorkspace.component
+      bind:open={creation.editWorkspaceOpen}
+      workspace={editingWorkspace}
     />
   {/if}
 {/if}

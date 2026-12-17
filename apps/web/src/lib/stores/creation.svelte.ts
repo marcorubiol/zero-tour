@@ -72,6 +72,8 @@ class CreationStore {
   dealOpen = $state(false);
   callOpen = $state(false);
   noteOpen = $state(false);
+  editProjectOpen = $state(false);
+  editWorkspaceOpen = $state(false);
 
   /** Presets consumed by the dialogs when opening from a scoped surface. */
   lineWorkspaceId = $state<string | null>(null);
@@ -99,6 +101,9 @@ class CreationStore {
   callSearch = $state('');
   /** The note's text and its day (YYYY-MM-DD). */
   note = $state<{ body: string; day: string | null }>({ body: '', day: null });
+  /** Which show or company is open in the global quick-edit dialog. */
+  editProjectId = $state<string | null>(null);
+  editWorkspaceId = $state<string | null>(null);
 
   /** Raw: a page's getters must stay getters, not a proxy's snapshot. */
   eventHost = $state.raw<EventHost | null>(null);
@@ -185,6 +190,18 @@ class CreationStore {
     this.noteOpen = true;
   }
 
+  /** Quick-edit any show from the rail, /app/projects, or ⌘K without leaving the current lens. */
+  openEditProject(projectId: string) {
+    this.editProjectId = projectId;
+    this.editProjectOpen = true;
+  }
+
+  /** Quick-edit any company from ScopePicker, /app/projects, or ⌘K without leaving the current lens. */
+  openEditWorkspace(workspaceId: string) {
+    this.editWorkspaceId = workspaceId;
+    this.editWorkspaceOpen = true;
+  }
+
   /** A page lends its day while mounted; the returned function takes it back. */
   hostEvents(host: EventHost): () => void {
     this.eventHost = host;
@@ -204,4 +221,9 @@ export function provideCreation(): CreationStore {
 
 export function useCreation(): CreationStore {
   return getContext<CreationStore>(KEY);
+}
+
+/** Optional variant for components that also render in standalone unit tests without the shell. */
+export function tryUseCreation(): CreationStore | undefined {
+  return getContext<CreationStore | undefined>(KEY);
 }

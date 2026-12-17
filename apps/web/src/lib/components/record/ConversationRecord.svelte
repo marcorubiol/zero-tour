@@ -120,9 +120,11 @@
     /** In the team chat's sheet, its venue tab (ADR-345 § 2): only the
         thread and its field; the tab already says who it is with. */
     inSheet?: boolean;
+    /** Auto-focus the composer on pointer-fine desktop when opened. */
+    autofocus?: boolean;
   }
 
-  let { workspaceSlug, slug, inPeek = false, onclose, inSheet = false }: Props = $props();
+  let { workspaceSlug, slug, inPeek = false, onclose, inSheet = false, autofocus = false }: Props = $props();
   /** Inside a scroller of its own (the vistazo, the sheet), not the page. */
   let within = $derived(inPeek || inSheet);
   setRecordSpace(() => workspaceSlug);
@@ -943,6 +945,7 @@
             mail={$mailQuery.data}
             {replyTo}
             {locale}
+            autofocus={autofocus || inPeek}
             onsent={afterSent}
           />
           {/key}

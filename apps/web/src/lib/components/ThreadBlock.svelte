@@ -136,8 +136,14 @@
   // ── escribir ───────────────────────────────────────────────────────────
   let body = $state('');
   let composer = $state<HTMLTextAreaElement>();
+  /**
+   * En un grupo, como en una app de mensajería: con teclado, Intro envía y
+   * Mayús+Intro salta de línea; en una pantalla táctil Intro salta de línea y
+   * envía el botón. En el tablón, ⌘/Ctrl+Intro.
+   */
+  let isTouch = $derived(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
   $effect(() => {
-    if (autofocus) composer?.focus();
+    if (autofocus && !isTouch && composer) composer.focus({ preventScroll: true });
   });
   let aboutPerf = $state('');
   let perfOptions = $derived(performanceOptions(performances, locale, tz));
@@ -151,13 +157,6 @@
     },
     onError: (err) => messageFailed(err, 'threads.not_sent', locale),
   });
-
-  /**
-   * En un grupo, como en una app de mensajería: con teclado, Intro envía y
-   * Mayús+Intro salta de línea; en una pantalla táctil Intro salta de línea y
-   * envía el botón. En el tablón, ⌘/Ctrl+Intro.
-   */
-  let isTouch = $derived(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
 
   function onKey(e: KeyboardEvent) {
     if (look === 'group' && !isTouch && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {

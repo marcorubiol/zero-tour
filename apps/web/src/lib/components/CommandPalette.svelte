@@ -55,6 +55,8 @@
   import type { PeekTarget } from '$lib/peek';
   import { appLocale, LOCALE_TAG, t, tradeFor } from '$lib/i18n';
   import { spaceName } from '$lib/utils/identity';
+  import { managesSpaceIn } from '$lib/workspace-role';
+  import { tryUseCreation } from '$lib/stores/creation.svelte';
   import { lineKindLabel } from '$lib/utils/line-kind';
   import IdentityMark from './IdentityMark.svelte';
   import ScopeGlyph from '$lib/components/ScopeGlyph.svelte';
@@ -76,6 +78,7 @@
   const locale = appLocale();
   const localeTag = LOCALE_TAG[locale];
   const viewerTz = viewerTimeZone();
+  const creation = tryUseCreation();
   /** Hoy, en el huso del lector. `parseDayQuery` es puro y lo exige inyectado. */
   let todayIso = $derived(dayKeyInTz(new Date().toISOString(), viewerTz));
 
@@ -149,6 +152,7 @@
   const linesQuery = createQuery(allLinesQueryOptions());
 
   let workspaces = $derived(($workspacesQuery.data?.items ?? []) as NavWorkspace[]);
+  let workspaceBySlug = $derived(new Map(workspaces.map((w) => [w.slug, w])));
   let projectIndex = $derived(buildProjectIndex(workspaces, $projectsQuery.data?.items ?? []));
   let lineIndex = $derived(buildLineIndex(workspaces, $linesQuery.data?.items ?? []));
 
@@ -1200,6 +1204,24 @@
                     <span class="visually-hidden">{t('palette.added', locale)}</span>
                   {/if}
                 </button>
+                {#if mode === 'search' && creation}
+                  {@const editProjectId = r.kind === 'project' && r.project?.canEdit ? r.project.id : null}
+                  {@const editSpace = r.kind === 'space' ? workspaceBySlug.get(parsePin(r.token).key) : null}
+                  {@const editSpaceId = editSpace && managesSpaceIn(editSpace) ? editSpace.id : null}
+                  {#if editProjectId || editSpaceId}
+                    <button
+                      type="button"
+                      class="cmdk__aside"
+                      aria-label={editProjectId ? `${t('project.edit_title', locale)}: ${r.name}` : `${t('workspace.edit_title', locale)}: ${r.name}`}
+                      data-testid={editProjectId ? 'cmdk-edit-project' : 'cmdk-edit-space'}
+                      onclick={() => {
+                        open = false;
+                        if (editProjectId) creation.openEditProject(editProjectId);
+                        else if (editSpaceId) creation.openEditWorkspace(editSpaceId);
+                      }}>{t('person.edit', locale)}</button
+                    >
+                  {/if}
+                {/if}
                 {#if aside === 'open'}
                   <button type="button" class="cmdk__aside" aria-keyshortcuts="Meta+Enter Control+Enter" onclick={() => openRow(r)}>
                     <span class="cmdk__open-word">{t('palette.open', locale)}</span>

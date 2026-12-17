@@ -23,6 +23,8 @@
   import type { NavLine, NavProject, NavWorkspace } from '$lib/nav';
   import { appLocale, t } from '$lib/i18n';
   import { spaceName } from '$lib/utils/identity';
+  import { managesSpaceIn } from '$lib/workspace-role';
+  import { tryUseCreation } from '$lib/stores/creation.svelte';
 
   interface Props {
     door: ScopeDoor;
@@ -39,6 +41,7 @@
 
   const pins = usePins();
   const locale = appLocale();
+  const creation = tryUseCreation();
 
   let rows = $derived(pickerRows(workspaces, projects, lines));
   let picked = $derived(pickedRow(rows, pins.pins, workspaces, projects));
@@ -54,6 +57,7 @@
   // A company's symbol (ADR-327), by the name the trigger says and by a row's space.
   let symbolByName = $derived(new Map(workspaces.map((w) => [spaceName(w.name), w.mark_url ?? null])));
   let symbolById = $derived(new Map(workspaces.map((w) => [w.id, w.mark_url ?? null])));
+  let workspaceById = $derived(new Map(workspaces.map((w) => [w.id, w])));
 
   function rowLabel(r: PickerRow): string {
     if (r.kind === 'all') return t('scope.all', locale);
@@ -129,7 +133,9 @@
       {#if r.kind === 'space' || (r.kind === 'personal' && rows[i - 1]?.kind !== 'personal')}
         <li role="separator" class="pick__sep"></li>
       {/if}
-      <li role="none">
+      {@const rowSpace = (r.kind === 'space' || r.kind === 'personal') && r.spaceId ? workspaceById.get(r.spaceId) : null}
+      {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
+      <li role="none" class:pick__space-item={canEditSpace}>
         <button
           type="button"
           role="menuitemradio"
@@ -165,6 +171,24 @@
           {/if}
           {#if on}{@render check()}{/if}
         </button>
+        {#if canEditSpace && rowSpace && creation}
+          <button
+            type="button"
+            role="menuitem"
+            class="pick__edit hit"
+            aria-label={`${t('workspace.edit_title', locale)}: ${r.label}`}
+            title={t('workspace.edit_title', locale)}
+            data-testid="scope-space-edit"
+            onclick={() => {
+              close(false);
+              creation.openEditWorkspace(rowSpace.id);
+            }}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+            </svg>
+          </button>
+        {/if}
       </li>
     {/each}
     <li role="separator" class="pick__sep"></li>
@@ -328,9 +352,44 @@
       background: var(--bg-light);
       font-weight: 600;
     }
+    .pick__space-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+    }
+    .pick__space-item > .pick__row {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .pick__edit {
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    .pick__edit svg {
+      inline-size: 0.9rem;
+      block-size: 0.9rem;
+    }
+    .pick__edit:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
     @media (hover: hover) {
-      :global(.pick:hover), .pick__row:hover {
+      :global(.pick:hover), .pick__row:hover, .pick__edit:hover {
         background: var(--bg-box-hover);
+      }
+      .pick__edit:hover {
+        color: var(--heading-color);
       }
     }
   }

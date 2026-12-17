@@ -13,21 +13,24 @@
    * «Información importante» (máx. 2 visibles); tocar uno abre el chat en ese
    * mensaje exacto.
    */
-  import { createQuery } from '@tanstack/svelte-query';
+  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
-  import { fetchJSON } from '$lib/api';
+  import { fetchJSON, mutateJSON } from '$lib/api';
   import { t, type Locale } from '$lib/i18n';
   import type { ProjectIdentity } from '$lib/utils/identity';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
   import ChatMonogram from '$lib/components/ChatMonogram.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import { messageFailed } from '$lib/components/MessageItem.svelte';
   import { accentVar, accentVarFor } from '$lib/utils/accent';
   import {
+    MESSAGE_MAX,
     THREAD_REFRESH_MS,
     filterBoloThreads,
     messageWhen,
     messagesByThread,
     type BoardView,
+    type MessageCreate,
     type ThreadMessage,
   } from '$lib/threads';
   import { viewerTimeZone } from '$lib/datetime';
@@ -53,6 +56,8 @@
     onvenue?: (() => void) | null;
     /** Fallback link when no in-place sheet is mounted. */
     boardHref?: string | null;
+    /** Show a 1-click inline team quick-reply composer right inside the card. */
+    inlineCompose?: boolean;
     locale: Locale;
   }
 
@@ -67,8 +72,11 @@
     onboard = null,
     onvenue = null,
     boardHref = null,
+    inlineCompose = false,
     locale,
   }: Props = $props();
+
+  const queryClient = useQueryClient();
 
   const board = createQuery(
     ownedStore(() => ({
@@ -122,6 +130,36 @@
   );
   /** The faces of the team (ADR-322 § 1), each with the house ring (ADR-324). */
   let teamFaces = $derived(people.slice(0, 3).map((p) => p.name));
+
+  // 1-click inline quick-reply directly inside the Road sheet (no 2nd modal needed).
+  let draft = $state('');
+  let isTouch = $derived(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
+  const quickSend = createMutation({
+    mutationFn: (input: MessageCreate) => mutateJSON<{ message: ThreadMessage }>('POST', '/api/messages', input),
+    onSuccess: () => {
+      draft = '';
+      if (performanceId) void queryClient.invalidateQueries({ queryKey: ['bolo-board', performanceId] });
+    },
+    onError: (err) => messageFailed(err, 'threads.not_sent', locale),
+  });
+  function submitQuick(event?: SubmitEvent) {
+    event?.preventDefault();
+    const text = draft.trim();
+    if (!text || !view?.bolo || !teamThread || $quickSend.isPending) return;
+    $quickSend.mutate({
+      anchor_kind: 'bolo',
+      anchor_id: view.bolo.id,
+      facet_id: teamThread.facet_id,
+      performance_id: null,
+      body: text,
+    });
+  }
+  function onQuickKey(e: KeyboardEvent) {
+    if (!isTouch && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      submitQuick();
+    }
+  }
 </script>
 
 {#snippet teamContent()}
@@ -235,6 +273,31 @@
             <a class="talk__row" href={boardHref} data-testid="ficha-talk-board" title={teamGuarantee}>
               {@render teamContent()}
             </a>
+          {/if}
+          {#if inlineCompose && view?.bolo}
+            <form class="talk__quick" onsubmit={submitQuick} data-testid="ficha-talk-quick">
+              <textarea
+                rows="1"
+                maxlength={MESSAGE_MAX}
+                placeholder={t('thread.team_placeholder', locale)}
+                aria-label={t('thread.team_placeholder', locale)}
+                enterkeyhint={isTouch ? 'enter' : 'send'}
+                bind:value={draft}
+                onkeydown={onQuickKey}
+              ></textarea>
+              <button
+                type="submit"
+                class="btn--primary talk__quick-send"
+                aria-label={t('thread.group_send', locale)}
+                title={t('thread.group_send', locale)}
+                aria-busy={$quickSend.isPending || undefined}
+                disabled={!draft.trim() || $quickSend.isPending}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                  ><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg
+                >
+              </button>
+            </form>
           {/if}
         </li>
       {/if}
@@ -418,6 +481,55 @@
     }
     .talk__avatars {
       --avatar-paper: var(--bg-ultra-light);
+    }
+    .talk__quick {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-xs);
+      margin-block-start: var(--space-xs);
+    }
+    .talk__quick textarea {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: var(--control-size-m);
+      max-block-size: calc(4lh + 2 * var(--space-xs));
+      padding-block: var(--space-xs);
+      padding-inline: var(--space-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: calc(var(--control-size-m) / 2);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: var(--text-s);
+      line-height: 1.4;
+      field-sizing: content;
+      resize: none;
+    }
+    @media (max-width: 47.999rem) {
+      .talk__quick textarea {
+        font-size: max(var(--text-s), var(--text-field-min));
+      }
+    }
+    .talk__quick textarea:focus {
+      outline: none;
+      box-shadow: none;
+      border-color: var(--heading-color);
+    }
+    .talk__quick-send {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      inline-size: var(--control-size-m);
+      block-size: var(--control-size-m);
+      padding: 0;
+      border-radius: var(--radius-circle);
+    }
+    .talk__quick-send svg {
+      inline-size: 55%;
+      block-size: 55%;
+    }
+    .talk__quick-send:disabled {
+      opacity: 0.35;
     }
   }
 </style>

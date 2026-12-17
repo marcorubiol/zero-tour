@@ -1020,14 +1020,18 @@
     }
     return out;
   }
-  async function openBoard() {
-    if (!actionPerf || !boardSlug) return;
+  async function openBoard(perfOverride?: PerformanceEvent | null) {
+    const targetPerf = perfOverride ?? actionPerf;
+    if (!targetPerf) return;
+    const space = workspaces.find((w) => w.id === perfWorkspaceId(targetPerf)) ?? null;
+    const slug = space?.slug ?? slipCtx.workspaceSlug ?? '';
+    if (!slug) return;
     boardTarget = {
-      id: actionPerf.id,
-      slug: boardSlug,
-      tz: actionPerf.venue?.timezone ?? boardSpace?.timezone ?? viewerTz,
-      workspaceTz: boardSpace?.timezone ?? viewerTz,
-      going: goingFor(actionPerf),
+      id: targetPerf.id,
+      slug,
+      tz: targetPerf.venue?.timezone ?? space?.timezone ?? viewerTz,
+      workspaceTz: space?.timezone ?? viewerTz,
+      going: goingFor(targetPerf),
     };
     if (!ChatSheet) ChatSheet = (await import('$lib/components/TeamChatSheet.svelte')).default;
     boardOpen = true;
@@ -1646,7 +1650,19 @@
       data-peek-day={agenda.day}
     >
       {#snippet gigStage()}
-        <a class="piece__cta-btn" href={headRoadsheetHref!}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+        <div class="piece__cta-row">
+          <a class="piece__cta-btn" href={headRoadsheetHref!}>{t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+          {#if canOpenBoard}
+            <button
+              type="button"
+              class="piece__cta-chat"
+              aria-haspopup="dialog"
+              aria-label={boardNew > 0 ? t('pass.talk_new', locale, { n: boardNew }) : t('pass.talk', locale)}
+              data-testid="desk-hero-chat"
+              onclick={() => void openBoard()}
+            >{@render actIcon('board')}<span>{t('threads.team', locale)}</span>{#if boardNew > 0}<span class="piece__cta-n">{boardNew}</span>{/if}</button>
+          {/if}
+        </div>
       {/snippet}
       <ShowBanner variant="hero" seed={heroProject?.slug || heroProject?.id} accent={heroAccent} stage={headRoadsheetHref ? gigStage : undefined}>
         <div class="piece__poster-body">
@@ -1896,6 +1912,8 @@
     {@const nextProject = next?.ref.row.project ?? null}
     {@const nextAccent = nextProject ? accentVarFor(nextProject) : null}
     {@const nextVenue = next?.ref.of === 'performance' ? ((next.ref.row as PerformanceEvent).venue?.name || (next.ref.row as PerformanceEvent).venue_name || null) : null}
+    {@const nextPerf = next?.ref.of === 'performance' ? (next.ref.row as PerformanceEvent) : null}
+    {@const nextPerfSlug = nextPerf ? (workspaces.find((w) => w.id === perfWorkspaceId(nextPerf))?.slug ?? slipCtx.workspaceSlug ?? '') : ''}
     <div
       class="piece piece--poster piece--hollow"
       class:piece--hollow-hero={Boolean(next && count)}
@@ -1906,7 +1924,19 @@
       data-peek-day={next?.day}
     >
       {#snippet nextStage()}
-        <a class="piece__cta-btn" href={nextRoadsheetHref!}>{next!.ref.of === 'date' && nextSlip ? cap(kindLabel(nextSlip.kind, tradeFor(perfWorkspaceId(next!.ref.row)))) : t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+        <div class="piece__cta-row">
+          <a class="piece__cta-btn" href={nextRoadsheetHref!}>{next!.ref.of === 'date' && nextSlip ? cap(kindLabel(nextSlip.kind, tradeFor(perfWorkspaceId(next!.ref.row)))) : t('roadsheet.title', locale)} <span aria-hidden="true">→</span></a>
+          {#if nextPerf && nextPerfSlug}
+            <button
+              type="button"
+              class="piece__cta-chat"
+              aria-haspopup="dialog"
+              aria-label={t('pass.talk', locale)}
+              data-testid="desk-next-chat"
+              onclick={() => void openBoard(nextPerf)}
+            >{@render actIcon('board')}<span>{t('threads.team', locale)}</span></button>
+          {/if}
+        </div>
       {/snippet}
       <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
         <div class="piece__poster-body">
@@ -2379,6 +2409,14 @@
       letter-spacing: 0;
       color: var(--heading-color);
     }
+    .piece__cta-row {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
     .piece__cta-btn {
       display: inline-flex;
       align-items: center;
@@ -2398,8 +2436,38 @@
         box-shadow var(--duration-fast) var(--ease-snappy),
         transform var(--duration-fast) var(--ease-snappy);
     }
+    .piece__cta-chat {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid color-mix(in oklab, var(--_fg, var(--heading-color)) 22%, transparent);
+      border-radius: var(--radius-l);
+      background: color-mix(in oklab, var(--bg-ultra-light) 78%, transparent);
+      color: var(--_fg, var(--heading-color));
+      font-family: var(--font-sans);
+      font-size: var(--text-s);
+      font-weight: 500;
+      cursor: pointer;
+      transition:
+        background var(--transition),
+        border-color var(--transition),
+        transform var(--duration-fast) var(--ease-snappy);
+    }
+    .piece__cta-chat :global(.piece__icon) {
+      inline-size: 1em;
+      block-size: 1em;
+    }
+    .piece__cta-n {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
     @media (max-width: 47.999rem) {
-      .piece__cta-btn {
+      .piece__cta-btn,
+      .piece__cta-chat {
         min-block-size: var(--control-size-m);
         font-weight: 600;
       }
@@ -2411,9 +2479,15 @@
         transform: translateY(-1px);
         text-decoration: none;
       }
+      .piece__cta-chat:hover {
+        background: var(--bg-ultra-light);
+        border-color: color-mix(in oklab, var(--_fg, var(--heading-color)) 40%, transparent);
+        transform: translateY(-1px);
+      }
     }
     @media (prefers-reduced-motion: no-preference) {
-      .piece__cta-btn:active {
+      .piece__cta-btn:active,
+      .piece__cta-chat:active {
         transform: scale(0.97);
       }
     }

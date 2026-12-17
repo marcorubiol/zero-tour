@@ -114,6 +114,8 @@
     locale: Locale;
     /** Ya salió: el dueño recarga lo suyo y baja al final del hilo. */
     onsent: (target: ComposerTarget) => void;
+    /** Auto-focus the message field on desktop (pointer: fine) when opened. */
+    autofocus?: boolean;
   }
 
   let {
@@ -125,6 +127,7 @@
     replyTo,
     locale,
     onsent,
+    autofocus = false,
   }: Props = $props();
 
   const queryClient = useQueryClient();
@@ -172,6 +175,13 @@
     if (next) choose(next);
     void tick().then(() => field?.focus());
   }
+
+  let isTouch = $derived(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
+  $effect(() => {
+    if (!autofocus || isTouch || !field) return;
+    if (target === 'mail' && mailBlocked) return;
+    field.focus({ preventScroll: true });
+  });
 
   function choose(next: ComposerTarget) {
     chosen = true;

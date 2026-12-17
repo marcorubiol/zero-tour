@@ -33,6 +33,7 @@
   import { performancePageQuery } from '$lib/ahora-feeds.svelte';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { railBranch, railHere, type RailLeaf, type RailPerformance } from '$lib/shell-nav';
+  import { tryUseCreation } from '$lib/stores/creation.svelte';
 
   interface Props {
     inSettings?: boolean;
@@ -67,6 +68,7 @@
 
   const locale = appLocale();
   const calm = useCalm();
+  const creation = tryUseCreation();
 
   const notesQuery = createQuery(unplacedNotesQueryOptions());
   let notesCount = $derived($notesQuery.data?.items.length ?? 0);
@@ -133,16 +135,32 @@
           {#each visibleProjects as p (p.id)}
             {@const open = branch?.projectId === p.id ? branch : null}
             <li>
-              <a
-                class="rail__show"
-                class:is-on={open?.here}
-                class:is-open={open && !open.here}
-                href="/app/{p.workspaceSlug}/project/{p.slug}"
-                aria-current={open ? (open.here ? 'page' : 'true') : undefined}
-              >
-                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} icon={p.mark?.icon} markMode={p.mark?.markMode} markUrl={p.mark?.markUrl} markStyle={p.mark?.markStyle} slug={p.slug} name={p.name} size="1.5rem" />
-                <span class="rail__show-name">{p.name}</span>
-              </a>
+              <div class="rail__show-row">
+                <a
+                  class="rail__show"
+                  class:is-on={open?.here}
+                  class:is-open={open && !open.here}
+                  href="/app/{p.workspaceSlug}/project/{p.slug}"
+                  aria-current={open ? (open.here ? 'page' : 'true') : undefined}
+                >
+                  <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} icon={p.mark?.icon} markMode={p.mark?.markMode} markUrl={p.mark?.markUrl} markStyle={p.mark?.markStyle} slug={p.slug} name={p.name} size="1.5rem" />
+                  <span class="rail__show-name">{p.name}</span>
+                </a>
+                {#if p.canEdit && creation}
+                  <button
+                    type="button"
+                    class="rail__show-edit"
+                    aria-label={`${t('project.edit_title', locale)}: ${p.name}`}
+                    title={t('project.edit_title', locale)}
+                    data-testid="rail-project-edit"
+                    onclick={() => creation.openEditProject(p.id)}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+                    </svg>
+                  </button>
+                {/if}
+              </div>
               {#if open && (open.lines.length > 0 || open.performance)}
                 <ul class="rail__branch" role="list" aria-label={t('project.lines', locale)} data-testid="rail-branch">
                   {#each open.lines as l (l.id)}
@@ -289,7 +307,14 @@
       padding: 0;
       list-style: none;
     }
+    .rail__show-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-inline-size: 0;
+    }
     .rail__show {
+      flex: 1 1 auto;
       display: flex;
       align-items: center;
       gap: var(--space-s);
@@ -303,6 +328,40 @@
       transition:
         background var(--transition),
         color var(--transition);
+    }
+    .rail__show-row:has(.rail__show-edit) .rail__show {
+      padding-inline-end: calc(var(--control-size-xs) + var(--space-s));
+    }
+    .rail__show-edit {
+      position: absolute;
+      inset-inline-end: var(--space-xs);
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: transparent;
+      color: var(--text-muted);
+      opacity: 0;
+      cursor: pointer;
+      transition:
+        opacity var(--transition),
+        background var(--transition),
+        color var(--transition);
+    }
+    .rail__show-edit svg {
+      inline-size: 0.85rem;
+      block-size: 0.85rem;
+    }
+    .rail__show-row:focus-within .rail__show-edit,
+    .rail__show-edit:focus-visible {
+      opacity: 1;
+    }
+    .rail__show-edit:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
     }
     .rail__show :global(.mark) {
       flex: none;
@@ -395,10 +454,18 @@
     }
     @media (hover: hover) {
       .rail__show:hover,
+      .rail__show-row:hover .rail__show,
       .rail__twig:hover,
       .rail__notes:hover {
         background: var(--bg-hover);
         color: var(--text-color);
+      }
+      .rail__show-row:hover .rail__show-edit {
+        opacity: 1;
+      }
+      .rail__show-edit:hover {
+        background: var(--bg-box-hover);
+        color: var(--heading-color);
       }
       .rail__all:hover {
         color: var(--text-color);

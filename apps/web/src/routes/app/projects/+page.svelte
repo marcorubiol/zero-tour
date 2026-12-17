@@ -29,7 +29,7 @@
   import { activeProjectsQueryOptions, allLinesQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
   import { accentVarFor } from '$lib/utils/accent';
   import { spaceName } from '$lib/utils/identity';
-  import { writesSpaceIn } from '$lib/workspace-role';
+  import { managesSpaceIn, writesSpaceIn } from '$lib/workspace-role';
   import LensHeader from '$lib/components/LensHeader.svelte';
   import LensTitle from '$lib/components/LensTitle.svelte';
   import Button from '$lib/components/Button.svelte';
@@ -143,6 +143,14 @@
   <LensHeader>
     {#snippet title()}<LensTitle text={t('nav.projects', locale)} />{/snippet}
     {#snippet tools()}
+      {#if !grouped && groups.length === 1 && managesSpaceIn(groups[0].workspace)}
+        {@const soleWs = groups[0].workspace}
+        <Button
+          size="s"
+          variant="quiet"
+          onclick={() => creation.openEditWorkspace(soleWs.id)}
+        >{t('workspace.edit_title', locale)}</Button>
+      {/if}
       {#if createIn}
         <Button
           size="s"
@@ -161,7 +169,22 @@
     <section class="projects__group" aria-labelledby={grouped ? `projects-ws-${g.workspace.id}` : undefined}>
       {#if grouped}
         <div class="projects__head">
-          <BlockHead title={spaceName(g.workspace.name)} titleId={`projects-ws-${g.workspace.id}`} count={g.projects.length} />
+          <BlockHead title={spaceName(g.workspace.name)} titleId={`projects-ws-${g.workspace.id}`} count={g.projects.length}>
+            {#if managesSpaceIn(g.workspace)}
+              <button
+                type="button"
+                class="projects__ws-edit hit"
+                aria-label={`${t('workspace.edit_title', locale)}: ${spaceName(g.workspace.name)}`}
+                data-testid="projects-ws-edit"
+                onclick={() => creation.openEditWorkspace(g.workspace.id)}
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+                </svg>
+                <span>{t('person.edit', locale)}</span>
+              </button>
+            {/if}
+          </BlockHead>
         </div>
       {/if}
       <ul class="projects__grid" role="list">
@@ -174,7 +197,23 @@
             <div class="pcard__body">
               <div class="pcard__kicker">
                 <span>{t('hall.project_tag', locale, undefined, tradeFor(p.workspaceId))}</span>
-                <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
+                <span class="pcard__kicker-end">
+                  <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
+                  {#if p.canEdit}
+                    <button
+                      type="button"
+                      class="pcard__edit hit"
+                      aria-label={`${t('project.edit_title', locale)}: ${p.name}`}
+                      title={t('project.edit_title', locale)}
+                      data-testid="project-card-edit"
+                      onclick={() => creation.openEditProject(p.id)}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+                      </svg>
+                    </button>
+                  {/if}
+                </span>
               </div>
               <a class="pcard__name block-title" href={projectUrl(p)}>
                 <IdentityMark variant="full" {accent} initials={p.mark?.initials} icon={p.mark?.icon} markMode={p.mark?.markMode} markUrl={p.mark?.markUrl} markStyle={p.mark?.markStyle} slug={p.slug} name={p.name} size="var(--control-size-xs)" decorative />
@@ -260,6 +299,49 @@
       font-size: var(--text-xs);
       color: var(--text-muted);
     }
+    .pcard__kicker-end {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .pcard__edit,
+    .projects__ws-edit {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-s);
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    .pcard__edit {
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
+      padding: 0;
+    }
+    .projects__ws-edit {
+      min-block-size: var(--control-size-xs);
+      padding: 0 var(--space-xs);
+    }
+    .pcard__edit svg,
+    .projects__ws-edit svg {
+      inline-size: 0.85rem;
+      block-size: 0.85rem;
+      flex: none;
+    }
+    .pcard__edit:focus-visible,
+    .projects__ws-edit:focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
     .pcard__kicker :global(.badge) {
       --badge-background: var(--bg-light);
       --badge-border: transparent;
@@ -309,6 +391,11 @@
       }
       .pcard__name:hover {
         opacity: 0.82;
+      }
+      .pcard__edit:hover,
+      .projects__ws-edit:hover {
+        background: var(--bg-box-hover);
+        color: var(--heading-color);
       }
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
