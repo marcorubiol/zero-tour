@@ -164,7 +164,7 @@
     <div class="pass__eyeline">
       <span class="pass__eye">
         {#if project}<span class="pass__mark"
-            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} icon={project.icon} slug={project.slug} /></span
+            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} /></span
           >{/if}{eyebrow}
       </span>
       <span class="pass__tag-slot">{@render tag()}</span>

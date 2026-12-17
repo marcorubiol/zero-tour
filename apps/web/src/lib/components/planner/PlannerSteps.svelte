@@ -51,6 +51,9 @@
               name={s.project.name}
               initials={s.project.initials}
               icon={s.project.icon}
+              markMode={s.project.mark_mode}
+              markUrl={s.project.mark_url}
+              markStyle={s.project.mark_style}
               slug={s.project.slug}
             />{/if}
           <span>{s.verb}</span>

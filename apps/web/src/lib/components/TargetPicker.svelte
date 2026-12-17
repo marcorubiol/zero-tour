@@ -360,13 +360,15 @@
               {/if}
             {:else if r.target.kind === 'project'}
               <IdentityMark variant="full" name={r.target.name} accent={r.target.accent}
-                initials={r.target.initials} icon={r.target.icon} slug={r.target.slug}
+                initials={r.target.initials} icon={r.target.icon} markMode={r.target.markMode}
+                markUrl={r.target.markUrl} markStyle={r.target.markStyle} slug={r.target.slug}
                 size="var(--glyph)" decorative />
               <span class="visually-hidden">{r.target.name}</span>
             {:else}
               {#if r.target.kind === 'line'}
                 <ScopeGlyph kind="line" accent={r.target.accent} initials={r.target.initials}
-                  icon={r.target.icon} slug={r.target.slug} name={r.target.markName} lineKind={r.target.lineKind ?? ''} />
+                  icon={r.target.icon} markMode={r.target.markMode} markUrl={r.target.markUrl} markStyle={r.target.markStyle}
+                  slug={r.target.slug} name={r.target.markName} lineKind={r.target.lineKind ?? ''} />
               {/if}
               <span>{r.target.name}</span>
             {/if}

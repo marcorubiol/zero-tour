@@ -61,6 +61,9 @@
     accent?: string | null;
     initials?: string | null;
     icon?: string | null;
+    markMode?: string | null;
+    markUrl?: string | null;
+    markStyle?: string | null;
     slug?: string | null;
     /** A group's people (ADR-338), drawn by `groupHead`. */
     members?: readonly { id: string; name: string }[];
@@ -242,7 +245,7 @@
             <!-- No house ring: every line here is of the house, and the ring would push the faces into each other at 390. -->
             <Avatar size="2xs" name={h.name} decorative />
           {:else if h.kind === 'show' && h.accent}
-            <IdentityMark mini accent={h.accent} name={h.name} initials={h.initials} icon={h.icon} slug={h.slug} />
+            <IdentityMark mini accent={h.accent} name={h.name} initials={h.initials} icon={h.icon} markMode={h.markMode} markUrl={h.markUrl} markStyle={h.markStyle} slug={h.slug} />
           {:else if h.kind === 'nocast'}
             <!-- A face's room, empty: «sin reparto» is said at the names' height (revisión 228, H11). -->
             <span class="rt__head-blank avatar--2xs" aria-hidden="true"></span>

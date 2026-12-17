@@ -2072,6 +2072,9 @@
     const perf = decisionPerfById.get(side.id);
     return {
       icon: perf?.project?.icon,
+      markMode: perf?.project?.mark_mode,
+      markUrl: perf?.project?.mark_url,
+      markStyle: perf?.project?.mark_style,
       slug: perf?.project?.slug,
       project: side.project,
       accent: perf?.project ? accentVarFor(perf.project) : 'var(--accent-1)',

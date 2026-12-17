@@ -28,6 +28,9 @@
     /** The show's stored monogram (project, line). */
     initials?: string | null;
     icon?: string | null;
+    markMode?: string | null;
+    markUrl?: string | null;
+    markStyle?: string | null;
     slug?: string | null;
     /** The name: the company's for a space, the show's for a project or a
         line (its letters derive from it), the person's for a person. */
@@ -39,7 +42,7 @@
     /** Inside a small pill: the mark's dense treatment. */
     dense?: boolean;
   }
-  let { kind, accent = null, initials = null, icon, slug, name = null, lineKind = '', home = false, dense = false }: Props = $props();
+  let { kind, accent = null, initials = null, icon, markMode = null, markUrl = null, markStyle = null, slug, name = null, lineKind = '', home = false, dense = false }: Props = $props();
 </script>
 
 <span class="sg" class:sg--dense={dense}>
@@ -52,6 +55,9 @@
       accent={accent ?? 'var(--text-faint)'}
       {initials}
       {icon}
+      {markMode}
+      {markUrl}
+      {markStyle}
       {slug}
       {name}
       kind={kind === 'line' ? lineKind || 'other' : null}

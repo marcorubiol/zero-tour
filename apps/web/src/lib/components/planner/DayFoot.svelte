@@ -197,6 +197,9 @@
                 name={it.project.name}
                 initials={it.project.initials}
                 icon={it.project.icon}
+                markMode={it.project.mark_mode}
+                markUrl={it.project.mark_url}
+                markStyle={it.project.mark_style}
                 slug={it.project.slug}
               />{/if}
             <span class="df__nx-kind" class:guess={it.held}>{it.kind}</span>

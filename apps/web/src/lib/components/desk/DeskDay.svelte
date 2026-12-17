@@ -1299,7 +1299,7 @@
      contract (`--identity-tint-base`, set on `.piece`). -->
 {#snippet mark(project: ProjectLite | null | undefined, head = false)}
   {#if project}<span class="piece__mark"
-      >{#if head}<IdentityMark size="var(--mark-head)" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{:else}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}</span
+      >{#if head}<IdentityMark size="var(--mark-head)" accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} />{:else}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} />{/if}</span
     >{/if}
 {/snippet}
 
@@ -1562,7 +1562,7 @@
       </p>{/if}
       {#if project}
         <p class="quiet__byline">
-          <IdentityMark decorative {accent} icon={project.icon} slug={project.slug} name={project.name} size="1.25rem" />
+          <IdentityMark decorative {accent} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} initials={project.initials} slug={project.slug} name={project.name} size="1.25rem" />
           <span>{space ? spaceName(space.name) + ' · ' : ''}{project.name}</span>
         </p>
       {/if}
@@ -1652,7 +1652,7 @@
         <div class="piece__poster-body">
           <div class="piece__head">
             <span class="piece__eye" data-testid={yours ? 'desk-you-at' : undefined}
-              >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{#if heroProject}<IdentityMark decorative accent={heroAccent} icon={heroProject.icon} slug={heroProject.slug} initials={heroProject.initials} name={heroProject.name} size="1.25rem" /><span class="piece__eye-project">{heroProject.name}</span><span aria-hidden="true">·</span>{/if}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
+              >{#if markWord}<span class="piece__rel piece__ordinal" data-testid="desk-ordinal">{markWord}</span>{/if}{#if heroProject}<IdentityMark decorative accent={heroAccent} icon={heroProject.icon} markMode={heroProject.mark_mode} markUrl={heroProject.mark_url} markStyle={heroProject.mark_style} slug={heroProject.slug} initials={heroProject.initials} name={heroProject.name} size="1.25rem" /><span class="piece__eye-project">{heroProject.name}</span><span aria-hidden="true">·</span>{/if}{#if eyeLabel}<span class="piece__rel" class:piece__rel--now={eyeNow}>{eyeLabel}</span>{/if}{#if eyeTime}<span
                   class="piece__left"
                   class:piece__rel--urgent={eyeUrgent}
                   role={eyeUrgent ? 'status' : undefined}
@@ -1911,7 +1911,7 @@
       <ShowBanner variant="hero" seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
         <div class="piece__poster-body">
           <span class="piece__eye"
-            >{#if nextProject && count}<IdentityMark decorative accent={nextAccent} icon={nextProject.icon} slug={nextProject.slug} initials={nextProject.initials} name={nextProject.name} size="1.25rem" /><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
+            >{#if nextProject && count}<IdentityMark decorative accent={nextAccent} icon={nextProject.icon} markMode={nextProject.mark_mode} markUrl={nextProject.mark_url} markStyle={nextProject.mark_style} slug={nextProject.slug} initials={nextProject.initials} name={nextProject.name} size="1.25rem" /><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
           >
           {#if next && count}
             <div class="piece__lead">

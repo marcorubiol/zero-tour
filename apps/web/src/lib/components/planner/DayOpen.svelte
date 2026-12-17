@@ -93,7 +93,7 @@
     {#each vm.rows as r (r.key)}
       {#snippet identity()}
         {#if marks && r.project && !r.step}
-          <IdentityMark mini accent={accentVarFor(r.project)} name={r.project.name} initials={r.project.initials} icon={r.project.icon} slug={r.project.slug} />
+          <IdentityMark mini accent={accentVarFor(r.project)} name={r.project.name} initials={r.project.initials} icon={r.project.icon} markMode={r.project.mark_mode} markUrl={r.project.mark_url} markStyle={r.project.mark_style} slug={r.project.slug} />
         {/if}
       {/snippet}
       {#if showCard && !r.step && !r.href}

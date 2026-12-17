@@ -544,6 +544,9 @@
         accent: nav?.mark?.accent ?? null,
         initials: nav?.mark?.initials ?? null,
         icon: nav?.mark?.icon ?? archived?.icon ?? null,
+        markMode: nav?.mark?.markMode ?? archived?.mark_mode ?? null,
+        markUrl: nav?.mark?.markUrl ?? archived?.mark_url ?? null,
+        markStyle: nav?.mark?.markStyle ?? archived?.mark_style ?? null,
         slug: nav?.slug ?? archived?.slug ?? null,
         href: nav ? `/app/${nav.workspaceSlug}/project/${nav.slug}/` : null,
         voice: tradeFor(nav?.workspaceId ?? activeCompany?.id),
@@ -773,6 +776,9 @@
     accent: string;
     slug: string;
     icon: string | null;
+    markMode: string | null;
+    markUrl: string | null;
+    markStyle: string | null;
     initials: string | null;
     workspaceId: string;
     rows: MoneyBolo[];
@@ -793,7 +799,10 @@
           name: b.project?.name ?? meta?.name ?? DASH,
           accent: accentVarFor({ slug: slug || null, accent: meta?.accent ?? b.project?.accent ?? null }),
           slug,
-          icon: meta?.icon ?? null,
+          icon: meta?.icon ?? b.project?.icon ?? null,
+          markMode: meta?.mark_mode ?? b.project?.mark_mode ?? null,
+          markUrl: meta?.mark_url ?? b.project?.mark_url ?? null,
+          markStyle: meta?.mark_style ?? b.project?.mark_style ?? null,
           initials: meta?.initials ?? null,
           workspaceId: b.project?.workspace_id ?? meta?.workspace_id ?? '',
           rows: [],
@@ -1892,7 +1901,7 @@
                     <tr class="book__group">
                       <th colspan="8" scope="rowgroup">
                         <button type="button" class="book__obra hit" onclick={() => group.slug && openProject(group.slug, group.workspaceId)} disabled={!group.slug}>
-                          <IdentityMark decorative accent={group.accent} icon={group.icon} initials={group.initials} slug={group.slug} name={group.name} size="1.125rem" />{group.name}
+                          <IdentityMark decorative accent={group.accent} icon={group.icon} markMode={group.markMode} markUrl={group.markUrl} markStyle={group.markStyle} initials={group.initials} slug={group.slug} name={group.name} size="1.125rem" />{group.name}
                         </button>
                       </th>
                     </tr>

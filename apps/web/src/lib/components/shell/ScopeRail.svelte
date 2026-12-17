@@ -140,7 +140,7 @@
                 href="/app/{p.workspaceSlug}/project/{p.slug}"
                 aria-current={open ? (open.here ? 'page' : 'true') : undefined}
               >
-                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} icon={p.mark?.icon} slug={p.slug} name={p.name} size="1.5rem" />
+                <IdentityMark decorative accent={p.mark?.accent ?? p.accent} initials={p.mark?.initials} icon={p.mark?.icon} markMode={p.mark?.markMode} markUrl={p.mark?.markUrl} markStyle={p.mark?.markStyle} slug={p.slug} name={p.name} size="1.5rem" />
                 <span class="rail__show-name">{p.name}</span>
               </a>
               {#if open && (open.lines.length > 0 || open.performance)}

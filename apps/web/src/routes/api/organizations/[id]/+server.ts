@@ -71,7 +71,7 @@ export const GET: RequestHandler = async ({ request, params, url, platform, loca
 
     const convSearch = new URLSearchParams({
       select:
-        `id,next_action_at,next_action_note,reply_settled_at,last_contacted_at,custom_fields,not_now_at,not_now_until,first_contacted_at,contacted_undated,regular:conversation_regular,project:project_id(id,slug,name,accent,initials,icon),contacts:conversation_contact(person_id,role,since,until,is_primary,person:workspace_person!conversation_contact_workspace_person_fkey(slug,full_name,email,phone)),${TURN_EMBEDS}`,
+        `id,next_action_at,next_action_note,reply_settled_at,last_contacted_at,custom_fields,not_now_at,not_now_until,first_contacted_at,contacted_undated,regular:conversation_regular,project:project_id(id,slug,name,accent,initials,icon,mark_mode,mark_url,mark_style),contacts:conversation_contact(person_id,role,since,until,is_primary,person:workspace_person!conversation_contact_workspace_person_fkey(slug,full_name,email,phone)),${TURN_EMBEDS}`,
       workspace_id: `eq.${workspaceId}`,
       organization_id: `eq.${o.id}`,
       deleted_at: 'is.null',

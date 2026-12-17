@@ -1021,6 +1021,9 @@
       accent={g.project?.mark?.accent ?? 'var(--text-faint)'}
       initials={g.project?.mark?.initials}
       icon={g.project?.mark ? g.project.mark.icon : g.line?.projectIcon}
+      markMode={g.project?.mark ? g.project.mark.markMode : g.line?.projectMarkMode}
+      markUrl={g.project?.mark ? g.project.mark.markUrl : g.line?.projectMarkUrl}
+      markStyle={g.project?.mark ? g.project.mark.markStyle : g.line?.projectMarkStyle}
       slug={g.project?.slug ?? g.line?.projectSlug}
       name={g.project?.name ?? g.line?.projectName}
       kind={g.line?.kind}
@@ -1166,6 +1169,7 @@
                     {@const showId = r.peek?.kind === 'bolo' ? r.peek.projectId : null}
                     {@const show = projectIndex.find((x) => x.id === showId)}
                     <IdentityMark accent={show?.mark?.accent ?? 'var(--text-faint)'} icon={show?.mark?.icon}
+                      initials={show?.mark?.initials} markMode={show?.mark?.markMode} markUrl={show?.mark?.markUrl} markStyle={show?.mark?.markStyle}
                       slug={show?.slug} name={show?.name ?? r.path} size="var(--glyph)" decorative />
                   {:else if r.kind === 'contact'}
                     <ScopeGlyph kind="person" name={r.name} />
@@ -1180,6 +1184,7 @@
                   <span class="cmdk__name" class:space-name={r.kind === 'space'}>
                     {#if r.kind === 'project'}
                       <IdentityMark variant="full" name={r.name} accent={r.project?.mark?.accent} icon={r.project?.mark?.icon}
+                        markMode={r.project?.mark?.markMode} markUrl={r.project?.mark?.markUrl} markStyle={r.project?.mark?.markStyle}
                         slug={r.project?.slug} initials={r.project?.mark?.initials} size="var(--glyph)" decorative />
                       <span class="visually-hidden">{r.name}</span>
                     {:else if r.kind === 'space' && r.symbol}

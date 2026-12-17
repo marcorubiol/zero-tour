@@ -390,7 +390,15 @@ export interface PerformanceBundle {
     hospitality: Json;
     technical: Json;
   };
-  project: { name: string; slug: string; icon?: string | null } | null;
+  project: {
+    name: string;
+    slug: string;
+    initials?: string | null;
+    icon?: string | null;
+    mark_mode?: string | null;
+    mark_url?: string | null;
+    mark_style?: string | null;
+  } | null;
   venue: VenueBlock | null;
   programmer: RoadsheetPerson | null;
   cast: CastEntry[];

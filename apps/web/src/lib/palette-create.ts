@@ -243,7 +243,8 @@ export function lineTarget(l: NavLine, projects: readonly NavProject[]): TaskTar
   const show = projects.find((p) => p.id === l.projectId);
   return {
     kind: 'line', id: l.id, name: l.name, lineKind: l.kind, workspaceId: l.workspaceId,
-    icon: l.projectIcon, ...show?.mark, slug: show?.slug ?? l.projectSlug, markName: show?.name ?? l.projectName,
+    icon: l.projectIcon, markMode: l.projectMarkMode, markUrl: l.projectMarkUrl, markStyle: l.projectMarkStyle,
+    ...show?.mark, slug: show?.slug ?? l.projectSlug, markName: show?.name ?? l.projectName,
   };
 }
 

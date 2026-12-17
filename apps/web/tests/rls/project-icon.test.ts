@@ -92,4 +92,79 @@ describe.skipIf(!envReady() || !externalEnvReady())('RLS — project.icon', () =
     });
     expect([400, 403]).toContain(denied.status);
   });
+
+  test('editor sets mark_mode, mark_url and mark_style via update_project', async () => {
+    const logoUrl = `/m/pr/${projectId}/mark/0123456789abcdef0123456789abcdef-256x256.png`;
+    const set = await pgRpc<{
+      id: string;
+      mark_mode: string;
+      mark_url: string | null;
+      mark_style: string;
+    }>('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: {
+        mark_mode: 'logo',
+        mark_url: logoUrl,
+        mark_style: 'silhouette',
+      },
+    });
+    expect(set.status).toBe(200);
+    const updated = Array.isArray(set.data) ? set.data[0]! : set.data!;
+    expect(updated.mark_mode).toBe('logo');
+    expect(updated.mark_url).toBe(logoUrl);
+    expect(updated.mark_style).toBe('silhouette');
+
+    const mono = await pgRpc<{
+      id: string;
+      mark_mode: string;
+      mark_url: string | null;
+      mark_style: string;
+    }>('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: {
+        mark_mode: 'monogram',
+        mark_url: null,
+        mark_style: 'original',
+      },
+    });
+    expect(mono.status).toBe(200);
+    const cleared = Array.isArray(mono.data) ? mono.data[0]! : mono.data!;
+    expect(cleared.mark_mode).toBe('monogram');
+    expect(cleared.mark_url).toBeNull();
+    expect(cleared.mark_style).toBe('original');
+  });
+
+  test('rejects invalid mark_mode, mark_style and external mark_url via CHECK constraints', async () => {
+    const badMode = await pgRpc('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: { mark_mode: 'emoji' },
+    });
+    expect(badMode.status).toBe(400);
+
+    const badStyle = await pgRpc('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: { mark_style: 'neon' },
+    });
+    expect(badStyle.status).toBe(400);
+
+    const badExternal = await pgRpc('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: { mark_url: 'https://evil.example/logo.png' },
+    });
+    expect(badExternal.status).toBe(400);
+
+    const wrongScope = await pgRpc('update_project', jwt, {
+      p_project_id: projectId,
+      p_patch: { mark_url: '/m/ws/00000000-0000-0000-0000-000000000001/mark/0123456789abcdef-256x256.png' },
+    });
+    expect(wrongScope.status).toBe(400);
+  });
+
+  test('outsider cannot update project mark fields', async () => {
+    const denied = await pgRpc('update_project', externalJwt, {
+      p_project_id: projectId,
+      p_patch: { mark_mode: 'monogram' },
+    });
+    expect([400, 403]).toContain(denied.status);
+  });
 });

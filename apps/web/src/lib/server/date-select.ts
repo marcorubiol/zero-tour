@@ -12,7 +12,7 @@ import { SCHEDULE_SLOT_EMBED } from '$lib/schedule-slot';
 export const DATE_SELECT = [
   'id,kind,status,title,notes,starts_at,ends_at,all_day,venue_name,city,country',
   'project_id,performance_id,bolo_id',
-  'project:project_id(id,slug,name,accent,initials,icon,workspace_id)',
+  'project:project_id(id,slug,name,accent,initials,icon,mark_mode,mark_url,mark_style,workspace_id)',
   'venue:venue_id(timezone)',
   'line_id,travel_direction',
   // ADR-089 — a trip's two ends. The card reads origin → destination.

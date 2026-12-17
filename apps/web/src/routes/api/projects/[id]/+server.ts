@@ -20,7 +20,7 @@ import { pgGet, pgPostRpc, type SupabaseEnv } from '$lib/supabase';
 import { pgErrorResponse } from '$lib/server/errors';
 import { json } from '$lib/server/http';
 import { APP_THINGS, HURRY_DAYS_MAX, MANUAL_ID_RE, MANUAL_NAME_MAX, PREPARATION_MAX } from '$lib/preparation';
-import { PROJECT_ICONS } from '$lib/project-icon';
+import { PROJECT_ICONS, PROJECT_MARK_MODES, PROJECT_MARK_STYLES } from '$lib/project-icon';
 
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -38,6 +38,9 @@ const PatchBodySchema = v.object({
   ),
   // Geometric icon key (3A + 3B). '' / null clears back to deterministic auto.
   icon: v.optional(v.nullable(v.union([v.literal(''), v.picklist(PROJECT_ICONS)]))),
+  // Show mark presentation: icon (default), monogram, or uploaded logo.
+  mark_mode: v.optional(v.nullable(v.union([v.literal(''), v.picklist(PROJECT_MARK_MODES)]))),
+  mark_style: v.optional(v.nullable(v.union([v.literal(''), v.picklist(PROJECT_MARK_STYLES)]))),
   // 217 (ADR-328): the show is a street one; its performances follow unless they say otherwise.
   outdoor: v.optional(v.boolean()),
   // «Qué preparamos para una función» (ADR-221): the project's list; null

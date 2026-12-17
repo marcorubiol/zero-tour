@@ -58,6 +58,9 @@ type ProjectItem = Pick<
   | 'accent'
   | 'initials'
   | 'icon'
+  | 'mark_mode'
+  | 'mark_url'
+  | 'mark_style'
   | 'description'
   | 'outdoor'
 >;
@@ -165,7 +168,8 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
   // `outdoor` (217, ADR-328) and `icon` (3B) are the newest columns: a database
   // without them answers 42703 and the list is read again without them.
   const COLS = 'id,slug,name,status,workspace_id,starts_on,ends_on,updated_at,accent,initials,description,custom_fields';
-  search.set('select', `${COLS},outdoor,icon`);
+  const MARK_COLS = 'mark_mode,mark_url,mark_style';
+  search.set('select', `${COLS},outdoor,icon,${MARK_COLS}`);
   search.set('deleted_at', 'is.null');
   if (status !== 'any') search.set('status', `eq.${status}`);
   search.set('order', 'updated_at.desc');
@@ -178,13 +182,37 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
       ({ data } = await pgGet<Row>(env, 'project', jwt, { search }));
     } catch (err) {
       if (!(err instanceof PostgrestError && err.code === '42703')) throw err;
-      search.set('select', `${COLS},outdoor`);
+      search.set('select', `${COLS},outdoor,icon`);
       try {
-        data = (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({ ...p, icon: null }));
-      } catch (err2) {
-        if (!(err2 instanceof PostgrestError && err2.code === '42703')) throw err2;
-        search.set('select', COLS);
-        data = (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({ ...p, outdoor: false, icon: null }));
+        data = (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({
+          ...p,
+          mark_mode: null,
+          mark_url: null,
+          mark_style: null,
+        }));
+      } catch (err1) {
+        if (!(err1 instanceof PostgrestError && err1.code === '42703')) throw err1;
+        search.set('select', `${COLS},outdoor`);
+        try {
+          data = (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({
+            ...p,
+            icon: null,
+            mark_mode: null,
+            mark_url: null,
+            mark_style: null,
+          }));
+        } catch (err2) {
+          if (!(err2 instanceof PostgrestError && err2.code === '42703')) throw err2;
+          search.set('select', COLS);
+          data = (await pgGet<Row>(env, 'project', jwt, { search })).data.map((p) => ({
+            ...p,
+            outdoor: false,
+            icon: null,
+            mark_mode: null,
+            mark_url: null,
+            mark_style: null,
+          }));
+        }
       }
     }
     // 229 (ADR-334): whether the caller edits each show (`edit:project_meta`:

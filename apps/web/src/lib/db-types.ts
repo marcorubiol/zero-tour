@@ -5195,6 +5195,9 @@ export type Database = {
           icon: string | null
           id: string
           initials: string | null
+          mark_mode: string | null
+          mark_style: string | null
+          mark_url: string | null
           name: string
           notes: string | null
           outdoor: boolean
@@ -5216,6 +5219,9 @@ export type Database = {
           icon?: string | null
           id?: string
           initials?: string | null
+          mark_mode?: string | null
+          mark_style?: string | null
+          mark_url?: string | null
           name: string
           notes?: string | null
           outdoor?: boolean
@@ -5237,6 +5243,9 @@ export type Database = {
           icon?: string | null
           id?: string
           initials?: string | null
+          mark_mode?: string | null
+          mark_style?: string | null
+          mark_url?: string | null
           name?: string
           notes?: string | null
           outdoor?: boolean
@@ -9019,6 +9028,9 @@ export type Database = {
           icon: string | null
           id: string
           initials: string | null
+          mark_mode: string | null
+          mark_style: string | null
+          mark_url: string | null
           name: string
           notes: string | null
           outdoor: boolean
@@ -12074,6 +12086,9 @@ export type Database = {
           icon: string | null
           id: string
           initials: string | null
+          mark_mode: string | null
+          mark_style: string | null
+          mark_url: string | null
           name: string
           notes: string | null
           outdoor: boolean

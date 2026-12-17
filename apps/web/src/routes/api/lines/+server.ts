@@ -83,6 +83,9 @@ const QuerySchema = v.object({
 
 type ProjectLite = {
   icon: string | null;
+  mark_mode?: string | null;
+  mark_url?: string | null;
+  mark_style?: string | null;
   id: string;
   slug: string;
   name: string;
@@ -237,7 +240,7 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
       'id,slug,name,kind,status,territory',
       'start_date,end_date,accent,description',
       'project_id,workspace_id,updated_at,last_navigated_at',
-      'project:project_id(id,slug,name,workspace_id,icon)',
+      'project:project_id(id,slug,name,workspace_id,icon,mark_mode,mark_url,mark_style)',
     ].join(','),
   );
   search.set('deleted_at', 'is.null');

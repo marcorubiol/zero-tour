@@ -188,7 +188,7 @@
               mini
               accent={accentVarFor(slip.project)}
               name={slip.project.name}
-              initials={slip.project.initials} icon={slip.project.icon} slug={slip.project.slug}
+              initials={slip.project.initials} icon={slip.project.icon} markMode={slip.project.mark_mode} markUrl={slip.project.mark_url} markStyle={slip.project.mark_style} slug={slip.project.slug}
             />
           </span>
         {:else}
@@ -196,7 +196,7 @@
             mini
             accent={accentVarFor(slip.project)}
             name={slip.project.name}
-            initials={slip.project.initials} icon={slip.project.icon} slug={slip.project.slug}
+            initials={slip.project.initials} icon={slip.project.icon} markMode={slip.project.mark_mode} markUrl={slip.project.mark_url} markStyle={slip.project.mark_style} slug={slip.project.slug}
           />
         {/if}
       {/if}

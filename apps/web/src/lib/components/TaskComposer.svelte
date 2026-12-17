@@ -244,6 +244,9 @@
                 accent={chosen.accent}
                 initials={chosen.initials}
                 icon={chosen.icon}
+                markMode={chosen.markMode}
+                markUrl={chosen.markUrl}
+                markStyle={chosen.markStyle}
                 slug={chosen.slug}
                 name={chosen.kind === 'space' ? chosen.name : chosen.markName}
                 lineKind={chosen.lineKind ?? ''}

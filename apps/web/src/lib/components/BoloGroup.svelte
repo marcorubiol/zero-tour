@@ -329,6 +329,9 @@
     accent={project ? accentVarFor(project) : accentVar(board?.bolo?.project_id)}
     initials={project?.initials}
     icon={project?.icon}
+    markMode={project?.mark_mode}
+    markUrl={project?.mark_url}
+    markStyle={project?.mark_style}
     slug={project?.slug}
     name={project?.name ?? name}
     size="var(--chat-mono)"
@@ -467,6 +470,9 @@
             accent={project ? accentVarFor(project) : accentVar(board?.bolo?.project_id)}
             initials={project?.initials}
             icon={project?.icon}
+            markMode={project?.mark_mode}
+            markUrl={project?.mark_url}
+            markStyle={project?.mark_style}
             slug={project?.slug}
             name={project?.name ?? name}
             size="3.25rem"

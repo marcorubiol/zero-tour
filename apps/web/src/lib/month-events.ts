@@ -23,6 +23,9 @@ export type ProjectLite = {
   initials?: string | null;
   /** Stored geometric icon key (3A + 3B); null = deterministic default. */
   icon?: string | null;
+  mark_mode?: string | null;
+  mark_url?: string | null;
+  mark_style?: string | null;
   workspace_id: string;
   /** «Al aire libre» (217); absent on a database without it. */
   outdoor?: boolean;

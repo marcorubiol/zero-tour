@@ -193,6 +193,9 @@
         name={item.ref.row.project.name}
         initials={item.ref.row.project.initials}
         icon={item.ref.row.project.icon}
+        markMode={item.ref.row.project.mark_mode}
+        markUrl={item.ref.row.project.mark_url}
+        markStyle={item.ref.row.project.mark_style}
         slug={item.ref.row.project.slug}
       />{/if}<span class="tile__words"
       ><span class="tile__kind" class:guess={held}>{kindLabel(sl.kind, tradeFor(perfWorkspaceId(item.ref.row)))}{held ? '?' : ''}</span

@@ -223,6 +223,9 @@
                 accent={showAccent}
                 initials={unit.mark?.initials}
                 icon={unit.mark?.icon}
+                markMode={unit.mark?.markMode}
+                markUrl={unit.mark?.markUrl}
+                markStyle={unit.mark?.markStyle}
                 slug={unit.slug}
                 name={unit.name}
                 size="var(--control-size-xs)"

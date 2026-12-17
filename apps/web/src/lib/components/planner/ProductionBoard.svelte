@@ -110,6 +110,9 @@
                     name={row.project.name}
                     initials={row.project.initials ?? null}
                     icon={row.project.icon ?? null}
+                    markMode={row.project.mark_mode}
+                    markUrl={row.project.mark_url}
+                    markStyle={row.project.mark_style}
                     slug={row.project.slug}
                     decorative
                   />

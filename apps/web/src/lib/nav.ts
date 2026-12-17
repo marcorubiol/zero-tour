@@ -83,6 +83,12 @@ export type RawProject = {
   initials?: string | null;
   /** Stored geometric icon key (3A + 3B); null = deterministic default. */
   icon?: string | null;
+  /** How the show mark renders: icon (default when null), monogram, or logo. */
+  mark_mode?: string | null;
+  /** Uploaded show logo path (/m/pr/<id>/mark/...). */
+  mark_url?: string | null;
+  /** Custom logo presentation: original (default) or silhouette. */
+  mark_style?: string | null;
   description?: string | null;
   /** «Qué preparamos para una función» (ADR-221): the stored list, as
       `readPreparation` reads it; absent is the default list. */
@@ -103,9 +109,15 @@ export type NavProject = {
   workspaceName: string;
   /** Space identity color — same convention as NavLine.accent. */
   accent: string;
-  /** The show's own mark (its accent, monogram and icon), for a list of shows:
-      the selector at the top (S10). */
-  mark?: { accent: string; initials: string | null; icon?: string | null };
+  /** The show's own mark (accent, monogram, icon, mode, custom logo), for lists of shows. */
+  mark?: {
+    accent: string;
+    initials: string | null;
+    icon?: string | null;
+    markMode?: string | null;
+    markUrl?: string | null;
+    markStyle?: string | null;
+  };
   /** 229 (ADR-334): the caller edits it (and so adds lines to it). */
   canEdit?: boolean;
 };
@@ -117,7 +129,7 @@ export type RawLine = {
   kind: string;
   status: string;
   workspace_id: string;
-  project: Pick<RawProject, 'id' | 'slug' | 'name' | 'workspace_id' | 'icon'> | null;
+  project: Pick<RawProject, 'id' | 'slug' | 'name' | 'workspace_id' | 'icon' | 'mark_mode' | 'mark_url' | 'mark_style'> | null;
 };
 
 export type NavLine = {
@@ -128,6 +140,9 @@ export type NavLine = {
   projectId: string;
   projectSlug: string;
   projectIcon?: string | null;
+  projectMarkMode?: string | null;
+  projectMarkUrl?: string | null;
+  projectMarkStyle?: string | null;
   projectName: string;
   workspaceId: string;
   workspaceSlug: string;
@@ -154,7 +169,14 @@ export function buildProjectIndex(
       workspaceSlug: ws.slug,
       workspaceName: ws.name,
       accent: accentVarFor(ws),
-      mark: { accent: accentVarFor(p), initials: p.initials ?? null, icon: p.icon ?? null },
+      mark: {
+        accent: accentVarFor(p),
+        initials: p.initials ?? null,
+        icon: p.icon ?? null,
+        markMode: p.mark_mode ?? null,
+        markUrl: p.mark_url ?? null,
+        markStyle: p.mark_style ?? null,
+      },
       ...(p.can_edit ? { canEdit: true } : {}),
     });
   }
@@ -180,6 +202,9 @@ export function buildLineIndex(
       projectId: l.project.id,
       projectSlug: l.project.slug,
       projectIcon: l.project.icon,
+      projectMarkMode: l.project.mark_mode ?? null,
+      projectMarkUrl: l.project.mark_url ?? null,
+      projectMarkStyle: l.project.mark_style ?? null,
       projectName: l.project.name,
       workspaceId: l.workspace_id,
       workspaceSlug: ws.slug,

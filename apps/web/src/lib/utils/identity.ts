@@ -21,10 +21,16 @@ export type EditableProject = {
 	accent?: string | null;
 	initials?: string | null;
 	icon?: string | null;
+	mark_mode?: string | null;
+	mark_url?: string | null;
+	mark_style?: string | null;
 	description?: string | null;
 };
 
-export type ProjectIdentity = Pick<EditableProject, 'name' | 'accent' | 'initials' | 'icon'> & { slug: string | null };
+export type ProjectIdentity = Pick<
+	EditableProject,
+	'name' | 'accent' | 'initials' | 'icon' | 'mark_mode' | 'mark_url' | 'mark_style'
+> & { slug: string | null };
 
 /**
  * A sibling the identity editor checks against: its monogram (case-exact

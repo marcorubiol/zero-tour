@@ -67,4 +67,51 @@ describe('IdentityMark, the address', () => {
     expect(container.querySelector('.mark')!.hasAttribute('aria-hidden')).toBe(false);
     expect(container.querySelector('.mark__chip')!.getAttribute('aria-label')).toBe('Mar de fons');
   });
+  it('monogram mode draws stored or derived letters instead of an icon', () => {
+    const { container } = render(IdentityMark, {
+      accent: 'var(--accent-5)',
+      name: 'MaMeMi',
+      initials: 'MM',
+      markMode: 'monogram',
+    });
+    const chip = container.querySelector('.mark__chip')!;
+    expect(chip.getAttribute('data-mark-mode')).toBe('monogram');
+    expect(chip.querySelector('svg')).toBeNull();
+    expect(chip.querySelector('.mark__mono')?.textContent).toBe('MM');
+  });
+  it('logo mode renders original image tile or silhouette mask and falls back to icon without url', () => {
+    const url = '/m/pr/00000000-0000-0000-0000-000000000001/mark/0123456789abcdef0123456789abcdef-256x256.png';
+    const orig = render(IdentityMark, {
+      accent: 'var(--accent-5)',
+      name: 'MaMeMi',
+      markMode: 'logo',
+      markUrl: url,
+      markStyle: 'original',
+    });
+    const origChip = orig.container.querySelector('.mark__chip')!;
+    expect(origChip.classList.contains('mark__chip--logo-paper')).toBe(true);
+    expect(origChip.querySelector<HTMLImageElement>('img.mark__logo-img')?.getAttribute('src')).toBe(url);
+
+    const sil = render(IdentityMark, {
+      accent: 'var(--accent-5)',
+      name: 'MaMeMi',
+      markMode: 'logo',
+      markUrl: url,
+      markStyle: 'silhouette',
+    });
+    const silChip = sil.container.querySelector('.mark__chip')!;
+    expect(silChip.classList.contains('mark__chip--logo-paper')).toBe(false);
+    expect(silChip.querySelector('.mark__logo-mask')).not.toBeNull();
+
+    const empty = render(IdentityMark, {
+      accent: 'var(--accent-5)',
+      name: 'MaMeMi',
+      icon: 'stage',
+      markMode: 'logo',
+      markUrl: null,
+    });
+    const emptyChip = empty.container.querySelector('.mark__chip')!;
+    expect(emptyChip.getAttribute('data-mark-mode')).toBe('icon');
+    expect(emptyChip.querySelector('svg')).not.toBeNull();
+  });
 });

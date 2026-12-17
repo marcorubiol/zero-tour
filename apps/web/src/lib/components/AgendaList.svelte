@@ -774,6 +774,9 @@
         accent: l.project ? accentVarFor({ slug: l.project.slug ?? null, accent: l.project.accent }) : null,
         initials: l.project?.initials ?? null,
         icon: l.project?.icon,
+        markMode: l.project?.mark_mode,
+        markUrl: l.project?.mark_url,
+        markStyle: l.project?.mark_style,
         slug: l.project?.slug,
         members: l.members,
         marks: l.marks,
@@ -882,7 +885,7 @@
 {/snippet}
 
 {#snippet mark(project: Slip['project'] | null | undefined)}
-  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} />{/if}
+  {#if project && marksShown}<IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} />{/if}
 {/snippet}
 
 {#snippet opened(day: string)}
@@ -1306,7 +1309,7 @@
         >
           <span class="ag-now__eye">
             <span class="ag-now__who"
-              >{#if head.eyeProject}<IdentityMark mini accent={accentVarFor(head.eyeProject)} name={head.eyeProject.name} initials={head.eyeProject.initials} icon={head.eyeProject.icon} slug={head.eyeProject.slug} />{/if}<span
+              >{#if head.eyeProject}<IdentityMark mini accent={accentVarFor(head.eyeProject)} name={head.eyeProject.name} initials={head.eyeProject.initials} icon={head.eyeProject.icon} markMode={head.eyeProject.mark_mode} markUrl={head.eyeProject.mark_url} markStyle={head.eyeProject.mark_style} slug={head.eyeProject.slug} />{/if}<span
                 class:ag-now__rel--now={head.eyeNow}>{head.eye || t('planner.today', L)}</span
               > · {shortDay(todayIso)}</span
             >

@@ -158,6 +158,9 @@
         name={project.name}
         initials={project.initials ?? null}
         icon={project.icon ?? null}
+        markMode={project.mark_mode ?? null}
+        markUrl={project.mark_url ?? null}
+        markStyle={project.mark_style ?? null}
         slug={project.slug}
       /></span
     >{/if}

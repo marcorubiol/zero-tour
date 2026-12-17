@@ -8,8 +8,17 @@
   export type ProjectMark = (id: string, fallback?: ProjectLite | null) => ChatProject | null;
 
   // IdentityMark uses the slug when the show has no stored icon, just like the scope picker.
-  export function chatProject(p: Pick<RawProject, 'slug' | 'name' | 'accent' | 'icon' | 'initials'>) {
-    return { accent: accentVarFor(p), initials: p.initials, icon: p.icon ?? null, slug: p.slug, name: p.name ?? p.slug };
+  export function chatProject(p: Pick<RawProject, 'slug' | 'name' | 'accent' | 'icon' | 'initials' | 'mark_mode' | 'mark_url' | 'mark_style'>) {
+    return {
+      accent: accentVarFor(p),
+      initials: p.initials,
+      icon: p.icon ?? null,
+      markMode: p.mark_mode ?? null,
+      markUrl: p.mark_url ?? null,
+      markStyle: p.mark_style ?? null,
+      slug: p.slug,
+      name: p.name ?? p.slug,
+    };
   }
 </script>
 

@@ -65,7 +65,13 @@
    */
   import { markText, spaceName } from '$lib/utils/identity';
   import { lineKindSvg } from '$lib/utils/line-kind';
-  import { projectIconFor } from '$lib/project-icon';
+  import {
+    projectIconFor,
+    resolveProjectMarkMode,
+    resolveProjectMarkStyle,
+    type ProjectMarkMode,
+    type ProjectMarkStyle,
+  } from '$lib/project-icon';
   import ProjectIconSvg from '$lib/components/ProjectIconSvg.svelte';
   import { appLocale, t } from '$lib/i18n';
 
@@ -74,10 +80,16 @@
         it there is no project cell: the company alone (with `space`), or in
         `full` just the name beside it. */
     accent?: string | null;
-    /** Stored monogram; kept for a11y/fallback derivation. */
+    /** Stored monogram; used when markMode === 'monogram' and for a11y/fallback. */
     initials?: string | null;
     /** Stored geometric icon key (3A + 3B); null = deterministic from slug/name. */
     icon?: string | null;
+    /** How the show tile renders: icon (default), monogram, or uploaded logo. */
+    markMode?: string | null;
+    /** Uploaded custom show logo path (/m/pr/<id>/mark/...). */
+    markUrl?: string | null;
+    /** Custom logo rendering: original (on paper) or silhouette (white mask over accent). */
+    markStyle?: string | null;
     /** Stable project slug for deterministic icon fallback. */
     slug?: string | null;
     /** Entity name — used for the `full` label, aria, and derived fallback. */
@@ -101,7 +113,16 @@
         spine (the board's rail). A show only. */
     run?: 'across' | 'down';
     /** More project cells after the first (ADR-306). */
-    also?: { accent: string; initials?: string | null; icon?: string | null; slug?: string | null; name?: string | null }[];
+    also?: {
+      accent: string;
+      initials?: string | null;
+      icon?: string | null;
+      markMode?: string | null;
+      markUrl?: string | null;
+      markStyle?: string | null;
+      slug?: string | null;
+      name?: string | null;
+    }[];
     /** A line's kind: its glyph in a cell hung off the show (ADR-324). */
     kind?: string | null;
     /** Inside a control that already names it: hidden from assistive tech,
@@ -113,6 +134,9 @@
     accent,
     initials,
     icon = null,
+    markMode = null,
+    markUrl = null,
+    markStyle = null,
     slug = null,
     name,
     variant = 'compact',
@@ -127,6 +151,9 @@
 
   let text = $derived(variant === 'bare' ? '' : markText({ initials, name }));
   let iconId = $derived(projectIconFor(icon, slug ?? name ?? initials));
+  let resolvedMode = $derived<ProjectMarkMode>(resolveProjectMarkMode({ markMode, markUrl }));
+  let resolvedStyle = $derived<ProjectMarkStyle>(resolveProjectMarkStyle(markStyle));
+  let isLogoPaper = $derived(variant !== 'bare' && resolvedMode === 'logo' && Boolean(markUrl) && resolvedStyle === 'original');
   let label = $derived(name ?? text ?? t('picker.kind_project', appLocale()));
   /** The company's letters — the SAME derivation as any monogram, set low by
       the one writer of the norm. */
@@ -138,21 +165,50 @@
   let nameOnStage = $derived(Boolean(space) && !accent && variant === 'full' && Boolean(name));
 </script>
 
+{#snippet tileContent(mode: ProjectMarkMode, style: ProjectMarkStyle, url: string | null | undefined, mono: string, ico: ReturnType<typeof projectIconFor>)}
+  {#if mode === 'logo' && url}
+    {#if style === 'silhouette'}
+      <span class="mark__logo-mask" style={`--mark-src: url("${url}")`} aria-hidden="true"></span>
+    {:else}
+      <img class="mark__logo-img" src={url} alt="" />
+    {/if}
+  {:else if mode === 'monogram'}
+    <span class="mark__mono" class:mark__mono--3={mono.length >= 3} aria-hidden="true">{mono}</span>
+  {:else}
+    <ProjectIconSvg icon={ico} class="mark__svg" />
+  {/if}
+{/snippet}
+
 {#snippet cells()}
   {#if accent}
-    <span class="mark__chip" class:mark__chip--line={Boolean(kindSvg)} role="img" aria-label={label} data-icon={variant === 'bare' ? undefined : iconId}>
-      {#if variant !== 'bare'}<ProjectIconSvg icon={iconId} class="mark__svg" />{/if}
+    <span
+      class="mark__chip"
+      class:mark__chip--line={Boolean(kindSvg)}
+      class:mark__chip--logo-paper={isLogoPaper}
+      role="img"
+      aria-label={label}
+      data-icon={variant === 'bare' || resolvedMode !== 'icon' ? undefined : iconId}
+      data-mark-mode={variant === 'bare' ? undefined : resolvedMode}
+    >
+      {#if variant !== 'bare'}
+        {@render tileContent(resolvedMode, resolvedStyle, markUrl, text, iconId)}
+      {/if}
     </span>
     {#if kindSvg}<span class="mark__kind" data-kind={kind} aria-hidden="true">{@render kindSvg()}</span>{/if}
     {#each also as cell, i (i)}
       {@const cellIcon = projectIconFor(cell.icon, cell.slug ?? cell.name ?? cell.initials)}
+      {@const cellMode = resolveProjectMarkMode({ markMode: cell.markMode, markUrl: cell.markUrl })}
+      {@const cellStyle = resolveProjectMarkStyle(cell.markStyle)}
+      {@const cellMono = markText(cell)}
       <span
         class="mark__chip"
+        class:mark__chip--logo-paper={variant !== 'bare' && cellMode === 'logo' && Boolean(cell.markUrl) && cellStyle === 'original'}
         role="img"
-        aria-label={cell.name ?? markText(cell)}
-        data-icon={variant === 'bare' ? undefined : cellIcon}
+        aria-label={cell.name ?? cellMono}
+        data-icon={variant === 'bare' || cellMode !== 'icon' ? undefined : cellIcon}
+        data-mark-mode={variant === 'bare' ? undefined : cellMode}
         style={`--c: ${cell.accent}`}
-      >{#if variant !== 'bare'}<ProjectIconSvg icon={cellIcon} class="mark__svg" />{/if}</span>
+      >{#if variant !== 'bare'}{@render tileContent(cellMode, cellStyle, cell.markUrl, cellMono, cellIcon)}{/if}</span>
     {/each}
   {/if}
 {/snippet}
@@ -252,6 +308,40 @@
       inline-size: calc(var(--_m) * 0.62);
       block-size: calc(var(--_m) * 0.62);
       flex: none;
+    }
+    /* Custom monogram mode: 1–3 letters centered cleanly inside the enamel tile. */
+    .mark__mono {
+      font-family: var(--font-mono);
+      font-size: calc(var(--_m) * 0.46);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: var(--tracking-tight);
+    }
+    .mark__mono--3 {
+      font-size: calc(var(--_m) * 0.36);
+    }
+    /* Custom uploaded logo mode: original on clean paper, or white mask over accent. */
+    .mark__chip--logo-paper {
+      background: var(--bg-ultra-light);
+      box-shadow:
+        inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--_c) 24%, var(--border-color-light)),
+        var(--box-shadow-1);
+    }
+    .mark__logo-img {
+      inline-size: 78%;
+      block-size: 78%;
+      object-fit: contain;
+      display: block;
+      flex: none;
+    }
+    .mark__logo-mask {
+      inline-size: 70%;
+      block-size: 70%;
+      display: block;
+      flex: none;
+      background: currentColor;
+      mask: var(--mark-src) center / contain no-repeat;
+      -webkit-mask: var(--mark-src) center / contain no-repeat;
     }
 
     /* ── a line · the kind's cell, hung off the show (ADR-324) ──────── */

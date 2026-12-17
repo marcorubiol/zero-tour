@@ -43,7 +43,7 @@
       aria-expanded={open}
       onclick={() => (open = true)}
     >
-      <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
+      <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} name={project.name} {size} />
       <span class="idpop-pen" aria-hidden="true">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
@@ -52,7 +52,7 @@
     </button>
     <EditProjectDialog bind:open {project} {siblings} />
   {:else}
-    <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} slug={project.slug} name={project.name} {size} />
+    <IdentityMark {variant} accent={accentVarFor(project)} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} name={project.name} {size} />
   {/if}
 </span>
 

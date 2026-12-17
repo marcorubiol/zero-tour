@@ -80,7 +80,7 @@
     <span class="dbox__body">
       <span class="dbox__what" class:guess
         >{#if project}<span class="dbox__mark"
-            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} slug={project.slug} /></span
+            ><IdentityMark mini accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} /></span
           >{/if}<span>{what}</span>{#if faces.length > 0}<span class="dbox__faces" aria-hidden="true"
             >{#each faces as f (f)}<Avatar home size="xs" name={f} />{/each}</span
           >{/if}</span

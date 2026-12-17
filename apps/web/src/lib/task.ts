@@ -272,6 +272,9 @@ export interface TaskTarget {
   initials?: string | null;
   markName?: string;
   icon?: string | null;
+  markMode?: string | null;
+  markUrl?: string | null;
+  markStyle?: string | null;
   slug?: string;
   /** line kind (tour / season / …) driving the line glyph + label. */
   lineKind?: string;

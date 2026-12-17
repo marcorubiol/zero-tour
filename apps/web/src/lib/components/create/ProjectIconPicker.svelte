@@ -15,9 +15,11 @@
     /** Current preview accent CSS value (`var(--accent-N)` or `oklch(...)`). */
     accent: string;
     disabled?: boolean;
+    /** Hide the "Icon" eyebrow when a parent segmented control already heads the section. */
+    hideLegend?: boolean;
   }
 
-  let { icon = $bindable(null), autoSeed, accent, disabled = false }: Props = $props();
+  let { icon = $bindable(null), autoSeed, accent, disabled = false, hideLegend = false }: Props = $props();
 
   const locale = appLocale();
   let resolved = $derived(icon ?? autoProjectIcon(autoSeed));
@@ -45,17 +47,19 @@
 
 <fieldset class="icon-picker" style={`--c: ${accent}`}>
   <legend class="visually-hidden">{t('project.icon', locale)}</legend>
-  <div class="icon-picker__head">
-    <span class="eyebrow eyebrow--sub" aria-hidden="true">{t('project.icon', locale)}</span>
-    {#if icon !== null}
-      <button
-        type="button"
-        class="icon-picker__auto"
-        {disabled}
-        onclick={() => (icon = null)}
-      >{t('project.icon_auto', locale)}</button>
-    {/if}
-  </div>
+  {#if !hideLegend || icon !== null}
+    <div class="icon-picker__head">
+      {#if !hideLegend}<span class="eyebrow eyebrow--sub" aria-hidden="true">{t('project.icon', locale)}</span>{:else}<span></span>{/if}
+      {#if icon !== null}
+        <button
+          type="button"
+          class="icon-picker__auto"
+          {disabled}
+          onclick={() => (icon = null)}
+        >{t('project.icon_auto', locale)}</button>
+      {/if}
+    </div>
+  {/if}
 
   <div class="icon-picker__grid" role="radiogroup" aria-label={t('project.icon', locale)}>
     {#each PROJECT_ICONS as id (id)}

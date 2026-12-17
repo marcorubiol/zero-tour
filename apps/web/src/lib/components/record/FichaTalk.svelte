@@ -131,6 +131,9 @@
       accent={project ? accentVarFor(project) : accentVar(view?.bolo?.project_id)}
       initials={project?.initials ?? null}
       icon={project?.icon}
+      markMode={project?.mark_mode}
+      markUrl={project?.mark_url}
+      markStyle={project?.mark_style}
       slug={project?.slug}
       name={project?.name ?? t('threads.team', locale)}
     />

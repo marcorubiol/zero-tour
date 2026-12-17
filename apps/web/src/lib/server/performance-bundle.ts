@@ -66,7 +66,18 @@ type PerformanceDetail = Omit<
   } | null;
   line: { id: string; slug: string; name: string; kind: string } | null;
   /** `outdoor`: the show is a street one (217, ADR-328; false on a database without it). */
-  project: { id: string; slug: string; name: string; accent: string | null; icon?: string | null; outdoor: boolean } | null;
+  project: {
+    id: string;
+    slug: string;
+    name: string;
+    accent: string | null;
+    initials?: string | null;
+    icon?: string | null;
+    mark_mode?: string | null;
+    mark_url?: string | null;
+    mark_style?: string | null;
+    outdoor: boolean;
+  } | null;
   conversation: {
     id: string;
     slug: string;
@@ -257,8 +268,8 @@ export const SHARING_COLS = 'shared_note,venue_contact_person_id';
  */
 export const SUN_COLS = 'outdoor,audience_facing';
 
-/** Columns added by successive migrations: sharing (1), outdoor (2), project icon (3). */
-type Cols = 0 | 1 | 2 | 3;
+/** Columns added by successive migrations: sharing (1), outdoor (2), project icon (3), project mark modes (4). */
+type Cols = 0 | 1 | 2 | 3 | 4;
 
 function detailSelect(cols: Cols): string {
   return [
@@ -267,7 +278,7 @@ function detailSelect(cols: Cols): string {
     ...(cols >= 2 ? [SUN_COLS] : []),
     'venue:venue_id(id,slug,name,city,country,address,capacity,timezone,contacts)',
     'line:line_id(id,slug,name,kind)',
-    `project:project_id(id,slug,name,accent${cols >= 2 ? ',outdoor' : ''}${cols >= 3 ? ',icon' : ''})`,
+    `project:project_id(id,slug,name,accent,initials${cols >= 2 ? ',outdoor' : ''}${cols >= 3 ? ',icon' : ''}${cols >= 4 ? ',mark_mode,mark_url,mark_style' : ''})`,
     `conversation:conversation_id(id,slug,contacts:conversation_contact(is_primary,person:workspace_person!conversation_contact_workspace_person_fkey(${PERSON_COLS})),organization:workspace_organization!conversation_workspace_organization_fkey(name))`,
     `crew_assignment(id,role,notes,contact_override,person:workspace_person!crew_assignment_workspace_person_fkey(${PERSON_COLS}))`,
     `cast_override(id,role,reason,person:workspace_person!cast_override_workspace_person_fkey(${PERSON_COLS}),replaces_person:workspace_person!cast_override_workspace_replaces_person_fkey(id:person_id,full_name))`,
@@ -327,7 +338,7 @@ export async function fetchPerformanceBundle(
   // (ADR-226) yet («una base sin ella responde sin ella»); anything else is
   // a real failure.
   let performance: PerformanceDetail | null = null;
-  for (const cols of [3, 2, 1, 0] as const) {
+  for (const cols of [4, 3, 2, 1, 0] as const) {
     try {
       performance = await fetchRow(cols);
       break;

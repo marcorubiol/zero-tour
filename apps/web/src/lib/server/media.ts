@@ -80,10 +80,12 @@ export function rejectImage(bytes: Uint8Array, use: MediaUse): 'too_large' | 'un
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-/** Lo que `/m/` sirve: una imagen de un espacio, con el nombre que da `putPublicImage`. */
-export const PUBLIC_MEDIA_RE = new RegExp(`^ws/${UUID}/(logo|mail|mark)/[0-9a-f]{32}-\\d{1,5}x\\d{1,5}\\.(png|jpg)$`);
+/** Lo que `/m/` sirve: una imagen pública de un espacio (`ws/...`) o la marca de un espectáculo (`pr/.../mark/...`). */
+export const PUBLIC_MEDIA_RE = new RegExp(
+  `^(?:ws/${UUID}/(logo|mail|mark)|pr/${UUID}/mark)/[0-9a-f]{32}-\\d{1,5}x\\d{1,5}\\.(png|jpg)$`,
+);
 
-/** La clave en R2 de una ruta pública (`ws/…` → `public/ws/…`). */
+/** La clave en R2 de una ruta pública (`ws/…` o `pr/…` → `public/…`). */
 export function publicMediaKey(path: string): string | null {
   return PUBLIC_MEDIA_RE.test(path) ? `public/${path}` : null;
 }
@@ -95,18 +97,19 @@ async function sha(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
 
 /**
  * Guarda una imagen ya validada y devuelve su ruta de la app
- * (`/m/ws/<espacio>/<uso>/<sha>-<w>x<h>.<ext>`). La misma imagen da la misma
+ * (`/m/<ws|pr>/<id>/<uso>/<sha>-<w>x<h>.<ext>`). La misma imagen da la misma
  * ruta: subirla dos veces no duplica nada.
  */
 export async function putPublicImage(
   bucket: R2Bucket,
-  workspaceId: string,
+  ownerId: string,
   use: MediaUse,
   bytes: Uint8Array<ArrayBuffer>,
+  scope: 'ws' | 'pr' = 'ws',
 ): Promise<string> {
   const img = sniffImage(bytes);
   if (!img) throw new Error('not an image');
-  const path = `ws/${workspaceId.toLowerCase()}/${use}/${await sha(bytes)}-${img.width}x${img.height}.${img.ext}`;
+  const path = `${scope}/${ownerId.toLowerCase()}/${use}/${await sha(bytes)}-${img.width}x${img.height}.${img.ext}`;
   await bucket.put(`public/${path}`, bytes, {
     httpMetadata: { contentType: img.mime, cacheControl: 'public, max-age=31536000, immutable' },
   });

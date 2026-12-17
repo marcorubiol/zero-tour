@@ -121,6 +121,9 @@ type ProjectLite = {
   accent: string | null;
   initials: string | null;
   icon?: string | null;
+  mark_mode?: string | null;
+  mark_url?: string | null;
+  mark_style?: string | null;
   workspace_id: string;
   /** «Al aire libre» of the show (217); absent on a database without it. */
   outdoor?: boolean;
@@ -223,7 +226,7 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
     // of custom_fields; Hoy's count and the Agenda read it with `missing`.
     ...(missing === '1' ? ['prep:custom_fields->preparation'] : []),
     'venue:venue_id(id,name,city,country,timezone)',
-    `project:project_id(id,slug,name,accent,initials,workspace_id${outdoor ? ',outdoor,icon' : ''})`,
+    `project:project_id(id,slug,name,accent,initials,workspace_id${outdoor ? ',outdoor,icon,mark_mode,mark_url,mark_style' : ''})`,
   ].join(',');
   const search = new URLSearchParams();
   // No fee columns here: this reads the BASE table (RLS = edit:performance), so

@@ -12,12 +12,20 @@
    * mark and banner across the app repaints in place.
    */
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-  import { ApiError, mutateJSON } from '$lib/api';
+  import { ApiError, mutateJSON, uploadBlob } from '$lib/api';
   import Button from '$lib/components/Button.svelte';
   import Textarea from './Textarea.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
+  import Segmented from '$lib/components/Segmented.svelte';
   import Switch from '$lib/components/Switch.svelte';
   import ShowBanner from '$lib/components/ShowBanner.svelte';
+  import { shrinkImage } from '$lib/image-shrink';
+  import {
+    isProjectMarkMode,
+    resolveProjectMarkStyle,
+    type ProjectMarkMode,
+    type ProjectMarkStyle,
+  } from '$lib/project-icon';
   import { projectPreparationQueryOptions } from '$lib/nav-queries';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { invalidatePerformanceFeeds } from '$lib/plan-create';
@@ -61,8 +69,13 @@
   let name = $state('');
   let accent = $state<string | null>(null); // null = auto (hash of slug)
   let icon = $state<string | null>(null); // null = auto (hash of slug/name)
+  let markMode = $state<ProjectMarkMode>('icon');
+  let markUrl = $state<string | null>(null);
+  let markStyle = $state<ProjectMarkStyle>('original');
   let initials = $state('');
   let description = $state('');
+  let logoFileInput = $state<HTMLInputElement | null>(null);
+  const LOGO_BOX = { maxWidth: 256, maxHeight: 256, maxBytes: 100_000, type: 'image/png' as const };
   // «Qué preparamos para una función» (ADR-221): the project's list, from the
   // projects already read; sent only if it was changed here.
   const preparationQuery = createQuery(ownedStore(() => ({ ...projectPreparationQueryOptions(project?.id), enabled: open && Boolean(project?.id) })));
@@ -72,7 +85,6 @@
       until then the controls are off and nothing of it is sent, so a default
       shown too early can never overwrite what is saved. */
   let prepReady = $state(false);
-  let monogramOpen = $state(false);
   // The whole list, days included (`undefined` default and `null` never differ: JSON drops the first).
   const prepKey = (l: Preparation) => JSON.stringify(l.map((x) => ({ ...x, days: x.days === undefined ? 'default' : x.days })));
   let newThing = $state('');
@@ -90,6 +102,16 @@
     sheet: 'prep.thing_sheet',
   } as const;
 
+  const markModeOptions = $derived([
+    { value: 'icon' as ProjectMarkMode, label: t('project.icon', locale) },
+    { value: 'monogram' as ProjectMarkMode, label: t('project.monogram', locale) },
+    { value: 'logo' as ProjectMarkMode, label: t('project.mark_logo', locale) },
+  ]);
+  const markStyleOptions = $derived([
+    { value: 'original' as ProjectMarkStyle, label: t('project.mark_style_original', locale) },
+    { value: 'silhouette' as ProjectMarkStyle, label: t('project.mark_style_silhouette', locale) },
+  ]);
+
   // Seed once per open transition (plain latch — writing it can't re-trigger).
   let wasOpen = false;
   $effect(() => {
@@ -97,10 +119,12 @@
       name = project.name ?? '';
       accent = project.accent ?? null;
       icon = project.icon ?? null;
+      markMode = isProjectMarkMode(project.mark_mode) ? project.mark_mode : 'icon';
+      markUrl = project.mark_url ?? null;
+      markStyle = resolveProjectMarkStyle(project.mark_style);
       initials = project.initials ?? '';
       description = project.description ?? '';
       prepReady = false;
-      monogramOpen = false;
     }
     wasOpen = open;
   });
@@ -133,14 +157,17 @@
   // Collision = exact, case-sensitive match against a sibling's monogram
   // (ADR-081). 'MdM' and 'MDM' do NOT collide. Warn, never block.
   let collision = $derived(
-    initials.trim().length > 0 &&
+    markMode === 'monogram' &&
+      initials.trim().length > 0 &&
       siblings.some((s) => s.id !== project?.id && (s.initials ?? '') === initials.trim()),
   );
-  $effect(() => {
-    if (collision) monogramOpen = true;
-  });
 
-  // Dialog's unsaved-changes guard covers non-input pickers (icon, accent, prep).
+  let initialMarkMode = $derived<ProjectMarkMode>(
+    isProjectMarkMode(project?.mark_mode) ? project.mark_mode : 'icon',
+  );
+  let initialMarkStyle = $derived<ProjectMarkStyle>(resolveProjectMarkStyle(project?.mark_style));
+
+  // Dialog's unsaved-changes guard covers non-input pickers (mark mode/style, icon, accent, prep).
   let isDirty = $derived(
     open &&
       project !== null &&
@@ -148,6 +175,8 @@
         description.trim() !== (project.description ?? '').trim() ||
         accent !== (project.accent ?? null) ||
         icon !== (project.icon ?? null) ||
+        markMode !== initialMarkMode ||
+        markStyle !== initialMarkStyle ||
         initials.trim() !== (project.initials ?? '').trim() ||
         (prepReady && prepChanged)),
   );
@@ -156,15 +185,73 @@
     open = false;
   }
 
+  async function invalidateShowFeeds() {
+    await queryClient.invalidateQueries({ queryKey: ['projects'] });
+    await queryClient.invalidateQueries({ queryKey: ['project-preparation'] });
+    if (project) await queryClient.invalidateQueries({ queryKey: ['project', project.slug] });
+    await invalidatePerformanceFeeds(queryClient);
+    invalidateDateFeeds(queryClient);
+  }
+
+  const uploadLogo = createMutation({
+    mutationFn: async (file: File) => {
+      if (!project) throw new Error('No project');
+      const blob = await shrinkImage(file, LOGO_BOX);
+      return uploadBlob(`/api/projects/${project.id}/mark`, blob) as Promise<{ mark_url: string }>;
+    },
+    onSuccess: async (res) => {
+      markUrl = res.mark_url ?? null;
+      if (markUrl) markMode = 'logo';
+      await invalidateShowFeeds();
+    },
+    onError: (err) => {
+      const code = err instanceof ApiError ? String(err.body?.error ?? '') : '';
+      const known = code && t(`media.err_${code}`, locale) !== `media.err_${code}` ? t(`media.err_${code}`, locale) : '';
+      addToast({
+        tone: 'danger',
+        title: t('edit.not_saved', locale),
+        message: known || (err instanceof Error ? err.message : t('perf.unexpected', locale)),
+      });
+    },
+  });
+
+  const removeLogo = createMutation({
+    mutationFn: async () => {
+      if (!project) throw new Error('No project');
+      return mutateJSON<{ mark_url: null }>('DELETE', `/api/projects/${project.id}/mark`);
+    },
+    onSuccess: async () => {
+      markUrl = null;
+      await invalidateShowFeeds();
+    },
+    onError: (err) => {
+      addToast({
+        tone: 'danger',
+        title: t('edit.not_saved', locale),
+        message: err instanceof Error ? err.message : t('perf.unexpected', locale),
+      });
+    },
+  });
+
+  function onLogoPicked(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) $uploadLogo.mutate(file);
+    input.value = '';
+  }
+
   const save = createMutation({
     mutationFn: async () => {
       if (!project) throw new Error('No project');
       // Full state for the fields this dialog manages: '' / null clear.
+      const effectiveMode: ProjectMarkMode = markMode === 'logo' && !markUrl ? 'icon' : markMode;
       const body = {
         name: name.trim(),
         description: description.trim(),
         accent,
         icon,
+        mark_mode: effectiveMode,
+        mark_style: markStyle,
         initials: initials.trim(),
         ...(prepReady && prepChanged ? { preparation: preparationPatch(prep) } : {}),
       };
@@ -177,13 +264,7 @@
       return res.project;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['projects'] });
-      await queryClient.invalidateQueries({ queryKey: ['project-preparation'] });
-      if (project) await queryClient.invalidateQueries({ queryKey: ['project', project.slug] });
-      // Calendar chips read the perf/date feeds — refetch so they repaint too;
-      // every performance feed carries the show's «al aire libre» (216).
-      await invalidatePerformanceFeeds(queryClient);
-      invalidateDateFeeds(queryClient);
+      await invalidateShowFeeds();
       addToast({ tone: 'success', message: t('project.updated', locale) });
       close();
     },
@@ -200,6 +281,8 @@
       });
     },
   });
+
+  let busy = $derived($save.isPending || $uploadLogo.isPending || $removeLogo.isPending);
 
   /** The name's own word, under the field (ADR-139 p7); the native
       `required` covers the empty ones, this the blank ones. */
@@ -231,6 +314,9 @@
             accent={previewAccent}
             initials={initials}
             {icon}
+            {markMode}
+            {markUrl}
+            {markStyle}
             slug={project?.slug ?? null}
             name={name || project?.name}
             size="2.75rem"
@@ -257,19 +343,115 @@
     />
 
     <section class="epj__identity" aria-label={t('project.identity_aria', locale)}>
-      <ProjectIconPicker
-        bind:icon
-        autoSeed={previewSeed}
-        accent={previewAccent}
-        disabled={$save.isPending}
-      />
+      <div class="epj__mark">
+        <div class="epj__mark-head">
+          <span class="eyebrow eyebrow--sub" aria-hidden="true">{t('project.mark', locale)}</span>
+        </div>
+        <div class="epj__mark-seg">
+          <Segmented
+            ariaLabel={t('project.mark', locale)}
+            options={markModeOptions}
+            bind:value={markMode}
+            disabled={busy}
+            optionTestid={(v) => `project-mark-mode-${v}`}
+          />
+        </div>
+
+        {#if markMode === 'icon'}
+          <ProjectIconPicker
+            bind:icon
+            autoSeed={previewSeed}
+            accent={previewAccent}
+            hideLegend
+            disabled={busy}
+          />
+        {:else if markMode === 'monogram'}
+          <div class="epj__mark-box">
+            <Input
+              label={t('project.monogram', locale)}
+              name="project-initials"
+              bind:value={initials}
+              oninput={() => {
+                if (initials.length > MONOGRAM_MAX) initials = initials.slice(0, MONOGRAM_MAX);
+              }}
+              placeholder={previewMonogram || t('project.monogram_ph', locale)}
+              autocomplete="off"
+              helper={t('project.monogram_help', locale)}
+              disabled={busy}
+            />
+            {#if collision}
+              <p class="epj__collision" role="status">
+                {t('project.monogram_collision', locale, { initials: initials.trim() })}
+              </p>
+            {/if}
+          </div>
+        {:else}
+          <div class="epj__mark-box epj__logo-box">
+            <div class="epj__logo-row">
+              <IdentityMark
+                variant="compact"
+                accent={previewAccent}
+                initials={initials}
+                {icon}
+                markMode="logo"
+                {markUrl}
+                {markStyle}
+                slug={project?.slug ?? null}
+                name={name || project?.name}
+                size="2.5rem"
+                decorative
+              />
+              <div class="epj__logo-ctrl">
+                <input
+                  bind:this={logoFileInput}
+                  class="epj__file"
+                  type="file"
+                  accept="image/png,image/svg+xml,image/webp,image/jpeg"
+                  onchange={onLogoPicked}
+                />
+                <div class="epj__logo-acts">
+                  <Button
+                    size="s"
+                    variant="secondary"
+                    loading={$uploadLogo.isPending}
+                    disabled={busy}
+                    onclick={() => logoFileInput?.click()}
+                  >{t(markUrl ? 'project.mark_logo_replace' : 'project.mark_logo_upload', locale)}</Button>
+                  {#if markUrl}
+                    <Button
+                      size="s"
+                      variant="quiet"
+                      tone="warn"
+                      loading={$removeLogo.isPending}
+                      disabled={busy}
+                      onclick={() => $removeLogo.mutate()}
+                    >{t('project.mark_logo_remove', locale)}</Button>
+                  {/if}
+                </div>
+                <p class="epj__logo-hint">{t('project.mark_logo_hint', locale)}</p>
+              </div>
+            </div>
+            {#if markUrl}
+              <div class="epj__logo-style">
+                <Segmented
+                  ariaLabel={t('project.mark_logo', locale)}
+                  options={markStyleOptions}
+                  bind:value={markStyle}
+                  disabled={busy}
+                  optionTestid={(v) => `project-mark-style-${v}`}
+                />
+              </div>
+            {/if}
+          </div>
+        {/if}
+      </div>
 
       <div class="epj__color">
         <AccentSwatchPicker
           bind:accent
           autoSlug={previewSeed}
           label={t('project.color', locale)}
-          disabled={$save.isPending}
+          disabled={busy}
         />
         {#if colorClash}
           <p class="epj__clash" role="status">{t('ui.color_clash', locale, { name: colorClash })}</p>
@@ -284,34 +466,8 @@
       counter
       rows={3}
       placeholder={t('project.description_ph', locale)}
-      disabled={$save.isPending}
+      disabled={busy}
     />
-
-    <details class="epj__fold" bind:open={monogramOpen}>
-      <summary class="epj__fold-head">
-        <span class="epj__fold-title">{t('project.monogram', locale)}</span>
-        <span class="epj__fold-meta">{previewMonogram}</span>
-      </summary>
-      <div class="epj__fold-body">
-        <Input
-          label={t('project.monogram', locale)}
-          name="project-initials"
-          bind:value={initials}
-          oninput={() => {
-            if (initials.length > MONOGRAM_MAX) initials = initials.slice(0, MONOGRAM_MAX);
-          }}
-          placeholder={t('project.monogram_ph', locale)}
-          autocomplete="off"
-          helper={t('project.monogram_help', locale)}
-          disabled={$save.isPending}
-        />
-        {#if collision}
-          <p class="epj__collision" role="status">
-            {t('project.monogram_collision', locale, { initials: initials.trim() })}
-          </p>
-        {/if}
-      </div>
-    </details>
 
     <details class="epj__fold" data-testid="project-preparation">
       <summary class="epj__fold-head" id="epj-prep-title">
@@ -486,6 +642,75 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-m);
+    }
+
+    .epj__mark {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+    }
+    .epj__mark-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--control-size-xs);
+    }
+    .epj__mark-seg :global(.seg) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inline-size: 100%;
+    }
+    .epj__mark-seg :global(.seg__opt) {
+      justify-content: center;
+    }
+    .epj__mark-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      padding: var(--space-s) var(--space-m);
+      border-radius: var(--radius-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+    }
+    .epj__logo-box {
+      border-style: dashed;
+      border-color: var(--border-color-dark);
+    }
+    .epj__logo-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-m);
+      min-inline-size: 0;
+    }
+    .epj__logo-ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      flex: 1;
+    }
+    .epj__logo-acts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .epj__logo-hint {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+    .epj__logo-style :global(.seg) {
+      inline-size: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .epj__logo-style :global(.seg__opt) {
+      justify-content: center;
+      font-size: var(--text-xs);
+    }
+    .epj__file {
+      display: none;
     }
 
     .epj__color {

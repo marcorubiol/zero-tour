@@ -204,7 +204,18 @@
         contacts?: Json;
       } | null;
       line: { id: string; slug: string; name: string; kind: string } | null;
-      project: { id: string; slug: string; name: string; accent: string | null; icon?: string | null; outdoor?: boolean } | null;
+      project: {
+        id: string;
+        slug: string;
+        name: string;
+        accent: string | null;
+        initials?: string | null;
+        icon?: string | null;
+        mark_mode?: string | null;
+        mark_url?: string | null;
+        mark_style?: string | null;
+        outdoor?: boolean;
+      } | null;
       conversation: {
         id: string;
         slug: string;

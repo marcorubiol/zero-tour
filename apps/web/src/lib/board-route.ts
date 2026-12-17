@@ -58,7 +58,17 @@ export function boardAxis(asked: string | null | undefined, stored: string | nul
 export interface BoardRow {
   id: string;
   day: string;
-  project: { id: string; name: string; initials?: string | null; icon?: string | null; slug?: string | null; accent?: string | null } | null;
+  project: {
+    id: string;
+    name: string;
+    initials?: string | null;
+    icon?: string | null;
+    mark_mode?: string | null;
+    mark_url?: string | null;
+    mark_style?: string | null;
+    slug?: string | null;
+    accent?: string | null;
+  } | null;
   /** A performance's roster (ADR-147: the record). */
   roster?: readonly string[] | null;
   /** Each person's «voy» / «no voy» (ADR-103). */

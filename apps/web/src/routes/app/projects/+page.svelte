@@ -177,7 +177,7 @@
                 <StateBadge label={statusLabel(p.status)} tone={p.status === 'draft' ? 'faint' : 'neutral'} />
               </div>
               <a class="pcard__name block-title" href={projectUrl(p)}>
-                <IdentityMark variant="full" {accent} initials={p.mark?.initials} icon={p.mark?.icon} slug={p.slug} name={p.name} size="var(--control-size-xs)" decorative />
+                <IdentityMark variant="full" {accent} initials={p.mark?.initials} icon={p.mark?.icon} markMode={p.mark?.markMode} markUrl={p.mark?.markUrl} markStyle={p.mark?.markStyle} slug={p.slug} name={p.name} size="var(--control-size-xs)" decorative />
                 <span class="visually-hidden">{p.name}</span>
               </a>
               <p class="pcard__meta">

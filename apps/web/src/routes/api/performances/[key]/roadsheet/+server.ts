@@ -95,7 +95,17 @@ function toProjectionBundle(result: PerformanceBundleResult): PerformanceBundle 
       hospitality: p.hospitality,
       technical: p.technical,
     },
-    project: p.project ? { name: p.project.name, slug: p.project.slug, icon: p.project.icon } : null,
+    project: p.project
+      ? {
+          name: p.project.name,
+          slug: p.project.slug,
+          icon: p.project.icon,
+          initials: p.project.initials,
+          mark_mode: p.project.mark_mode,
+          mark_url: p.project.mark_url,
+          mark_style: p.project.mark_style,
+        }
+      : null,
     venue: p.venue
       ? {
           name: p.venue.name,

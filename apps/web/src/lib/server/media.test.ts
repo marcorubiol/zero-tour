@@ -77,5 +77,10 @@ describe('rutas públicas', () => {
     expect(publicMediaKey(path.slice(3))).toBe(put[0].key);
     // La misma imagen, la misma ruta.
     expect(await putPublicImage(bucket, WS, 'logo', png(480, 120))).toBe(path);
+    // Marca propia de espectáculo bajo pr/<id>/mark/...
+    const prPath = await putPublicImage(bucket, WS, 'mark', png(256, 256), 'pr');
+    expect(prPath).toMatch(new RegExp(`^/m/pr/${WS}/mark/[0-9a-f]{32}-256x256\\.png$`));
+    expect(publicMediaKey(prPath.slice(3))).toBe(`public${prPath.slice(2)}`);
+    expect(publicMediaKey(`pr/${WS}/logo/${'a'.repeat(32)}-256x256.png`)).toBeNull();
   });
 });

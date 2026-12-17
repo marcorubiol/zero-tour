@@ -635,6 +635,9 @@ export interface MoneyBolo {
 		name: string;
 		accent: string | null;
 		icon?: string | null;
+		mark_mode?: string | null;
+		mark_url?: string | null;
+		mark_style?: string | null;
 		workspace_id: string;
 	} | null;
 }

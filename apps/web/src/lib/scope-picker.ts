@@ -41,6 +41,9 @@ export interface PickerMark {
   accent: string;
   initials: string;
   icon?: string | null;
+  markMode?: string | null;
+  markUrl?: string | null;
+  markStyle?: string | null;
   slug: string;
   name: string;
 }
@@ -71,6 +74,9 @@ function showMark(p: NavProject): PickerMark {
     accent: p.mark?.accent ?? 'var(--text-faint)',
     initials: markText({ initials: p.mark?.initials, name: p.name }),
     ...(p.mark?.icon ? { icon: p.mark.icon } : {}),
+    ...(p.mark?.markMode ? { markMode: p.mark.markMode } : {}),
+    ...(p.mark?.markUrl ? { markUrl: p.mark.markUrl } : {}),
+    ...(p.mark?.markStyle ? { markStyle: p.mark.markStyle } : {}),
     slug: p.slug,
     name: p.name,
   };
