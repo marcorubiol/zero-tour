@@ -420,7 +420,7 @@
         >
         {#if when || days}<span data-testid="group-when">{t('thread.bolo', locale)} {when || days}</span>{/if}
         {#if boardHref}<span><a href={boardHref}>{t('thread.open_bolo', locale)}</a></span>{/if}
-        {#if thread && !readonly}<span>{@render infoButton()}</span>{/if}
+        {#if thread && !readonly}{@render infoButton()}{/if}
       </p>
     {/if}
   {:else}
@@ -918,10 +918,10 @@
     .group__sub {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 var(--space-xs);
+      align-items: center;
+      gap: var(--space-2xs) var(--space-xs);
       margin: 0;
-      padding: var(--space-s) var(--space-m);
+      padding: var(--space-xs) var(--space-m);
       color: var(--text-muted);
       background: var(--bg-light);
       border-radius: var(--radius-l);
@@ -931,7 +931,7 @@
       color: var(--heading-color);
       font-weight: 500;
     }
-    .group__sub > * + *::before {
+    .group__sub > * + :not(.group__info-btn)::before {
       content: '·';
       margin-inline-end: var(--space-xs);
       color: var(--text-faint);
@@ -940,6 +940,7 @@
       color: var(--text-muted);
     }
     .group__sub .group__info-btn {
+      margin-inline-start: auto;
       padding-block: 0;
     }
 

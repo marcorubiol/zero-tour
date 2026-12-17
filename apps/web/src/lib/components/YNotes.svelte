@@ -237,6 +237,32 @@
       color: var(--text-muted);
     }
 
+    .ynotes textarea {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 3.5lh;
+      padding: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-s);
+      line-height: 1.5;
+      resize: none;
+      field-sizing: content;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .ynotes textarea::placeholder {
+      color: var(--text-faint);
+    }
+
+    .ynotes textarea:focus {
+      outline: none;
+      border-color: var(--border-color-dark);
+    }
+
     /* Someone else has the field focused — highlighted frame (P10). */
     .ynotes--remote textarea {
       border-color: var(--text-muted);
@@ -247,6 +273,7 @@
       box-sizing: border-box;
       inline-size: 100%;
       border: 0;
+      border-radius: 0;
       background: transparent;
       padding: 0;
       resize: none;

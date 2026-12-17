@@ -651,7 +651,7 @@
               <StateBadge label={relationLabel(e.relation, locale)} tone={relationTone(e.relation)} />
               <span class="person__row-main">
                 <a class="person__row-link" href={`/app/${workspaceSlug}/conversation/${e.id}`}
-                  >{e.project?.name ?? '—'}{#if e.organization} · {e.organization.name}{/if}</a
+                  >{e.project?.name ?? '—'}{#if e.organization}{' · '}{e.organization.name}{/if}</a
                 >
                 {#if e.next_action_note}
                   <span class="person__row-note">{e.next_action_note}</span>
@@ -950,9 +950,24 @@
     }
 
     .person__composer textarea {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 3.5lh;
       padding: var(--space-s);
-      border-radius: var(--radius);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
       background: var(--bg-light);
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-s);
+      line-height: 1.5;
+      resize: none;
+      field-sizing: content;
+      transition: border-color var(--transition);
+    }
+    .person__composer textarea:focus {
+      outline: none;
+      border-color: var(--border-color-dark);
     }
     .person__composer-row {
       flex-wrap: wrap;

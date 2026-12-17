@@ -1660,7 +1660,7 @@
         </div>
       {:else}
       <div class="cards" class:cards--calm={calm.on} aria-busy={loading} data-help-step="books-figs">
-        <section class="card" data-card="owed" aria-label={t('books.card_owed', locale)}>
+        <section class="card" class:card--active={owedList.length > 0} data-card="owed" aria-label={t('books.card_owed', locale)}>
           <div class="card__summary">
             {@render cardHead(t('books.card_owed', locale), owedList.length, () => showLedger('owed'))}
             {@render cardFigure(owedSums, 'owed', owedSums.length > 0 ? owedNote : null, documentsReady)}
@@ -1921,7 +1921,7 @@
                       <td class="book__doc">{#if m.doc}<span class="book__chip">{m.doc.number ?? invoiceStatusLabel(m.doc.status, locale)}</span>{:else}<span class="book__faint">{DASH}</span>{/if}</td>
                       <td class="book__num" data-label={t('books.fee', locale).toLowerCase()}><button type="button" class="book__fee hit" title={t('books.edit_fee', locale)} onclick={() => openFee(b)}>{boloDealAmount(b) === null ? t('books.no_fee', locale) : bookMoney(boloDealAmount(b) ?? 0, m.currency)}</button></td>
                       <td class="book__num">{#if m.fee === null && !m.doc}<span class="book__faint">{DASH}</span>{:else}{bookMoney(m.collected, m.currency)}{/if}</td>
-                      <td class="book__num book__owed" data-label={t('books.owed_short', locale)}>{#if m.owed > 0}{bookMoney(m.owed, m.currency)}{/if}</td>
+                      <td class="book__num book__owed" data-label={t('books.owed_short', locale)}>{#if m.owed > 0}{bookMoney(m.owed, m.currency)}{:else}<span class="book__faint">{DASH}</span>{/if}</td>
                       <td class="book__collect">
                         {#if pill}<StateBadge label={pill.label} tone={pill.tone} />{/if}
                         <!-- K7: what is owed is settled from the row, in two words. -->
@@ -2248,7 +2248,7 @@
         border-color var(--transition),
         box-shadow var(--duration-fast) var(--ease-snappy);
     }
-    .card[data-card='owed'] .card__summary {
+    .card[data-card='owed'].card--active .card__summary {
       background: color-mix(in oklch, var(--brand) 9%, var(--bg-light));
     }
     .card__summary:has(.card__jump:focus-visible) {

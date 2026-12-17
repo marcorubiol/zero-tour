@@ -124,16 +124,22 @@
 
 <div class="fexp" data-testid="ficha-expenses">
   {#if !items.length && !quickOpen}
-    <button
-      type="button"
-      class="fact-act hit"
-      data-testid="ficha-add-expense"
-      aria-label={t('books.add_expense', locale)}
-      aria-expanded={fixtureItems && onAddFixture ? quickOpen : undefined}
-      onclick={handleAddClick}
-    >
-      + {t('books.add_expense', locale)}
-    </button>
+    <p class="ficha-kv fexp__empty">
+      <span class="ficha-kv__key">{t('ficha.expenses', locale)}</span>
+      <span class="ficha-kv__val"></span>
+      <span class="ficha-kv__act">
+        <button
+          type="button"
+          class="btn--secondary btn--s"
+          data-testid="ficha-add-expense"
+          aria-label={t('books.add_expense', locale)}
+          aria-expanded={fixtureItems && onAddFixture ? quickOpen : undefined}
+          onclick={handleAddClick}
+        >
+          + {t('books.add_expense', locale)}
+        </button>
+      </span>
+    </p>
   {:else}
     <p class="ficha-kv">
       <span class="ficha-kv__key">{t('ficha.expenses', locale)}</span>
@@ -141,7 +147,7 @@
       <span class="ficha-kv__act">
         <button
           type="button"
-          class="fact-act hit"
+          class="btn--secondary btn--s"
           aria-label={t('books.add_expense', locale)}
           aria-expanded={fixtureItems && onAddFixture ? quickOpen : undefined}
           data-testid="ficha-add-expense"

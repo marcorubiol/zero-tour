@@ -1959,7 +1959,7 @@
       <ShowBanner variant="hero" projectId={nextProject?.id} seed={nextProject?.slug || nextProject?.id} accent={nextAccent} stage={next && count && nextRoadsheetHref ? nextStage : undefined}>
         <div class="piece__poster-body">
           <span class="piece__eye"
-            >{#if nextProject && count}<IdentityMark decorative accent={nextAccent} icon={nextProject.icon} markMode={nextProject.mark_mode} markUrl={nextProject.mark_url} markStyle={nextProject.mark_style} slug={nextProject.slug} initials={nextProject.initials} name={nextProject.name} size="1.5rem" /><span class="piece__eye-project">{nextProject.name}</span><span aria-hidden="true">·</span>{/if}{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true">·</span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span
+            >{#if nextProject && count}<span class="piece__eye-lead"><IdentityMark decorative accent={nextAccent} icon={nextProject.icon} markMode={nextProject.mark_mode} markUrl={nextProject.mark_url} markStyle={nextProject.mark_style} slug={nextProject.slug} initials={nextProject.initials} name={nextProject.name} size="1.5rem" /><span class="piece__eye-project">{nextProject.name}</span></span>{/if}<span class="piece__eye-when">{next && count ? (count.days > 1 ? t('desk.when_days', locale, { n: count.days }) : t('desk.when_tomorrow', locale)) : cap(t('desk.next_today', locale))}{#if next && count}<span aria-hidden="true"> · </span><span>{formatDay(next.day, { locale, today })}</span>{/if}</span></span
           >
           {#if next && count}
             <div class="piece__lead">
@@ -2424,6 +2424,18 @@
       font-size: var(--text-m);
       font-weight: 700;
       color: var(--heading-color);
+    }
+    .piece__eye-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-inline-size: 0;
+    }
+    .piece__eye-when {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      white-space: nowrap;
     }
     .piece__eye-project {
       font-family: var(--font-sans);

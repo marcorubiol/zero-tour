@@ -2342,6 +2342,7 @@
   .block-head__lead {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-xs);
     min-inline-size: 0;
   }
   /* The figure is a datum: the mono, small, faint, in its own case («7 de
@@ -2776,6 +2777,11 @@
     margin: 0;
     font-size: var(--text-s);
     color: var(--text-faint);
+  }
+  .empty-line--labelled .empty-line__act {
+    margin-inline-start: auto;
+    color: var(--heading-color);
+    font-weight: 500;
   }
   .empty-line__label {
     flex: none;

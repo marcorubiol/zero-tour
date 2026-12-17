@@ -934,11 +934,13 @@
 />
 
 <style>
-  @layer components {
-  .cal-ctrl {
-    flex-direction: column;
-    align-items: flex-start;
+  @layer components-overrides {
+    :global(.set-page) .set-row__ctrl.cal-ctrl {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
+  @layer components {
 
   .cal-actions {
     display: flex;
@@ -1001,23 +1003,29 @@
   }
 
   .cal-fold {
-    border-block-start: var(--line-hairline) solid var(--border-color-light);
-    padding-block-start: var(--space-m);
+    min-inline-size: 0;
   }
 
   .cal-fold__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
     cursor: pointer;
     font-size: var(--text-s);
-    font-weight: 500;
-    color: var(--text-color);
+    font-weight: 600;
+    color: var(--heading-color);
     list-style: none;
   }
   .cal-fold__summary::-webkit-details-marker {
     display: none;
   }
   .cal-fold__summary svg {
-    vertical-align: middle;
-    color: var(--text-faint);
+    flex: none;
+    color: var(--text-muted);
+    transition: transform var(--transition);
+  }
+  .cal-fold[open] .cal-fold__summary {
+    margin-block-end: var(--space-s);
   }
   .cal-fold[open] .cal-fold__summary svg {
     transform: rotate(90deg);

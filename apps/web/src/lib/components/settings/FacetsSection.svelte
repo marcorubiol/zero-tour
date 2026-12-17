@@ -332,9 +332,10 @@
       <form class="set-row" onsubmit={submitNew} novalidate>
         <div class="set-row__lead">
           <label class="set-row__label" for="facet-new">{t('settings.facets_new', locale)}</label>
+          <div class="set-row__hint">{newHelper}</div>
         </div>
         <div class="set-row__ctrl">
-          <Field id="facet-new" error={newError} helper={newHelper} saved={saved.is('new')}>
+          <Field id="facet-new" error={newError} saved={saved.is('new')}>
             <input
               id="facet-new"
               type="text"
@@ -467,19 +468,30 @@
       border: 0;
       min-inline-size: 0;
     }
-    .facetgrant__facets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-s) var(--space-m);
-    }
     .facetgrant__facet {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-xs);
-      padding: var(--space-xs) var(--space-s);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2xs);
+      padding: var(--space-s);
       background: var(--bg-light);
-      border-radius: var(--radius);
+      border-radius: var(--radius-m);
+      min-inline-size: 0;
+    }
+    .facetgrant__facet :global(.field) {
+      border-block-end: 0;
+      padding-block: 0;
+    }
+  }
+  @layer components-overrides {
+    :global(.set-page) .set-row.facetgrant {
+      align-items: start;
+    }
+    :global(.set-page) .set-row__ctrl.facetgrant__facets {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+      gap: var(--space-s);
+      align-items: stretch;
     }
   }
 </style>

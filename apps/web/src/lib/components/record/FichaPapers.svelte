@@ -376,9 +376,15 @@
         {/each}
       </ul>
     {:else if !adding && section === 'papers' && canEdit}
-      <button type="button" class="fact-act hit" data-testid="ficha-add-material" onclick={openAdd}>
-        {t('ficha.add_material', locale)}
-      </button>
+      <p class="ficha-kv">
+        <span class="ficha-kv__key">{t('books.documents', locale)}</span>
+        <span class="ficha-kv__val"></span>
+        <span class="ficha-kv__act">
+          <button type="button" class="btn--secondary btn--s" data-testid="ficha-add-material" onclick={openAdd}>
+            {t('ficha.add_material', locale)}
+          </button>
+        </span>
+      </p>
     {:else if !adding}
       <p class="ficha-kv">
         <span class="ficha-kv__key">{t('books.documents', locale)}</span>
@@ -584,7 +590,7 @@
       <span class="ficha-kv__act">
         <button
           type="button"
-          class="fact-act hit"
+          class="btn--secondary btn--s"
           data-testid="ficha-add-shared-note"
           onclick={async () => {
             noteEditing = true;

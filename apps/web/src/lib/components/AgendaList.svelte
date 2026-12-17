@@ -633,8 +633,8 @@
     observer.observe(pane);
     return () => observer.disconnect();
   });
-  let wideBoard = $derived(isBoard && boardWidth >= 560);
-  let room = $derived(Math.max(1, Math.floor((boardWidth - 112) / 234)));
+  let wideBoard = $derived(isBoard && boardWidth >= 320);
+  let room = $derived(Math.max(1, Math.floor((boardWidth - (boardWidth < 560 ? 76 : 112)) / 234)));
   $effect(() => {
     if (wideBoard) board?.onRoom?.(room);
   });
@@ -1877,8 +1877,7 @@
     }
     .ag-row__no-hour {
       display: block;
-      max-inline-size: 10ch;
-      white-space: normal;
+      white-space: nowrap;
       text-align: end;
       font-weight: 400;
       color: var(--text-muted);

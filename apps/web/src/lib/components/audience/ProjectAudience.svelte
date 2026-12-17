@@ -132,15 +132,10 @@
   @layer components {
     .paud {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      gap: var(--space-l) var(--space-xl);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-l);
       align-items: start;
       container-type: inline-size;
-    }
-    @media (max-width: 47.999rem) {
-      .paud {
-        grid-template-columns: minmax(0, 1fr);
-      }
     }
     .paud__head {
       display: flex;

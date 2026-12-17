@@ -2483,7 +2483,7 @@
       {#if canEdit && !hasTeam && !perf!.commitments?.length}
         <button
           type="button"
-          class="perf__bookend-btn hit"
+          class="perf__add-card hit"
           onclick={() => { whoPickerOpen = true; void openTab('equipo'); }}
         >+ {t('ficha.add_team', locale)}</button>
       {/if}
@@ -2510,9 +2510,9 @@
       {@const hasTravel = dayTrips.length > 0 || perfStops.length > 0 || asideTrips.length > 0}
       {@const addTravel = canBindTrips && (!hasBoloOutbound || !hasBoloReturn)}
       {#if hasTravel || addTravel}
-      <section class="perf__block" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
+      <section class="perf__card" id="trips" aria-label={t('perf_tabs.trips_day', locale)}>
         <div class="perf__block-bar">
-          <h3 class="block-title block-title--s">{t(hasTravel ? 'perf_tabs.trips_day' : 'ficha.add_to_day', locale)}</h3>
+          <h3 class="block-title block-title--s">{t('perf_tabs.trips_day', locale)}</h3>
           {#if addTravel}
             <span class="perf__travel-acts">
               {#if !hasBoloOutbound}
@@ -2573,9 +2573,11 @@
         <p class="perf__empty">{t('ficha.travel_empty', locale)}</p>
       {/if}
       {#if perf!.project && (canEdit || dayStays.length || $staysQuery.isError)}
-        <section class="perf__block" id="stay" aria-label={t('perf_tabs.stay', locale)}>
-          {#if dayStays.length}<h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>{/if}
-          {@render stayEditor(false)}
+        <section class="perf__card perf__stay-card" id="stay" aria-label={t('perf_tabs.stay', locale)}>
+          <div class="perf__stay-row" class:perf__stay-row--empty={dayStays.length === 0}>
+            <h3 class="block-title block-title--s">{t('perf_tabs.stay', locale)}</h3>
+            {@render stayEditor(false)}
+          </div>
         </section>
       {/if}
       {@render panelComidas()}
@@ -2584,7 +2586,7 @@
     <!-- 3 · Comidas: where to eat near the venue or the hotel, the space's
          own places here, and the catering and per diems the venue gives. -->
     {#snippet panelComidas()}
-      <section class="perf__block" id="eat" aria-label={t('perf_tabs.comidas', locale)}>
+      <section class="perf__card" id="eat" aria-label={t('perf_tabs.comidas', locale)}>
         <div class="perf__block-bar">
           <h3 class="block-title block-title--s">{t('eat.title', locale)}</h3>
           {#if eatTargets.length > 0}
@@ -2596,7 +2598,7 @@
         {@render placesBlock()}
       </section>
       {#if hasJsonContent(perf!.hospitality)}
-      <section class="perf__block" aria-label={t('perf_tabs.hospitality', locale)} data-testid="perf-meals-hospitality">
+      <section class="perf__card" aria-label={t('perf_tabs.hospitality', locale)} data-testid="perf-meals-hospitality">
         <h3 class="block-title block-title--s">{t('perf_tabs.hospitality', locale)}</h3>
         <JsonKV value={perf!.hospitality} />
       </section>
@@ -2624,37 +2626,35 @@
       </section>
     {/snippet}
 
-    <!-- Materiales: the papers (technical sheets sent and received, the
-         rider and its differences with the master) and the team's notes. -->
+    <!-- Materiales: technical sheets sent/received, rider and gig variations. -->
     {#snippet panelMateriales()}
-      <section class="perf__block" id="papers" aria-label={t('perf_tabs.materiales', locale)}>
-        <FichaPapers
-          performanceId={perf!.id}
-          workspaceId={perf!.workspace_id}
-          materials={fichaMaterials}
-          {canEdit}
-          section="papers"
-          hideHeading
-          autoAdd={papersAutoAdd}
-          {locale}
-        />
+      <section class="perf__card" id="papers" aria-label={t('perf_tabs.materiales', locale)}>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{t('perf_tabs.materiales', locale)}</h3>
+        </div>
+        <div class="perf__card-rows">
+          <FichaPapers
+            performanceId={perf!.id}
+            workspaceId={perf!.workspace_id}
+            materials={fichaMaterials}
+            {canEdit}
+            section="papers"
+            hideHeading
+            autoAdd={papersAutoAdd}
+            {locale}
+          />
+          <!-- 236: the music rider (Backline · Input list · Stage plot) as this
+               gig uses it, and its variations here. -->
+          <div id="rider-tech">
+            <PerfRiderTech performanceId={perf!.id} {canEdit} {locale} />
+          </div>
+        </div>
       </section>
-      <!-- 236: the music rider (Backline · Input list · Stage plot) as this
-           gig uses it, and its variations here. -->
-      <div class="perf__block" id="rider-tech">
-        <PerfRiderTech performanceId={perf!.id} {canEdit} {locale} />
-      </div>
-      {#if canEdit}
-        <section class="perf__block" id="notes" aria-label={t('perf_tabs.notes_private', locale)} data-slot="notes">
-          <h3 class="block-title block-title--s">{t('perf_tabs.notes_private', locale)}</h3>
-          <YNotes targetTable="performance" targetId={perf!.id} placeholder={t('perf.notes_placeholder', locale)} {locale} />
-        </section>
-      {/if}
     {/snippet}
 
-    <!-- 4 · Gestión: the bolo and its money in Cuentas, the expenses, the
-         road sheet's shared note, the hold's notice, related
-         dates, and the record's actions as buttons. «Borrar» is in «···». -->
+    <!-- 4 · Gestión: structured into calm production cards — Money (deal +
+         expenses), Materials & technical (documents + rider), Notes (team
+         private + road sheet shared), related dates, and record actions. -->
     {#snippet panelGestion()}
       {#if canEdit && (handLines.length || passClosed.length)}
         <PerfReadyBand
@@ -2666,50 +2666,64 @@
         />
       {/if}
       {@const hasBoloFacts = boloHead || withWhom || (boloReadable && currentBolo && perf!.project)}
-      {#if hasBoloFacts}
-        <section class="perf__block" id="money" aria-label={t('perf.bolo', locale)}>
-          <div class="ficha-kv perf__bolo-head" data-testid="perf-bolo-head">
-            <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
-            <span class="ficha-kv__val">{@render boloFacts()}</span>
-            {#if boloHead?.href}<span class="ficha-kv__act"
-                ><a class="btn--secondary btn--s" href={boloHead.href} data-testid="perf-bolo-money">{t('peek.open_books', locale)}</a></span
-              >{/if}
-          </div>
-        </section>
-      {/if}
-      <section class="perf__block" id={hasBoloFacts ? undefined : 'money'} aria-label={t('ficha.money', locale)}>
-        <FichaExpenses
-          anchorKind="performance"
-          anchorId={perf!.id}
-          anchorLabel={fichaTitle}
-          workspaceId={perf!.workspace_id}
-          canManageMoney={boloReadable}
-          {locale}
-        />
+      <section class="perf__card" id="money" aria-label={t('ficha.money', locale)}>
+        <div class="perf__block-bar">
+          <h3 class="block-title block-title--s">{t('ficha.money', locale)}</h3>
+          {#if boloHead?.href}
+            <a class="btn--secondary btn--s" href={boloHead.href} data-testid="perf-bolo-money">{t('peek.open_books', locale)}</a>
+          {/if}
+        </div>
+        <div class="perf__card-rows">
+          {#if hasBoloFacts}
+            <div class="ficha-kv perf__bolo-head" data-testid="perf-bolo-head">
+              <span class="ficha-kv__key">{t('perf.bolo', locale)}</span>
+              <span class="ficha-kv__val">{@render boloFacts()}</span>
+            </div>
+          {/if}
+          <FichaExpenses
+            anchorKind="performance"
+            anchorId={perf!.id}
+            anchorLabel={fichaTitle}
+            workspaceId={perf!.workspace_id}
+            canManageMoney={boloReadable}
+            {locale}
+          />
+        </div>
       </section>
       {@render panelMateriales()}
       {#if canEdit || perf!.shared_note}
-        <section class="perf__block" id="roadsheet" aria-label={t('roadsheet.title', locale)}>
-          <h3 class="block-title block-title--s">{t('roadsheet.title', locale)}</h3>
-          <FichaPapers
-            performanceId={perf!.id}
-            workspaceId={perf!.workspace_id}
-            materials={fichaMaterials}
-            {canEdit}
-            section="roadsheet"
-            hideHeading
-            sharedNote={perf!.shared_note ?? null}
-            onSaveSharedNote={canEdit ? saveSharedNoteValue : null}
-            {locale}
-          />
+        <section class="perf__card" id="notes" aria-label={t('perf_tabs.notes_private', locale)} data-slot="notes">
+          {#if canEdit}
+            <div class="perf__block-bar">
+              <h3 class="block-title block-title--s">{t('perf_tabs.notes_private', locale)}</h3>
+            </div>
+            <div class="perf__note-box">
+              <YNotes targetTable="performance" targetId={perf!.id} bare rows={2} placeholder={t('perf.notes_placeholder', locale)} {locale} />
+            </div>
+          {/if}
+          <div id="roadsheet" class="perf__card-rows" aria-label={t('roadsheet.title', locale)}>
+            <FichaPapers
+              performanceId={perf!.id}
+              workspaceId={perf!.workspace_id}
+              materials={fichaMaterials}
+              {canEdit}
+              section="roadsheet"
+              hideHeading
+              sharedNote={perf!.shared_note ?? null}
+              onSaveSharedNote={canEdit ? saveSharedNoteValue : null}
+              {locale}
+            />
+          </div>
         </section>
       {/if}
       {#if canEdit && showHoldNotice}
-        <section class="perf__block" aria-label={t('perf.hold_notice', locale)}>{@render fichaHoldNotice()}</section>
+        <section class="perf__card" aria-label={t('perf.hold_notice', locale)}>{@render fichaHoldNotice()}</section>
       {/if}
       {#if perf!.date.length > 0}
-        <section class="perf__block" id="details" aria-label={t('perf.related_dates', locale)}>
-          <h3 class="block-title block-title--s">{t('perf.dates', locale)}</h3>
+        <section class="perf__card" id="details" aria-label={t('perf.related_dates', locale)}>
+          <div class="perf__block-bar">
+            <h3 class="block-title block-title--s">{t('perf.dates', locale)}</h3>
+          </div>
           <ul class="perf__dates" role="list">
             {#each perf!.date as d (d.id)}
               <li>
@@ -3645,8 +3659,9 @@
     }
     .perf__panel {
       display: grid;
-      gap: var(--space-s);
+      gap: var(--space-m);
       min-inline-size: 0;
+      padding-block-end: var(--space-l);
     }
     .perf__panel[hidden] {
       display: none;
@@ -3655,6 +3670,95 @@
       display: grid;
       gap: var(--space-s);
       min-inline-size: 0;
+    }
+    /* Calm production card for grouped Admin & Travel sections. */
+    .perf__card {
+      display: grid;
+      gap: var(--space-s);
+      min-inline-size: 0;
+      padding: var(--space-m);
+      background: var(--bg-ultra-light);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-l);
+    }
+    .perf__card-rows {
+      display: grid;
+      gap: 0;
+      min-inline-size: 0;
+    }
+    .perf__card-rows :global(.ficha-kv) {
+      align-items: center;
+      padding-block: var(--space-s);
+    }
+    :global(.ficha) .perf__card-rows > :first-child :global(.ficha-kv:first-child),
+    :global(.ficha) .perf__card-rows > :global(.ficha-kv:first-child),
+    :global(.ficha) .perf__card-rows :global(.papers__group:first-child > .ficha-kv:first-child) {
+      border-block-start: 0;
+      padding-block-start: 0;
+    }
+    .perf__card-rows > :last-child :global(.ficha-kv:last-child),
+    .perf__card-rows > :global(.ficha-kv:last-child) {
+      padding-block-end: 0;
+    }
+    .perf__note-box {
+      padding: var(--space-s) var(--space-m);
+      border-radius: var(--radius-m);
+      background: var(--bg-light);
+      min-inline-size: 0;
+    }
+    .perf__stay-row {
+      display: grid;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .perf__stay-row--empty {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs) var(--space-m);
+    }
+    .perf__stay-row > .block-title {
+      margin: 0;
+    }
+    .perf__stay-card :global(.stay__add) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--control-size-s);
+      padding: 0 var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--btn-border-radius);
+      background: var(--bg-box);
+      color: var(--heading-color);
+      font-size: var(--text-s);
+      font-weight: 500;
+    }
+    .perf__add-card {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-xs);
+      inline-size: 100%;
+      min-block-size: var(--touch-target);
+      padding: var(--space-s) var(--space-m);
+      border: var(--line-hairline) dashed var(--border-color-dark);
+      border-radius: var(--radius-l);
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+    @media (hover: hover) {
+      .perf__add-card:hover {
+        background: var(--bg-light);
+        color: var(--heading-color);
+        border-color: var(--border-color-hover);
+      }
     }
     .perf__block-bar {
       display: flex;
@@ -3676,39 +3780,56 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-xs);
-      padding-block-start: var(--space-m);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding-block-start: var(--space-s);
     }
     .perf__admin-acts > button,
-    .perf__block-bar > button {
-      min-block-size: var(--touch-target);
+    .perf__block-bar > button,
+    .perf__block-bar > a {
+      min-block-size: var(--control-size-s);
+    }
+    .perf__dates {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
     }
     .perf__dates li {
       display: flex;
-      gap: var(--space-m);
+      flex-wrap: wrap;
+      gap: var(--space-2xs) var(--space-s);
       align-items: baseline;
       padding-block: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
+    }
+    .perf__dates li:first-child {
+      padding-block-start: 0;
+    }
+    .perf__dates li:last-child {
+      border-block-end: 0;
+      padding-block-end: 0;
     }
 
     .perf__date-kind {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       letter-spacing: var(--tracking-s);
-      color: var(--text-faint);
-      min-inline-size: var(--record-label-inline);
+      color: var(--text-muted);
+      padding: var(--space-2xs) var(--space-xs);
+      border-radius: var(--radius-s);
+      background: var(--bg-light);
     }
 
     .perf__date-title {
       font-size: var(--text-s);
-      color: var(--text-color);
+      color: var(--heading-color);
+      font-weight: 500;
     }
 
     .perf__date-when {
       font-family: var(--font-mono);
       font-size: var(--text-xs);
       color: var(--text-muted);
-      min-inline-size: 4rem;
+      min-inline-size: 5.5rem;
     }
 
 

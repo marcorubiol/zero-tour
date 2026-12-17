@@ -239,9 +239,10 @@
       <form class="set-row" onsubmit={submitNew} novalidate>
         <div class="set-row__lead">
           <label class="set-row__label" for="tag-new">{t('settings.tags_new', locale)}</label>
+          <div class="set-row__hint">{newHelper}</div>
         </div>
         <div class="set-row__ctrl">
-          <Field id="tag-new" error={newError} helper={newHelper} saved={saved.is('new')}>
+          <Field id="tag-new" error={newError} saved={saved.is('new')}>
             <input
               id="tag-new"
               type="text"

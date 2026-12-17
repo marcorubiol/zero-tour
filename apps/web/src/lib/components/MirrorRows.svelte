@@ -128,7 +128,7 @@
     }
 
     .mirror__day {
-      min-inline-size: var(--record-label-inline);
+      min-inline-size: 5.5rem;
     }
 
     .mirror__day a {

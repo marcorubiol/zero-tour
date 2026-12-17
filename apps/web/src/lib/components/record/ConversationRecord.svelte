@@ -1019,7 +1019,7 @@
             </p>
           {/each}
           {#if canOpenBolo}
-            <span><Button variant="quiet" size="xs" onclick={() => (yesOpen = true)}
+            <span><Button variant="secondary" size="xs" onclick={() => (yesOpen = true)}
                 >{t(liveBolo ? 'said_yes.another' : 'said_yes.open', locale)}</Button
               ></span>
           {/if}
@@ -1793,9 +1793,14 @@
     @container record (max-width: 27.999rem) {
       .chat__head {
         display: grid;
-        gap: 0;
+        column-gap: var(--space-xs);
+        row-gap: 0;
+        align-items: center;
         grid-template-columns: auto minmax(0, 1fr) auto auto;
         padding-block-end: var(--space-s);
+      }
+      .chat__head .chat__back {
+        margin-inline-start: calc(-1 * var(--space-xs));
       }
       .chat__head :global(.mono) {
         display: none;

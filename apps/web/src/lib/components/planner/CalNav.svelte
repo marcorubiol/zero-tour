@@ -52,19 +52,21 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      border: 0;
-      border-radius: var(--radius);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: var(--text-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font-size: var(--text-l);
       font-style: normal;
       line-height: 1;
       cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
     }
     @media (hover: hover) {
       .cal__arw:hover {
-        color: var(--text-color);
+        color: var(--heading-color);
         background: var(--bg-hover);
+        border-color: var(--border-color-dark);
       }
     }
     @media (pointer: coarse) {

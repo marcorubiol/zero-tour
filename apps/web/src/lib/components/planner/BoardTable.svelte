@@ -79,10 +79,10 @@
     <span class="booking__where">
       <strong>{item.place}</strong>
       {#if item.detail}<span>{item.detail}</span>{/if}
+      {#if item.urgent}<span class="booking__due" data-testid="route-due">{item.urgent}</span>{/if}
     </span>
     <span class="booking__when">
       {#if item.held}<span class="booking__hold">{t('planner.hold_plain', locale)}</span>{/if}
-      {#if item.urgent}<span class="booking__due" data-testid="route-due">{item.urgent}</span>{/if}
       {#if item.hour}<strong>{item.hour}</strong>
       {:else if !item.date}<span class="booking__pending" title={t('planner.time_pending', locale)} aria-label={t('planner.time_pending', locale)}>—</span>{/if}
     </span>
@@ -366,6 +366,14 @@
     .booking--held { font-style: italic; }
     .booking__hold { font-style: normal; }
     .booking__due { color: var(--missing-ink); font-size: var(--text-xs); }
+    @media (max-width: 47.999rem) {
+      .schedule {
+        --cols: 4.75rem repeat(var(--count), minmax(0, 1fr));
+      }
+      .schedule__gap span:first-child {
+        min-inline-size: 4.75rem;
+      }
+    }
     @container (min-width: 27rem) {
       .booking:has(.booking__project) { grid-template-columns: 30% minmax(0, 1fr) auto; }
       .booking__where { grid-column: auto; }

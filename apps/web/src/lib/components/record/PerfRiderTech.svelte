@@ -95,9 +95,15 @@
 </script>
 
 {#if canEdit && !editing && !hasContent && !varied && $riderQuery.isSuccess}
-  <button type="button" class="fact-act hit" data-testid="perf-rider-vary" onclick={openEdit}>
-    + {t('ficha.add_tech', locale)}
-  </button>
+  <p class="ficha-kv">
+    <span class="ficha-kv__key">{t('rider_tech.title', locale)}</span>
+    <span class="ficha-kv__val"></span>
+    <span class="ficha-kv__act">
+      <button type="button" class="btn--secondary btn--s" data-testid="perf-rider-vary" onclick={openEdit}>
+        + {t('ficha.add_tech', locale)}
+      </button>
+    </span>
+  </p>
 {:else if visible}
 <section class="prt" aria-label={t('rider_tech.title', locale)} data-testid="perf-rider-tech">
   <div class="prt__bar">
