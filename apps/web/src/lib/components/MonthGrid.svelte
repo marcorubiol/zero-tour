@@ -752,7 +752,7 @@
 
 {#snippet mark(project: PerformanceEvent['project'] | undefined, small = false)}
   {#if project}
-    <IdentityMark size={small ? '1rem' : '1.1rem'} accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} />
+    <IdentityMark size={small ? '1.125rem' : '1.25rem'} accent={accentVarFor(project)} name={project.name} initials={project.initials} icon={project.icon} markMode={project.mark_mode} markUrl={project.mark_url} markStyle={project.mark_style} slug={project.slug} />
   {/if}
 {/snippet}
 

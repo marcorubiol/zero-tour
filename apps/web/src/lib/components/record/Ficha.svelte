@@ -153,7 +153,7 @@
   {#if project}<span class="ficha__mark"
       ><IdentityMark
         variant="full"
-        size="var(--scope-mark)"
+        size="1.5rem"
         accent={accentVarFor(project)}
         name={project.name}
         initials={project.initials ?? null}

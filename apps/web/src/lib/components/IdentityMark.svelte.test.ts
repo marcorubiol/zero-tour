@@ -76,8 +76,19 @@ describe('IdentityMark, the address', () => {
     });
     const chip = container.querySelector('.mark__chip')!;
     expect(chip.getAttribute('data-mark-mode')).toBe('monogram');
+    expect(chip.classList.contains('mark__chip--wide')).toBe(false);
     expect(chip.querySelector('svg')).toBeNull();
     expect(chip.querySelector('.mark__mono')?.textContent).toBe('MM');
+
+    const three = render(IdentityMark, {
+      accent: 'var(--accent-5)',
+      name: 'MaMeMi',
+      initials: 'MaM',
+      markMode: 'monogram',
+    });
+    const wideChip = three.container.querySelector('.mark__chip')!;
+    expect(wideChip.classList.contains('mark__chip--wide')).toBe(true);
+    expect(wideChip.querySelector('.mark__mono--3')?.textContent).toBe('MaM');
   });
   it('logo mode renders original image tile or silhouette mask and falls back to icon without url', () => {
     const url = '/m/pr/00000000-0000-0000-0000-000000000001/mark/0123456789abcdef0123456789abcdef-256x256.png';

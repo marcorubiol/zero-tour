@@ -1901,7 +1901,7 @@
                     <tr class="book__group">
                       <th colspan="8" scope="rowgroup">
                         <button type="button" class="book__obra hit" onclick={() => group.slug && openProject(group.slug, group.workspaceId)} disabled={!group.slug}>
-                          <IdentityMark decorative accent={group.accent} icon={group.icon} markMode={group.markMode} markUrl={group.markUrl} markStyle={group.markStyle} initials={group.initials} slug={group.slug} name={group.name} size="1.125rem" />{group.name}
+                          <IdentityMark decorative accent={group.accent} icon={group.icon} markMode={group.markMode} markUrl={group.markUrl} markStyle={group.markStyle} initials={group.initials} slug={group.slug} name={group.name} size="1.375rem" />{group.name}
                         </button>
                       </th>
                     </tr>

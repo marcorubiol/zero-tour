@@ -154,6 +154,7 @@
   let resolvedMode = $derived<ProjectMarkMode>(resolveProjectMarkMode({ markMode, markUrl }));
   let resolvedStyle = $derived<ProjectMarkStyle>(resolveProjectMarkStyle(markStyle));
   let isLogoPaper = $derived(variant !== 'bare' && resolvedMode === 'logo' && Boolean(markUrl) && resolvedStyle === 'original');
+  let isWideMono = $derived(variant !== 'bare' && resolvedMode === 'monogram' && text.length >= 3);
   let label = $derived(name ?? text ?? t('picker.kind_project', appLocale()));
   /** The company's letters — the SAME derivation as any monogram, set low by
       the one writer of the norm. */
@@ -173,7 +174,7 @@
       <img class="mark__logo-img" src={url} alt="" />
     {/if}
   {:else if mode === 'monogram'}
-    <span class="mark__mono" class:mark__mono--3={mono.length >= 3} aria-hidden="true">{mono}</span>
+    <span class="mark__mono" class:mark__mono--1={mono.length <= 1} class:mark__mono--3={mono.length >= 3} aria-hidden="true">{mono}</span>
   {:else}
     <ProjectIconSvg icon={ico} class="mark__svg" />
   {/if}
@@ -185,6 +186,7 @@
       class="mark__chip"
       class:mark__chip--line={Boolean(kindSvg)}
       class:mark__chip--logo-paper={isLogoPaper}
+      class:mark__chip--wide={isWideMono}
       role="img"
       aria-label={label}
       data-icon={variant === 'bare' || resolvedMode !== 'icon' ? undefined : iconId}
@@ -203,6 +205,7 @@
       <span
         class="mark__chip"
         class:mark__chip--logo-paper={variant !== 'bare' && cellMode === 'logo' && Boolean(cell.markUrl) && cellStyle === 'original'}
+        class:mark__chip--wide={variant !== 'bare' && cellMode === 'monogram' && cellMono.length >= 3}
         role="img"
         aria-label={cell.name ?? cellMono}
         data-icon={variant === 'bare' || cellMode !== 'icon' ? undefined : cellIcon}
@@ -245,7 +248,7 @@
   @layer components {
     .mark {
       /* base tile size — override per context by setting --mark */
-      --_m: var(--mark, 1.125rem);
+      --_m: var(--mark, 1.25rem);
       --_r: calc(var(--_m) * 0.28);
 
       display: inline-flex;
@@ -304,21 +307,31 @@
       color: var(--accent-fg);
       box-shadow: var(--shadow-enamel);
     }
+    .mark__chip--wide {
+      inline-size: auto;
+      min-inline-size: calc(var(--_m) * 1.45);
+      padding-inline: calc(var(--_m) * 0.22);
+    }
     .mark__chip :global(.mark__svg) {
-      inline-size: calc(var(--_m) * 0.62);
-      block-size: calc(var(--_m) * 0.62);
+      inline-size: calc(var(--_m) * 0.66);
+      block-size: calc(var(--_m) * 0.66);
       flex: none;
     }
-    /* Custom monogram mode: 1–3 letters centered cleanly inside the enamel tile. */
+    /* Custom monogram mode: 1–3 letters in crisp bold sans inside the enamel tile.
+       3-letter monograms widen gently (.mark__chip--wide) so glyphs never drop
+       below readable optical height. */
     .mark__mono {
-      font-family: var(--font-mono);
-      font-size: calc(var(--_m) * 0.46);
-      font-weight: 600;
+      font-family: var(--font-sans);
+      font-size: calc(var(--_m) * 0.48);
+      font-weight: 700;
       line-height: 1;
       letter-spacing: var(--tracking-tight);
     }
+    .mark__mono--1 {
+      font-size: calc(var(--_m) * 0.60);
+    }
     .mark__mono--3 {
-      font-size: calc(var(--_m) * 0.36);
+      font-size: calc(var(--_m) * 0.48);
     }
     /* Custom uploaded logo mode: original on clean paper, or white mask over accent. */
     .mark__chip--logo-paper {
@@ -328,15 +341,15 @@
         var(--box-shadow-1);
     }
     .mark__logo-img {
-      inline-size: 78%;
-      block-size: 78%;
+      inline-size: 82%;
+      block-size: 82%;
       object-fit: contain;
       display: block;
       flex: none;
     }
     .mark__logo-mask {
-      inline-size: 70%;
-      block-size: 70%;
+      inline-size: 74%;
+      block-size: 74%;
       display: block;
       flex: none;
       background: currentColor;
@@ -368,15 +381,15 @@
 
     /* ── mini · the dense treatment (see the `mini` prop) ─────────────── */
     .mark--mini {
-      --_m: calc(var(--mark-mini) * 1.25);
-      --_r: var(--radius-xs);
+      --_m: var(--scope-mark);
+      --_r: calc(var(--_m) * 0.28);
     }
     .mark--mini .mark__chip {
       box-shadow: none;
     }
     .mark--mini .mark__chip :global(.mark__svg) {
-      inline-size: calc(var(--_m) * 0.68);
-      block-size: calc(var(--_m) * 0.68);
+      inline-size: calc(var(--_m) * 0.70);
+      block-size: calc(var(--_m) * 0.70);
     }
 
     /* ── the company badge · unified with project icon squares ────────

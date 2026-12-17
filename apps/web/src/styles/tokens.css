@@ -853,7 +853,7 @@
        the width is always × 5/3 (ADR-210), so 12 by 20. `--mark-head` steps up
        one notch (15 by 25, with its fine ring) for Hoy's card eyebrow. */
     --mark-mini: 0.75rem;
-    --mark-head: 0.9375rem;
+    --mark-head: 1.375rem;
     /* The Verifactu QR of an issued invoice (ADR-271): the code itself between
        30 and 40 mm on paper (Orden HAC/1177/2024), so a physical length, not a
        rem. 38 mm with the 4-module quiet zone leaves a ~32 mm core. */
