@@ -210,7 +210,7 @@
     if (el instanceof HTMLElement && !el.closest('.field') && claimInvalidFocus()) el.focus();
   }
 
-  /* ── ARRASTRAR (móvil): the grip and the head take the finger, as in `Peek`. ── */
+  /* ── ARRASTRAR (móvil): the grip, the head, and the body at scrollTop=0 take the finger, as in `Peek`. ── */
   /** How far the sheet has gone down with the finger, in px; null at rest. */
   let dragOffset = $state<number | null>(null);
   let settling = $state(false);
@@ -219,27 +219,24 @@
       Asked at the press, not kept: most dialogs are never dragged. */
   const onPhone = () => window.matchMedia?.(MOBILE_QUERY).matches ?? false;
 
-  function onGrabDown(event: PointerEvent) {
-    if (event.button !== 0 || !panelEl || !onPhone()) return;
-    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select')) return;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    const now = performance.now();
-    drag = { y0: event.clientY, lastY: event.clientY, lastT: now, v: 0, moved: false, height: panelEl.offsetHeight };
+  function beginDrag(clientY: number, startedAt = performance.now()) {
+    if (!panelEl) return;
+    drag = { y0: clientY, lastY: clientY, lastT: startedAt, v: 0, moved: false, height: panelEl.offsetHeight };
     settling = false;
   }
 
-  function onGrabMove(event: PointerEvent) {
+  function updateDrag(clientY: number) {
     if (!drag) return;
     const now = performance.now();
-    drag.v = (event.clientY - drag.lastY) / Math.max(1, now - drag.lastT);
-    drag.lastY = event.clientY;
+    drag.v = (clientY - drag.lastY) / Math.max(1, now - drag.lastT);
+    drag.lastY = clientY;
     drag.lastT = now;
-    const dy = event.clientY - drag.y0;
+    const dy = clientY - drag.y0;
     if (Math.abs(dy) > SHEET_SLOP / 2) drag.moved = true;
     dragOffset = dragY(dy);
   }
 
-  function onGrabEnd() {
+  function finishDrag() {
     if (!drag) return;
     const { v, moved, height } = drag;
     drag = null;
@@ -259,6 +256,107 @@
     dragOffset = null;
     if (closes) void requestClose();
   }
+
+  function onGrabDown(event: PointerEvent) {
+    // Touch is owned by the non-passive touch listeners on panelEl (iOS Safari
+    // cancels pointer capture inside scrollable panels).
+    if (event.pointerType === 'touch' || event.button !== 0 || !panelEl || !onPhone()) return;
+    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select')) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    beginDrag(event.clientY);
+  }
+
+  function onGrabMove(event: PointerEvent) {
+    if (event.pointerType === 'touch' || !drag) return;
+    updateDrag(event.clientY);
+  }
+
+  function onGrabEnd(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    finishDrag();
+  }
+
+  /** True when the touch started inside a scrollable element already scrolled down. */
+  function hasScrolledAncestor(target: EventTarget | null, root: HTMLElement): boolean {
+    let el = target instanceof Element ? target : null;
+    while (el) {
+      if (el.scrollTop > 0) return true;
+      if (el === root) break;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  // Touch pull-to-dismiss on the whole sheet (same non-passive touch pattern as Peek.svelte):
+  // works from the grip, header, preview banner, or body when at scrollTop === 0 on iOS Safari.
+  $effect(() => {
+    const panel = panelEl;
+    if (!open || !panel) return;
+    let t0 = 0;
+    let x0 = 0;
+    let startT = 0;
+    let inChrome = false;
+    let blocked = false;
+    const onStart = (e: TouchEvent) => {
+      if (!onPhone() || e.touches.length !== 1) {
+        blocked = true;
+        return;
+      }
+      const touch = e.touches[0]!;
+      t0 = touch.clientY;
+      x0 = touch.clientX;
+      startT = performance.now();
+      const target = e.target instanceof Element ? e.target : null;
+      inChrome = Boolean(target?.closest('.dialog__grab, .dialog__header'));
+      // Never hijack sliders, or close button taps in the header.
+      blocked = Boolean(
+        target?.closest('input[type="range"]') ||
+          (inChrome && target?.closest('button, a')),
+      );
+    };
+    const onMove = (e: TouchEvent) => {
+      if (blocked || e.touches.length !== 1) return;
+      const touch = e.touches[0]!;
+      const cy = touch.clientY;
+      const cx = touch.clientX;
+      if (!drag) {
+        const dy = cy - t0;
+        const dx = Math.abs(cx - x0);
+        // Horizontal gesture (e.g. scrolling a horizontal strip): hand back to browser.
+        if (dx > SHEET_SLOP && dx >= Math.abs(dy)) {
+          blocked = true;
+          return;
+        }
+        // Upward scroll: let the panel scroll normally.
+        if (dy <= 0) return;
+        if (!inChrome && hasScrolledAncestor(e.target, panel)) {
+          blocked = true;
+          return;
+        }
+        // Claim downward pull on the very first move frame so iOS Safari does
+        // not lock the gesture into native overscroll before SHEET_SLOP is met.
+        if (e.cancelable) e.preventDefault();
+        if (dy <= (inChrome ? SHEET_SLOP / 2 : SHEET_SLOP)) return;
+        beginDrag(t0, startT);
+      }
+      if (e.cancelable) e.preventDefault();
+      updateDrag(cy);
+    };
+    const onEnd = () => {
+      blocked = false;
+      finishDrag();
+    };
+    panel.addEventListener('touchstart', onStart, { passive: true });
+    panel.addEventListener('touchmove', onMove, { passive: false });
+    panel.addEventListener('touchend', onEnd);
+    panel.addEventListener('touchcancel', onEnd);
+    return () => {
+      panel.removeEventListener('touchstart', onStart);
+      panel.removeEventListener('touchmove', onMove);
+      panel.removeEventListener('touchend', onEnd);
+      panel.removeEventListener('touchcancel', onEnd);
+    };
+  });
 
   let dialogClasses = $derived(`dialog dialog--${size}`);
 </script>

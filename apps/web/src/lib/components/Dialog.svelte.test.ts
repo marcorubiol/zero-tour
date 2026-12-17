@@ -115,3 +115,82 @@ describe('Dialog · the save model', () => {
     expect(onsave).toHaveBeenCalledTimes(2);
   });
 });
+
+function swipeDown(target: Element, fromY: number, toY: number) {
+  const touch = (y: number) => [{ clientX: 180, clientY: y }];
+  fireEvent(target, new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: touch(fromY) as never }));
+  fireEvent(target, new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: touch(fromY + 24) as never }));
+  fireEvent(target, new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: touch(toY) as never }));
+  fireEvent(target, new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [] as never }));
+}
+
+describe('Dialog · phone swipe-down to close', () => {
+  const origMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = origMatchMedia;
+  });
+
+  function mockPhone() {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  it('closes when swiping down from the dialog body at scrollTop=0', async () => {
+    mockPhone();
+    const { container, getByTestId } = render(DialogHarness);
+    await settle();
+    const panel = container.querySelector<HTMLElement>('.dialog__panel')!;
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 500 });
+    const body = container.querySelector<HTMLElement>('.dialog__body')!;
+    swipeDown(body, 220, 440);
+    await settle();
+    expect(getByTestId('state').textContent).toBe('closed');
+  });
+
+  it('does not hijack downward swipe when the panel is scrolled down', async () => {
+    mockPhone();
+    const { container, getByTestId } = render(DialogHarness);
+    await settle();
+    const panel = container.querySelector<HTMLElement>('.dialog__panel')!;
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 500 });
+    panel.scrollTop = 120;
+    const body = container.querySelector<HTMLElement>('.dialog__body')!;
+    swipeDown(body, 220, 440);
+    await settle();
+    expect(getByTestId('state').textContent).toBe('open');
+  });
+
+  it('closes when swiping down on the header even if the panel is scrolled', async () => {
+    mockPhone();
+    const { container, getByTestId } = render(DialogHarness);
+    await settle();
+    const panel = container.querySelector<HTMLElement>('.dialog__panel')!;
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 500 });
+    panel.scrollTop = 120;
+    const header = container.querySelector<HTMLElement>('.dialog__header')!;
+    swipeDown(header, 100, 320);
+    await settle();
+    expect(getByTestId('state').textContent).toBe('closed');
+  });
+
+  it('asks before discarding unsaved edits on swipe-down', async () => {
+    mockPhone();
+    const { container, getByTestId, getByText } = render(DialogHarness, { dirty: true });
+    await settle();
+    const panel = container.querySelector<HTMLElement>('.dialog__panel')!;
+    Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: 500 });
+    const body = container.querySelector<HTMLElement>('.dialog__body')!;
+    swipeDown(body, 220, 440);
+    await settle();
+    expect(getByTestId('state').textContent).toBe('open');
+    expect(getByText('There are unsaved changes.')).toBeTruthy();
+  });
+});
