@@ -2332,7 +2332,7 @@
     .piece--poster .piece__eye {
       margin-block-end: 0;
       font-family: var(--font-sans);
-      font-size: var(--text-xs);
+      font-size: var(--text-s);
       font-weight: 500;
       letter-spacing: 0;
       text-transform: none;

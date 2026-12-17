@@ -787,6 +787,8 @@
     <span class="cal__off" data-testid="month-off">{whatOfDate(r.date)}</span>
   {:else}
     {@const space = spaces.get((r.perf ? perfWorkspaceId(r.perf) : project?.workspace_id) ?? '')}
+    {@const showLabel = project?.name || space?.name || null}
+    {@const showTitle = project?.name && space?.name && project.name !== space.name ? `${project.name} · ${space.name}` : showLabel ?? undefined}
     {@const venue = r.perf?.venue_name || r.perf?.venue?.name || r.date?.venue_name}
     {@const city = r.city || venue || (r.date && !setup(r.date) ? whatOfDate(r.date) : null)}
     {@const what = r.date && !setup(r.date) ? whatOfDate(r.date) : null}
@@ -794,7 +796,7 @@
       style:--stop-ink={project ? accentVarFor(project) : undefined}>
       <span class="cal__stop-head cal__stop-day" data-day={iso}>
         {@render mark(project)}
-        {#if space}<span class="cal__company" title={space.name}>{space.name}</span>{/if}
+        {#if showLabel}<span class="cal__company" title={showTitle}>{showLabel}</span>{/if}
         {#if r.hour}<span class="cal__hh">{r.hour}</span>{/if}
       </span>
       {#if city}<span class="cal__stop-city">{city}</span>{/if}
@@ -1157,13 +1159,9 @@
     .cal__stop-head { margin-block-end: var(--space-2xs); }
     .cal__detail { min-inline-size: 0; overflow-wrap: anywhere; padding-block: var(--space-2xs); }
     :is(.cal__stack, .cal__detail) :global(.mark) { flex: none; }
-    :is(.cal__stack, .cal__detail) :global(.mark__chip .mark__svg) {
-      inline-size: calc(var(--_m, 1.125rem) * 0.8);
-      block-size: calc(var(--_m, 1.125rem) * 0.8);
-    }
     .cal__company {
-      font-size: 0.87em;
-      font-weight: 490;
+      font-size: 0.92em;
+      font-weight: 540;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;

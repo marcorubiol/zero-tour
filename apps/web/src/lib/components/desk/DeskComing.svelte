@@ -486,11 +486,11 @@
     align-items: flex-start;
     column-gap: var(--space-xs);
     font-size: var(--text-xs);
-    line-height: 1.4;
+    line-height: 1.55;
     color: var(--text-muted);
   }
   .tile__meta :global(.mark) {
-    margin-block-start: 0.1em;
+    margin-block-start: 0;
   }
   /* The separator lives inside a clipped leading inset so when the time wraps
      onto its own line no orphan leading «·» ever appears. */

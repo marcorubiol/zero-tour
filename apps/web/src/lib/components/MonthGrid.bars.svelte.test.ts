@@ -123,12 +123,13 @@ describe('MonthGrid — el Mes en tira', () => {
     expect(container.querySelector('.slip, .cal__run, .cal__mark, [data-testid="month-more"]')).toBeNull();
   });
 
-  it('keeps the company and show beside each hour, even with one project', () => {
+  it('keeps the show name beside each hour, with the company in its title, even with one project', () => {
     const { container } = mount({ performances: tour.performances });
     const wk = weekOf(container, '2026-11-02');
     expect(texts(wk, '.cal__stop-city')).toEqual(['Girona', 'Girona']);
     expect(texts(wk, '.cal__stop-venue')).toEqual(['Teatre Girona', 'Teatre Girona']);
-    expect(texts(wk, '.cal__company')).toEqual(['MüK Cia', 'MüK Cia']);
+    expect(texts(wk, '.cal__company')).toEqual(['Gota', 'Gota']);
+    expect(wk.querySelector('.cal__company')?.getAttribute('title')).toBe('Gota · MüK Cia');
     expect(texts(wk, '.cal__stop-head .cal__hh')).toEqual(['20h', '20h']);
     expect(wk.querySelectorAll('.cal__stop-head .mark')).toHaveLength(2);
   });
