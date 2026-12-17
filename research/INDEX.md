@@ -36,6 +36,8 @@
 21. [Directorio global de salas](product/21-venue-directory-sources.md) — Fuentes públicas de salas (Basilic, Equipaments de Catalunya, Wikidata, OSM, Overture, Foursquare), licencias (ODbL, Licence Ouverte, CC), RGPD y arquitectura directorio global + `venue` adoptado. 2026-10-10.
 22. [TypeSafe AI (Jev) y la capa de IA de Hour](product/2026-11-30-typesafe-jev-capa-ia.md) — Modelos «System One» (`Choice`, `Score`, `Noul`, `Box`), qué hacen y qué no, encaje en las dos piezas de IA sin chat de Hour (no vale para captura rápida; buen radar proactivo/filtro de costes al escalar). 2026-11-30.
 
+- [UI y UX de gira por oficio](product/2026-12-17-uiux-gira.md). Recorridos locales, propuestas y guion de validación con participantes. 2026-12-17.
+
 ## Correo (`research/`)
 
 23. [Editor de correos para invitar al público](2026-11-email-builder.md): Templatical, GrapesJS-mjml, Easy Email, EmailBuilder.js, Maily, React Email editor, Unlayer, Mosaico; MJML y react-email como motores. Licencias, actividad, encaje en Svelte 5, R2, i18n, prueba con peso medido. Recomienda Templatical; lo grande es la audiencia de público. 2026-11-01.
