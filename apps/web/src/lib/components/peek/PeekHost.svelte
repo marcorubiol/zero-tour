@@ -21,8 +21,9 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { createQuery } from '@tanstack/svelte-query';
+  import { createQuery, useQueryClient } from '@tanstack/svelte-query';
   import { activeProjectsQueryOptions, workspacesQueryOptions } from '$lib/nav-queries';
+  import { performancePageQuery } from '$lib/ahora-feeds.svelte';
   import { usePins } from '$lib/stores/pins.svelte';
   import { fullHref, peekFromLink, peekOpensFrom, formatPeek, opensInSheet, type PeekTarget } from '$lib/peek';
   import { backInPeek, closePeek, currentPeek, openPeek, peekBack, peekClosed, peekDepth, peekSheet } from '$lib/peek.svelte';
@@ -34,6 +35,7 @@
 
   const locale = appLocale();
   const phone = new MediaQuery(MOBILE_QUERY, false);
+  const queryClient = useQueryClient();
 
   // Closing draws the sheet closed before the address has moved (`closeOnce`).
   let target = $derived(peekSheet.leaving ? null : currentPeek());
@@ -174,6 +176,9 @@
     if (!hit) return;
     void peekShell.load().catch(() => {});
     void records[hit.next.kind].load().catch(() => {});
+    if (hit.next.kind === 'performance') {
+      void queryClient.prefetchQuery(performancePageQuery(hit.next.ws, hit.next.slug)).catch(() => {});
+    }
   }
 
   function onBodyClick(event: MouseEvent) {
@@ -184,7 +189,8 @@
     event.preventDefault();
     const { el, next } = hit;
     const focus = el.dataset.peekFocus || el.closest<HTMLElement>('[data-peek-focus]')?.dataset.peekFocus || null;
-    openPeek(next, { from: el.closest('[data-peek-from]') ?? el, trigger: el, focus });
+    const morphReady = Boolean(peekShell.component && records[next.kind].component);
+    openPeek(next, { from: morphReady ? (el.closest('[data-peek-from]') ?? el) : null, trigger: el, focus });
   }
 
   onMount(() => {
@@ -213,6 +219,7 @@
   {full}
   {depth}
   phone={phone.current}
+  fullHeight={shown?.kind === 'performance'}
   contentKey={key}
   onclose={(opts) => void closePeek(opts)}
   onback={backInPeek}

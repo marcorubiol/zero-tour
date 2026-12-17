@@ -47,6 +47,8 @@
     depth?: number;
     /** El móvil: la hoja desde abajo con sus gestos. */
     phone?: boolean;
+    /** Reserve the full desktop sheet height from frame 0 (e.g. tabbed performance dossier). */
+    fullHeight?: boolean;
     /** The sheet's name for the tests: a sheet of its own («Comer») is not the ficha's. */
     testid?: string;
     onclose: (opts?: ClosePeekOptions) => void;
@@ -66,6 +68,7 @@
     contentKey = '',
     depth = 1,
     phone = false,
+    fullHeight = false,
     testid = 'peek',
     onclose,
     onback,
@@ -118,18 +121,24 @@
     );
   }
 
+  /** Only run the desktop appear fade when opened WITHOUT a View Transition morph
+      (otherwise removing `data-morph` after vt.finished would replay opacity: 0 -> 1). */
+  let animateAppear = $state(false);
+
   $effect(() => {
     if (!dialogEl) return;
     if (open && !dialogEl.open) {
       cancelDragClose();
       closing = false;
       slide = null;
+      animateAppear = !peekSheet.morphing && !pageHead;
       dialogEl.showModal();
       place();
       void tick().then(focusTitle);
     } else if (!open && dialogEl.open) {
       dialogEl.close();
       y = null;
+      animateAppear = false;
     }
   });
 
@@ -411,6 +420,8 @@
   <div
     class="peek__sheet"
     class:peek__sheet--settling={settling}
+    class:peek__sheet--appear={animateAppear}
+    class:peek__sheet--full={fullHeight}
     class:peek__sheet--sticky={Boolean(chrome.stickyHead)}
     class:peek__sheet--focus-only={Boolean(chrome.focusOnly)}
     style:--peek-y={y === null ? null : `${y}px`}
@@ -840,7 +851,8 @@
         border: var(--border-size) solid var(--dialog-edge);
         transform: none;
       }
-      /* Changing tabs should not move the header or the footer. */
+      /* Changing tabs or loading a dossier should not jump the header or footer. */
+      .peek__sheet--full,
       .peek__sheet:has(:global(.ficha__paper--dossier)) {
         block-size: var(--peek-block);
       }
@@ -863,7 +875,7 @@
       }
     }
     @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
-      :global(:root:not([data-morph])) .peek__sheet {
+      .peek__sheet--appear {
         animation: peek-appear var(--duration-slow) var(--ease-snappy);
       }
       @keyframes peek-appear {

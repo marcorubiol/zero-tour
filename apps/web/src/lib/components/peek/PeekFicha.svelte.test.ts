@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { peekSheet } from '$lib/peek.svelte';
 import PeekFichaHarness from '../test/PeekFichaHarness.svelte';
 
 afterEach(() => cleanup());
@@ -85,5 +86,28 @@ describe('Peek + Ficha · focus-only sheet without paper', () => {
     fireEvent(pin, new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [] as never }));
     await tick();
     expect(onclose).toHaveBeenCalledTimes(1);
+  });
+
+  it('never replays the desktop appear fade after a View Transition morph finishes', async () => {
+    peekSheet.morphing = true;
+    try {
+      const { container } = render(PeekFichaHarness, { withPaper: true });
+      await tick();
+      const sheet = container.querySelector<HTMLElement>('[data-testid="peek-sheet"]')!;
+      expect(sheet.classList.contains('peek__sheet--appear')).toBe(false);
+
+      // Finishing the View Transition must NOT add .peek__sheet--appear (which would blink opacity 0 -> 1).
+      peekSheet.morphing = false;
+      await tick();
+      expect(sheet.classList.contains('peek__sheet--appear')).toBe(false);
+    } finally {
+      peekSheet.morphing = false;
+    }
+
+    cleanup();
+    const { container } = render(PeekFichaHarness, { withPaper: true });
+    await tick();
+    const sheet = container.querySelector<HTMLElement>('[data-testid="peek-sheet"]')!;
+    expect(sheet.classList.contains('peek__sheet--appear')).toBe(true);
   });
 });
