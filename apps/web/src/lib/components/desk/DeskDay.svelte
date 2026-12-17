@@ -2392,7 +2392,11 @@
       font-size: var(--text-s);
       font-weight: 500;
       text-decoration: none;
-      transition: opacity var(--transition);
+      box-shadow: var(--shadow-btn-primary);
+      transition:
+        opacity var(--transition),
+        box-shadow var(--duration-fast) var(--ease-snappy),
+        transform var(--duration-fast) var(--ease-snappy);
     }
     @media (max-width: 47.999rem) {
       .piece__cta-btn {
@@ -2402,8 +2406,15 @@
     }
     @media (hover: hover) {
       .piece__cta-btn:hover {
-        opacity: 0.9;
+        opacity: 0.94;
+        box-shadow: var(--shadow-btn-primary-hover);
+        transform: translateY(-1px);
         text-decoration: none;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .piece__cta-btn:active {
+        transform: scale(0.97);
       }
     }
     /* White-paper Escaleta & road controls directly below the gig poster card. */
@@ -2463,12 +2474,15 @@
       border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-ultra-light);
       color: var(--heading-color);
+      box-shadow: var(--shadow-card-rest);
     }
     @media (hover: hover) {
       .day__sheet .piece__act:hover,
       .day__sheet .piece__chat:hover {
         border-color: var(--border-color-dark);
-        background: var(--bg-hover);
+        background: var(--bg-ultra-light);
+        box-shadow: var(--shadow-card-hover);
+        transform: translateY(-1px);
       }
     }
     .day__sheet .piece__call {

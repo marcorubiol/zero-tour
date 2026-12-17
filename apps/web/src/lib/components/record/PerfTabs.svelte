@@ -133,6 +133,7 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
       background: var(--bg-light);
+      box-shadow: var(--shadow-sunk);
       min-inline-size: 0;
       max-inline-size: 100%;
     }
@@ -174,7 +175,7 @@
       color: var(--heading-color);
       font-weight: 600;
       border: 0;
-      box-shadow: var(--box-shadow-1), inset 0 0 0 var(--line-hairline) var(--border-color-light);
+      box-shadow: var(--shadow-card-rest), inset 0 0 0 var(--line-hairline) var(--border-color-light);
     }
 
     .ftabs__glyph {

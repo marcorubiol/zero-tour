@@ -215,7 +215,7 @@
     }
     .snav--rail .snav__item.is-on {
       background: var(--bg-ultra-light);
-      box-shadow: var(--box-shadow-1);
+      box-shadow: var(--shadow-card-rest), inset 0 0 0 var(--line-hairline) var(--border-color-light);
       color: var(--heading-color);
       font-weight: 600;
     }
@@ -275,6 +275,7 @@
     }
     .snav--bar .snav__item.is-on .snav__glyph {
       background: color-mix(in oklch, var(--text-color) 9%, transparent);
+      box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--text-color) 8%, transparent);
     }
 
     /* THE REFRESH'S MARK (ADR-340 § 2): while the section touched asks again,

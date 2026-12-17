@@ -2217,6 +2217,11 @@
       border: var(--divider-light);
       border-radius: var(--radius-xl);
       background: var(--bg-light);
+      box-shadow: var(--shadow-card-rest);
+      transition:
+        border-color var(--transition),
+        box-shadow var(--duration-fast) var(--ease-snappy),
+        transform var(--duration-fast) var(--ease-snappy);
     }
     .card[data-card='owed'] .card__summary {
       background: color-mix(in oklch, var(--brand) 9%, var(--bg-light));
@@ -2226,7 +2231,9 @@
     }
     @media (hover: hover) {
       .card__summary:has(.card__jump:hover) {
-        border-color: var(--text-muted);
+        border-color: var(--border-color-dark);
+        box-shadow: var(--shadow-card-hover);
+        transform: translateY(-1px);
       }
     }
     .card__summary :global(.block-head) {
@@ -2313,6 +2320,7 @@
       --btn-background-hover: transparent;
       --btn-border-color: transparent;
       --btn-border-color-hover: transparent;
+      box-shadow: none;
     }
     :is(.card__acts, .book__acts, .att__row) :global(.btn--secondary) {
       --btn-text-color: var(--text-color);

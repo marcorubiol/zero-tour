@@ -240,13 +240,13 @@
       border: 0;
       border-radius: var(--_r);
       background: color-mix(in oklch, var(--_c) 82%, var(--heading-color));
-      background: oklch(from var(--_c) 0.46 c h);
+      background: linear-gradient(160deg, oklch(from var(--_c) 0.50 c h), oklch(from var(--_c) 0.42 c h));
       color: var(--accent-fg);
-      box-shadow: inset 0 0 0 var(--line-hairline) color-mix(in oklch, var(--_c) 18%, transparent);
+      box-shadow: var(--shadow-enamel);
     }
     :global(html[data-mode='dark']) .mark__chip {
       background: color-mix(in oklch, var(--_c) 78%, var(--bg));
-      background: oklch(from var(--_c) 0.44 c h);
+      background: linear-gradient(160deg, oklch(from var(--_c) 0.48 c h), oklch(from var(--_c) 0.39 c h));
     }
     .mark__chip :global(.mark__svg) {
       inline-size: calc(var(--_m) * 0.62);

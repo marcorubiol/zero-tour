@@ -180,6 +180,7 @@
     border: var(--line-hairline) solid var(--border-color-light);
     border-radius: var(--radius-l);
     background: var(--bg-ultra-light);
+    box-shadow: var(--shadow-card-rest);
   }
   .doors--horizontal .door + .door {
     border-block-start: var(--line-hairline) solid var(--border-color-light);
@@ -188,6 +189,8 @@
     .doors--horizontal .door:hover {
       background: var(--bg-ultra-light);
       border-color: var(--border-color-dark);
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-1px);
     }
   }
   .doors--horizontal .door__lens {
@@ -217,7 +220,9 @@
     text-decoration: none;
     transition:
       background var(--transition),
-      border-color var(--transition);
+      border-color var(--transition),
+      box-shadow var(--duration-fast) var(--ease-snappy),
+      transform var(--duration-fast) var(--ease-snappy);
   }
   .door + .door {
     border-block-start: var(--line-hairline) solid var(--border-color-light);

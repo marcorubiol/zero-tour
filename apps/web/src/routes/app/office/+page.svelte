@@ -130,6 +130,7 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
+      box-shadow: var(--shadow-card-rest);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -157,8 +158,13 @@
       inline-size: var(--control-size-m);
       block-size: var(--control-size-m);
       border-radius: var(--radius-l);
+      border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
+      box-shadow: var(--shadow-card-rest);
       color: var(--heading-color);
+      transition:
+        background var(--transition),
+        border-color var(--transition);
     }
     .office__words {
       display: grid;
@@ -179,10 +185,21 @@
     .office__go {
       flex: none;
       color: var(--text-faint);
+      transition:
+        color var(--transition),
+        transform var(--duration-fast) var(--ease-snappy);
     }
     @media (hover: hover) {
       .office__card:hover {
         background: var(--bg-light);
+      }
+      .office__card:hover .office__glyph {
+        background: var(--bg-ultra-light);
+        border-color: var(--border-color-dark);
+      }
+      .office__card:hover .office__go {
+        color: var(--heading-color);
+        transform: translateX(2px);
       }
     }
     .office__card:focus-visible,

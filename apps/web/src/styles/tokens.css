@@ -879,19 +879,33 @@
     /* ============================================================ */
 
     --box-shadow-1:
-      0 1px 2px color-mix(in srgb, var(--neutral) 5%, transparent),
-      0 2px 6px -2px color-mix(in srgb, var(--neutral) 6%, transparent);
-    --box-shadow-2: 0 2px 6px -1px
-      color-mix(in srgb, var(--black) 10%, transparent);
-    --box-shadow-3: 0 8px 24px -4px
-      color-mix(in srgb, var(--black) 14%, transparent);
+      0 1px 1px color-mix(in oklch, var(--neutral) 5%, transparent),
+      0 2px 5px -1px color-mix(in oklch, var(--neutral) 6%, transparent);
+    --box-shadow-2:
+      0 1px 2px color-mix(in oklch, var(--neutral) 7%, transparent),
+      0 6px 16px -4px color-mix(in oklch, var(--neutral) 10%, transparent);
+    --box-shadow-3:
+      0 2px 6px -1px color-mix(in oklch, var(--neutral) 8%, transparent),
+      0 18px 40px -10px color-mix(in oklch, var(--neutral) 18%, transparent);
     /* A sheet floating over the page (the invite card). */
     --box-shadow-4: 0 24px 80px color-mix(in srgb, var(--text-color) 8%, transparent);
     /* The lift a settled card earns in a cell (the month's confirmed gig):
        in the text's ink, so it follows the mode. */
     --box-shadow-lift:
-      0 1px 2px color-mix(in oklch, var(--text-color) 10%, transparent),
-      0 2px 5px color-mix(in oklch, var(--text-color) 6%, transparent);
+      inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 75%, transparent),
+      0 1px 2px color-mix(in oklch, var(--text-color) 9%, transparent),
+      0 3px 8px -2px color-mix(in oklch, var(--text-color) 6%, transparent);
+    /* Tactile surface rim + layered card / enamel / button depth tokens. */
+    --surface-rim: inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 82%, transparent);
+    --surface-rim-ink: inset 0 1px 0 color-mix(in oklch, var(--bg-ultra-light) 18%, transparent);
+    --shadow-sunk: inset 0 1px 2px color-mix(in oklch, var(--neutral) 6%, transparent);
+    --shadow-card-rest: var(--surface-rim), var(--box-shadow-1);
+    --shadow-card-hover: var(--surface-rim), var(--box-shadow-2);
+    --shadow-btn-primary: var(--surface-rim-ink), var(--box-shadow-1);
+    --shadow-btn-primary-hover: var(--surface-rim-ink), var(--box-shadow-2);
+    --shadow-enamel:
+      inset 0 1px 0 color-mix(in oklch, var(--accent-fg) 26%, transparent),
+      0 1px 2px color-mix(in oklch, var(--neutral) 14%, transparent);
 
     /* ============================================================ */
     /* TRANSITIONS                                                    */
@@ -950,7 +964,9 @@
     --btn-display: inline-flex;
     --btn-transition:
       background var(--transition), color var(--transition),
-      border-color var(--transition);
+      border-color var(--transition),
+      box-shadow var(--duration-fast) var(--ease-snappy),
+      transform var(--duration-fast) var(--ease-snappy);
 
     /* ============================================================ */
     /* FOCUS                                                          */
@@ -1449,13 +1465,26 @@
     --peek-backdrop: color-mix(in srgb, var(--black) 40%, transparent);
 
     /* Shadows — black on darker is invisible at low opacity; bump to
-       30-50% so elevation reads. */
-    --box-shadow-1: 0 1px 2px 0
-      color-mix(in srgb, var(--black) 30%, transparent);
-    --box-shadow-2: 0 2px 6px -1px
-      color-mix(in srgb, var(--black) 40%, transparent);
-    --box-shadow-3: 0 8px 24px -4px
-      color-mix(in srgb, var(--black) 50%, transparent);
+       36-64% so elevation reads, with a quiet top catch-light rim. */
+    --box-shadow-1:
+      0 1px 2px 0 color-mix(in srgb, var(--black) 36%, transparent),
+      0 2px 6px -2px color-mix(in srgb, var(--black) 28%, transparent);
+    --box-shadow-2:
+      0 2px 4px -1px color-mix(in srgb, var(--black) 44%, transparent),
+      0 10px 24px -6px color-mix(in srgb, var(--black) 48%, transparent);
+    --box-shadow-3:
+      0 4px 10px -2px color-mix(in srgb, var(--black) 50%, transparent),
+      0 20px 44px -10px color-mix(in srgb, var(--black) 64%, transparent);
+    --box-shadow-lift:
+      inset 0 1px 0 color-mix(in oklch, var(--text-color) 7%, transparent),
+      0 1px 3px color-mix(in srgb, var(--black) 40%, transparent),
+      0 4px 10px -2px color-mix(in srgb, var(--black) 32%, transparent);
+    --surface-rim: inset 0 1px 0 color-mix(in oklch, var(--text-color) 7%, transparent);
+    --surface-rim-ink: inset 0 1px 0 color-mix(in oklch, var(--bg) 16%, transparent);
+    --shadow-sunk: inset 0 1px 2px color-mix(in srgb, var(--black) 28%, transparent);
+    --shadow-enamel:
+      inset 0 1px 0 color-mix(in oklch, var(--accent-fg) 22%, transparent),
+      0 1px 3px color-mix(in srgb, var(--black) 42%, transparent);
   }
 
   /* Smooth color transitions on theme swap, only while one happens and only

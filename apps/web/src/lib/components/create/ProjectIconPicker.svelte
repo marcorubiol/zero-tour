@@ -149,29 +149,42 @@
         background var(--transition),
         border-color var(--transition),
         color var(--transition),
-        box-shadow var(--transition);
+        box-shadow var(--duration-fast) var(--ease-snappy),
+        transform var(--duration-fast) var(--ease-snappy);
     }
     @media (hover: hover) {
       .icon-picker__btn:not(.icon-picker__btn--active):not(:disabled):hover {
         border-color: var(--border-color-dark);
-        background: var(--bg-box-hover);
+        background: var(--bg-ultra-light);
         color: var(--heading-color);
+        box-shadow: var(--shadow-card-rest);
+        transform: translateY(-1px);
       }
     }
     .icon-picker__btn--active {
       background: color-mix(in oklch, var(--c, var(--accent-1)) 82%, var(--heading-color));
-      background: oklch(from var(--c, var(--accent-1)) 0.46 c h);
+      background: linear-gradient(
+        160deg,
+        oklch(from var(--c, var(--accent-1)) 0.50 c h),
+        oklch(from var(--c, var(--accent-1)) 0.42 c h)
+      );
       border-color: transparent;
       color: var(--accent-fg);
       box-shadow:
+        var(--shadow-enamel),
         0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
         0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.46 c h);
     }
     :global(html[data-mode='dark']) .icon-picker__btn--active {
       background: color-mix(in oklch, var(--c, var(--accent-1)) 78%, var(--bg));
-      background: oklch(from var(--c, var(--accent-1)) 0.44 c h);
+      background: linear-gradient(
+        160deg,
+        oklch(from var(--c, var(--accent-1)) 0.48 c h),
+        oklch(from var(--c, var(--accent-1)) 0.39 c h)
+      );
       color: var(--accent-fg);
       box-shadow:
+        var(--shadow-enamel),
         0 0 0 var(--line-thin) var(--dialog-paper, var(--bg-ultra-light)),
         0 0 0 var(--line-thick) oklch(from var(--c, var(--accent-1)) 0.44 c h);
     }

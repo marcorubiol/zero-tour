@@ -206,6 +206,16 @@
       padding: var(--space-l);
       border-radius: var(--radius-xl);
       border: var(--line-hairline) solid var(--_paper-edge);
+      box-shadow: var(--shadow-card-rest);
+      transition:
+        box-shadow var(--duration-slow) var(--ease-snappy),
+        border-color var(--transition);
+    }
+    @media (hover: hover) {
+      .show-banner--hero:hover {
+        border-color: color-mix(in oklch, var(--_c) 34%, var(--border-color-light));
+        box-shadow: var(--shadow-card-hover);
+      }
     }
 
     /* Show card cover: title, mark & status live inside the illustrated band. */
@@ -240,17 +250,23 @@
     }
 
     /* Smooth readability scrim: pure warm paper under text on the left,
-       opening fully to the layered artwork on the right half. */
+       a soft editorial catch-light from above, opening to layered artwork right. */
     .show-banner__scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        100deg,
-        var(--_paper) 0%,
-        color-mix(in oklch, var(--_paper) 94%, transparent) 38%,
-        color-mix(in oklch, var(--_paper) 58%, transparent) 58%,
-        transparent 78%
-      );
+      background:
+        radial-gradient(
+          ellipse 68% 92% at 10% 0%,
+          color-mix(in oklch, var(--bg-ultra-light) 36%, transparent),
+          transparent 72%
+        ),
+        linear-gradient(
+          100deg,
+          var(--_paper) 0%,
+          color-mix(in oklch, var(--_paper) 94%, transparent) 38%,
+          color-mix(in oklch, var(--_paper) 58%, transparent) 58%,
+          transparent 78%
+        );
     }
 
     .show-banner--card .show-banner__scrim {
@@ -297,6 +313,14 @@
       inline-size: 100%;
       block-size: 100%;
       display: block;
+      transform-origin: 78% 50%;
+      transition: transform var(--duration-slow) var(--ease-snappy);
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .show-banner--hero:hover .show-banner__svg,
+      .show-banner--card:hover .show-banner__svg {
+        transform: scale(1.028);
+      }
     }
 
     .art__l1 {

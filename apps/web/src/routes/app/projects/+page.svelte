@@ -227,7 +227,11 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-xl);
       background: var(--bg-ultra-light);
-      transition: border-color var(--transition);
+      box-shadow: var(--shadow-card-rest);
+      transition:
+        border-color var(--transition),
+        box-shadow var(--duration-slow) var(--ease-snappy),
+        transform var(--duration-slow) var(--ease-snappy);
     }
     .pcard__body {
       display: flex;
@@ -299,10 +303,17 @@
     }
     @media (hover: hover) {
       .pcard:hover {
-        border-color: var(--c);
+        border-color: color-mix(in oklch, var(--c) 55%, var(--border-color-dark));
+        box-shadow: var(--shadow-card-hover);
+        transform: translateY(-2px);
       }
       .pcard__name:hover {
-        opacity: 0.78;
+        opacity: 0.82;
+      }
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .pcard:hover :global(.show-banner__svg) {
+        transform: scale(1.03);
       }
     }
   }

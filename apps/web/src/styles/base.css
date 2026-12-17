@@ -547,6 +547,10 @@
     --btn-text-color-hover: var(--bg);
     --btn-border-color: var(--btn-background);
     --btn-border-color-hover: var(--btn-background-hover);
+    box-shadow: var(--shadow-btn-primary);
+  }
+  .btn--primary:disabled:not(.btn--loading) {
+    box-shadow: none;
   }
 
   .btn--secondary {
@@ -558,6 +562,18 @@
     --btn-text-color-hover: var(--heading-color);
     --btn-border-color: var(--border-color-dark);
     --btn-border-color-hover: var(--text-muted);
+    box-shadow: var(--shadow-card-rest);
+  }
+  .btn--secondary:disabled:not(.btn--loading) {
+    box-shadow: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn--primary:not(:disabled):hover {
+      box-shadow: var(--shadow-btn-primary-hover);
+    }
+    .btn--secondary:not(:disabled):hover {
+      box-shadow: var(--shadow-card-hover);
+    }
   }
 
   /* Quiet = the action as a word («Cancelar», «Borrar», «marcar
@@ -1049,6 +1065,7 @@
     background: var(--seg-track);
     border: var(--border-size) solid var(--seg-edge);
     border-radius: var(--radius);
+    box-shadow: var(--shadow-sunk);
   }
 
   .seg__opt {
@@ -1063,7 +1080,7 @@
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
-    transition: background var(--transition), color var(--transition);
+    transition: background var(--transition), color var(--transition), box-shadow var(--duration-fast) var(--ease-snappy);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1074,8 +1091,9 @@
 
   .seg__opt:has(.seg__input:checked) {
     background: var(--seg-on);
-    color: var(--text-color);
-    box-shadow: var(--box-shadow-1);
+    color: var(--heading-color);
+    font-weight: 500;
+    box-shadow: var(--shadow-card-rest), inset 0 0 0 var(--line-hairline) var(--border-color-light);
   }
 
   .seg__opt:has(.seg__input:focus-visible) {
@@ -1530,7 +1548,44 @@
     color: var(--text-color);
     border: var(--border-size) solid var(--dialog-edge);
     border-radius: var(--dialog-radius);
-    box-shadow: var(--box-shadow-3);
+    box-shadow: var(--surface-rim), var(--box-shadow-3);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog[open]::backdrop {
+      animation: dialog-backdrop-in var(--transition-duration) var(--ease-smooth);
+    }
+    @media (min-width: 48rem) {
+      .dialog[open] .dialog__panel {
+        animation: dialog-panel-in var(--duration-slow) var(--ease-snappy);
+      }
+    }
+    @media (max-width: 47.999rem) {
+      .dialog[open] .dialog__panel {
+        animation: dialog-sheet-in var(--duration-slow) var(--ease-snappy);
+      }
+    }
+  }
+  @keyframes dialog-backdrop-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dialog-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.985);
+    }
+  }
+  @keyframes dialog-sheet-in {
+    from {
+      opacity: 0.7;
+      transform: translateY(1.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(var(--dialog-y, 0));
+    }
   }
 
   .dialog__header {
@@ -1858,7 +1913,7 @@
     background: var(--bg);
     border: var(--border);
     border-radius: var(--radius-m);
-    box-shadow: var(--box-shadow-2);
+    box-shadow: var(--surface-rim), var(--box-shadow-2);
     display: flex;
     flex-direction: column;
     gap: var(--line-hairline);
