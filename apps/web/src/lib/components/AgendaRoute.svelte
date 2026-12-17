@@ -687,6 +687,9 @@
       pointer-events: none;
     }
     .rt__projects :global(.mark) { flex: none; }
+    /* On narrow boards the two project marks already identify the clash.
+       Keep the outline on the marks, without bars protruding behind them. */
+    .rt__rail:has(.rt__projects) > .rt__pair { visibility: hidden; }
     .rt__rail:has(.rt__seg--clash) .rt__projects {
       outline: var(--signal-clash-rule) var(--signal-clash-style) var(--signal-clash);
     }

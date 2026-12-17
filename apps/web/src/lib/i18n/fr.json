@@ -1821,6 +1821,8 @@
   "bolo_access.not_saved": "Non enregistré",
   "picker.kind_line": "ligne",
   "shell.recent": "Récents",
+  "shell.version": "Version",
+  "shell.load_version": "Charger la version {sha}",
   "shell.account_menu": "Ouvrir le menu du compte",
   "shell.sign_out": "Se déconnecter",
   "shell.dashboard": "Tableau de bord",

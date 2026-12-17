@@ -4300,7 +4300,7 @@
 
 <style>
   /* Calm keeps the current drawing (ADR-349). Only the Agenda narrows. */
-  .cal--calm :global(.ag) {
+  .cal--calm :global(.ag:not(.ag--board)) {
     inline-size: 100%;
     max-inline-size: var(--calm-measure);
     margin-inline: auto;

@@ -63,6 +63,7 @@
   import { markKey, markOpens, packSpans, routeBreaks, routeFrame, routeLine, stackedOn, type RouteFrameRow, type RouteLine, type RouteMark } from '$lib/route-line';
   import { lineMembers, type BoardLine, type LaneAxis } from '$lib/board-route';
   import { mergeClosures } from '$lib/month-strip';
+  import BoardTable, { type BoardDay, type Booking } from './planner/BoardTable.svelte';
   import AgendaRoute, { type RouteHeadVM, type RouteLaneVM, type RouteRowVM } from '$lib/components/AgendaRoute.svelte';
   import { dayAgenda } from '$lib/day-agenda';
   import { dayHead } from '$lib/day-head';
@@ -619,9 +620,70 @@
     }
     return out;
   });
+  // A wide board has room for real bookings under each name. Use the
+  // available pane, including when a side panel or the navigation is open.
+  let boardWidth = $state(0);
+  const isBoard = $derived(!!board);
+  $effect(() => {
+    const pane = listEl;
+    if (!isBoard || !pane || typeof ResizeObserver === 'undefined') return;
+    const measure = () => { boardWidth = pane.clientWidth; };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  });
+  let wideBoard = $derived(isBoard && boardWidth >= 560);
+  let room = $derived(Math.max(1, Math.floor((boardWidth - 112) / 234)));
+  $effect(() => {
+    if (wideBoard) board?.onRoom?.(room);
+  });
+
+  // Read every mark, not just the first stop that wins the folded route.
+  // Two engagements at the same hour keep separate destinations and links.
+  let tableDays = $derived.by((): BoardDay[] => {
+    if (!board || !wideBoard) return [];
+    const { marks } = tourMarks(input, { tourLines, everyone: true });
+    const dates = new Map(rowsByDay(marks).map(d => [d.day, d.rows]));
+    const lines = board.lines.map(line => ({ line, people: lineMembers(line) }));
+    const byPerson = board.axis === 'person';
+    const firstMonth = (days[6] ?? days[0] ?? '').slice(0, 7);
+    return days.map(day => {
+      const rows = dates.get(day) ?? [];
+      const away = blackouts.filter(a => (a.company || showAbsences) && a.from <= day && a.to >= day);
+      const notes = away.filter(a => a.company || !byPerson || !lines.some(l => l.people.includes(a.personId ?? ''))).map(a => a.label);
+      const cells = lines.map(({ line, people }) => {
+        const out = away.filter(a => !a.company && byPerson && people.includes(a.personId ?? '')).map(a => a.label);
+        const bookings = rows.filter(r => line.ids.has(r.slip.id)).map((r): Booking => {
+          const { slip } = r;
+          const c = r.kind === 'perf' ? firmOn(day, new Set([r.perf.id])) : null;
+          const affected = c && (!byPerson || c.company || people.some(id => c.person_ids?.includes(id)));
+          const place = slip.city || slip.name;
+          const detail = r.kind === 'perf' ? slip.name : slip.kind === 'travel_day' ? alsoWordOf(r) : whatOf(r);
+          return {
+            slip, date: r.kind === 'date' ? r.date : null,
+            place: slip.lead ? '→ ' + place : place,
+            detail: detail === place ? '' : detail,
+            held: held(slip), hour: hourOf(r),
+            urgent: day === urgentDay ? hotOf([r])?.word.text ?? null : null,
+            clash: affected ? rowClash(r) : null,
+          };
+        });
+        return { bookings, out };
+      });
+      const other = rows.filter(r => !lines.some(l => l.line.ids.has(r.slip.id)));
+      if (other.length) notes.push(...other.map(r => [r.slip.project?.name, r.slip.city || r.slip.name, hourOf(r), rowClash(r)].filter(Boolean).join(' · ')));
+      const lead = day.slice(0, 7) < firstMonth;
+      return {
+        day, lead, label: lead ? dayWithMonth(day) : shortDay(day), today: day === todayIso, past: day < todayIso,
+        month: day.endsWith('-01') && day.slice(0, 7) > firstMonth ? routeMonth(day) : null,
+        cells, notes, occupied: rows.length > 0 || away.length > 0,
+      };
+    });
+  });
   let routeFrameRows = $derived(routeFrame(days, todayIso));
   let routeLanes = $derived.by(() => {
-    if (!routed) return null;
+    if (!routed || wideBoard) return null;
     const breaks = routeBreaks(routeFrameRows, routePieces.keys());
     const closures = mergeClosures(blackouts.filter((b) => b.company)).map((c) => ({ id: c.id ?? c.from, from: c.from, to: c.to }));
     const people = showAbsences ? blackouts.filter((b) => !b.company) : [];
@@ -1277,7 +1339,7 @@
 {#if reviewing}
   <TourReview tour={reviewing} close={() => (reviewing = null)} openDay={onDayOpen} />
 {/if}
-<div class="ag" class:ag--loading={loading} class:ag--bare={!marksShown} data-help-step="planner-agenda" bind:this={listEl}>
+<div class="ag" class:ag--board={!!board} class:ag--loading={loading} class:ag--bare={!marksShown} data-help-step="planner-agenda" bind:this={listEl}>
   <!-- The months before (ADR-340 § 1): one line of the same height whether
        they are coming, there is nothing further back, or neither, so what
        follows never moves for it. A fact, not a door. It also says the
@@ -1291,7 +1353,11 @@
     <p class="ag__end" role="status">{loadingLabel}</p>
   {/if}
 
-  {#if routed}
+  {#if wideBoard && board && boardHeads}
+    <BoardTable days={tableDays} heads={boardHeads} byPerson={board.axis === 'person'}
+      aside={board.aside} groupHead={board.groupHead} note={board.note}
+      {openDay} {onDayOpen} {onDateOpen} {opened} />
+  {:else if routed}
     <AgendaRoute
       rows={routeRows}
       awayLanes={board?.axis === 'person' ? 0 : (routeLanes?.aways.length ?? 0)}
@@ -1432,6 +1498,16 @@
     .ag > * {
       max-inline-size: var(--agenda-measure);
     }
+    .ag--board, .ag--board > * {
+      max-inline-size: none;
+      min-inline-size: 0;
+    }
+    .ag--board {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .ag--board .ag__past { padding-block: 0; margin: 0; }
+    .ag--board .ag__open { max-inline-size: var(--agenda-measure); }
     .ag :global(.rt--board :is(.rt__wd, .rt__n)) {
       font-family: var(--font-sans);
       font-variant-numeric: tabular-nums;

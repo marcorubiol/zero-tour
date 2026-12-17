@@ -8,7 +8,7 @@ const PASSWORD = process.env.PW_TEST_PASSWORD;
 /**
  * EL TABLERO SON RUTAS EN PARALELO (ADR-336, tarea 228): the Ruta (the Agenda
  * folded) with a line per show or per person, on the same rows at the same
- * height, the same drawing on a phone and on a desk. The Board is back on the
+ * height on phones. Wide panels show individual bookings in aligned columns. The Board is back on the
  * phone as the third view (enmienda ADR-231 § 3). One show on screen opens by
  * person. A person is one line; faces only in the heads (rule 7). The clash is
  * seen with «Quién falta» off. A line's tramo opens in place the Agenda's own
@@ -79,7 +79,7 @@ test.describe('the board (ADR-336)', () => {
     await ctx.close();
   });
 
-  test('THE SAME DRAWING ON A DESK: THE LINES ON THE RUTA’S ROWS, A HEAD EACH', async ({ page }) => {
+  test('On a desk each date has one aligned column under each heading', async ({ page }) => {
     await board(page);
     const heads = await page.getByTestId('board-head').count();
     expect(heads).toBeGreaterThan(0);
@@ -89,6 +89,56 @@ test.describe('the board (ADR-336)', () => {
       .evaluateAll((rows) => [...new Set(rows.map((r) => r.querySelectorAll('[data-testid="board-cell"]').length))]);
     expect(cells).toEqual([heads]);
     await expect(page.locator('.cal__arw'), 'the Board can step through months').toHaveCount(2);
+  });
+
+  test('a double booking gives each destination its own link and opens the conflict in place', async ({ page }) => {
+    const person = '00000000-0000-4000-8000-000000000012';
+    const day = made!.today;
+    await page.route('**/api/team?*', route => route.fulfill({ json: { items: [
+      { person_id: person, full_name: 'Alex Vidal', project_ids: [AGENDA_PROJECT], slug: 'alex' },
+    ] } }));
+    await page.route('**/api/performances?*', async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      const original = data.items?.find((p: { id: string }) => p.id === made!.performances[0]);
+      if (original) {
+        original.person_ids = [person];
+        data.items.push({
+          ...original, id: '00000000-0000-4000-8000-000000000013', slug: 'second-stop',
+          project: { ...original.project, id: '00000000-0000-4000-8000-000000000014', name: 'Bosc' },
+          venue_name: 'Teatre Blau', city: 'Balma',
+        });
+      }
+      await route.fulfill({ response, json: data });
+    });
+    await board(page, '&scope=s:playwright&lanes=person');
+    const row = page.locator(`[data-row="${day}"]`);
+    const cell = row.getByTestId('board-cell').filter({ hasText: 'Balma' });
+    await expect(cell.getByTestId('route-clash')).toContainText('Alex Vidal');
+    await expect(cell.getByRole('link')).toHaveCount(2);
+    await expect(cell.getByRole('link', { name: /Girona/ })).toBeVisible();
+    await expect(cell.getByRole('link', { name: /Balma/ })).toHaveAttribute('href', /second-stop/);
+    await cell.getByTestId('route-clash').click();
+    await expect(page.getByTestId('day-open')).toHaveAttribute('data-day', day);
+    await page.getByTestId('day-open-close').click();
+    await expect(cell.getByTestId('route-clash')).toBeFocused();
+  });
+
+  test('a wide board uses the pane, and quiet dates can be opened without changing views', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await board(page, '&scope=s:playwright&lanes=person');
+    await expect(page.locator('.schedule__item').first()).toBeVisible();
+    const width = (await page.getByTestId('board-heads').boundingBox())!.width;
+    expect(width).toBeGreaterThan(1100);
+    const gap = page.locator('.schedule__gap').first();
+    await gap.click();
+    await expect(gap).toHaveAttribute('aria-expanded', 'true');
+    const date = page.locator('.schedule__gap + .schedule__row .schedule__date').first();
+    await date.click();
+    await expect(page.getByTestId('day-open')).toBeVisible();
+    await gap.click();
+    await expect(gap).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('day-open')).toHaveCount(0);
   });
 
   test('ONE SHOW ON SCREEN OPENS BY PERSON, AND THE ADDRESS SAYS SO; A PERSON IS ONE LINE (ADR-336 § 3 and 4)', async ({ page }) => {
@@ -142,7 +192,8 @@ test.describe('the board (ADR-336)', () => {
       const said = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('[data-testid="route-clash"]')].map((el) => {
           const row = el.closest('[data-testid="route-row"]')!;
-          const rings = [...row.querySelectorAll<HTMLElement>('[data-testid="board-cell"] .rt__seg--clash')].map((s) => getComputedStyle(s).outlineStyle);
+          const rings = [...row.querySelectorAll<HTMLElement>('[data-testid="board-cell"] .rt__seg--clash, [data-testid="board-cell"].conflict')]
+            .map((s) => s.matches('.conflict') ? getComputedStyle(s).borderInlineStartStyle : getComputedStyle(s).outlineStyle);
           return { words: (el.textContent ?? '').trim(), rings };
         }),
       );

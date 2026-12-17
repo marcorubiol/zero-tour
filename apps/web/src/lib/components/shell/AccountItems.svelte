@@ -5,6 +5,7 @@
    * the end of the search field at every width (ADR-306, tarea 227). Rows
    * only (`li`): the host draws the menu.
    */
+  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import Avatar from '$lib/components/Avatar.svelte';
   import PresenceBadge from '$lib/components/PresenceBadge.svelte';
@@ -13,6 +14,7 @@
   import { clearSession, session } from '$lib/session.svelte';
   import { commitDone } from '$lib/chat-done.svelte';
   import { commitCall } from '$lib/call-log-pending';
+  import { formatMoment, viewerTimeZone } from '$lib/datetime';
   import { appLocale, t } from '$lib/i18n';
   import { createQuery } from '@tanstack/svelte-query';
   import { meQueryOptions } from '$lib/nav-queries';
@@ -40,6 +42,24 @@
   let { workspaceSlug, menuWorkspaceSlug, inSettings, rememberWorkingScope, presence = null, close }: Props = $props();
 
   const locale = appLocale();
+
+  // Identify the bundle in this tab, even offline. Check only while opening
+  // the account menu. A different deployment never reloads an unfinished edit.
+  const build = __BUILD_STAMP__;
+  const built = formatMoment(build.builtAt, viewerTimeZone());
+  let available = $state<string | null>(null);
+  onMount(() => {
+    const controller = new AbortController();
+    void fetch('/health/live', { cache: 'no-store', signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json() as { version?: { sha?: unknown } };
+        const sha = data?.version?.sha;
+        if (typeof sha === 'string' && /^[a-f0-9]{7,40}$/.test(sha) && sha !== build.sha) available = sha;
+      })
+      .catch(() => { /* The local build is still known without a connection. */ });
+    return () => controller.abort();
+  });
 
   // Alone is not news (ADR-154): the count includes you.
   let someoneElse = $derived(presence !== null && presence > 1);
@@ -158,9 +178,32 @@
   <CalmMark />
 </li>
 
+<li role="presentation" class="menu-build" data-testid="account-version">
+  <span>{t('shell.version', locale)} <code>{build.sha}{build.dirty ? '+' : ''}</code></span>
+  <time datetime={build.builtAt}>{built}</time>
+</li>
+{#if available}
+  <li role="none">
+    <button type="button" class="menu__item" role="menuitem" onclick={() => window.location.reload()}>
+      {t('shell.load_version', locale, { sha: available })}
+    </button>
+  </li>
+{/if}
+
 <style>
   @layer components-overrides {
     /* :global because these rows render inside a host <Menu>'s snippet. */
+
+    .menu-build {
+      display: grid;
+      gap: var(--space-2xs);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
+      padding: var(--space-s) var(--space-s) var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      user-select: text;
+    }
+    .menu-build code { font-family: var(--font-mono); }
 
     :global(.menu-header) {
       display: flex;

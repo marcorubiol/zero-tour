@@ -1857,6 +1857,8 @@
   "bolo_access.not_saved": "Not saved",
   "picker.kind_line": "line",
   "shell.recent": "Recent",
+  "shell.version": "Version",
+  "shell.load_version": "Load version {sha}",
   "shell.account_menu": "Open account menu",
   "shell.sign_out": "Sign out",
   "shell.dashboard": "Dashboard",

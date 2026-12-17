@@ -175,6 +175,18 @@ test.describe('The gig day on Hoy (ADR-146, ADR-202 § 5)', () => {
     await page.close();
   });
 
+  test('the account menu identifies this tab even when the server has a different release', async ({ page }) => {
+    await page.route('**/health/live', route => route.fulfill({ json: { version: { sha: 'abc12345' } } }));
+    await page.goto('/app/today');
+    await waitForLoaded(page);
+    await page.locator('.account-row:visible').click();
+    const build = page.getByTestId('account-version');
+    await expect(build.locator('code')).toHaveText(/^[0-9a-f]{7,40}\+?$/);
+    await expect(build).not.toContainText('abc12345');
+    await expect(build.locator('time')).toHaveAttribute('datetime', /^20/);
+    await expect(page.getByRole('menuitem', { name: /abc12345/ })).toBeVisible();
+  });
+
   test('the Today poster moves its scenery on hover and respects reduced motion', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.clock.setFixedTime(new Date(local('08:30')));

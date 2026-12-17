@@ -1857,6 +1857,8 @@
   "bolo_access.not_saved": "No s'ha desat",
   "picker.kind_line": "línia",
   "shell.recent": "Recents",
+  "shell.version": "Versió",
+  "shell.load_version": "Carrega la versió {sha}",
   "shell.account_menu": "Obre el menú del compte",
   "shell.sign_out": "Tanca la sessió",
   "shell.dashboard": "Tauler",

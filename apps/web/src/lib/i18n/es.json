@@ -1857,6 +1857,8 @@
   "bolo_access.not_saved": "No se ha guardado",
   "picker.kind_line": "línea",
   "shell.recent": "Recientes",
+  "shell.version": "Versión",
+  "shell.load_version": "Cargar versión {sha}",
   "shell.account_menu": "Abrir el menú de la cuenta",
   "shell.sign_out": "Cerrar sesión",
   "shell.dashboard": "Panel",
