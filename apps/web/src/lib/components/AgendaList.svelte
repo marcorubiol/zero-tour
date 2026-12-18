@@ -1546,8 +1546,10 @@
     {#if openDay && !openAnchored}{@render opened(openDay)}{/if}
 
     {#if dist.next}
+      {@const nextDay = dist.next.t === 'leg' ? dist.next.day : dist.next.first}
+      {@const nextYr = monthYear(nextDay)}
       <section class="ag__block" data-testid="agenda-next">
-        <BlockHead title={t('planner.agenda_next', L)} />
+        <h3 class="ag__month" data-month={nextDay.slice(0, 7)}>{monthName(nextDay)}{#if nextYr} <small class="ag__month-yr">{nextYr}</small>{/if}</h3>
         {#each dist.nextEntries as entry (entryKey(entry))}
           {@render entryOpen(entry)}
         {/each}
@@ -1557,8 +1559,7 @@
 
     {#if dist.after.length > 0}
       <section class="ag__block" data-testid="agenda-after">
-        <BlockHead title={t('planner.agenda_after', L)} />
-        {#each withMonths(dist.after, dist.next ? (dist.next.t === 'leg' ? dist.next.day : dist.next.last) : todayIso) as { line: l, month } (l.key)}
+        {#each withMonths(dist.after, dist.next ? (dist.next.t === 'leg' ? dist.next.day : dist.next.first) : '') as { line: l, month } (l.key)}
           {#if month}{@const yr = monthYear(month)}<h3 class="ag__month" data-month={month.slice(0, 7)}>{monthName(month)}{#if yr} <small class="ag__month-yr">{yr}</small>{/if}</h3>{/if}
           {@render line(l, false)}
         {/each}
@@ -1726,6 +1727,9 @@
       font-size: var(--text-l);
       font-weight: 400;
       color: var(--text-color);
+    }
+    .ag__block > .ag__month:first-child {
+      margin-block-start: 0;
     }
     .ag__month-yr {
       color: var(--text-muted);
