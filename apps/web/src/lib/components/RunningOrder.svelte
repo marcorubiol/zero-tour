@@ -1369,9 +1369,9 @@
       block-size: 0.625rem;
       border: var(--line-hairline) solid var(--stop-ink);
       border-radius: var(--radius-50);
-      /* The ground the line is drawn on: the page says it (`--ro-ground`)
-         when it is not the canvas, or the dot shows as a patch in dark. */
-      background: var(--ro-ground, var(--bg));
+      /* The ground the line is drawn on: a sheet says it (`--ground`, the
+         Peek's paper), or the dot shows as a patch in dark. */
+      background: var(--ground, var(--bg));
     }
     .ro--stops .ro__hang {
       grid-column: 2 / 3;
@@ -1465,7 +1465,7 @@
       inset-inline-start: -0.0625rem;
       inset-block-start: 0.32rem;
       color: var(--suggest-ink);
-      background: var(--ro-ground, var(--bg));
+      background: var(--ground, var(--bg));
     }
     /* Top bar of the schedule: label or «Rellenar el día» on the start,
        quiet «+ Añadir» at the end so nothing hangs below the timeline. */
@@ -1565,7 +1565,9 @@
       border-color: var(--heading-color);
     }
     .ro__ask-go {
-      min-block-size: var(--touch-target);
+      /* The hour field's own height: at the touch target alone it was 5 px
+         shorter than the field beside it. */
+      min-block-size: var(--piece-control);
       padding: var(--space-xs) var(--space-m);
       border: var(--line-hairline) solid var(--text-color);
       border-radius: var(--btn-border-radius);

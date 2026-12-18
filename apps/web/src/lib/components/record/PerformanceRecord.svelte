@@ -2145,7 +2145,7 @@
                   <Proposal what={t('trip.bolo_confirm', locale)} {locale} tone="paper" data-testid="perf-trip-bind"
                     disabled={$bindTripMutation.isPending} onclick={() => $bindTripMutation.mutate(trip.id)} />
                 {:else}
-                  <span>{t('pass.trip_suggested', locale)}</span>
+                  <span class="perf__trip-tag">{t('pass.trip_suggested', locale)}</span>
                 {/if}
               {/if}
             </li>
@@ -3159,9 +3159,6 @@
       flex: 1;
       min-block-size: 0;
       gap: 0;
-      /* The record is drawn on the sheet's paper, not on the canvas: what
-         masks the day's line (dot, mark, trip arrow) takes this ground. */
-      --ro-ground: var(--dialog-paper);
     }
     /* G5: the pocket's quiet word, under the crumbs. Never amber: without a
        network nothing is wrong, the page is what was kept. */
@@ -3297,7 +3294,7 @@
       inset-block-start: 0.2rem;
       display: flex;
       color: var(--text-muted);
-      background: var(--ro-ground);
+      background: var(--ground, var(--bg));
     }
     .perf__stop-suggest {
       appearance: none;
@@ -3635,7 +3632,9 @@
       padding: 0 var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-circle);
-      background: var(--bg);
+      /* The secondary button's fill, which is mixed on the paper: `--bg` is
+         the canvas, and on the sheet it was a hole in dark. */
+      background: color-mix(in oklch, var(--text-color) 6%, var(--bg-ultra-light));
       color: var(--text-muted);
       font: inherit;
       font-size: var(--text-xs);
@@ -3645,7 +3644,7 @@
     }
     @media (hover: hover) {
       .perf__team-add:hover {
-        background: var(--bg-box-hover);
+        background: color-mix(in oklch, var(--text-color) 11%, var(--bg-ultra-light));
         border-color: var(--border-color-dark);
         color: var(--heading-color);
       }
@@ -3694,6 +3693,14 @@
     .perf__other-trip + .perf__other-trip {
       border-block-start: var(--divider-light);
     }
+    /* «suggested» is a state of the row, not the end of its route: in the
+       route's own voice it read «Chalon-sur-Saône suggested» (sweep of 18-12). */
+    .perf__trip-tag {
+      flex: none;
+      padding-inline-start: var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--text-faint);
+    }
     .perf__trip-link {
       display: grid;
       grid-template-columns: auto minmax(6em, auto) auto minmax(0, 1fr);
@@ -3723,6 +3730,8 @@
       .perf__trip-link {
         grid-template-columns: auto minmax(0, 1fr) auto;
         row-gap: 0;
+        /* Narrow enough to keep the row's tag beside it on a phone. */
+        flex-basis: 12rem;
       }
       .perf__trip-link span:not(:empty) {
         grid-column: 2 / -1;
@@ -3780,13 +3789,17 @@
       align-items: center;
       padding-block: var(--space-s);
     }
-    :global(.ficha) .perf__card-rows > :first-child :global(.ficha-kv:first-child),
+    /* `:first-child` / `:last-child` go inside `:global()`: a bare one is
+       scoped to this component, and the first child here is another
+       component's root (the expenses), so the card kept a rule under its
+       title and a row's padding at its foot (sweep of 18-12). */
+    :global(.ficha) .perf__card-rows > :global(:first-child) :global(.ficha-kv:first-child),
     :global(.ficha) .perf__card-rows > :global(.ficha-kv:first-child),
     :global(.ficha) .perf__card-rows :global(.papers__group:first-child > .ficha-kv:first-child) {
       border-block-start: 0;
       padding-block-start: 0;
     }
-    .perf__card-rows > :last-child :global(.ficha-kv:last-child),
+    .perf__card-rows > :global(:last-child) :global(.ficha-kv:last-child),
     .perf__card-rows > :global(.ficha-kv:last-child) {
       padding-block-end: 0;
     }
@@ -3811,18 +3824,29 @@
     .perf__stay-row > .block-title {
       margin: 0;
     }
+    /* The same button as «Find where to eat» in the card under it: its
+       measures and its fill. On `--bg-box` it was shorter, and in dark a
+       hole in the sheet beside a raised sibling (sweep of 18-12). */
     .perf__stay-card :global(.stay__add) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-block-size: var(--control-size-s);
-      padding: 0 var(--space-s);
+      min-block-size: 0;
+      padding: var(--btn-padding-block) var(--btn-padding-inline);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--btn-border-radius);
-      background: var(--bg-box);
-      color: var(--heading-color);
+      background: color-mix(in oklch, var(--text-color) 6%, var(--bg-ultra-light));
+      color: var(--text-color);
       font-size: var(--text-s);
-      font-weight: 500;
+      font-weight: var(--btn-font-weight);
+      line-height: var(--btn-line-height);
+    }
+    @media (hover: hover) {
+      .perf__stay-card :global(.stay__add:hover) {
+        background: color-mix(in oklch, var(--text-color) 11%, var(--bg-ultra-light));
+        border-color: var(--border-color-dark);
+        color: var(--heading-color);
+      }
     }
     .perf__add-card {
       appearance: none;
@@ -3869,7 +3893,7 @@
     .perf__admin-acts {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-xs);
+      gap: var(--space-s);
       padding-block-start: var(--space-s);
     }
     .perf__admin-acts > button,
