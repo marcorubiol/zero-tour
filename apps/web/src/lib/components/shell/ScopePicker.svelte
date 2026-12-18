@@ -1,25 +1,41 @@
 <script lang="ts">
   /**
-   * THE SELECTOR AT THE TOP (S10, ADR-281): «cia demo · Todo ▾», the first
-   * thing in the frame's bar on every page of /app. It says which company you
-   * are in and what of it you see, and changes it: Todo, each show with its
-   * tours under it, and Personal. The four lenses follow it, creating takes
-   * its space and Ajustes opens it (the layout reads the same pins).
-   *
-   * The rows come from `$lib/scope-picker`. A combination it does not hold
-   * (a person, two shows, built with «Ver solo…» in the palette) is said in
-   * the trigger and checked at the top of the list.
-   *
-   * The rail names the selection. A company heads its projects in type,
-   * with its own symbol when available. The compact bar keeps the project glyph and
-   * the full accessible name, plus the company symbol when available.
+   * THE UNIFIED «QUÉ VES» SURFACE (S10, ADR-281 + single-surface scope/filter):
+   * One door for switching and combining what is on screen — companies, shows,
+   * tour lines, personal spaces, people, and saved views — with zero mode switch
+   * and zero Apply button:
+   *   - Click a name (company, show, tour, person, saved view, All) → switches
+   *     immediately and closes in 1 click.
+   *   - Click `+` / `✓` on a pad (or Shift/⌘+click) → adds or removes it live
+   *     without closing; when 2+ items are active, the live mix bar surfaces
+   *     removable chips, «Save view» (`useScopes`) and «Done».
+   *   - Type in the inline search box → filters companies, shows, tours and
+   *     people together in place (replaces the old two-step «Find and filter…»).
+   *   - Desktop: adaptive floating popover (1–4 columns by company count).
+   *   - Mobile: bottom sheet in Peek's own visual language (`44 px` targets).
    */
+  import { createQuery } from '@tanstack/svelte-query';
+  import { tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { MOBILE_QUERY } from '$lib/breakpoints';
+  import { ownedStore } from '$lib/owned-store.svelte';
+  import { teamQueryOptions } from '$lib/nav-queries';
   import { lineKindSvg } from '$lib/utils/line-kind';
-  import Menu from '$lib/components/Menu.svelte';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
-  import { usePins } from '$lib/stores/pins.svelte';
+  import { personGlyph } from '$lib/components/Avatar.svelte';
+  import { personPin, usePins } from '$lib/stores/pins.svelte';
+  import { sameSet, useScopes } from '$lib/stores/scopes.svelte';
   import { scopePillLabel, type ScopeDoor } from '$lib/scope-door';
-  import { pickPins, pickedRow, pickerRows, pickerTrigger, type PickerRow } from '$lib/scope-picker';
+  import {
+    filterPickerGroups,
+    pickedRow,
+    pickerGroups,
+    pickerRows,
+    pickerTrigger,
+    pinIsLit,
+    toggleScopePin,
+    type PickerGroup,
+  } from '$lib/scope-picker';
   import type { NavLine, NavProject, NavWorkspace } from '$lib/nav';
   import { appLocale, t } from '$lib/i18n';
   import { spaceName } from '$lib/utils/identity';
@@ -31,17 +47,36 @@
     workspaces: NavWorkspace[];
     projects: NavProject[];
     lines: NavLine[];
-    /** Choosing a row: the layout sets the pins (and remembers the old ones). */
+    /** Choosing or toggling a pin: the layout writes pins & URL. */
     onpick: (pins: string[]) => void;
-    /** The phone's top bar: the cells alone, the group named in the menu. */
+    /** The phone's top bar: compact pill trigger. */
     compact?: boolean;
   }
 
   let { door, workspaces, projects, lines, onpick, compact = false }: Props = $props();
 
   const pins = usePins();
+  const scopes = useScopes();
   const locale = appLocale();
   const creation = tryUseCreation();
+  const phone = new MediaQuery(MOBILE_QUERY);
+
+  let open = $state(false);
+  let query = $state('');
+  let peopleOpen = $state(false);
+  let saving = $state(false);
+  let saveName = $state('');
+
+  let wrapEl: HTMLDivElement | undefined = $state();
+  let triggerEl: HTMLButtonElement | undefined = $state();
+  let dialogEl: HTMLDialogElement | undefined = $state();
+  let panelEl: HTMLDivElement | undefined = $state();
+  let searchEl: HTMLInputElement | undefined = $state();
+  let saveInputEl: HTMLInputElement | undefined = $state();
+
+  let deskTop = $state(0);
+  let deskLeft = $state(0);
+  let deskMaxH = $state(560);
 
   let rows = $derived(pickerRows(workspaces, projects, lines));
   let picked = $derived(pickedRow(rows, pins.pins, workspaces, projects));
@@ -50,19 +85,253 @@
   let what = $derived(head.all ? t('scope.all', locale) : head.what || t('scope.personal', locale));
   let name = $derived(head.company ? `${head.company} · ${what}` : what);
   let spoken = $derived(head.company ? `${head.company}, ${what}` : what);
-
   let companyOnly = $derived(head.all && head.company && picked?.kind === 'space');
-  // Keep the chosen show/space legible on phones too (never an unlabeled 16px square).
-  let words = $derived(true);
-  // A company's symbol (ADR-327), by the name the trigger says and by a row's space.
+  let isAll = $derived(picked?.kind === 'all');
+
   let symbolByName = $derived(new Map(workspaces.map((w) => [spaceName(w.name), w.mark_url ?? null])));
   let symbolById = $derived(new Map(workspaces.map((w) => [w.id, w.mark_url ?? null])));
   let workspaceById = $derived(new Map(workspaces.map((w) => [w.id, w])));
 
-  function rowLabel(r: PickerRow): string {
-    if (r.kind === 'all') return t('scope.all', locale);
-    if (r.kind === 'personal' && !r.label) return t('scope.personal', locale);
-    return r.label;
+  let groups = $derived(pickerGroups(workspaces, projects, lines));
+  let filteredGroups = $derived(filterPickerGroups(groups, query, t('scope.personal', locale)));
+  let colBucket = $derived(groups.length <= 1 ? 1 : groups.length === 2 ? 2 : groups.length <= 4 ? 3 : 4);
+
+  // People axis: reuses the warm `['planner-team', wsIds]` cache, fetched only when opened.
+  const teamStore = ownedStore(() =>
+    teamQueryOptions(
+      workspaces.map((w) => w.id),
+      { enabled: open },
+    ),
+  );
+  const teamQuery = createQuery(teamStore);
+
+  let people = $derived.by(() => {
+    const seen = new Map<string, { id: string; name: string }>();
+    for (const item of $teamQuery.data?.items ?? []) {
+      if (!item.person_id || !item.full_name || seen.has(item.person_id)) continue;
+      seen.set(item.person_id, { id: item.person_id, name: item.full_name });
+    }
+    return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  function normSearch(s: string): string {
+    return s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  let trimmedQuery = $derived(query.trim());
+  let filteredPeople = $derived.by(() => {
+    const q = normSearch(trimmedQuery);
+    if (!q) return people;
+    return people.filter((p) => normSearch(p.name).includes(q));
+  });
+
+  let activePeopleCount = $derived(pins.personIds().length);
+  let showPeopleRow = $derived(
+    people.length > 0 && (peopleOpen || activePeopleCount > 0 || (trimmedQuery.length > 0 && filteredPeople.length > 0)),
+  );
+
+  let savedScopes = $derived(scopes?.saved ?? []);
+  let alreadySaved = $derived(
+    pins.pins.length > 0 && savedScopes.some((s) => sameSet(s.tokens, pins.pins)),
+  );
+  let showMixBar = $derived(pins.pins.length >= 2);
+  let autoViewName = $derived(
+    pins.pins
+      .slice(0, 3)
+      .map((tok) => door.tokenLabel(tok))
+      .join(' + '),
+  );
+
+  function accentForPin(tok: string): string {
+    if (tok.startsWith('p:')) {
+      const id = tok.slice(2);
+      const p = projects.find((x) => x.id === id);
+      if (p) return p.mark?.accent ?? p.accent;
+    }
+    if (tok.startsWith('l:')) {
+      const id = tok.slice(2);
+      const l = lines.find((x) => x.id === id);
+      const p = l && projects.find((x) => x.id === l.projectId);
+      if (p) return p.mark?.accent ?? p.accent;
+    }
+    return door.tokenAccent(tok);
+  }
+
+  function groupTitle(g: PickerGroup): string {
+    return g.label || t('scope.personal', locale);
+  }
+
+  function updateDesktopPos() {
+    if (!triggerEl || phone.current) return;
+    const r = triggerEl.getBoundingClientRect();
+    const pad = 12;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = window.innerHeight;
+    const top = Math.round(r.bottom + 6);
+    const panelW = panelEl?.offsetWidth ?? Math.min(vw - 2 * pad, colBucket === 1 ? 368 : colBucket === 2 ? 544 : colBucket === 3 ? 688 : 784);
+    const left = Math.round(Math.max(pad, Math.min(r.left, vw - panelW - pad)));
+    deskTop = top;
+    deskLeft = left;
+    deskMaxH = Math.max(240, vh - top - 16);
+  }
+
+  function openPanel() {
+    if (open) return;
+    query = '';
+    saving = false;
+    open = true;
+    void tick().then(() => {
+      updateDesktopPos();
+      if (phone.current) {
+        panelEl?.focus({ preventScroll: true });
+      } else {
+        searchEl?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function close(returnFocus = true) {
+    if (!open) return;
+    if (dialogEl?.open) dialogEl.close();
+    open = false;
+    saving = false;
+    query = '';
+    if (returnFocus) void tick().then(() => triggerEl?.focus());
+  }
+
+  function toggleOpen() {
+    if (open) close(true);
+    else openPanel();
+  }
+
+  // Sync mobile top-layer <dialog> so the sheet always floats above the bottom nav bar.
+  $effect(() => {
+    const dlg = dialogEl;
+    if (!dlg) return;
+    if (open && phone.current) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  });
+
+  // Outside pointerdown closes on desktop; on mobile the top-layer dialog handles it.
+  $effect(() => {
+    if (!open || phone.current) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (wrapEl?.contains(target) || panelEl?.contains(target)) return;
+      close(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (saving) {
+        saving = false;
+        return;
+      }
+      close(true);
+    };
+    const onRelayout = () => updateDesktopPos();
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onRelayout);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', onRelayout);
+    };
+  });
+
+  function onDialogCancel(event: Event) {
+    event.preventDefault();
+    if (saving) {
+      saving = false;
+      return;
+    }
+    close(true);
+  }
+
+  // Re-clamp width after panel mounts or column count changes.
+  $effect(() => {
+    if (!open || !panelEl || phone.current) return;
+    void colBucket;
+    void filteredGroups.length;
+    void showPeopleRow;
+    void showMixBar;
+    updateDesktopPos();
+  });
+
+  function pickAll() {
+    if (pins.pins.length > 0) onpick([]);
+    close(true);
+  }
+
+  function pickSaved(tokens: string[]) {
+    if (!sameSet(pins.pins, tokens)) onpick([...tokens]);
+    close(true);
+  }
+
+  function pickSolo(token: string, event?: MouseEvent) {
+    if (event && (event.shiftKey || event.metaKey || event.ctrlKey)) {
+      toggleLive(token);
+      return;
+    }
+    if (pins.pins.length !== 1 || pins.pins[0] !== token) {
+      onpick([token]);
+    }
+    close(true);
+  }
+
+  function toggleLive(token: string) {
+    const next = toggleScopePin(pins.pins, token, workspaces, projects, lines);
+    onpick(next);
+  }
+
+  function isLit(token: string): boolean {
+    return pinIsLit(pins.pins, token, workspaces, projects, lines);
+  }
+
+  function onSearchKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || !trimmedQuery) return;
+    event.preventDefault();
+    const firstShow = filteredGroups[0]?.shows[0];
+    if (firstShow) {
+      pickSolo(firstShow.pin);
+      return;
+    }
+    const firstGroup = filteredGroups[0];
+    if (firstGroup) {
+      pickSolo(firstGroup.pin);
+      return;
+    }
+    const firstPerson = filteredPeople[0];
+    if (firstPerson) {
+      pickSolo(personPin(firstPerson.id));
+    }
+  }
+
+  function startSaveView() {
+    saveName = autoViewName;
+    saving = true;
+    void tick().then(() => {
+      saveInputEl?.focus();
+      saveInputEl?.select();
+    });
+  }
+
+  function commitSaveView(event: SubmitEvent) {
+    event.preventDefault();
+    const label = saveName.trim();
+    if (!label || pins.pins.length === 0) return;
+    scopes?.save(label, [...pins.pins]);
+    saving = false;
   }
 </script>
 
@@ -73,30 +342,353 @@
   </svg>
 {/snippet}
 
-{#snippet check()}
-  <svg class="pick__check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-9" /></svg>
+{#snippet checkIcon()}
+  <svg class="pick__mini-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m4.5 10.5 3.5 3.5 7.5-8.5" />
+  </svg>
 {/snippet}
 
-<Menu
-  align="start"
-  direction="down"
-  label={t('scope.picker_aria', locale, { scope: spoken })}
-  triggerClass={compact ? 'pick pick--compact hit' : 'pick hit'}
-  triggerAttrs={{
-    title: compact ? undefined : name,
-    'data-scoped': pins.pins.length > 0 ? '' : undefined,
-  }}
->
-  {#snippet trigger()}
-    {#if head.marks.length}<IdentityMark
-        variant={words ? 'full' : 'compact'}
+{#snippet plusIcon()}
+  <svg class="pick__mini-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <path d="M8 3.5v9M3.5 8h9" />
+  </svg>
+{/snippet}
+
+{#snippet panelBody()}
+  {#if phone.current}
+    <div class="pick__grab" aria-hidden="true"><span class="pick__grip"></span></div>
+    <div class="pick__sheet-head">
+      <span class="pick__sheet-title">{t('scope.group_what', locale)}</span>
+      <button type="button" class="pick__sheet-close hit" onclick={() => close(true)}>{t('scope.done', locale)}</button>
+    </div>
+  {/if}
+
+  <div class="pick__search">
+    <svg class="pick__search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.5 10.5 3 3" />
+    </svg>
+    <input
+      bind:this={searchEl}
+      bind:value={query}
+      type="search"
+      class="pick__search-input"
+      placeholder={t('scope.filter_placeholder', locale)}
+      aria-label={t('scope.filter_placeholder', locale)}
+      autocomplete="off"
+      onkeydown={onSearchKeydown}
+    />
+    {#if query}
+      <button
+        type="button"
+        class="pick__search-clear hit"
+        aria-label={t('scope.clear_search', locale)}
+        onclick={() => {
+          query = '';
+          searchEl?.focus();
+        }}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    {/if}
+  </div>
+
+  <div class="pick__strip">
+    <div class="pick__scenes">
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked={isAll}
+        class="pick__pill pick__pill--all hit"
+        class:pick__pill--on={isAll}
+        onclick={pickAll}
+      >
+        {@render layers()}
+        <span>{t('scope.all', locale)}</span>
+      </button>
+
+      {#each savedScopes as sc (sc.name + sc.tokens.join(','))}
+        {@const scOn = sameSet(pins.pins, sc.tokens)}
+        <span class="pick__saved-wrap" class:pick__saved-wrap--on={scOn}>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={scOn}
+            class="pick__saved-main"
+            onclick={() => pickSaved(sc.tokens)}
+          >{sc.name}</button>
+          <button
+            type="button"
+            class="pick__saved-x"
+            aria-label={t('scope.remove_saved', locale, { name: sc.name })}
+            title={t('scope.remove_saved', locale, { name: sc.name })}
+            onclick={() => scopes?.remove(sc.tokens)}
+          ><span aria-hidden="true">×</span></button>
+        </span>
+      {/each}
+    </div>
+
+    {#if people.length > 0}
+      <button
+        type="button"
+        class="pick__pill pick__pill--people hit"
+        class:pick__pill--people-on={showPeopleRow}
+        aria-expanded={showPeopleRow}
+        onclick={() => (peopleOpen = !peopleOpen)}
+      >
+        <svg class="pick__mini-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="8" cy="5.2" r="2.6" />
+          <path d="M3 13.5c.8-2.3 2.5-3.5 5-3.5s4.2 1.2 5 3.5" />
+        </svg>
+        <span>{t('scope.people', locale)}{activePeopleCount > 0 ? ` · ${activePeopleCount}` : ''}</span>
+      </button>
+    {/if}
+  </div>
+
+  {#if showPeopleRow && filteredPeople.length > 0}
+    <div class="pick__people" role="group" aria-label={t('scope.people', locale)}>
+      {#each filteredPeople as person (person.id)}
+        {@const ptok = personPin(person.id)}
+        {@const pLit = pins.has(ptok)}
+        <span class="pick__person" class:pick__person--on={pLit}>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={pins.pins.length === 1 && pLit}
+            class="pick__person-main"
+            onclick={(e) => pickSolo(ptok, e)}
+          >
+            <span class="pick__avatar" aria-hidden="true">{personGlyph(person.name)}</span>
+            <span class="pick__person-name">{person.name}</span>
+          </button>
+          <button
+            type="button"
+            class="pick__person-plus"
+            aria-pressed={pLit}
+            aria-label={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
+            title={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
+            onclick={() => toggleLive(ptok)}
+          >
+            {#if pLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+          </button>
+        </span>
+      {/each}
+    </div>
+  {/if}
+
+  <div class="pick__scroll">
+    {#if filteredGroups.length === 0 && filteredPeople.length === 0}
+      <p class="pick__empty">{t('scope.no_matches', locale, { query: trimmedQuery })}</p>
+    {:else if filteredGroups.length > 0}
+      <div class="pick__grid" data-cols={colBucket} role="group" aria-label={t('scope.group_what', locale)}>
+        {#each filteredGroups as g (g.key)}
+          {@const rowSpace = workspaceById.get(g.spaceId) ?? null}
+          {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
+          {@const groupName = groupTitle(g)}
+          {@const directSpace = pins.has(g.pin)}
+          {@const groupLit = directSpace || g.shows.some((s) => isLit(s.pin) || s.lines.some((l) => isLit(l.pin)))}
+          {@const symbol = symbolById.get(g.spaceId) ?? null}
+          <section class="pick__co" class:pick__co--on={groupLit}>
+            <header class="pick__co-head">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={pins.pins.length === 1 && directSpace}
+                class="pick__co-btn"
+                onclick={(e) => pickSolo(g.pin, e)}
+              >
+                <IdentityMark space={{ name: groupName, mark: symbol }} size="var(--scope-mark)" decorative />
+                <span class="pick__co-name" class:space-name={!g.isOwnPersonal}>{groupName}</span>
+              </button>
+              <span class="pick__co-acts">
+                {#if canEditSpace && rowSpace && creation}
+                  <button
+                    type="button"
+                    class="pick__co-act hit"
+                    aria-label={`${t('workspace.edit_title', locale)}: ${groupName}`}
+                    title={t('workspace.edit_title', locale)}
+                    data-testid="scope-space-edit"
+                    onclick={() => {
+                      close(false);
+                      creation.openEditWorkspace(rowSpace.id);
+                    }}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+                    </svg>
+                  </button>
+                {/if}
+                {#if rowSpace && !g.isOwnPersonal}
+                  <a
+                    class="pick__co-act hit"
+                    href="/app/{rowSpace.slug}"
+                    aria-label={t('project.open_company', locale, { name: groupName })}
+                    title={t('project.open_company', locale, { name: groupName })}
+                    onclick={() => close(false)}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
+                    </svg>
+                  </a>
+                {/if}
+              </span>
+            </header>
+
+            {#if g.shows.length > 0}
+              <div class="pick__pads">
+                {#each g.shows as show (show.key)}
+                  {@const showLit = isLit(show.pin)}
+                  <div class="pick__pad" class:pick__pad--on={showLit} style:--pick-accent={show.mark.accent}>
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={pins.pins.length === 1 && pins.has(show.pin)}
+                      class="pick__pad-main"
+                      onclick={(e) => pickSolo(show.pin, e)}
+                    >
+                      <span class="pick__pad-mark">
+                        <IdentityMark variant="full" {...show.mark} size="var(--pick-icon)" decorative />
+                        <span class="visually-hidden">{show.label}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="pick__plus"
+                      aria-pressed={showLit}
+                      aria-label={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
+                      title={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
+                      onclick={() => toggleLive(show.pin)}
+                    >
+                      {#if showLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                    </button>
+                  </div>
+
+                  {#each show.lines as line (line.key)}
+                    {@const lineLit = isLit(line.pin)}
+                    <div class="pick__line" class:pick__line--on={lineLit} style:--pick-accent={show.mark.accent}>
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={pins.pins.length === 1 && pins.has(line.pin)}
+                        class="pick__line-main"
+                        onclick={(e) => pickSolo(line.pin, e)}
+                      >
+                        <span class="pick__route">{@render lineKindSvg('tour')()}</span>
+                        <span class="pick__line-name">{line.label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="pick__plus pick__plus--line"
+                        aria-pressed={lineLit}
+                        aria-label={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
+                        title={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
+                        onclick={() => toggleLive(line.pin)}
+                      >
+                        {#if lineLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                      </button>
+                    </div>
+                  {/each}
+                {/each}
+              </div>
+            {:else}
+              <div class="pick__pads">
+                <div class="pick__pad" class:pick__pad--on={directSpace}>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={pins.pins.length === 1 && directSpace}
+                    class="pick__pad-main"
+                    onclick={(e) => pickSolo(g.pin, e)}
+                  >
+                    <span class="pick__pad-plain">{groupName}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="pick__plus"
+                    aria-pressed={directSpace}
+                    aria-label={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
+                    title={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
+                    onclick={() => toggleLive(g.pin)}
+                  >
+                    {#if directSpace}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                  </button>
+                </div>
+              </div>
+            {/if}
+          </section>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  {#if showMixBar}
+    <div class="pick__mix" data-testid="scope-mix-bar">
+      <div class="pick__mix-chips">
+        {#each pins.pins as tok (tok)}
+          {@const lbl = door.tokenLabel(tok)}
+          <button
+            type="button"
+            class="pick__chip"
+            aria-label={t('scope.remove_from_view', locale, { name: lbl })}
+            onclick={() => toggleLive(tok)}
+          >
+            <span class="pick__chip-dot" style:--pick-accent={accentForPin(tok)} aria-hidden="true"></span>
+            <span class="pick__chip-txt">{lbl}</span>
+            <span class="pick__chip-x" aria-hidden="true">×</span>
+          </button>
+        {/each}
+      </div>
+
+      <div class="pick__mix-acts">
+        {#if saving}
+          <form class="pick__save-form" onsubmit={commitSaveView}>
+            <input
+              bind:this={saveInputEl}
+              bind:value={saveName}
+              type="text"
+              class="pick__save-input"
+              placeholder={t('scope.save_name_placeholder', locale)}
+              aria-label={t('scope.save_name_placeholder', locale)}
+            />
+            <button type="submit" class="pick__done-btn">{t('ui.save', locale)}</button>
+          </form>
+        {:else}
+          {#if !alreadySaved && scopes}
+            <button type="button" class="pick__ghost-btn" onclick={startSaveView}>{t('scope.save_view', locale)}</button>
+          {/if}
+          {#if !phone.current}
+            <button type="button" class="pick__done-btn" onclick={() => close(true)}>{t('scope.done', locale)}</button>
+          {/if}
+        {/if}
+      </div>
+    </div>
+  {:else if !phone.current}
+    <p class="pick__hint">{t('scope.hint_single', locale)}</p>
+  {/if}
+{/snippet}
+
+<div class="pick__wrap menu-wrapper" class:pick__wrap--compact={compact} bind:this={wrapEl}>
+  <button
+    type="button"
+    bind:this={triggerEl}
+    class={compact ? 'pick pick--compact hit' : 'pick hit'}
+    aria-label={t('scope.picker_aria', locale, { scope: spoken })}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    title={compact ? undefined : name}
+    data-scoped={pins.pins.length > 0 ? '' : undefined}
+    onclick={toggleOpen}
+  >
+    {#if head.marks.length}
+      <IdentityMark
+        variant="full"
         {...head.marks[0]}
-        name={words ? what : head.marks[0]?.name}
+        name={what}
         also={head.marks.slice(1)}
         space={head.company ? { name: head.company, mark: symbolByName.get(head.company) } : null}
         size="var(--scope-mark)"
         decorative
-      />{#if !words && head.rest > 0}<span class="pick__rest" aria-hidden="true">+{head.rest}</span>{/if}
+      />
     {:else}
       {#if head.company}
         <IdentityMark space={{ name: head.company, mark: symbolByName.get(head.company) }} size="var(--scope-mark)" decorative />
@@ -108,131 +700,58 @@
     <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m5 7.5 5 5 5-5" />
     </svg>
-  {/snippet}
-  {#snippet children({ close })}
-    <li role="none" class="pick__bar">
-      <button
-        type="button"
-        role="menuitemradio"
-        aria-checked={picked?.kind === 'all'}
-        class="menu__item pick__row pick__row--all"
-        onclick={() => { close(); if (pins.pins.length) onpick([]); }}
+  </button>
+
+  {#if open}
+    {#if phone.current}
+      <dialog
+        bind:this={dialogEl}
+        class="pick__dialog"
+        aria-label={t('scope.group_what', locale)}
+        oncancel={onDialogCancel}
       >
-        {@render layers()}
-        <span class="pick__name">{t('scope.all', locale)}</span>
-        {#if picked?.kind === 'all'}{@render check()}{/if}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        class="menu__item pick__row pick__more"
-        aria-label={t('scope.more', locale)}
-        onclick={() => {
-          close(false);
-          door.openPalette();
-        }}>
-        <svg class="pick__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M1.75 2.75h12.5L9.5 8.5v4l-3 1V8.5Z" />
-        </svg>
-        <span class="pick__name">{t('scope.more', locale)}</span>
-        <svg class="pick__caret" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
-      </button>
-    </li>
-    <li role="none" class="pick__scroll">
-      <ul role="group" aria-label={t('scope.group_what', locale)}>
-    {#if !picked}
-      <li role="none">
-        <button
-          type="button"
-          role="menuitemradio"
-          aria-checked="true"
-          class="menu__item pick__row pick__row--on"
-          onclick={() => close()}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="pick__veil" onclick={() => close(false)}></div>
+        <div
+          bind:this={panelEl}
+          class="pick__panel pick__panel--sheet"
+          tabindex="-1"
+          data-testid="scope-panel"
         >
-          <span class="pick__name">{custom}</span>
-          {@render check()}
-        </button>
-      </li>
+          {@render panelBody()}
+        </div>
+      </dialog>
+    {:else}
+      <div
+        bind:this={panelEl}
+        class="pick__panel pick__panel--desk"
+        data-cols={colBucket}
+        role="dialog"
+        aria-label={t('scope.group_what', locale)}
+        tabindex="-1"
+        data-testid="scope-panel"
+        style:inset-block-start={`${deskTop}px`}
+        style:inset-inline-start={`${deskLeft}px`}
+        style:max-block-size={`${deskMaxH}px`}
+      >
+        {@render panelBody()}
+      </div>
     {/if}
-    {#each rows.slice(1) as r, i (r.key)}
-      {@const on = picked?.key === r.key}
-      <!-- A rule between companies, and before your own spaces. -->
-      {#if r.kind === 'space' || (r.kind === 'personal' && rows[i]?.kind !== 'personal')}
-        <li role="separator" class="pick__sep"></li>
-      {/if}
-      {@const rowSpace = (r.kind === 'space' || r.kind === 'personal') && r.spaceId ? workspaceById.get(r.spaceId) : null}
-      {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
-      <li role="none" class:pick__space-item={Boolean(rowSpace)}>
-        <button
-          type="button"
-          role="menuitemradio"
-          aria-checked={on}
-          class="menu__item pick__row pick__row--{r.level}"
-          class:pick__row--space={r.kind === 'space'}
-          class:pick__row--all={r.kind === 'all'}
-          class:pick__row--on={on}
-          onclick={() => {
-            close();
-            const next = pickPins(r, picked, pins.pins);
-            if (next) onpick(next);
-          }}
-        >
-          {#if r.kind === 'space'}
-            {@const symbol = r.spaceId ? symbolById.get(r.spaceId) : null}
-            <IdentityMark space={{ name: r.label, mark: symbol }} size="var(--scope-mark)" decorative />
-            <span class="pick__name space-name">{r.label}</span>
-          {:else if r.kind === 'project'}
-            <span class="pick__name"
-              ><IdentityMark variant="full" {...r.mark} size="var(--pick-icon)" decorative /><span class="visually-hidden">{r.label}</span></span
-            >
-          {:else}
-            {#if r.kind === 'all'}{@render layers()}
-            {:else if r.kind === 'line'}
-              <span class="pick__route">{@render lineKindSvg('tour')()}</span>
-            {/if}
-            <span class="pick__name">{rowLabel(r)}</span>
-          {/if}
-          {#if on}{@render check()}{/if}
-        </button>
-        {#if rowSpace}
-          <a
-            role="menuitem"
-            class="pick__visit"
-            href="/app/{rowSpace.slug}"
-            aria-label={t('project.open_company', locale, { name: rowLabel(r) })}
-            title={t('project.open_company', locale, { name: rowLabel(r) })}
-            onclick={() => close(false)}
-          >
-            <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10m-5-5 5 5-5 5"/></svg>
-          </a>
-        {/if}
-        {#if canEditSpace && rowSpace && creation}
-          <button
-            type="button"
-            role="menuitem"
-            class="pick__edit hit"
-            aria-label={`${t('workspace.edit_title', locale)}: ${r.label}`}
-            title={t('workspace.edit_title', locale)}
-            data-testid="scope-space-edit"
-            onclick={() => {
-              close(false);
-              creation.openEditWorkspace(rowSpace.id);
-            }}
-          >
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
-            </svg>
-          </button>
-        {/if}
-      </li>
-    {/each}
-      </ul>
-    </li>
-  {/snippet}
-</Menu>
+  {/if}
+</div>
 
 <style>
   @layer components-overrides {
+    .pick__wrap {
+      position: relative;
+      display: flex;
+      min-inline-size: 0;
+      inline-size: 100%;
+    }
+    .pick__wrap--compact {
+      inline-size: auto;
+    }
+
     :global(.pick) {
       --mark-name-ink: currentColor;
       --mark-name-max: var(--scope-title-max);
@@ -284,149 +803,767 @@
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
     }
-    .pick__what, .pick__name {
+    .pick__what {
       text-align: start;
       min-inline-size: 0;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .pick__name, .pick__name :global(.mark) {
-      max-inline-size: 100%;
-    }
-    .pick__row--on .pick__name, .pick__row--on :global(.mark__name) {
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    svg {
+    .pick__icon {
       flex: none;
       inline-size: 1.25em;
       block-size: 1.25em;
     }
-    .pick__route {
-      display: grid;
+    .pick__caret {
       flex: none;
-      font-size: 1.25em;
-    }
-    .pick__icon {
-      inline-size: 1.4em;
-      block-size: 1.4em;
+      inline-size: 1.25em;
+      block-size: 1.25em;
+      margin-inline-start: auto;
+      color: var(--text-muted);
+      transition: transform var(--transition);
     }
     :global(.pick[aria-expanded='true'] > .pick__caret) {
       transform: rotate(180deg);
     }
-    .pick__caret, .pick__check {
-      margin-inline-start: auto;
+
+    /* ── Panel surfaces (Desktop Popover & Mobile Top-Layer Bottom Sheet) ── */
+    .pick__dialog {
+      position: fixed;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      overflow: clip;
     }
-    .pick__caret, .pick__route {
-      color: var(--text-muted);
+    .pick__dialog[open] {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
-    .pick__bar {
+    .pick__dialog::backdrop {
+      background: transparent;
+    }
+    .pick__veil {
+      position: absolute;
+      inset: 0;
+      background: var(--peek-backdrop);
+    }
+    .pick__panel {
+      --pick-icon: 1.35rem;
+      --pick-accent: var(--border-color-dark);
+      --mark-name-gap: var(--space-xs);
+      --mark-name-ink: currentColor;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
+      padding: var(--space-m);
+      background: var(--dialog-paper);
+      color: var(--text-color);
+      border: var(--line-hairline) solid var(--border-color-light);
+      outline: none;
+    }
+    .pick__panel--desk {
+      position: fixed;
+      z-index: var(--z-dropdown);
+      inline-size: min(48rem, 100vw - 2 * var(--shell-gutter));
+      border-radius: var(--radius-xl);
+      box-shadow: var(--box-shadow-3);
+      overflow: hidden;
+    }
+    .pick__panel--desk[data-cols='1'] {
+      inline-size: min(24.5rem, 100vw - 2 * var(--shell-gutter));
+    }
+    .pick__panel--desk[data-cols='2'] {
+      inline-size: min(34rem, 100vw - 2 * var(--shell-gutter));
+    }
+    .pick__panel--desk[data-cols='3'] {
+      inline-size: min(44rem, 100vw - 2 * var(--shell-gutter));
+    }
+    .pick__panel--sheet {
+      position: relative;
+      z-index: 1;
+      inline-size: 100%;
+      max-block-size: min(86svh, 44rem);
+      padding: var(--space-xs) var(--space-m) max(var(--space-m), env(safe-area-inset-bottom));
+      border-inline: 0;
+      border-block-end: 0;
+      border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+      box-shadow: var(--box-shadow-4);
+    }
+
+    .pick__grab {
+      display: grid;
+      place-items: center;
+      padding-block: var(--space-2xs);
+    }
+    .pick__grip {
+      inline-size: var(--sheet-grip-inline);
+      block-size: var(--space-2xs);
+      border-radius: var(--radius-circle);
+      background: var(--border-color-dark);
+    }
+    .pick__sheet-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex: none;
-      gap: var(--space-xs);
-      border-block-end: var(--divider-light);
-    }
-    .pick__bar > button { inline-size: auto; min-inline-size: 0; }
-    .pick__bar .pick__row--all { flex: none; }
-    .pick__bar .pick__more .pick__name { white-space: normal; overflow-wrap: anywhere; }
-    .pick__scroll {
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      position: relative;
-      min-block-size: 0;
-    }
-    .pick__scroll > ul { margin: 0; padding: 0; }
-    .pick__scroll .pick__sep:first-child { display: none; }
-    @media (hover: hover) {
-      .pick__space-item:not(:hover, :has(:focus-visible)) .pick__edit { opacity: 0; pointer-events: none; }
-    }
-    :global(.menu:has(.pick__row)) {
-      --pick-icon: 1.5rem; /* project glyph in the switcher */
-      --mark-name-gap: var(--space-s);
-      --mark-name-ink: currentColor;
-      gap: 0;
-      padding: var(--space-s);
-      inline-size: min(23rem, 100vw - 2 * var(--shell-gutter));
-      max-block-size: calc(100dvh - var(--header-height) - var(--space-xxl));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      border-radius: var(--radius-xl);
-      background: var(--bg-ultra-light);
-      border-color: var(--border-color-light);
-      box-shadow: var(--box-shadow-3);
-    }
-    .pick__row {
       gap: var(--space-s);
-      min-block-size: max(var(--control-size-m), var(--touch-target));
-      padding: var(--space-xs) var(--space-s);
-      font-weight: 500;
-      border-radius: var(--radius-m);
     }
-    .pick__row--space, .pick__row--all {
+    .pick__sheet-title {
       font-size: var(--text-m);
       font-weight: 600;
-      letter-spacing: var(--heading-letter-spacing);
       color: var(--heading-color);
     }
-    .pick__row--2 {
-      padding-inline-start: calc(2 * var(--space-s) + var(--pick-icon));
-      color: var(--text-muted);
-      font-weight: 400;
-      min-block-size: var(--pick-row);
-    }
-    :global(.menu) .pick__sep {
-      margin: var(--space-s) var(--space-s) var(--space-xs);
-      border-block-start: var(--line-hairline) solid var(--border-color-light);
-    }
-    .pick__more {
-      min-block-size: max(var(--touch-target), var(--control-size-m));
-    }
-    .pick__row--on, .pick__row--on:focus-visible {
+    .pick__sheet-close {
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-m);
+      border: 0;
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
       color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── Inline search ── */
+    .pick__search {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--control-size-m);
+      padding-inline: var(--space-s);
+      border-radius: var(--radius-m);
+      border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
+      color: var(--text-muted);
+      transition: border-color var(--transition);
+    }
+    .pick__search:focus-within {
+      border-color: var(--border-color-dark);
+      color: var(--heading-color);
+    }
+    .pick__search-icon {
+      flex: none;
+      inline-size: 1em;
+      block-size: 1em;
+    }
+    .pick__search-input {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-s);
+      outline: none;
+    }
+    .pick__search-input::placeholder {
+      color: var(--text-faint);
+    }
+    @media (max-width: 47.999rem) {
+      .pick__search {
+        min-block-size: var(--touch-target);
+      }
+      .pick__search-input {
+        font-size: var(--text-m);
+      }
+    }
+    .pick__search-clear {
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
+      border: 0;
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
+      color: var(--text-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* ── Scenes & People strip ── */
+    .pick__strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .pick__scenes {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+      min-inline-size: 0;
+    }
+    .pick__pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--text-muted);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+    .pick__pill--on {
+      border-color: var(--heading-color);
+      background: var(--heading-color);
+      color: var(--bg-ultra-light);
       font-weight: 600;
     }
-    .pick__space-item {
+    .pick__pill--people-on {
+      border-color: var(--border-color-dark);
+      background: var(--bg-box);
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+
+    .pick__saved-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      overflow: hidden;
+    }
+    .pick__saved-wrap--on {
+      border-color: var(--heading-color);
+      background: var(--heading-color);
+      color: var(--bg-ultra-light);
+    }
+    .pick__saved-main {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s) var(--space-xs);
+      cursor: pointer;
+    }
+    .pick__saved-wrap--on .pick__saved-main {
+      font-weight: 600;
+    }
+    .pick__saved-x {
+      border: 0;
+      border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      background: transparent;
+      color: inherit;
+      opacity: 0.65;
+      padding-inline: var(--space-xs);
+      font: inherit;
+      font-size: var(--text-xs);
+      cursor: pointer;
+    }
+
+    /* ── People drawer ── */
+    .pick__people {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--radius-l);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+      max-block-size: 9rem;
+      overflow-y: auto;
+    }
+    .pick__person {
+      display: inline-flex;
+      align-items: stretch;
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      overflow: hidden;
+    }
+    .pick__person--on {
+      border-color: var(--heading-color);
+      background: var(--bg-box);
+    }
+    .pick__person-main {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      border: 0;
+      background: transparent;
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      min-block-size: var(--control-size-s);
+      padding: 0 var(--space-xs) 0 var(--space-2xs);
+      cursor: pointer;
+    }
+    .pick__person--on .pick__person-main {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .pick__avatar {
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
+      color: var(--heading-color);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      flex: none;
+    }
+    .pick__person-name {
+      white-space: nowrap;
+    }
+    .pick__person-plus {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--control-size-s);
+      border: 0;
+      border-inline-start: var(--line-hairline) solid var(--border-color-light);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .pick__person--on .pick__person-plus {
+      color: var(--heading-color);
+    }
+
+    /* ── Companies & Shows grid ── */
+    .pick__scroll {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .pick__empty {
+      margin: 0;
+      padding: var(--space-l) var(--space-s);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: var(--text-s);
+    }
+    .pick__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      align-items: start;
+    }
+    .pick__grid[data-cols='1'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pick__grid[data-cols='2'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pick__grid[data-cols='4'] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    @media (max-width: 47.999rem) {
+      .pick__grid,
+      .pick__grid[data-cols='3'],
+      .pick__grid[data-cols='4'] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pick__grid[data-cols='1'] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .pick__co {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--radius-l);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+      min-inline-size: 0;
+      transition: border-color var(--transition);
+    }
+    .pick__co--on {
+      border-color: var(--border-color-dark);
+    }
+    .pick__co-head {
       display: flex;
       align-items: center;
       gap: var(--space-2xs);
       min-inline-size: 0;
     }
-    .pick__space-item > .pick__row {
+    .pick__co-btn {
       flex: 1 1 auto;
       min-inline-size: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-m);
+      background: transparent;
+      color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
+      text-align: start;
+      cursor: pointer;
     }
-    .pick__edit, .pick__visit {
+    .pick__co-name {
+      min-inline-size: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__co-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
       flex: none;
+    }
+    .pick__co-act {
       display: inline-grid;
       place-items: center;
-      inline-size: var(--control-size-s);
-      block-size: var(--control-size-s);
+      inline-size: var(--control-size-xs);
+      block-size: var(--control-size-xs);
       padding: 0;
       border: 0;
       border-radius: var(--radius-m);
       background: transparent;
       color: var(--text-muted);
       cursor: pointer;
-      transition: background var(--transition), color var(--transition);
+      transition: opacity var(--transition), background var(--transition), color var(--transition);
     }
-    .pick__edit svg {
+    .pick__co-act svg {
       inline-size: 0.9rem;
       block-size: 0.9rem;
     }
-    .pick__edit:focus-visible, .pick__visit:focus-visible {
+    @media (hover: hover) {
+      .pick__co:not(:hover, :has(:focus-visible)) .pick__co-act {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    /* ── Split pads: main = 1-click switch & close; right '+' = live toggle ── */
+    .pick__pads {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .pick__pad {
+      display: flex;
+      align-items: stretch;
+      border-radius: var(--radius-m);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-ultra-light);
+      overflow: hidden;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .pick__pad--on {
+      border-color: color-mix(in oklch, var(--pick-accent) 55%, var(--border-color-dark));
+      background: color-mix(in oklch, var(--pick-accent) 10%, var(--bg-ultra-light));
+    }
+    .pick__pad-main {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      min-block-size: var(--control-size-s);
+      display: flex;
+      align-items: center;
+      padding: var(--space-2xs) var(--space-xs);
+      border: 0;
+      background: transparent;
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-s);
+      font-weight: 500;
+      text-align: start;
+      cursor: pointer;
+    }
+    .pick__pad--on .pick__pad-main {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .pick__pad-mark {
+      display: flex;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    .pick__pad-mark :global(.mark) {
+      max-inline-size: 100%;
+    }
+    .pick__pad-plain {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__plus {
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-s);
+      border: 0;
+      border-inline-start: var(--line-hairline) solid transparent;
+      background: transparent;
+      color: var(--text-faint);
+      opacity: 0.5;
+      cursor: pointer;
+      transition: opacity var(--transition), background var(--transition), color var(--transition), border-color var(--transition);
+    }
+    .pick__pad--on .pick__plus,
+    .pick__line--on .pick__plus {
+      opacity: 1;
+      border-inline-start-color: var(--border-color-light);
+      color: var(--heading-color);
+    }
+    .pick__mini-svg {
+      inline-size: 0.9rem;
+      block-size: 0.9rem;
+      flex: none;
+    }
+
+    /* ── Tour sub-line under a show ── */
+    .pick__line {
+      display: flex;
+      align-items: stretch;
+      border-radius: var(--radius-m);
+      border: var(--line-hairline) dashed var(--border-color-light);
+      background: transparent;
+      overflow: hidden;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .pick__line--on {
+      border-style: solid;
+      border-color: color-mix(in oklch, var(--pick-accent) 55%, var(--border-color-dark));
+      background: color-mix(in oklch, var(--pick-accent) 10%, var(--bg-ultra-light));
+    }
+    .pick__line-main {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      min-block-size: var(--control-size-xs);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-xs);
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: var(--text-xs);
+      text-align: start;
+      cursor: pointer;
+    }
+    .pick__line--on .pick__line-main {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    .pick__route {
+      display: grid;
+      flex: none;
+      color: var(--text-muted);
+    }
+    .pick__route :global(svg) {
+      inline-size: 0.95rem;
+      block-size: 0.95rem;
+    }
+    .pick__line-name {
+      min-inline-size: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__plus--line {
+      inline-size: var(--control-size-xs);
+    }
+
+    /* ── Live Mix bar (progressive disclosure: 2+ pins) ── */
+    .pick__mix {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      flex-wrap: wrap;
+      padding: var(--space-xs) var(--space-s);
+      border-radius: var(--radius-l);
+      border: var(--line-hairline) solid var(--border-color-light);
+      background: var(--bg-light);
+    }
+    .pick__mix-chips {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .pick__chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-block-size: var(--control-size-xs);
+      padding-inline: var(--space-xs);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-circle);
+      background: var(--bg-ultra-light);
+      color: var(--heading-color);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pick__chip-dot {
+      inline-size: 0.45rem;
+      block-size: 0.45rem;
+      border-radius: var(--radius-circle);
+      background: var(--pick-accent);
+      flex: none;
+    }
+    .pick__chip-txt {
+      max-inline-size: 10rem;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__chip-x {
+      color: var(--text-muted);
+    }
+    .pick__mix-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex: none;
+    }
+    .pick__save-form {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .pick__save-input {
+      inline-size: 11rem;
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-xs);
+      border: var(--line-hairline) solid var(--border-color-dark);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-xs);
+    }
+    .pick__ghost-btn {
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      border: var(--line-hairline) solid var(--border-color-light);
+      border-radius: var(--radius-m);
+      background: var(--bg-ultra-light);
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pick__done-btn {
+      min-block-size: var(--control-size-s);
+      padding-inline: var(--space-s);
+      border: 0;
+      border-radius: var(--radius-m);
+      background: var(--heading-color);
+      color: var(--bg-ultra-light);
+      font: inherit;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pick__hint {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--text-faint);
+    }
+
+    /* ── Focus & Hover (guarded inside hover: hover) ── */
+    .pick__pill:focus-visible,
+    .pick__saved-main:focus-visible,
+    .pick__saved-x:focus-visible,
+    .pick__person-main:focus-visible,
+    .pick__person-plus:focus-visible,
+    .pick__co-btn:focus-visible,
+    .pick__co-act:focus-visible,
+    .pick__pad-main:focus-visible,
+    .pick__plus:focus-visible,
+    .pick__line-main:focus-visible,
+    .pick__chip:focus-visible,
+    .pick__ghost-btn:focus-visible,
+    .pick__done-btn:focus-visible {
       outline: var(--focus-width) solid var(--focus-color);
       outline-offset: var(--focus-offset);
     }
+
     @media (hover: hover) {
-      :global(.pick:hover), .pick__row:hover, .pick__edit:hover, .pick__visit:hover {
+      :global(.pick:hover),
+      .pick__pill:not(.pick__pill--on):hover,
+      .pick__co-btn:hover,
+      .pick__co-act:hover,
+      .pick__pad-main:hover,
+      .pick__line-main:hover,
+      .pick__person-main:hover,
+      .pick__person-plus:hover,
+      .pick__chip:hover,
+      .pick__ghost-btn:hover {
         background: var(--bg-box-hover);
       }
-      .pick__edit:hover {
+      .pick__pad:hover .pick__plus,
+      .pick__line:hover .pick__plus {
+        opacity: 0.9;
+        border-inline-start-color: var(--border-color-light);
+        color: var(--text-color);
+      }
+      .pick__plus:hover {
+        opacity: 1;
+        background: var(--bg-box-hover);
         color: var(--heading-color);
+      }
+      .pick__co-act:hover {
+        color: var(--heading-color);
+      }
+    }
+
+    /* ── Touch targets on coarse pointers (44 px minimum) ── */
+    @media (pointer: coarse) {
+      .pick__pill,
+      .pick__saved-main,
+      .pick__person-main,
+      .pick__person-plus,
+      .pick__co-btn,
+      .pick__pad-main,
+      .pick__line-main,
+      .pick__chip,
+      .pick__ghost-btn,
+      .pick__done-btn {
+        min-block-size: var(--touch-target);
+      }
+      .pick__plus {
+        inline-size: var(--touch-target);
+        opacity: 0.8;
+        border-inline-start-color: var(--border-color-light);
+      }
+      .pick__save-input {
+        min-block-size: var(--touch-target);
+        font-size: var(--text-m);
       }
     }
   }

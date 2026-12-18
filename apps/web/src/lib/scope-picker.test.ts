@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { projectIconFor } from './project-icon';
 import type { NavLine, NavProject, NavWorkspace } from './nav';
-import { companySpaces, defaultCreateSpace, pickPins, pickedRow, pickerRows, pickerTrigger } from './scope-picker';
+import { companySpaces, defaultCreateSpace, filterPickerGroups, pickPins, pickedRow, pickerGroups, pickerRows, pickerTrigger, pinIsLit, toggleScopePin } from './scope-picker';
 
 const ws = (id: string, name: string, kind: 'personal' | 'team' = 'personal', my_role: NavWorkspace['my_role'] = 'owner'): NavWorkspace => ({
   id,
@@ -182,5 +182,52 @@ describe('pickPins (review B1)', () => {
   it('a show already chosen changes nothing; another one writes its pin', () => {
     expect(pickPins(vrRow, vrRow, ['p:vr'])).toBeNull();
     expect(pickPins(vrRow, all, [])).toEqual(['p:vr']);
+  });
+});
+
+describe('unified ScopePicker helpers (pickerGroups, filterPickerGroups, toggleScopePin)', () => {
+  const e28 = ws('e28', 'Eléctrico 28', 'team');
+  const muk = ws('muk', 'Mük Cia', 'team');
+  const kom = proj('kom', 'Komunumo', 'e28');
+  const place = proj('place', 'The Place', 'e28');
+  const mam = proj('mam', 'MaMeMi', 'muk');
+  const g26 = line('g26', 'Gira 2026-27', 'mam', 'muk');
+  const W = [me, muk, e28];
+  const P = [mam, kom, place];
+  const L = [g26];
+
+  it('groups companies first with nested shows & tour lines, then personal spaces', () => {
+    const groups = pickerGroups(W, P, L);
+    expect(groups.map((g) => [g.kind, g.label, g.isOwnPersonal])).toEqual([
+      ['space', 'mük cia', false],
+      ['space', 'eléctrico 28', false],
+      ['personal', '', true],
+    ]);
+    expect(groups[0].shows[0].lines.map((l) => l.label)).toEqual(['Gira 2026-27']);
+    expect(groups[1].shows.map((s) => s.label)).toEqual(['Komunumo', 'The Place']);
+  });
+
+  it('filters accent-insensitively across companies, shows, lines and personal', () => {
+    const groups = pickerGroups(W, P, L);
+    expect(filterPickerGroups(groups, 'electrico', 'Personal').map((g) => g.slug)).toEqual(['e28']);
+    expect(filterPickerGroups(groups, 'muk', 'Personal').map((g) => g.slug)).toEqual(['muk']);
+    const byLine = filterPickerGroups(groups, '2026-27', 'Personal');
+    expect(byLine).toHaveLength(1);
+    expect(byLine[0].shows[0].lines.map((l) => l.id)).toEqual(['g26']);
+    expect(filterPickerGroups(groups, 'place', 'Personal')[0].shows.map((s) => s.id)).toEqual(['place']);
+    expect(filterPickerGroups(groups, 'pers', 'Personal').map((g) => g.slug)).toEqual(['me']);
+  });
+
+  it('toggles pins cleanly: adds, removes, collapses child pins under space, expands space when removing one show', () => {
+    expect(toggleScopePin(['p:kom'], 'p:mam', W, P, L)).toEqual(['p:kom', 'p:mam']);
+    expect(toggleScopePin(['p:kom', 'p:mam'], 'p:kom', W, P, L)).toEqual(['p:mam']);
+    // Adding company collapses its child project pin
+    expect(toggleScopePin(['p:kom', 'p:mam'], 's:e28', W, P, L)).toEqual(['p:mam', 's:e28']);
+    // Removing a show lit via its parent company expands to sibling shows
+    expect(pinIsLit(['s:e28'], 'p:kom', W, P, L)).toBe(true);
+    expect(toggleScopePin(['s:e28'], 'p:kom', W, P, L)).toEqual(['p:place']);
+    // People toggle orthogonally
+    expect(toggleScopePin(['p:kom'], 'pe:pau', W, P, L)).toEqual(['p:kom', 'pe:pau']);
+    expect(toggleScopePin(['p:kom', 'pe:pau'], 'pe:pau', W, P, L)).toEqual(['p:kom']);
   });
 });

@@ -245,3 +245,223 @@ export function pickPins(row: PickerRow, picked: PickerRow | null, pins: readonl
   if (row.kind === 'all') return pins.length > 0 ? [] : null;
   return picked?.key === row.key ? null : [...row.pins];
 }
+
+export interface PickerLineItem {
+  key: string;
+  id: string;
+  pin: string;
+  label: string;
+}
+
+export interface PickerShowGroup {
+  key: string;
+  id: string;
+  pin: string;
+  label: string;
+  mark: PickerMark;
+  spaceId: string;
+  lines: PickerLineItem[];
+}
+
+export interface PickerGroup {
+  key: string;
+  kind: 'space' | 'personal';
+  spaceId: string;
+  slug: string;
+  pin: string;
+  /** Empty when it is your own personal space (the component renders `scope.personal`). */
+  label: string;
+  isOwnPersonal: boolean;
+  shows: PickerShowGroup[];
+}
+
+function normSearch(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Structured company & personal groups for the unified «Qué ves» surface:
+ * companies first (with their active shows and tour lines), then personal spaces.
+ */
+export function pickerGroups(
+  workspaces: readonly NavWorkspace[],
+  projects: readonly NavProject[],
+  lines: readonly NavLine[],
+): PickerGroup[] {
+  const companies = companySpaces(workspaces, projects);
+  const companyIds = new Set(companies.map((w) => w.id));
+  const showsFor = (workspaceId: string): PickerShowGroup[] =>
+    projects
+      .filter((x) => x.workspaceId === workspaceId && x.status !== 'archived')
+      .map((p) => ({
+        key: `p:${p.id}`,
+        id: p.id,
+        pin: projectPin(p.id),
+        label: p.name,
+        mark: showMark(p),
+        spaceId: workspaceId,
+        lines: lines
+          .filter((x) => x.projectId === p.id && x.kind === TOUR)
+          .map((l) => ({ key: `l:${l.id}`, id: l.id, pin: linePin(l.id), label: l.name })),
+      }));
+
+  const groups: PickerGroup[] = companies.map((w) => ({
+    key: `s:${w.slug}`,
+    kind: 'space',
+    spaceId: w.id,
+    slug: w.slug,
+    pin: spacePin(w.slug),
+    label: spaceName(w.name),
+    isOwnPersonal: false,
+    shows: showsFor(w.id),
+  }));
+
+  let own = false;
+  for (const w of workspaces.filter((x) => !companyIds.has(x.id))) {
+    const mine = !own && w.kind === 'personal' && (w.my_role ?? 'owner') === 'owner';
+    if (mine) own = true;
+    groups.push({
+      key: `s:${w.slug}`,
+      kind: 'personal',
+      spaceId: w.id,
+      slug: w.slug,
+      pin: spacePin(w.slug),
+      label: mine ? '' : spaceName(w.name),
+      isOwnPersonal: mine,
+      shows: showsFor(w.id),
+    });
+  }
+  return groups;
+}
+
+/** Accent-insensitive filter across company names, shows, and tour lines. */
+export function filterPickerGroups(
+  groups: readonly PickerGroup[],
+  query: string,
+  personalWord: string,
+): PickerGroup[] {
+  const q = normSearch(query);
+  if (!q) return [...groups];
+  const out: PickerGroup[] = [];
+  for (const g of groups) {
+    const groupName = normSearch(g.label || personalWord);
+    if (groupName.includes(q)) {
+      out.push(g);
+      continue;
+    }
+    const shows: PickerShowGroup[] = [];
+    for (const s of g.shows) {
+      if (normSearch(s.label).includes(q)) {
+        shows.push(s);
+        continue;
+      }
+      const matchedLines = s.lines.filter((l) => normSearch(l.label).includes(q));
+      if (matchedLines.length > 0) shows.push({ ...s, lines: matchedLines });
+    }
+    if (shows.length > 0) out.push({ ...g, shows });
+  }
+  return out;
+}
+
+/** Whether a show/line/space/person token is currently active (directly or via its parent space). */
+export function pinIsLit(
+  current: readonly string[],
+  token: string,
+  workspaces: readonly NavWorkspace[],
+  projects: readonly NavProject[],
+  lines: readonly NavLine[],
+): boolean {
+  if (current.includes(token)) return true;
+  const { kind, key } = parsePin(token);
+  if (kind === 'project') {
+    const p = projects.find((x) => x.id === key);
+    const w = p && workspaces.find((x) => x.id === p.workspaceId);
+    return Boolean(w && current.includes(spacePin(w.slug)));
+  }
+  if (kind === 'line') {
+    const l = lines.find((x) => x.id === key);
+    if (!l) return false;
+    if (current.includes(projectPin(l.projectId))) return true;
+    const w = workspaces.find((x) => x.id === l.workspaceId);
+    return Boolean(w && current.includes(spacePin(w.slug)));
+  }
+  return false;
+}
+
+/**
+ * Live multi-select toggle (`+` / `✓`, or Shift/Cmd+click):
+ * - Direct hit removes the token.
+ * - Toggling off a show that is lit via its parent space expands the space into its remaining sibling shows.
+ * - Adding a space collapses any redundant child project/line pins inside that space.
+ * - Adding a project collapses any redundant child line pins of that project.
+ * - People (`pe:`) are orthogonal and toggle independently.
+ */
+export function toggleScopePin(
+  current: readonly string[],
+  token: string,
+  workspaces: readonly NavWorkspace[],
+  projects: readonly NavProject[],
+  lines: readonly NavLine[],
+): string[] {
+  if (current.includes(token)) {
+    return current.filter((p) => p !== token);
+  }
+  const { kind, key } = parsePin(token);
+  if (kind === 'person') return [...current, token];
+
+  if (kind === 'space') {
+    const w = workspaces.find((x) => x.slug === key);
+    if (!w) return [...current, token];
+    const next = current.filter((p) => {
+      const parsed = parsePin(p);
+      if (parsed.kind === 'project') {
+        const proj = projects.find((x) => x.id === parsed.key);
+        return proj?.workspaceId !== w.id;
+      }
+      if (parsed.kind === 'line') {
+        const ln = lines.find((x) => x.id === parsed.key);
+        return ln?.workspaceId !== w.id;
+      }
+      return true;
+    });
+    return [...next, token];
+  }
+
+  if (kind === 'project') {
+    const p = projects.find((x) => x.id === key);
+    if (!p) return [...current, token];
+    const w = workspaces.find((x) => x.id === p.workspaceId);
+    const parentSpacePin = w ? spacePin(w.slug) : null;
+    if (parentSpacePin && current.includes(parentSpacePin)) {
+      const siblings = projects
+        .filter((x) => x.workspaceId === p.workspaceId && x.status !== 'archived' && x.id !== p.id)
+        .map((x) => projectPin(x.id));
+      return [...current.filter((x) => x !== parentSpacePin), ...siblings];
+    }
+    const next = current.filter((x) => {
+      const parsed = parsePin(x);
+      if (parsed.kind === 'line') {
+        const ln = lines.find((l) => l.id === parsed.key);
+        return ln?.projectId !== p.id;
+      }
+      return true;
+    });
+    return [...next, token];
+  }
+
+  if (kind === 'line') {
+    const l = lines.find((x) => x.id === key);
+    if (!l) return [...current, token];
+    const parentProjPin = projectPin(l.projectId);
+    const w = workspaces.find((x) => x.id === l.workspaceId);
+    const parentSpacePin = w ? spacePin(w.slug) : null;
+    const next = current.filter((x) => x !== parentProjPin && x !== parentSpacePin);
+    return [...next, token];
+  }
+
+  return [...current, token];
+}

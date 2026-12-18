@@ -158,27 +158,23 @@ test.describe('The phone (ADR-248)', () => {
     await expect(row).not.toHaveAttribute('href', /\/app\/planner\?view=day/);
   });
 
-  test('what you see: rows drawn at 44, none on another, the chosen one in view and focused (ADR-313)', async ({ page }) => {
+  test('what you see: unified sheet drawn at 44, inline filter visible, zero phone faults (ADR-313)', async ({ page }) => {
     await page.goto(`/app/today?${SCOPE}`);
     await waitForLoaded(page);
     await page.locator('.shell__top').getByRole('button', { name: /^What you see: / }).click();
-    const menu = page.locator('.menu:has(.pick__row)');
-    await expect(menu).toBeVisible();
-    const rows = await menu.locator('.pick__row').evaluateAll((els) =>
+    const panel = page.getByTestId('scope-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('searchbox')).toBeVisible();
+    const controls = await panel.locator('.pick__pad-main, .pick__plus, .pick__pill').evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, height: r.height, text: (el.textContent ?? '').trim().slice(0, 30) };
+        return { height: r.height, text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30) };
       }),
     );
-    expect(rows.length).toBeGreaterThan(0);
-    for (const [i, r] of rows.entries()) {
-      expect(r.height, `«${r.text}» drawn at the finger's 44`).toBeGreaterThanOrEqual(43.5);
-      if (i > 0) expect(r.top, `«${r.text}» does not ride on the row above`).toBeGreaterThanOrEqual(rows[i - 1].bottom - 0.5);
+    expect(controls.length).toBeGreaterThan(0);
+    for (const c of controls) {
+      expect(c.height, `«${c.text}» drawn at the finger's 44`).toBeGreaterThanOrEqual(43.5);
     }
-    // It opens on what you see: focused, and inside the list's view.
-    const chosen = menu.locator('[role="menuitemradio"][aria-checked="true"]');
-    await expect(chosen).toBeFocused();
-    await expect(chosen).toBeInViewport();
     expect(await phoneFaults(page)).toEqual([]);
   });
 

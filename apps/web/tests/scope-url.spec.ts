@@ -230,10 +230,12 @@ for (const width of [1440, 390] as const) {
 
       await pick.click();
       await expect(pick).toHaveAttribute('aria-expanded', 'true');
-      // What you see only: the account has its own menu (ADR-306).
-      await expect(page.getByRole('menuitemradio', { name: 'All', exact: true })).toBeVisible();
-      await expect(page.getByRole('menuitem', { name: 'All settings' })).toHaveCount(0);
-      await expect(page.getByRole('menuitem', { name: /^Find and filter/ })).toBeVisible();
+      // Unified «What you see» panel: All, inline filter, no account settings.
+      const panel = page.getByTestId('scope-panel');
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole('menuitemradio', { name: 'All', exact: true })).toBeVisible();
+      await expect(panel.getByRole('searchbox')).toBeVisible();
+      await expect(panel.getByRole('menuitem', { name: 'All settings' })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(pick).toHaveAttribute('aria-expanded', 'false');
       await expect(pick).toBeFocused();
