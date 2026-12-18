@@ -24,7 +24,7 @@ import { t, tradeFor, type Locale } from '$lib/i18n';
 import { perfWorkspaceId, type DateEvent, type PerformanceEvent } from '$lib/month-events';
 import { minutesTo } from '$lib/ahora';
 import { piecePerformance, showsDay, yourStop, type BeforeItem, type HollowCount, type NightTurn } from '$lib/hoy';
-import { dayWords, pointWhat, type DayWordsCtx } from '$lib/day-head';
+import { dayWords, pointWhat, showsCities, type DayWordsCtx } from '$lib/day-head';
 import { pulseSlip } from '$lib/pulse-feeds.svelte';
 import { datePhrase, phraseText } from '$lib/phrase';
 import type { PulseNext } from '$lib/pulse';
@@ -141,9 +141,9 @@ export function dayVoice(i: DayVoiceInput): string[] {
     // Several shows, none on (ADR-207): the day, then the first or the next.
     const voices = new Set(shows.shows.map((p) => tradeFor(perfWorkspaceId(p.ref.row))));
     const voice = voices.size === 1 ? [...voices][0]! : 'mixed';
-    const cities = [...new Set(shows.shows.map((p) => pulseSlip(p.ref, agenda.day, i.slipCtx).city).filter(Boolean))];
+    const { one } = showsCities(shows.shows);
     const count = t('desk.shows_n', locale, { n: shows.shows.length }, voice);
-    lines.push(t('oir.today', locale, { what: cities.length === 1 ? `${count} ${t('phrase.at', locale)} ${cities[0]}` : count }));
+    lines.push(t('oir.today', locale, { what: one ? `${count} ${t('phrase.at', locale)} ${one}` : count }));
     if (shows.ahead?.at) lines.push(t(shows.begun ? 'oir.shows_next' : 'oir.shows_first', locale, { at: at(shows.ahead.at, shows.ahead.tz) }, voice === 'mixed' ? undefined : voice));
     spoken = shows.ahead;
   } else if (focus.pending) {
