@@ -20,7 +20,7 @@ import {
   nightsFree,
   type DecisionPerformance,
 } from '$lib/planner';
-import { dateDayKey, perfDayKey, plannerConflicts, type DateEvent, type PerformanceEvent } from '$lib/month-events';
+import { dateDayKey, perfDayKey, plannerConflicts, standingRoster, type DateEvent, type PerformanceEvent } from '$lib/month-events';
 import { performanceStatusFamily } from '$lib/performance';
 import { hourMark, timeInTz } from '$lib/datetime';
 import type { AvailabilityItem } from '$lib/availability';
@@ -185,7 +185,8 @@ export function createPlannerEngine(inputs: PlannerEngineInputs) {
   const decisionRosters = $derived.by(() => {
     const map: Record<string, string[]> = {};
     for (const p of inputs.decisionPerfs()) {
-      if (p.person_ids) map[p.id] = p.person_ids;
+      const roster = standingRoster(p);
+      if (roster) map[p.id] = roster;
     }
     return map;
   });

@@ -19,6 +19,7 @@ const FEEDS = [
   'planner-performances',
   'planner-dates',
   'performance',
+  'perf-clash', // the ficha's clash reads who left a call from here
 ] as const;
 
 export async function setCommitment(

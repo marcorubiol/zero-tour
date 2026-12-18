@@ -997,9 +997,8 @@
   // Same firm, unacknowledged clashes as the performance sheet, including
   // a cast member booked outside the current project. Reuse the loaded feeds.
   function hasClash(perf: PerformanceEvent) {
-    const retired = new Set(perf.commitments?.filter((c) => c.state === 'not_going').map((c) => c.person_id));
     const known = readAcknowledged();
-    return perfClashes(perf.id, feeds.performances, feeds.dates, seasonBlocks, viewerTz, retired)
+    return perfClashes(perf.id, feeds.performances, feeds.dates, seasonBlocks, viewerTz)
       .some((clash) => !known.has(clashKey(perf.id, clash)));
   }
   const engine = createPlannerEngine({

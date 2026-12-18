@@ -68,16 +68,19 @@ describe('perfClashes: the Planner\'s engine read from one performance', () => {
     ).toEqual([]);
   });
 
-  test('whoever said «no voy» here has left the call: no clash for them', () => {
-    const list = perfClashes(
-      'here',
-      [perf('here', 'a', ['pau', 'anouk']), perf('there', 'b', ['pau', 'anouk'])],
-      [],
-      [],
-      TZ,
-      new Set(['pau']),
-    );
-    expect(list.map((c) => c.personId)).toEqual(['anouk']);
+  test('whoever said «no voy» has left that call: no clash for them, read from either side', () => {
+    const feed = [
+      perf('here', 'a', ['pau', 'anouk'], { commitments: [{ person_id: 'pau', state: 'not_going' }] }),
+      perf('there', 'b', ['pau', 'anouk']),
+    ];
+    expect(perfClashes('here', feed, [], [], TZ).map((c) => c.personId)).toEqual(['anouk']);
+    expect(perfClashes('there', feed, [], [], TZ).map((c) => c.personId)).toEqual(['anouk']);
+  });
+
+  test('a «no voy» leaves the person\'s own blackout out of it too', () => {
+    const feed = [perf('here', 'a', ['pau'], { commitments: [{ person_id: 'pau', state: 'not_going' }] })];
+    const away = [{ id: 'b1', workspace_id: 'ws-a', person_id: 'pau', starts_on: DAY, ends_on: DAY, certainty: 'unavailable' as const }];
+    expect(perfClashes('here', feed, [], away, TZ)).toEqual([]);
   });
 
   test('another day, a cancelled date or another performance alone: nothing', () => {

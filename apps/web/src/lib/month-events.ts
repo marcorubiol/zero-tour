@@ -258,6 +258,18 @@ export function firmClash<C extends { severity: string; event_ids: readonly stri
 }
 
 /**
+ * Who the conflict engine counts on a performance: its roster without
+ * whoever said «no voy» there. They left that call, so it holds them against
+ * no other date, read from either side (the ficha of the one they left and
+ * the ficha of the one they go to). `peopleOf` keeps them: that is the record.
+ */
+export function standingRoster(p: Pick<PerformanceEvent, 'person_ids' | 'commitments'>): string[] | undefined {
+  if (!p.person_ids) return undefined;
+  const out = new Set((p.commitments ?? []).filter((c) => c.state === 'not_going').map((c) => c.person_id));
+  return out.size > 0 ? p.person_ids.filter((id) => !out.has(id)) : p.person_ids;
+}
+
+/**
  * THE CONFLICT ENGINE'S FEED (ADR-072 § 1), one construction for every
  * drawing: the window's (Month, Agenda, Ruta, through `createPlannerEngine`)
  * and the Season's year. Cancelled rows and rows without a project make no
@@ -279,7 +291,8 @@ export function plannerConflicts(
   };
   for (const p of performances) {
     going(p);
-    if (p.person_ids) rosters[p.id] = p.person_ids;
+    const roster = standingRoster(p);
+    if (roster) rosters[p.id] = roster;
     if (p.status === 'cancelled' || !p.project) continue;
     events.push({ id: p.id, day: perfDayKey(p), project_id: p.project.id, workspace_id: p.project.workspace_id });
   }

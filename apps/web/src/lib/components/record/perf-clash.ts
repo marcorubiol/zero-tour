@@ -13,8 +13,8 @@
  * Only the firm ones: «possible» (a roster nobody entered) is a missing fact,
  * not a clash, and an option's concurrence is the decisions queue's.
  *
- * Someone who said «no voy» here has left this call (`retired`): their other
- * date is no longer this one's clash, whatever the project's cast says.
+ * Someone who said «no voy» has left that call (`standingRoster`, in the
+ * engine's feed): it is no longer a clash, here or on their other date.
  *
  * Pure: the record fetches, this reads.
  */
@@ -66,8 +66,7 @@ export interface PersonClash {
 
 /**
  * The firm clashes of `perfId`, one per person, the people's first and the
- * company's closure last. `retired` is whoever said «no voy» on this
- * performance: they no longer clash here.
+ * company's closure last.
  */
 export function perfClashes(
   perfId: string,
@@ -75,7 +74,6 @@ export function perfClashes(
   dates: readonly DateEvent[],
   blackouts: BlackoutInput[],
   tz: string,
-  retired: ReadonlySet<string> = new Set(),
 ): PersonClash[] {
   const { conflicts } = plannerConflicts(performances, dates, blackouts, tz);
   const byPerson = new Map<string, PersonClash>();
@@ -94,7 +92,6 @@ export function perfClashes(
       const other = c.event_ids.find((id) => id !== perfId);
       if (!other) continue;
       for (const personId of c.person_ids) {
-        if (retired.has(personId)) continue;
         const row = entry(personId);
         if (!row.others.includes(other)) row.others.push(other);
       }
@@ -104,7 +101,6 @@ export function perfClashes(
         continue;
       }
       for (const personId of c.person_ids) {
-        if (retired.has(personId)) continue;
         entry(personId).away = true;
       }
     }
