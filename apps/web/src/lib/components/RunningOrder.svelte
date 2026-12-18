@@ -944,7 +944,7 @@
           class="ro__fill-all"
           data-testid="ro-fill-all"
           disabled={waiting}
-          onclick={() => acceptOffer()}>{offers.map((o) => o.clock).join(' · ')}</Proposal
+          onclick={() => acceptOffer()}>{[t('pass.proposed', locale), ...offers.map((o) => o.clock)].join(' · ')}</Proposal
         >
       {/if}
       {@render quietAdd()}
@@ -1369,7 +1369,9 @@
       block-size: 0.625rem;
       border: var(--line-hairline) solid var(--stop-ink);
       border-radius: var(--radius-50);
-      background: var(--bg);
+      /* The ground the line is drawn on: the page says it (`--ro-ground`)
+         when it is not the canvas, or the dot shows as a patch in dark. */
+      background: var(--ro-ground, var(--bg));
     }
     .ro--stops .ro__hang {
       grid-column: 2 / 3;
@@ -1406,9 +1408,31 @@
     /* WHAT ZERØ TOUR PROPOSES, AT ITS HOUR (ADR-326 on the line): the
        proposal's blue, its mark where the dot would be, and the stretch of
        rail broken, because nothing of it is written yet. */
-    .ro--stops .ro__offer .hours__at,
-    .ro--stops .ro__offer .hours__w {
+    .ro--stops .ro__offer .hours__at {
       color: var(--suggest-ink);
+    }
+    /* The word of a proposal is the bar's chip without its edge: the same
+       size and weight on a wash, so it reads as a piece to take and not as
+       a line already written (Marco, 18-12). Global, because the night's
+       proposal is drawn by the page. */
+    .ro--stops .ro__offer :global(.hours__w) {
+      align-self: flex-start;
+      justify-self: start;
+      margin-inline-start: calc(-1 * var(--space-xs));
+      padding: 0 var(--space-xs);
+      border-radius: var(--radius-m);
+      background: var(--suggest-fill);
+      color: var(--suggest-ink);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      line-height: 1.5;
+      transition: background var(--transition);
+    }
+    @media (hover: hover) {
+      .ro--stops .ro__offer :global(button:hover:not(:disabled) .hours__w) {
+        background: var(--suggest-fill-hover);
+        color: var(--suggest-ink);
+      }
     }
     .ro--stops .ro__offer::before {
       background: repeating-linear-gradient(to bottom, var(--stop-line) 0 2px, transparent 2px 5px);
@@ -1419,6 +1443,7 @@
     }
     .ro__bar :global(.ro__fill-all) {
       margin-inline-start: auto;
+      border-style: dashed;
       gap: var(--space-xs);
       font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
@@ -1440,7 +1465,7 @@
       inset-inline-start: -0.0625rem;
       inset-block-start: 0.32rem;
       color: var(--suggest-ink);
-      background: var(--bg);
+      background: var(--ro-ground, var(--bg));
     }
     /* Top bar of the schedule: label or «Rellenar el día» on the start,
        quiet «+ Añadir» at the end so nothing hangs below the timeline. */

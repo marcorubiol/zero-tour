@@ -4460,6 +4460,9 @@
     position: relative;
     inset-block-start: 0;
     z-index: auto;
+    /* The views stand a step under the title: at 2 px the tabs touched it
+       and the head read as one cramped block (Marco, 18-12). */
+    margin-block-start: var(--space-s);
     background: transparent;
     backdrop-filter: none;
   }

@@ -392,6 +392,11 @@
     --suggest-ink: var(--info-dark);
     --suggest-edge: color-mix(in oklch, var(--info) 30%, var(--border-color-light));
     --suggest-wash: color-mix(in oklab, var(--info) 6%, var(--bg-ultra-light));
+    /* A proposal's word with no edge around it (the day's line): the wash has
+       to carry the piece alone, so it is deeper, and transparent so it sits
+       on any paper. */
+    --suggest-fill: color-mix(in oklab, var(--info) 11%, transparent);
+    --suggest-fill-hover: color-mix(in oklab, var(--info) 18%, transparent);
     /* The same «Propuesto» drawn ON the filled piece (the hour Zerø Tour
        proposes, as the piece's big action): the soft blue mixed into it. */
     --suggest-on-focus: color-mix(in oklch, var(--info) 38%, var(--surface-focus));

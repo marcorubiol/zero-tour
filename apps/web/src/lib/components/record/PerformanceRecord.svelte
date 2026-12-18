@@ -3159,6 +3159,9 @@
       flex: 1;
       min-block-size: 0;
       gap: 0;
+      /* The record is drawn on the sheet's paper, not on the canvas: what
+         masks the day's line (dot, mark, trip arrow) takes this ground. */
+      --ro-ground: var(--dialog-paper);
     }
     /* G5: the pocket's quiet word, under the crumbs. Never amber: without a
        network nothing is wrong, the page is what was kept. */
@@ -3294,7 +3297,7 @@
       inset-block-start: 0.2rem;
       display: flex;
       color: var(--text-muted);
-      background: var(--bg);
+      background: var(--ro-ground);
     }
     .perf__stop-suggest {
       appearance: none;
