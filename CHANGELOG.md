@@ -13,6 +13,13 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Diciembre 2026 (en curso)
 
+- **La hoja de ruta se lee como un solo hilo, 18-12** (ADR-352; en producción desde el 18-12, `dae1734d`; sin migración; `CACHE_SCHEMA` sin cambios):
+  - **El día, de la ida a la vuelta:** en la ficha de una función, la hoja de ruta es una sola línea. Los viajes de otros días la abren y la cierran con su fecha, la sala cuelga de la parada de la función y se despliega con accesos y promotor, y «Añadir hora» queda antes de la vuelta.
+  - **Lo que Zerø Tour propone, en su hora:** montaje, prueba y desmontaje que falten salen en azul dentro de la línea. Un toque escribe esa hora; la propuesta de la cabecera escribe las que queden. Ya no hay formulario previo ni «ahora no»: la hora se cambia después en su fila.
+  - **El alojamiento es la parada de la noche:** si dormís fuera y no hay ninguno apuntado, sale propuesto en la línea y abre el borrador. Desaparece el aviso azul de arriba.
+  - **Choques:** quien dijo «no voy» a una función deja de chocar por ella con otra del mismo día, y ya no cuenta como decisión pendiente en Hoy, en el Planificador ni en la ficha.
+  - **Agenda del Planificador:** la marca del proyecto queda centrada en la línea del nombre, sea icono, letras o logo.
+
 - **Rediseño limpio de Hoy, raíl izquierdo, barra superior y portadas ilustradas de espectáculos, 15-12** (sin migración; `CACHE_SCHEMA` sin cambios):
   - **Raíl y barra superior limpios:** fuera el bloque gris de reloj y pulso encima de `Hoy`, arreglado el relleno de `<section>` que partía el raíl antes de los proyectos activos, marcas de proyecto sólidas en claro y oscuro, iniciales limpias en avatares (`Avatar`), miga de pan `Todo › Hoy` y cuatro controles coherentes en la barra superior (`Calma`, tema lineal, `Buscar ⌘K` y `+ Añadir`).
   - **Portadas ilustradas de espectáculos (`ShowBanner`):** seis composiciones escénicas en capas derivadas en OKLCH del color de cada espectáculo (0 KB de red, claro/oscuro y cinco temas), integrando monograma, título y estado dentro de la portada en Proyectos, portada de compañía y ficha del espectáculo.
