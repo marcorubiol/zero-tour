@@ -55,9 +55,9 @@ export type NavWorkspace = {
       linked venue (timezone rule, spec § Timezone rule). */
   timezone?: string;
   /** The caller's role in this workspace (`$lib/workspace-role`): a `guest`
-      is here through a bolo or a project only; `finance` is external books/fiscal
-      administration. Absent reads as able. */
-  my_role?: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance' | null;
+      is an external collaborator (bolo, project, or workspace facets like books/audience).
+      Absent reads as able. */
+  my_role?: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | null;
   /** The caller's access package here (Mínim, Equip, Técnica, Coordinació, Direcció), when one was granted. */
   my_preset?: string | null;
   /** ADR-151 — «lo mío / todo» here (`mine` | `all`); null = the package's default (`$lib/view-scope`). */

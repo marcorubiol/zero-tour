@@ -9,10 +9,11 @@ import { pgErrorResponse } from '$lib/server/errors';
 import { jsonNoStore } from '$lib/server/http';
 
 const UUID = v.pipe(v.string(), v.uuid());
-const InviteRole = v.picklist(['admin', 'member', 'viewer', 'guest', 'finance']);
-const PatchRole = v.picklist(['owner', 'admin', 'member', 'viewer', 'guest', 'finance']);
+const InviteRole = v.picklist(['admin', 'member', 'viewer', 'guest']);
+const PatchRole = v.picklist(['owner', 'admin', 'member', 'viewer', 'guest']);
 /** Paquete de acceso en el proyecto (ADR-100 §6, ADR-351 P5); sin él, la RPC da Mínim. */
 const Preset = v.picklist(['minim', 'equip', 'tecnica', 'coordinacio', 'direccio']);
+const WorkspaceFacets = v.record(v.picklist(['diners', 'audience']), v.picklist(['view', 'edit']));
 const InviteBody = v.object({
   email: v.pipe(v.string(), v.trim(), v.email(), v.maxLength(320)),
   role: InviteRole,
@@ -21,6 +22,8 @@ const InviteBody = v.object({
     v.nullable(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(64))),
   ),
   project_preset: v.optional(v.nullable(Preset)),
+  /** ADR-351: facetas de espacio concedidas al aceptar (`diners`, `audience`). */
+  workspace_facets: v.optional(v.nullable(WorkspaceFacets)),
   /** ADR-107: invited from this dossier's file; acceptance links it. */
   person_id: v.optional(v.nullable(UUID)),
 });
@@ -39,7 +42,7 @@ interface AccessRow {
   user_id: string | null;
   email: string;
   display_name: string;
-  role: 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
+  role: 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
   project_id: string | null;
   project_name: string | null;
   project_role_code: string | null;
@@ -151,6 +154,10 @@ export const POST: RequestHandler = async ({ request, params, platform, locals, 
             p_project_role_code: parsed.output.project_role_code ?? null,
             p_expires_days: 7,
             p_project_preset: parsed.output.project_id ? (parsed.output.project_preset ?? null) : null,
+            p_workspace_facets:
+              parsed.output.workspace_facets && Object.keys(parsed.output.workspace_facets).length > 0
+                ? parsed.output.workspace_facets
+                : null,
           },
         );
     const invitation = data[0];

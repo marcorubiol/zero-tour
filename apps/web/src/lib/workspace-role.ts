@@ -18,7 +18,7 @@
 
 import type { NavWorkspace } from './nav';
 
-export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
+export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
 
 /** Roles that read and write the space's own directories: tasks, availability (ADR-104). */
 const INTERNAL: ReadonlySet<string> = new Set(['owner', 'admin', 'member', 'viewer']);
@@ -27,19 +27,9 @@ const WRITERS: ReadonlySet<string> = new Set(['owner', 'admin', 'member']);
 
 type WithRole = Pick<NavWorkspace, 'my_role'>;
 
-/** A guest of this space: here through a bolo (or a project) only. */
+/** A guest of this space: external collaborator (bolo, project, or workspace facets like books/audience). */
 export function isGuestIn(w: WithRole | null | undefined): boolean {
   return w?.my_role === 'guest';
-}
-
-/** External administration / gestoría (ADR-351 P2): books + issuer fiscal only. */
-export function isFinanceIn(w: WithRole | null | undefined): boolean {
-  return w?.my_role === 'finance';
-}
-
-/** External collaborator of this space (guest or external finance). */
-export function isExternalIn(w: WithRole | null | undefined): boolean {
-  return w?.my_role === 'guest' || w?.my_role === 'finance';
 }
 
 /** Shared workspace governance (ADR-351 P1): only owners promote/demote co-owners. */
@@ -79,7 +69,7 @@ export function spaceWriteWorkspaces<T extends WithRole>(workspaces: readonly T[
  * company's, where there is nothing they can change.
  */
 export function homeWorkspace<T extends WithRole>(workspaces: readonly T[]): T | undefined {
-  return workspaces.find((w) => !isExternalIn(w)) ?? workspaces.find((w) => !isGuestIn(w)) ?? workspaces[0];
+  return workspaces.find((w) => !isGuestIn(w)) ?? workspaces[0];
 }
 
 /** LocalStorage key for the last company space worked in (used by the shell and Office Settings link). */
@@ -99,7 +89,7 @@ export function settingsWorkspace<T extends WithRole & { id: string; kind: 'pers
   lastTeamId: string | null,
   companies: ReadonlySet<string> = new Set(),
 ): T | undefined {
-  const mine = workspaces.filter((w) => !isExternalIn(w));
+  const mine = workspaces.filter((w) => !isGuestIn(w));
   if (inScope.length === 1 && mine.includes(inScope[0])) return inScope[0];
   const teams = mine.filter((w) => w.kind === 'team' || companies.has(w.id));
   return teams.find((w) => w.id === lastTeamId) ?? teams[0] ?? homeWorkspace(workspaces);
@@ -115,7 +105,7 @@ export function settingsSectionsFor<S extends string>(
   all: readonly S[],
   personal: readonly S[],
 ): S[] {
-  return isExternalIn(w) ? all.filter((s) => personal.includes(s)) : [...all];
+  return isGuestIn(w) ? all.filter((s) => personal.includes(s)) : [...all];
 }
 
 /** The caller's own workspace memberships, as `membership` gives them (RLS: own rows). */

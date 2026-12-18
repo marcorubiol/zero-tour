@@ -14,7 +14,6 @@
   import Textarea from './Textarea.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
-  import Segmented from '$lib/components/Segmented.svelte';
   import ShowBanner from '$lib/components/ShowBanner.svelte';
   import { addToast } from '$lib/components/Toast.svelte';
   import AccentSwatchPicker from '$lib/components/create/AccentSwatchPicker.svelte';
@@ -34,7 +33,6 @@
   const locale = appLocale();
 
   let name = $state('');
-  let kind = $state<'personal' | 'team'>('team');
   let accent = $state<string | null>(null); // null = auto (hash of slug)
   let city = $state('');
   let description = $state('');
@@ -46,7 +44,6 @@
   $effect(() => {
     if (open && !wasOpen && workspace) {
       name = workspace.name ?? '';
-      kind = workspace.kind ?? 'team';
       accent = workspace.accent ?? null;
       city = workspace.city ?? '';
       description = workspace.description ?? '';
@@ -81,9 +78,6 @@
         body,
       );
       if (!res?.workspace) throw new Error('Empty response');
-      if (kind !== workspace.kind) {
-        await mutateJSON('PATCH', `/api/workspaces/${workspace.id}/kind`, { kind });
-      }
       return res.workspace;
     },
     onSuccess: async () => {
@@ -198,7 +192,6 @@
     open &&
       workspace !== null &&
       (name.trim() !== (workspace.name ?? '').trim() ||
-        kind !== workspace.kind ||
         city.trim() !== (workspace.city ?? '').trim() ||
         description.trim() !== (workspace.description ?? '').trim() ||
         accent !== (workspace.accent ?? null) ||
@@ -232,23 +225,6 @@
       autocomplete="off"
       disabled={$save.isPending}
     />
-
-    <div class="ews__kind">
-      <div class="ews__kind-head">
-        <span class="ews__kind-label">{t('settings.ws_kind_label', locale)}</span>
-        <Segmented
-          ariaLabel={t('settings.ws_kind_label', locale)}
-          value={kind}
-          disabled={$save.isPending}
-          options={[
-            { value: 'team' as const, label: t('settings.ws_kind_team', locale) },
-            { value: 'personal' as const, label: t('settings.ws_kind_personal', locale) },
-          ]}
-          onchange={(next) => (kind = next)}
-        />
-      </div>
-      <p class="ews__kind-hint">{t('settings.ws_kind_hint', locale)}</p>
-    </div>
 
     <Input
       label={t('workspace.home_base', locale)}
@@ -323,28 +299,6 @@
       border-radius: var(--radius-l);
       overflow: hidden;
       border: var(--line-hairline) solid var(--border-color-light);
-    }
-    .ews__kind {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2xs);
-    }
-    .ews__kind-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-s);
-    }
-    .ews__kind-label {
-      font-size: var(--text-s);
-      font-weight: 500;
-      color: var(--text-color);
-    }
-    .ews__kind-hint {
-      margin: 0;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
     }
     .ews__stage :global(.show-banner--card) {
       min-block-size: 5rem;

@@ -7076,6 +7076,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "workspace_circle_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_profile"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "workspace_circle_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
@@ -7108,11 +7115,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "workspace_circle_member_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "user_profile"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "workspace_circle_member_circle_fk"
             columns: ["circle_id", "workspace_id"]
             isOneToOne: false
             referencedRelation: "workspace_circle"
             referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_circle_member_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profile"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -7224,6 +7245,7 @@ export type Database = {
           revoked_at: string | null
           role: Database["public"]["Enums"]["membership_role"]
           token_hash: string
+          workspace_facets: Json | null
           workspace_id: string
         }
         Insert: {
@@ -7243,6 +7265,7 @@ export type Database = {
           revoked_at?: string | null
           role: Database["public"]["Enums"]["membership_role"]
           token_hash: string
+          workspace_facets?: Json | null
           workspace_id: string
         }
         Update: {
@@ -7262,6 +7285,7 @@ export type Database = {
           revoked_at?: string | null
           role?: Database["public"]["Enums"]["membership_role"]
           token_hash?: string
+          workspace_facets?: Json | null
           workspace_id?: string
         }
         Relationships: [
@@ -8091,6 +8115,10 @@ export type Database = {
       }
       can_manage_mail_account: {
         Args: { p_account_id: string }
+        Returns: boolean
+      }
+      can_manage_workspace_finance: {
+        Args: { p_workspace_id: string }
         Returns: boolean
       }
       can_read_workspace_money: {
@@ -9496,6 +9524,7 @@ export type Database = {
           p_project_preset?: string
           p_project_role_code?: string
           p_role?: Database["public"]["Enums"]["membership_role"]
+          p_workspace_facets?: Json
           p_workspace_id: string
         }
         Returns: {
@@ -10133,6 +10162,14 @@ export type Database = {
       list_workspace_member_overview: {
         Args: { p_workspace_id: string }
         Returns: Json
+      }
+      list_workspace_members: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          display_name: string
+          role: Database["public"]["Enums"]["membership_role"]
+          user_id: string
+        }[]
       }
       list_workspace_rooms: {
         Args: { p_project_ids?: string[]; p_workspace_ids?: string[] }
@@ -11841,57 +11878,6 @@ export type Database = {
       set_workspace_issuer_fiscal: {
         Args: { p_fiscal_identity_id: string; p_workspace_id: string }
         Returns: undefined
-      }
-      set_workspace_kind: {
-        Args: {
-          p_kind: Database["public"]["Enums"]["workspace_kind"]
-          p_workspace_id: string
-        }
-        Returns: {
-          accent: string | null
-          account_id: string
-          alias: string | null
-          card_display_prefs: Json | null
-          city: string | null
-          country: string | null
-          created_at: string
-          custom_fields: Json
-          deleted_at: string | null
-          description: string | null
-          domain: Database["public"]["Enums"]["workspace_domain"] | null
-          fiscal_identity_id: string | null
-          id: string
-          invitation_daily_cap: number
-          invitation_reviewed_at: string | null
-          invitation_reviewed_by: string | null
-          kind: Database["public"]["Enums"]["workspace_kind"]
-          lenses_off: string[]
-          logo_url: string | null
-          mail_signature: string | null
-          mailout_daily_cap: number
-          mailout_reviewed_at: string | null
-          mailout_reviewed_by: string | null
-          mailout_simulator_only: boolean
-          mark_url: string | null
-          name: string
-          new_conversations_private: boolean
-          phone: string | null
-          previous_slugs: string[]
-          privacy_url: string | null
-          season_start_month: number
-          settings: Json
-          slug: string
-          timezone: string
-          trade: string
-          updated_at: string
-          website: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "workspace"
-          isOneToOne: true
-          isSetofReturn: false
-        }
       }
       set_workspace_person_face: {
         Args: {
