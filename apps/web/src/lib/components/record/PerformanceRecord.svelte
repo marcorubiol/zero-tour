@@ -1355,11 +1355,29 @@
   /** In the ficha the blue proposal already asks for the stay: «Por preparar» does not ask twice (ADR-319). */
   let prepLines = $derived(staySuggest ? passLines.filter((l) => l.id !== 'no_hotel') : passLines);
 
+  /* THE DAY IS ONE THREAD (Marco, 18-12-2026): the trips of other days hang
+     on the day's own line, the one that brings you before its hours and the
+     one that takes you home after the night, and the stay Zerø Tour proposes is
+     the night's stop. They were a blue block over the day and a grey box
+     under it. */
+  type AsideStop = ExtraStop & { trip: RoadsheetTrip; day: string };
   let dayExtras = $derived<ExtraStop[]>([
+    ...asideTrips.map(
+      ({ trip, day }): AsideStop => ({
+        key: `trip:${trip.id}`,
+        kind: trip.travel_direction === 'return' ? 'back' : 'out',
+        at: null,
+        label: dayParts(day, LOCALE_TAG[locale]).short,
+        trip,
+        day,
+      }),
+    ),
     // The show without an hour: a stop with a dash (the running order drops
     // it once a row is the show).
     { key: 'show', kind: 'show', at: null },
-    ...((dayStays.length > 0 || stayDraftOpen) && perf?.project ? [{ key: 'night', kind: 'night' as const, at: null }] : []),
+    ...((dayStays.length > 0 || stayDraftOpen || staySuggest) && perf?.project
+      ? [{ key: 'night', kind: 'night' as const, at: null, proposed: staySuggest }]
+      : []),
   ]);
 
   // What hangs on the stops: the address and the load access on the arrival,
@@ -2143,16 +2161,6 @@
       {@const hasTopBookend = started && canBindTrips && !hasBoloOutbound}
       {@const hasBottomBookend = started && (stayAddQuiet || (canBindTrips && !hasBoloReturn))}
       <div class="perf__day" id="running-order" data-slot="day">
-        {#if staySuggest}
-          <Proposal
-            what={t('ficha.stay_suggest', locale)}
-            {locale}
-            tone="paper"
-            shape="block"
-            data-testid="perf-stay-suggest"
-            onclick={openStayDraft}
-          />
-        {/if}
         <RunningOrder
           target="performance"
           id={perf!.id}
@@ -2172,7 +2180,7 @@
           onstart={(at) => (orderStart = at)}
           onstarts={(ats) => (orderStarts = ats)}
           extra={dayStop}
-          hangs={{ address: dayAddress ? addressHang : undefined, contact: dayContact ? contactHang : undefined }}
+          hangs={{ address: dayAddress ? addressHang : undefined, contact: dayContact ? contactHang : undefined, venue: venueHang }}
           bookendTop={hasTopBookend ? fichaBookendTop : undefined}
           bookendBottom={hasBottomBookend ? fichaBookendBottom : undefined}
         />
@@ -2199,10 +2207,38 @@
     {#snippet dayStop(stop: ExtraStop)}
       {#if stop.kind === 'show'}
         <span class="hours__w perf__stop-show">{t('desk.anchor_show', locale)}</span>
+      {:else if stop.kind === 'night' && staySuggest}
+        {@const city = perf!.venue?.city ?? perf!.city}
+        <!-- A proposal (ADR-326): the whole stop is the button, the line draws its mark. -->
+        <button
+          type="button"
+          class="perf__stop-suggest"
+          aria-label={t('proposal.aria', locale, { what: t('ficha.stay_suggest', locale) })}
+          data-testid="perf-stay-suggest"
+          onclick={openStayDraft}
+        >
+          <span class="hours__w">{city ? t('ficha.stay_suggest_in', locale, { city }) : t('pass.stop_hotel', locale)}</span>
+          <span class="hours__n">{t('ficha.stay_suggest_why', locale)}</span>
+        </button>
       {:else if stop.kind === 'night'}
         {#if dayStays.length === 0}<span class="hours__w">{t('pass.stop_hotel', locale)}</span>{/if}
         {#if perf!.project && tab === 'hoja'}
           {@render stayEditor(true)}
+        {/if}
+      {:else if stop.kind === 'out' || stop.kind === 'back'}
+        {@const aside = stop as AsideStop}
+        {@const line = tripLine(aside.trip, aside.day)}
+        <span class="perf__stop-ico">{@render tripArrow(stop.kind === 'back')}</span>
+        <a class="hours__w perf__stop-trip" href={`/app/planner?peek=date/${aside.trip.id}`} data-testid="perf-other-trip"
+          ><strong>{line.dir}</strong>{#if line.detail}{' · '}{line.detail}{/if}</a
+        >
+        {#if aside.trip.link_source === 'suggested'}
+          {#if canBindTrips}
+            <Proposal what={t('trip.bolo_confirm', locale)} {locale} data-testid="perf-trip-bind"
+              disabled={$bindTripMutation.isPending} onclick={() => $bindTripMutation.mutate(aside.trip.id)} />
+          {:else}
+            <span class="hours__n">{t('pass.trip_suggested', locale)}</span>
+          {/if}
         {/if}
       {:else}
         {@const trip = stop as TripStop}
@@ -2436,47 +2472,6 @@
     {/snippet}
 
     {#snippet panelHoja()}
-      {@const hasVenueDetails = Boolean(
-        perf!.venue?.address ||
-        perf!.venue?.capacity ||
-        venueCallRow ||
-        hasJsonContent(perf!.logistics) ||
-        hasJsonContent(perf!.hospitality) ||
-        hasJsonContent(perf!.technical) ||
-        perf!.outdoor,
-      )}
-      {@render tripRows()}
-      {#if canEdit || hasVenueDetails}
-      <details class="perf__room" id="venue">
-        <summary>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 3.5h8M5.5 8q2 1.4 4.8 1.6m3.4 0q2.8-.2 4.8-1.6M4 12q2.8 2 6.3 2.2m3.4 0Q17.2 14 20 12M2 16q3.7 2.6 8.3 2.9m3.4 0q4.6-.3 8.3-2.9" />
-          </svg>
-          <span class="perf__room-title">
-            <strong>{heroVenue || t('ficha.venue_title', locale)}</strong>
-            <span>{[perf!.venue?.address, placeLine].filter(Boolean).join(' · ')}</span>
-          </span>
-          <svg class="perf__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-        </summary>
-        <div class="perf__room-content">
-          <FichaVenue
-            venue={perf!.venue}
-            logistics={perf!.logistics}
-            hospitality={perf!.hospitality}
-            technical={perf!.technical}
-            {canEdit}
-            saveJson={canEdit ? saveJson : null}
-            onChangeVenue={canEdit ? openVenueDialog : null}
-            {locale}
-          />
-          <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
-          <div class="perf__sheet-sun">
-            {@render outdoorToggle()}
-            {@render sunBlock()}
-          </div>
-        </div>
-      </details>
-      {/if}
       {#if canEdit && !hasTeam && !perf!.commitments?.length}
         <button
           type="button"
@@ -2874,6 +2869,49 @@
       </span>
     {/snippet}
 
+    <!-- THE VENUE HANGS ON THE SHOW (Marco, 18-12-2026: the day is one thread):
+         one quiet line under its stop that opens the room's details. It was a
+         grey card of its own under the day. Mounted only while the sheet is
+         the visible tab, as its panel was. -->
+    {#snippet venueHang()}
+      {@const hasVenueDetails = Boolean(
+        perf!.venue?.address ||
+        perf!.venue?.capacity ||
+        venueCallRow ||
+        hasJsonContent(perf!.logistics) ||
+        hasJsonContent(perf!.hospitality) ||
+        hasJsonContent(perf!.technical) ||
+        perf!.outdoor,
+      )}
+      {#if tab === 'hoja' && (canEdit || hasVenueDetails)}
+        <details class="perf__room" id="venue">
+          <summary>
+            <span class="perf__room-title"
+              ><strong>{heroVenue || t('ficha.venue_title', locale)}</strong>{#if placeLine}{' · '}{placeLine}{/if}</span
+            >
+            <svg class="perf__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </summary>
+          <div class="perf__room-content">
+            <FichaVenue
+              venue={perf!.venue}
+              logistics={perf!.logistics}
+              hospitality={perf!.hospitality}
+              technical={perf!.technical}
+              {canEdit}
+              saveJson={canEdit ? saveJson : null}
+              onChangeVenue={canEdit ? openVenueDialog : null}
+              {locale}
+            />
+            <PerfPromoter performanceId={perf!.id} workspaceId={perf!.workspace_id} {canEdit} {locale} />
+            <div class="perf__sheet-sun">
+              {@render outdoorToggle()}
+              {@render sunBlock()}
+            </div>
+          </div>
+        </details>
+      {/if}
+    {/snippet}
+
     {#snippet addressHang()}
       <span class="hours__n">{#if logistics.load_access}<span class="visually-hidden">{t('pass.act_load', locale)} </span>{/if}{dayAddress}</span>
       {#if dayMap}
@@ -3248,6 +3286,46 @@
     .perf__stop-link {
       color: var(--text-muted);
     }
+    /* A trip of another day, on the day's line: its arrow where the dot
+       would be, its day in the hour's column. */
+    .perf__stop-ico {
+      position: absolute;
+      inset-inline-start: -0.125rem;
+      inset-block-start: 0.2rem;
+      display: flex;
+      color: var(--text-muted);
+      background: var(--bg);
+    }
+    .perf__stop-suggest {
+      appearance: none;
+      display: grid;
+      gap: var(--line-hairline);
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .perf__stop-suggest .hours__w {
+      color: var(--suggest-ink);
+    }
+    .perf__stop-suggest .hours__n {
+      color: color-mix(in oklab, var(--suggest-ink) 72%, transparent);
+    }
+    .perf__stop-trip {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .perf__stop-trip strong {
+      color: var(--heading-color);
+      font-weight: 600;
+    }
+    @media (hover: hover) {
+      .perf__stop-trip:hover {
+        color: var(--heading-color);
+      }
+    }
 
     /* P3: the day's trips, one group each, above the running order. */
     .perf__trips {
@@ -3348,7 +3426,7 @@
       padding-inline: var(--space-m);
       white-space: normal;
     }
-    .perf__share svg, .perf__room svg {
+    .perf__share svg {
       flex: none;
       inline-size: 1em;
       block-size: 1em;
@@ -3359,7 +3437,8 @@
     .perf :global(.ro__label::first-letter) {
       text-transform: uppercase;
     }
-    .perf :global(.hours__line) {
+    .perf :global(.hours__line),
+    .perf :global(.ro__xline) {
       min-block-size: var(--control-size-m);
     }
     .perf :global(.ro__bookend--bottom) {
@@ -3389,48 +3468,52 @@
       margin: 0;
       padding: 0 var(--space-m) var(--space-m);
     }
-    .perf__attn, .perf__room, .perf__team-chat {
+    .perf__attn, .perf__team-chat {
       border-radius: var(--radius-l);
       background: var(--bg-light);
       padding: var(--space-s) var(--space-m);
       font-size: var(--text-s);
       min-inline-size: 0;
     }
-    .perf__room summary, .perf__attn, .perf__attn-head,
+    .perf__attn, .perf__attn-head,
     .perf__attn-text, .perf__attn-chips {
       display: flex;
       align-items: center;
       gap: var(--space-s);
     }
+    /* The room, a line hung on the show's stop that opens its details. */
+    .perf__room {
+      min-inline-size: 0;
+      font-size: var(--text-s);
+    }
     .perf__room summary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      max-inline-size: 100%;
       cursor: pointer;
       list-style: none;
-      min-block-size: var(--piece-control);
+      color: var(--text-muted);
     }
     .perf__room summary::-webkit-details-marker {
       display: none;
     }
     .perf__room-title {
-      display: grid;
-      gap: var(--space-2xs);
       min-inline-size: 0;
       overflow-wrap: anywhere;
+    }
+    .perf__room-title strong {
+      font-weight: 500;
+      color: var(--text-color);
     }
     .perf__room-content .perf__sheet-sun {
       margin-block-start: var(--space-xs);
     }
-    .perf__room-title span {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-    .perf__room svg {
-      inline-size: var(--control-size-s);
-      block-size: var(--control-size-s);
-      padding: var(--space-xs);
-      color: var(--text-muted);
-    }
     .perf__chevron {
-      margin-inline-start: auto;
+      flex: none;
+      inline-size: 1em;
+      block-size: 1em;
+      transition: rotate var(--transition);
     }
     .perf__room[open] .perf__chevron {
       rotate: 90deg;
@@ -3438,7 +3521,7 @@
     .perf__room-content {
       display: grid;
       gap: var(--space-s);
-      padding-block: var(--space-m) var(--space-xs);
+      padding-block: var(--space-s) var(--space-xs);
     }
     .perf__attn {
       min-block-size: calc(var(--piece-control) + 2 * var(--space-s));

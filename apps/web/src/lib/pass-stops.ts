@@ -14,23 +14,36 @@
  * - HANGS: the address and the load access go to the arrival (the trip's,
  *   else the load-in, else the show), the venue's contact to the load-in
  *   (else the show).
- * - THE TEMPLATE: «Rellenar el día» writes load-in, soundcheck and load-out
- *   around the show's hour, only when the person presses it, with hours they
- *   can change first (answer 1 of 18-11, an exception to ADR-090's «never a
- *   placeholder five»).
+ * - THE TEMPLATE: load-in, soundcheck and load-out around the show's hour,
+ *   proposed at their hours on the line and written only when the person
+ *   taps them (answer 1 of 18-11, an exception to ADR-090's «never a
+ *   placeholder five»; on the line since 18-12).
  *
  * Pure: no clock, no network. The screen says the words.
  */
 
-import { instantToWallClock, wallClockToInstant } from './datetime';
+import { wallClockToInstant } from './datetime';
 import type { ScheduleSlotInput } from './schedule-slot';
 
-/** A stop the page adds: never written, never dragged. */
+/**
+ * A stop the page adds: never written, never dragged.
+ *
+ * THE DAY IS ONE THREAD (Marco, 18-12-2026): what leads to the day and what
+ * follows it hang on the same line as its hours. `out` is a trip of another
+ * day that brings you here, `back` the one that takes you home, and `offer`
+ * a moment Zerø Tour proposes at its hour, drawn as a proposal until a tap
+ * writes it.
+ */
 export interface ExtraStop {
   key: string;
   /** Its instant; null draws a dash (the show without an hour, the night). */
   at: string | null;
-  kind: 'depart' | 'arrive' | 'show' | 'night';
+  kind: 'depart' | 'arrive' | 'show' | 'night' | 'offer' | 'out' | 'back';
+  /** What its hour column says when it is not an hour: a trip's day («vie 4 dic»). */
+  label?: string | null;
+  /** Zerø Tour proposes it and nobody wrote it yet (the night without a stay):
+      the line draws it as a proposal, as it draws an `offer`. */
+  proposed?: boolean;
 }
 
 export type StopItem<E extends ExtraStop = ExtraStop> =
@@ -47,8 +60,10 @@ const ms = (iso: string) => new Date(iso).getTime();
  *
  * A timed extra goes before the first row that is later than it, so it never
  * reorders the rows. The show without an hour goes before the first row that
- * closes the day (load-out, wrap, curfew), else at the end. The night is
- * always last. Extras keep their given order among themselves when they tie.
+ * closes the day (load-out, wrap, curfew), else at the end. The night closes
+ * the day; a trip of another day stands outside it: `out` before everything,
+ * `back` after the night. Extras keep their given order among themselves
+ * when they tie.
  */
 export function weaveStops<E extends ExtraStop>(
   rows: ReadonlyArray<Pick<ScheduleSlotInput, 'kind' | 'at'>>,
@@ -57,6 +72,8 @@ export function weaveStops<E extends ExtraStop>(
   const before = new Map<number, E[]>();
   const tail: E[] = [];
   const night: E[] = [];
+  const out: StopItem<E>[] = [];
+  const back: E[] = [];
   const put = (i: number, e: E) => {
     const list = before.get(i) ?? [];
     list.push(e);
@@ -64,8 +81,12 @@ export function weaveStops<E extends ExtraStop>(
   };
 
   for (const e of extras) {
-    if (e.kind === 'night') {
-      night.push(e);
+    if (e.kind === 'night' || e.kind === 'back') {
+      (e.kind === 'night' ? night : back).push(e);
+      continue;
+    }
+    if (e.kind === 'out') {
+      out.push({ type: 'extra', stop: e });
       continue;
     }
     let i = -1;
@@ -84,13 +105,12 @@ export function weaveStops<E extends ExtraStop>(
   const byTime = (a: E, b: E) => key(a) - key(b);
   for (const list of before.values()) list.sort(byTime);
   tail.sort(byTime);
-  const out: StopItem<E>[] = [];
   rows.forEach((_, index) => {
     for (const stop of before.get(index) ?? []) out.push({ type: 'extra', stop });
     out.push({ type: 'row', index });
   });
   for (const stop of tail) out.push({ type: 'extra', stop });
-  for (const stop of night) out.push({ type: 'extra', stop });
+  for (const stop of [...night, ...back]) out.push({ type: 'extra', stop });
   return out;
 }
 
@@ -103,16 +123,18 @@ export type HangAt = 'arrive' | 'load_in' | 'start' | 'show';
  * - The address (and the load access): the arrival when a trip lands there,
  *   else the load-in, else the show (its row, or its dashed stop).
  * - The contact: the load-in (who opens the door), else the show.
+ * - The venue itself: the show, always (it is where the show happens).
  */
 export function hangPlaces(
   kinds: ReadonlyArray<string | null>,
   hasArrival: boolean,
-): { address: HangAt; contact: HangAt } {
+): { address: HangAt; contact: HangAt; venue: HangAt } {
   const has = (k: string) => kinds.includes(k);
   const show: HangAt = has('start') ? 'start' : 'show';
   return {
     address: hasArrival ? 'arrive' : has('load_in') ? 'load_in' : show,
     contact: has('load_in') ? 'load_in' : show,
+    venue: show,
   };
 }
 
@@ -140,33 +162,6 @@ export function templateFor(kinds: ReadonlyArray<string | null>): TemplateMoment
 /** The proposed instant of a template moment: the show's start plus its offset. */
 export function templateAt(startIso: string, m: TemplateMoment): string {
   return new Date(ms(startIso) + m.offset * 60_000).toISOString();
-}
-
-/**
- * The instant of a template moment once its clock is (re)typed: the instant
- * at that wall clock nearest to the proposed one. A show at 1h lands its
- * load-in the evening before, and an hour left as proposed stays exactly
- * that instant, never moved to another day.
- */
-export function templateClockAt(
-  proposedIso: string,
-  clock: { h: number; m: number },
-  tz: string,
-): string | null {
-  const day = instantToWallClock(proposedIso, tz).slice(0, 10);
-  const shift = (d: string, n: number) => {
-    const x = new Date(`${d}T12:00:00Z`);
-    x.setUTCDate(x.getUTCDate() + n);
-    return x.toISOString().slice(0, 10);
-  };
-  const hm = `${String(clock.h).padStart(2, '0')}:${String(clock.m).padStart(2, '0')}`;
-  const target = ms(proposedIso);
-  let best: string | null = null;
-  for (const n of [-1, 0, 1]) {
-    const at = wallClockToInstant(`${shift(day, n)}T${hm}`, tz);
-    if (at !== null && (best === null || Math.abs(ms(at) - target) < Math.abs(ms(best) - target))) best = at;
-  }
-  return best;
 }
 
 /**

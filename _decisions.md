@@ -11507,3 +11507,17 @@ sin el gate de la operación.
 - **Tipo de espacio automático:** se elimina el selector manual de `kind`, `/api/workspaces/[id]/kind`, las etiquetas `Personal` redundantes y `public.set_workspace_kind`; `create_workspace` crea espacios `team` y el trigger `workspace_promote_kind_on_team_member` (`20261218050000_auto_workspace_kind.sql`) promueve `personal → team` al entrar un segundo miembro interno.
 - **Salas, círculos y Planificador:** `list_workspace_rooms` y `create_workspace_circle` excluyen espacios `personal`; `list_workspace_members` + `GET /api/workspaces/[id]/members` permite a cualquier miembro interno elegir participantes al crear o editar un círculo; `TeamRoomsList` muestra extracto del último mensaje; Planificador marca `cross_workspace` como no editable; y se añade `settings.facets_preset_tecnica` en los 4 idiomas.
 
+
+## [2026-12-18] ADR-352 · El día es un solo hilo: lo que Zerø Tour propone va en su hora (enmienda ADR-213 § 3, ADR-260 § 2 y la colocación de ADR-326)
+
+**Contexto.** Marco abrió la ficha de una función como si fuera la primera vez (Chalon-sur-Saône, pestaña Hoja de ruta). La hoja se leía pobre y repartida: un aviso azul de alojamiento arriba, la franja «Rellenar el día» con su formulario, la escaleta con una sola fila, los viajes de otros días en una lista aparte y la sala en una tarjeta gris debajo. Cinco piezas para un mismo día.
+
+**Decisión** (Marco, 18-12, entre tres propuestas: «construye la del día como un solo hilo»).
+1. **Un hilo, de la ida a la vuelta.** Los viajes de la función que caen en otro día abren y cierran la línea: en la columna de la hora llevan su fecha, y enlazan a la ficha del viaje. Los viajes del mismo día siguen siendo grupos con nombre y caras (ADR-260 § 2, sin cambio).
+2. **Lo propuesto va en su hora, en azul.** Montaje, prueba y desmontaje que falten (plantilla de ADR-213 § 3, mismas horas fijas) son paradas propuestas dentro de la línea, con la marca del sistema en el sitio del punto y raíl discontinuo. Tocar una escribe esa; la propuesta de la cabecera, que enseña las horas, escribe las que queden. Sigue sin escribirse nada hasta el toque.
+3. **Sin formulario previo ni «ahora no».** Se retira el formulario que dejaba cambiar las horas antes de rellenar y su descarte. Una hora se cambia después, en su fila, como cualquier otra. Una propuesta que no se quiere se deja sin tocar.
+4. **El alojamiento es la parada de la noche.** Si se duerme fuera y no hay ninguno apuntado, la noche sale propuesta en la línea («Alojamiento en {ciudad}») y abre el borrador. Desaparece el aviso azul de arriba.
+5. **La sala cuelga de la función.** Nombre y ciudad en una línea bajo la parada de la función, que se despliega con accesos, promotor y aire libre. Desaparece la tarjeta gris.
+6. **«Añadir hora» va antes de la vuelta**, no después del último viaje.
+
+**Datos y reversión.** Solo interfaz: sin migración, sin cambio en lo que guarda la caché del dispositivo. Se retiran `pass.fill`, `pass.fill_body` y `pass.fill_not_now`; entran `ficha.stay_suggest_in` y `ficha.stay_suggest_why` en los cuatro idiomas. Para revertir, deshacer el commit.

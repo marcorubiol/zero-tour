@@ -54,6 +54,7 @@
   import { isMeal } from '$lib/meal';
   import { LOCALES, type Locale, tHere, voiceHere } from '$lib/i18n';
   import Proposal from './Proposal.svelte';
+  import SystemMark from './SystemMark.svelte';
   import type { ScheduleSlotInput } from '$lib/schedule-slot';
   import type * as Y from 'yjs';
   import {
@@ -84,7 +85,6 @@
   import {
     fillDay,
     templateAt,
-    templateClockAt,
     templateFor,
     hangPlaces,
     weaveStops,
@@ -114,8 +114,9 @@
     /** `stops`: what an extra stop says (the page knows its words and links). */
     extra?: Snippet<[ExtraStop]>;
     /** `stops`: the page's facts, each hung under its stop (`hangPlaces`):
-        the address under the arrival, the contact under the load-in. */
-    hangs?: { address?: Snippet; contact?: Snippet };
+        the address under the arrival, the contact under the load-in, the
+        venue under the show. */
+    hangs?: { address?: Snippet; contact?: Snippet; venue?: Snippet };
     /** `stops`: the lid's word, when it is not the running order's. */
     title?: string | null;
     /** Called once the doc says the rows moved (the page refetches itself). */
@@ -713,8 +714,38 @@
   let hasStart = $derived(order.some((s) => s.kind === 'start'));
   /** The show's dashed stop only while no row is the show. */
   let shown = $derived(extras.filter((e) => e.kind !== 'show' || !hasStart));
+  let canAsk = $derived(stops && canEdit && target === 'performance');
+
+  // «Rellenar el día» (ADR-213, an exception to ADR-090 by the person's
+  // touch only): the moments the day lacks, each PROPOSED AT ITS HOUR on the
+  // line (Marco, 18-12-2026: the day is one thread), in the proposal's blue.
+  // A tap on one writes that one; the bar's proposal writes them all. Once
+  // written it is a row like any other: its hour is changed there.
+  type Offer = { kind: string; at: string; clock: string; label: string };
+  let startSlot = $derived(order.find((s) => s.kind === 'start') ?? null);
+  let lastStartSlot = $derived(order.findLast((s) => s.kind === 'start') ?? startSlot);
+  let offers = $derived.by<Offer[]>(() => {
+    if (!canAsk || !startSlot || !lastStartSlot) return [];
+    return templateFor(order.map((s) => s.kind)).map((m) => {
+      // What comes after the show hangs from the last one of the day.
+      const at = templateAt((m.offset >= 0 ? lastStartSlot : startSlot).at, m);
+      return { kind: m.kind, at, clock: clockText(at, tz), label: kindWord(m.kind) };
+    });
+  });
+  let offerByKey = $derived(new Map(offers.map((o) => [`offer:${o.kind}`, o])));
+  function acceptOffer(only?: Offer) {
+    if (waiting || offers.length === 0) return;
+    write(fillDay(order, only ? [only] : offers, placeByTime));
+  }
+
   let items = $derived<StopItem[]>(
-    stops ? weaveStops(order, shown) : order.map((_, index) => ({ type: 'row' as const, index })),
+    stops
+      ? weaveStops(order, [...shown, ...offers.map((o): ExtraStop => ({ key: `offer:${o.kind}`, kind: 'offer', at: o.at }))])
+      : order.map((_, index) => ({ type: 'row' as const, index })),
+  );
+  /** The first trip home hung after the day: the day's own foot goes before it. */
+  let firstBackKey = $derived(
+    items.flatMap((it) => (it.type === 'extra' && it.stop.kind === 'back' ? [it.stop.key] : []))[0] ?? null,
   );
   /** Where each fact hangs, by the kinds the day has (`hangPlaces`). */
   let hangAt = $derived.by(() => {
@@ -725,6 +756,7 @@
       shown.some((e) => e.kind === 'arrive'),
     );
     for (const [what, at] of [
+      ['venue', places.venue],
       ['address', places.address],
       ['contact', places.contact],
     ] as const) {
@@ -754,7 +786,6 @@
   }
   /** No moment has an hour yet: the line is dotted and the card asks for one. */
   let noHours = $derived(stops && order.length === 0);
-  let canAsk = $derived(stops && canEdit && target === 'performance');
 
   // «Pon la hora de la función»: one hour, the show's, written as its row.
   /** The hour proposed on the card: written, so the button is always ready. */
@@ -774,79 +805,6 @@
       return;
     }
     if (write(placeByTime(order, { kind: 'start', label: null, at, ends_at: null, notes: null }))) sClock = SHOW_CLOCK;
-  }
-
-  // «Rellenar el día» (ADR-213, an exception to ADR-090 by the person's
-  // touch only): the moments the day lacks, each with its proposed hour,
-  // editable before anything is written.
-  let offer = $derived(canAsk && hasStart ? templateFor(order.map((s) => s.kind)) : []);
-  let fillOpen = $state(false);
-  let fillDismissed = $state(false);
-  let fillClocks = $state<Record<string, string>>({});
-  let fillBad = $state(false);
-  type GhostOffer = { kind: string; at: string; clock: string; label: string };
-  let startSlot = $derived(order.find((s) => s.kind === 'start') ?? null);
-  let lastStartSlot = $derived(order.findLast((s) => s.kind === 'start') ?? startSlot);
-  function anchorForTemplate(offset: number): ScheduleSlotInput | null {
-    return offset >= 0 ? lastStartSlot : startSlot;
-  }
-  let ghostOffers = $derived.by<GhostOffer[]>(() => {
-    if (!onFocus || !startSlot || offer.length === 0 || fillDismissed || fillOpen) return [];
-    return offer.map((m) => {
-      const anchor = anchorForTemplate(m.offset) ?? startSlot;
-      const at = templateAt(anchor.at, m);
-      return { kind: m.kind, at, clock: clockText(at, tz), label: kindWord(m.kind) };
-    });
-  });
-  let ghostBefore = $derived(
-    startSlot ? ghostOffers.filter((g) => Date.parse(g.at) < Date.parse(startSlot.at)) : [],
-  );
-  let ghostAfter = $derived(
-    lastStartSlot ? ghostOffers.filter((g) => Date.parse(g.at) >= Date.parse(lastStartSlot.at)) : [],
-  );
-  let firstNightKey = $derived(
-    items.find((it) => it.type === 'extra' && it.stop.kind === 'night')?.type === 'extra'
-      ? (items.find((it) => it.type === 'extra' && it.stop.kind === 'night') as { type: 'extra'; stop: ExtraStop }).stop.key
-      : null,
-  );
-  function acceptOffer() {
-    if (waiting || ghostOffers.length === 0) return;
-    write(
-      fillDay(
-        order,
-        ghostOffers.map((g) => ({ kind: g.kind, at: g.at })),
-        placeByTime,
-      ),
-    );
-  }
-  function openFill() {
-    if (!startSlot) return;
-    fillClocks = Object.fromEntries(
-      offer.map((m) => {
-        const anchor = anchorForTemplate(m.offset) ?? startSlot;
-        return [m.kind, clockText(templateAt(anchor.at, m), tz)];
-      }),
-    );
-    fillBad = false;
-    fillOpen = true;
-  }
-  function doFill(e: SubmitEvent) {
-    e.preventDefault();
-    if (waiting || !startSlot) return;
-    const moments: { kind: string; at: string }[] = [];
-    // By kind, not by place: another hand may have written one of them
-    // meanwhile, and the offer shrinks under the open form.
-    for (const m of offer) {
-      const anchor = anchorForTemplate(m.offset) ?? startSlot;
-      const clock = parseClock(fillClocks[m.kind] ?? '');
-      const at = clock ? templateClockAt(templateAt(anchor.at, m), clock, tz) : null;
-      if (!at) {
-        fillBad = true;
-        return;
-      }
-      moments.push({ kind: m.kind, at });
-    }
-    if (write(fillDay(order, moments, placeByTime))) fillOpen = false;
   }
 
 </script>
@@ -875,6 +833,101 @@
   {/if}
 {/snippet}
 
+<!-- The add form and the quiet «+ Añadir» of the foot: the last thing OF THE
+     DAY, so before the trip home when one hangs after it (`back`). -->
+{#snippet dayFoot(inList: boolean)}
+  {#if canEdit && (adding || !stops)}
+    <li class="hours__row hours__row--add">
+      <form class="hours__form" onsubmit={add}>
+        <span class="hours__at hours__at--edit">
+          <input
+            class="hours__in hours__in--clock"
+            aria-label={t('planner.ro_clock', locale)}
+            aria-invalid={aBad}
+            placeholder="20h30"
+            inputmode="numeric"
+            autocomplete="off"
+            bind:value={aClock}
+            onkeydown={onAddKey}
+            disabled={waiting}
+          />
+          {#if isToday}
+            <button
+              type="button"
+              class="hours__act hours__act--quiet"
+              onclick={() => {
+                aClock = clockText(new Date().toISOString(), tz);
+                aBad = false;
+              }}>{t('planner.ro_now', locale)}</button
+            >
+          {/if}
+        </span>
+        <span class="hours__body">
+          <input
+            class="hours__in hours__in--word"
+            aria-label={t('planner.ro_moment', locale)}
+            placeholder={t('planner.ro_moment_ph', locale)}
+            list={listId}
+            autocomplete="off"
+            bind:value={aWord}
+            onkeydown={onAddKey}
+            disabled={waiting}
+          />
+          {#if stops}
+            <span class="ro__kind-picks">
+              {#each offered as [k, w] (k)}
+                <button
+                  type="button"
+                  class="ro__kind-pick"
+                  class:ro__kind-pick--on={aWord.trim().toLowerCase() === w.toLowerCase()}
+                  disabled={waiting}
+                  onclick={() => (aWord = w)}
+                >{w}</button>
+              {/each}
+            </span>
+          {/if}
+          {#if aMeal}
+            <input
+              class="hours__in hours__in--notes"
+              aria-label={t('planner.ro_place', locale)}
+              placeholder={t('planner.ro_place_ph', locale)}
+              list={placesListId}
+              autocomplete="off"
+              maxlength="300"
+              bind:value={aPlace}
+              onkeydown={onAddKey}
+              disabled={waiting}
+              data-testid="ro-add-place"
+            />
+          {/if}
+        </span>
+        <span class="hours__acts">
+          <button
+            type="submit"
+            class="hours__act"
+            disabled={waiting || !aClock.trim() || !aWord.trim()}>{t('planner.ro_add', locale)}</button
+          >
+          {#if stops}
+            <button
+              type="button"
+              class="hours__act hours__act--quiet"
+              onclick={() => {
+                adding = false;
+                aBad = false;
+              }}
+              disabled={waiting}>{t('planner.ro_cancel', locale)}</button
+            >
+          {/if}
+        </span>
+      </form>
+    </li>
+  {:else if !canEdit && order.length === 0 && !$feed.isPending && !stops}
+    <li class="hours__row hours__row--empty">{t('planner.ro_empty', locale)}</li>
+  {/if}
+  {#if inList && canEdit && stops && !adding && addAtFoot}
+    <li class="hours__row ro__add-row">{@render quietAdd(true)}</li>
+  {/if}
+{/snippet}
 <!-- Empty and not yours to write: no lid (ADR-154). While it loads, or when
      the read fails, it is drawn, so an editor's lid does not jump in. -->
 {#if canEdit || order.length > 0 || $feed.isPending || $feed.isError || (stops && shown.length > 0)}
@@ -884,6 +937,16 @@
          line right under it (the drawing's «El día, parada a parada»). -->
     <div class="ro__bar">
       <h2 class="block-title block-title--s ro__label">{lidWord}</h2>
+      {#if offers.length > 1}
+        <Proposal
+          what={offers.map((o) => `${o.label} ${o.clock}`).join(', ')}
+          {locale}
+          class="ro__fill-all"
+          data-testid="ro-fill-all"
+          disabled={waiting}
+          onclick={() => acceptOffer()}>{offers.map((o) => o.clock).join(' · ')}</Proposal
+        >
+      {/if}
       {@render quietAdd()}
     </div>
   {:else if !stops}
@@ -941,65 +1004,6 @@
         </span>
         {#if sBad}<span class="hours__hint" role="status">{t('planner.ro_bad_clock', locale)}</span>{/if}
       </form>
-    {:else if offer.length > 0 && !fillDismissed}
-      <!-- «Rellenar el día»: proposed, never written until pressed. -->
-      {#if fillOpen}
-        {#if onFocus && canEdit && !adding}
-          <div class="ro__bar ro__bar--focus">
-            <span class="ro__kicker">{t('planner.ro_title', locale)}</span>
-            {@render quietAdd()}
-          </div>
-        {/if}
-        <form class="ro__ask" onsubmit={doFill} data-testid="ro-fill">
-          <p class="ro__ask-body">{t('pass.fill_body', locale)}</p>
-          <span class="ro__fill">
-            {#each offer as m (m.kind)}
-              <label class="ro__fill-one">
-                <span class="ro__fill-w">{kindWord(m.kind)}</span>
-                <input
-                  class="hours__in hours__in--clock"
-                  aria-invalid={fillBad}
-                  inputmode="numeric"
-                  autocomplete="off"
-                  bind:value={fillClocks[m.kind]}
-                  disabled={waiting}
-                />
-              </label>
-            {/each}
-          </span>
-          <span class="ro__ask-row">
-            <button type="submit" class="ro__ask-go" disabled={waiting}>{t('pass.fill', locale)}</button>
-            <button type="button" class="hours__act" onclick={() => (fillOpen = false)}>{t('planner.ro_cancel', locale)}</button>
-          </span>
-          {#if fillBad}<span class="hours__hint" role="status">{t('planner.ro_bad_clock', locale)}</span>{/if}
-        </form>
-      {:else if onFocus && ghostOffers.length > 0}
-        <div class="ro__bar ro__bar--focus">
-          <span class="ro__kicker">{t('planner.ro_title', locale)}</span>
-          <span class="ro__bar-acts">
-            <Proposal
-              what={ghostOffers.map((g) => `${g.label} ${g.clock}`).join(', ')}
-              {locale}
-              tone="focus"
-              data-testid="ro-fill-open"
-              disabled={waiting}
-              onclick={acceptOffer}>{ghostOffers.map((g) => g.clock).join(' · ')}</Proposal
-            >
-            {@render quietAdd()}
-          </span>
-        </div>
-      {:else}
-        <div class="ro__bar ro__bar--offer">
-          <span class="ro__offer">
-            <button type="button" class="ro__ask-go ro__ask-go--quiet" onclick={openFill} data-testid="ro-fill-open"
-              >{t('pass.fill', locale)}</button
-            >
-            <button type="button" class="ro__offer-no" onclick={() => (fillDismissed = true)}
-              >{t('pass.fill_not_now', locale)}</button
-            >
-          </span>
-        </div>
-      {/if}
     {:else if onFocus && stops && (order.length > 0 || shown.length > 0 || canEdit)}
       <div class="ro__bar ro__bar--focus">
         <span class="ro__kicker">{t('planner.ro_title', locale)}</span>
@@ -1010,32 +1014,32 @@
       <div class="ro__bookend ro__bookend--top">{@render bookendTop()}</div>
     {/if}
     <ol class="hours__list" bind:this={listEl}>
-      {#each ghostBefore as g (g.kind)}
-        <li class="hours__row ro__ghost" data-ghost={g.kind}>
-          <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-            <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
-            <span class="hours__body"><span class="hours__w">{g.label}</span></span>
-          </button>
-        </li>
-      {/each}
       {#each items as item, pos (item.type === 'row' ? (order[item.index]?.id ?? `row-${item.index}`) : `x-${item.stop.key}`)}
-        {#if item.type === 'extra' && item.stop.key === firstNightKey}
-          {#each ghostAfter as g (g.kind)}
-            <li class="hours__row ro__ghost" data-ghost={g.kind}>
-              <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-                <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
-                <span class="hours__body"><span class="hours__w">{g.label}</span></span>
+        {#if item.type === 'extra' && item.stop.key === firstBackKey}{@render dayFoot(true)}{/if}
+        {#if item.type === 'extra' && item.stop.kind === 'offer'}
+          {@const o = offerByKey.get(item.stop.key)}
+          {#if o}
+            <li class="hours__row ro__offer" data-offer={o.kind}>
+              <button
+                type="button"
+                class="hours__line"
+                aria-label={t('proposal.aria', locale, { what: `${o.label} ${o.clock}` })}
+                data-testid="ro-offer"
+                disabled={waiting}
+                onclick={() => acceptOffer(o)}
+              >
+                <span class="hours__at">{o.clock}{@render plus(dayMark(o.at, dayIso, tz))}</span>
+                <span class="hours__body"><SystemMark size={12} class="ro__mark" /><span class="hours__w">{o.label}</span></span>
               </button>
             </li>
-          {/each}
-        {/if}
-        {#if item.type === 'extra'}
-          <li class="hours__row ro__extra" class:ro__past={itemPast(pos, item)} data-stop={item.stop.kind}>
+          {/if}
+        {:else if item.type === 'extra'}
+          <li class="hours__row ro__extra" class:ro__offer={item.stop.proposed} class:ro__past={itemPast(pos, item)} data-stop={item.stop.kind}>
             <div class="ro__xline">
               <span class="hours__at"
-                >{#if item.stop.at}{clockText(item.stop.at, tz)}{@render plus(dayMark(item.stop.at, dayIso, tz))}{:else if item.stop.kind === 'night'}{t('pass.night', locale)}{:else}–{/if}</span
+                >{#if item.stop.at}{clockText(item.stop.at, tz)}{@render plus(dayMark(item.stop.at, dayIso, tz))}{:else if item.stop.label}{item.stop.label}{:else if item.stop.kind === 'night'}{t('pass.night', locale)}{:else}–{/if}</span
               >
-              <span class="hours__body">{@render extra?.(item.stop)}</span>
+              <span class="hours__body">{#if item.stop.proposed}<SystemMark size={12} class="ro__mark" />{/if}{@render extra?.(item.stop)}</span>
             </div>
             {#if extraHangs(item.stop).length > 0}
               <div class="ro__hang">{#each extraHangs(item.stop) as h, k (k)}{@render h()}{/each}</div>
@@ -1214,106 +1218,9 @@
         {/if}
       {/each}
 
-      {#if canEdit && (adding || !stops)}
-        <li class="hours__row hours__row--add">
-          <form class="hours__form" onsubmit={add}>
-            <span class="hours__at hours__at--edit">
-              <input
-                class="hours__in hours__in--clock"
-                aria-label={t('planner.ro_clock', locale)}
-                aria-invalid={aBad}
-                placeholder="20h30"
-                inputmode="numeric"
-                autocomplete="off"
-                bind:value={aClock}
-                onkeydown={onAddKey}
-                disabled={waiting}
-              />
-              {#if isToday}
-                <button
-                  type="button"
-                  class="hours__act hours__act--quiet"
-                  onclick={() => {
-                    aClock = clockText(new Date().toISOString(), tz);
-                    aBad = false;
-                  }}>{t('planner.ro_now', locale)}</button
-                >
-              {/if}
-            </span>
-            <span class="hours__body">
-              <input
-                class="hours__in hours__in--word"
-                aria-label={t('planner.ro_moment', locale)}
-                placeholder={t('planner.ro_moment_ph', locale)}
-                list={listId}
-                autocomplete="off"
-                bind:value={aWord}
-                onkeydown={onAddKey}
-                disabled={waiting}
-              />
-              {#if stops}
-                <span class="ro__kind-picks">
-                  {#each offered as [k, w] (k)}
-                    <button
-                      type="button"
-                      class="ro__kind-pick"
-                      class:ro__kind-pick--on={aWord.trim().toLowerCase() === w.toLowerCase()}
-                      disabled={waiting}
-                      onclick={() => (aWord = w)}
-                    >{w}</button>
-                  {/each}
-                </span>
-              {/if}
-              {#if aMeal}
-                <input
-                  class="hours__in hours__in--notes"
-                  aria-label={t('planner.ro_place', locale)}
-                  placeholder={t('planner.ro_place_ph', locale)}
-                  list={placesListId}
-                  autocomplete="off"
-                  maxlength="300"
-                  bind:value={aPlace}
-                  onkeydown={onAddKey}
-                  disabled={waiting}
-                  data-testid="ro-add-place"
-                />
-              {/if}
-            </span>
-            <span class="hours__acts">
-              <button
-                type="submit"
-                class="hours__act"
-                disabled={waiting || !aClock.trim() || !aWord.trim()}>{t('planner.ro_add', locale)}</button
-              >
-              {#if stops}
-                <button
-                  type="button"
-                  class="hours__act hours__act--quiet"
-                  onclick={() => {
-                    adding = false;
-                    aBad = false;
-                  }}
-                  disabled={waiting}>{t('planner.ro_cancel', locale)}</button
-                >
-              {/if}
-            </span>
-          </form>
-        </li>
-      {:else if !canEdit && order.length === 0 && !$feed.isPending && !stops}
-        <li class="hours__row hours__row--empty">{t('planner.ro_empty', locale)}</li>
-      {/if}
-      {#if !firstNightKey}
-        {#each ghostAfter as g (g.kind)}
-          <li class="hours__row ro__ghost" data-ghost={g.kind}>
-            <button type="button" class="hours__line ro__ghost-line" disabled={waiting} onclick={acceptOffer}>
-              <span class="hours__at">{g.clock}{@render plus(dayMark(g.at, dayIso, tz))}</span>
-              <span class="hours__body"><span class="hours__w">{g.label}</span></span>
-            </button>
-          </li>
-        {/each}
-      {/if}
+      {#if firstBackKey === null}{@render dayFoot(false)}{/if}
     </ol>
-    {@render quietAdd(true)}
+    {#if firstBackKey === null}{@render quietAdd(true)}{/if}
     {#if bookendBottom}
       <div class="ro__bookend ro__bookend--bottom">{@render bookendBottom()}</div>
     {/if}
@@ -1496,6 +1403,45 @@
       font-weight: var(--heading-font-weight);
       font-size: var(--text-l);
     }
+    /* WHAT ZERØ TOUR PROPOSES, AT ITS HOUR (ADR-326 on the line): the
+       proposal's blue, its mark where the dot would be, and the stretch of
+       rail broken, because nothing of it is written yet. */
+    .ro--stops .ro__offer .hours__at,
+    .ro--stops .ro__offer .hours__w {
+      color: var(--suggest-ink);
+    }
+    .ro--stops .ro__offer::before {
+      background: repeating-linear-gradient(to bottom, var(--stop-line) 0 2px, transparent 2px 5px);
+    }
+    .ro--stops .ro__offer .hours__body::before,
+    .ro--stops .ro__extra:is([data-stop='out'], [data-stop='back']) .hours__body::before {
+      display: none;
+    }
+    .ro__bar :global(.ro__fill-all) {
+      margin-inline-start: auto;
+      gap: var(--space-xs);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+    }
+    /* A trip of another day stands a step apart from the day's own stops. */
+    .ro--stops .ro__extra[data-stop='out'] {
+      padding-block-end: var(--space-xs);
+    }
+    .ro--stops .ro__extra[data-stop='back'] {
+      padding-block-start: var(--space-xs);
+    }
+    /* «+ Añadir» between the night and the trip home: on the words' column. */
+    .ro--stops .ro__add-row > .ro__add {
+      grid-column: 2 / 3;
+      padding-inline-start: 1.5rem;
+    }
+    .ro--stops .ro__offer :global(.ro__mark) {
+      position: absolute;
+      inset-inline-start: -0.0625rem;
+      inset-block-start: 0.32rem;
+      color: var(--suggest-ink);
+      background: var(--bg);
+    }
     /* Top bar of the schedule: label or «Rellenar el día» on the start,
        quiet «+ Añadir» at the end so nothing hangs below the timeline. */
     .ro__bar {
@@ -1554,34 +1500,6 @@
         color: var(--text-color);
       }
     }
-    .ro__offer-no {
-      appearance: none;
-      display: inline-block;
-      padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: color var(--transition);
-    }
-    .ro__offer-no::first-letter {
-      text-transform: uppercase;
-    }
-    @media (hover: hover) {
-      .ro__offer-no:hover {
-        color: var(--text-color);
-      }
-    }
-    .ro--focus .ro__offer-no {
-      color: var(--surface-focus-muted);
-    }
-    @media (hover: hover) {
-      .ro--focus .ro__offer-no:hover {
-        color: var(--surface-focus-ink);
-      }
-    }
     /* The night is a stop like the others (ADR-270): amber is the stub's, once, for what is missing. */
 
     /* The card that asks for the show's hour, and «Rellenar el día». */
@@ -1637,40 +1555,6 @@
       opacity: 0.4;
       cursor: default;
     }
-    .ro__ask-go--quiet {
-      min-block-size: 0;
-      padding: var(--space-2xs) var(--space-s);
-      background: transparent;
-      border-color: var(--border-color-dark);
-      color: var(--text-color);
-    }
-    .ro__offer {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-s);
-      margin: 0;
-    }
-    .ro__fill {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-s);
-      align-items: end;
-      margin-block: var(--space-xs);
-    }
-    .ro__fill-one {
-      display: grid;
-      gap: var(--space-2xs);
-      min-inline-size: 0;
-      font-size: var(--text-xs);
-    }
-    .ro__fill-w {
-      color: var(--text-muted);
-      line-height: 1.2;
-    }
-    .ro__fill .hours__in--clock {
-      inline-size: 100%;
-      min-inline-size: 0;
-    }
 
     /* DARK GROWN CARD SURFACE (`surface="focus"`): same Hoy v4 rail & 3-ink
        hierarchy inside `.ficha__card.on-focus`, with dark inline drawers. */
@@ -1698,8 +1582,7 @@
     }
     .ro--focus .hours__n,
     .ro--focus .ro__zone,
-    .ro--focus .ro__ask-body,
-    .ro--focus .ro__fill-w {
+    .ro--focus .ro__ask-body {
       color: var(--surface-focus-muted);
     }
     @media (hover: hover) {
@@ -1826,31 +1709,6 @@
     .ro--focus .ro__soon .hours__line > .hours__body::before {
       border: var(--line) solid var(--surface-focus-ink);
       background: var(--surface-focus);
-    }
-    /* A broken rail distinguishes the proposed schedule. */
-    .ro--focus .ro__ghost::before {
-      background: repeating-linear-gradient(to bottom, var(--surface-focus-rule) 0 2px, transparent 2px 5px);
-    }
-    .ro--focus .ro__ghost .hours__at,
-    .ro--focus .ro__ghost .hours__w {
-      color: var(--surface-focus-muted);
-    }
-    .ro--focus .ro__ghost .hours__line > .hours__body::before {
-      border-color: var(--surface-focus-faint);
-      opacity: 0.65;
-    }
-    @media (hover: hover) {
-      .ro--focus .ro__ghost-line:hover .hours__at,
-      .ro--focus .ro__ghost-line:hover .hours__w {
-        color: var(--surface-focus-muted);
-        opacity: 1;
-      }
-    }
-    .ro__bar-acts {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-s);
-      flex: none;
     }
     .ro__kind-picks {
       display: flex;
@@ -1994,11 +1852,6 @@
       background: var(--surface-focus-act-commit);
       border-color: var(--surface-focus-act-commit);
       color: var(--surface-focus-act-commit-ink);
-    }
-    .ro--focus .ro__ask-go--quiet {
-      background: transparent;
-      border-color: var(--surface-focus-rule);
-      color: var(--surface-focus-ink);
     }
     .ro__eat-btn {
       justify-self: start;
