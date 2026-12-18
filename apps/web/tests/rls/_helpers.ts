@@ -285,7 +285,7 @@ export function decodeJwt(jwt: string): Record<string, unknown> {
 // por la API: los tests dan y quitan acceso con las RPC del modelo nuevo.
 
 export type FacetVerb = 'view' | 'edit';
-export type Preset = 'minim' | 'equip' | 'coordinacio' | 'direccio';
+export type Preset = 'minim' | 'equip' | 'tecnica' | 'coordinacio' | 'direccio';
 
 /** Facetas estándar que existen en el nivel proyecto (tabla de niveles, ADR-100 y ADR-106). */
 export const PROJECT_FACETS = [

@@ -128,9 +128,9 @@ describe('personGrants', () => {
   ];
   const out = personGrants(rows, facets, PRESET_FACETS, 'No name');
 
-  it('leaves out the space memberships with nothing to give there', () => {
-    // By name: «Laia» before the fallback «No name».
-    expect(out.map((g) => g.membership_id)).toEqual(['m-bolo', 'm-perf']);
+  it('keeps space memberships that have unlockable workspace facets (diners/audience)', () => {
+    // By name: «Laia», «Marco» (workspace diners), «No name».
+    expect(out.map((g) => g.membership_id)).toEqual(['m-bolo', 'm-ws', 'm-perf']);
   });
 
   it('offers only the facets that exist at the membership level: absent is not denied', () => {
@@ -154,14 +154,14 @@ describe('personGrants', () => {
   });
 });
 
-describe('Público, the one facet given in the space (ADR-173 § 4)', () => {
+describe('Público y Diners, las facetas que se dan en el espacio (ADR-173 § 4, ADR-351 P2)', () => {
   const lvw = (...l: ContainerLevel[]) => l.map((level) => ({ level }));
   const rows: FacetRow[] = [
     { id: 'f-aud', workspace_id: null, key: 'audience', label: null, labels: {}, sort: 70, levels: lvw('workspace') },
     { id: 'f-din2', workspace_id: null, key: 'diners', label: null, labels: {}, sort: 60, levels: lvw('workspace', 'bolo') },
   ];
   const vocab = settingsFacets(rows, [], 'ws-a');
-  it('a space membership offers Público and nothing else', () => {
+  it('a space membership offers Diners and Público', () => {
     const out = personGrants(
       [
         { id: 'm-ws', level: 'workspace', user_id: 'u', preset: null, name: 'Anouk', container: null, facets: [{ facet_id: 'f-aud', verb: 'edit', source: 'override' }] },
@@ -172,8 +172,8 @@ describe('Público, the one facet given in the space (ADR-173 § 4)', () => {
       'No name',
     );
     const ws = out.find((g) => g.membership_id === 'm-ws')!;
-    expect(ws.facets.map((f) => f.facet.key)).toEqual(['audience']);
-    expect(ws.facets[0]).toMatchObject({ verb: 'edit', adjusted: true });
+    expect(ws.facets.map((f) => f.facet.key)).toEqual(['diners', 'audience']);
+    expect(ws.facets.find((f) => f.facet.key === 'audience')).toMatchObject({ verb: 'edit', adjusted: true });
     expect(out.find((g) => g.membership_id === 'm-b')!.facets.map((f) => f.facet.key)).toEqual(['diners']);
   });
 });

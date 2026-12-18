@@ -224,7 +224,7 @@ describe.skipIf(!envReady())('RLS: permisos por facetas', () => {
       adminJwt,
       new URLSearchParams({ select: 'key', order: 'sort' }),
     );
-    expect(presets.rows.map((row) => row.key)).toEqual(['minim', 'equip', 'coordinacio', 'direccio']);
+    expect(presets.rows.map((row) => row.key)).toEqual(['minim', 'equip', 'tecnica', 'coordinacio', 'direccio']);
   });
 
   test('anon no lee nada del modelo nuevo', async () => {
@@ -547,12 +547,24 @@ describe.skipIf(!envReady())('RLS: permisos por facetas', () => {
         await grantPreset(adminJwt, 'workspace', workspaceId, limitedUserId, 'minim');
         expect(await role()).toBe('member');
 
-        const facet = await pgRpc('set_membership_facet', adminJwt, {
+        // ADR-351 (P2): `diners` ya se concede a nivel de espacio; `converses` sigue esperando decisión.
+        const dinersWs = await pgRpc('set_membership_facet', adminJwt, {
           p_membership_id: workspaceMembership.id,
           p_facet_id: standard.diners,
           p_verb: 'view',
         });
-        expect(facet.status, 'las facetas de espacio esperan decisión').toBeGreaterThanOrEqual(400);
+        expect(dinersWs.status, 'diners a nivel espacio está desbloqueado por ADR-351').toBeLessThan(300);
+        await pgRpc('set_membership_facet', adminJwt, {
+          p_membership_id: workspaceMembership.id,
+          p_facet_id: standard.diners,
+          p_verb: null,
+        });
+        const facet = await pgRpc('set_membership_facet', adminJwt, {
+          p_membership_id: workspaceMembership.id,
+          p_facet_id: standard.converses,
+          p_verb: 'view',
+        });
+        expect(facet.status, 'converses a nivel espacio sigue esperando decisión').toBeGreaterThanOrEqual(400);
         const revoke = await pgRpc('revoke_membership', adminJwt, { p_membership_id: workspaceMembership.id });
         expect(revoke.status, 'la baja del espacio es revoke_workspace_member').toBe(400);
       } finally {

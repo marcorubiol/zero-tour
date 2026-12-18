@@ -18,7 +18,7 @@
 
 import type { NavWorkspace } from './nav';
 
-export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
+export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
 
 /** Roles that read and write the space's own directories: tasks, availability (ADR-104). */
 const INTERNAL: ReadonlySet<string> = new Set(['owner', 'admin', 'member', 'viewer']);
@@ -30,6 +30,21 @@ type WithRole = Pick<NavWorkspace, 'my_role'>;
 /** A guest of this space: here through a bolo (or a project) only. */
 export function isGuestIn(w: WithRole | null | undefined): boolean {
   return w?.my_role === 'guest';
+}
+
+/** External administration / gestoría (ADR-351 P2): books + issuer fiscal only. */
+export function isFinanceIn(w: WithRole | null | undefined): boolean {
+  return w?.my_role === 'finance';
+}
+
+/** External collaborator of this space (guest or external finance). */
+export function isExternalIn(w: WithRole | null | undefined): boolean {
+  return w?.my_role === 'guest' || w?.my_role === 'finance';
+}
+
+/** Shared workspace governance (ADR-351 P1): only owners promote/demote co-owners. */
+export function managesGovernanceIn(w: WithRole | null | undefined): boolean {
+  return w?.my_role === 'owner';
 }
 
 /** Writes the space's tasks and availability (`is_workspace_internal_member`). */
@@ -64,7 +79,7 @@ export function spaceWriteWorkspaces<T extends WithRole>(workspaces: readonly T[
  * company's, where there is nothing they can change.
  */
 export function homeWorkspace<T extends WithRole>(workspaces: readonly T[]): T | undefined {
-  return workspaces.find((w) => !isGuestIn(w)) ?? workspaces[0];
+  return workspaces.find((w) => !isExternalIn(w)) ?? workspaces.find((w) => !isGuestIn(w)) ?? workspaces[0];
 }
 
 /** LocalStorage key for the last company space worked in (used by the shell and Office Settings link). */
@@ -84,7 +99,7 @@ export function settingsWorkspace<T extends WithRole & { id: string; kind: 'pers
   lastTeamId: string | null,
   companies: ReadonlySet<string> = new Set(),
 ): T | undefined {
-  const mine = workspaces.filter((w) => !isGuestIn(w));
+  const mine = workspaces.filter((w) => !isExternalIn(w));
   if (inScope.length === 1 && mine.includes(inScope[0])) return inScope[0];
   const teams = mine.filter((w) => w.kind === 'team' || companies.has(w.id));
   return teams.find((w) => w.id === lastTeamId) ?? teams[0] ?? homeWorkspace(workspaces);
@@ -100,7 +115,7 @@ export function settingsSectionsFor<S extends string>(
   all: readonly S[],
   personal: readonly S[],
 ): S[] {
-  return isGuestIn(w) ? all.filter((s) => personal.includes(s)) : [...all];
+  return isExternalIn(w) ? all.filter((s) => personal.includes(s)) : [...all];
 }
 
 /** The caller's own workspace memberships, as `membership` gives them (RLS: own rows). */
@@ -115,9 +130,11 @@ export interface OwnMembership {
   planner_view?: string | null;
   /** ADR-241 — personal calendar scope (`mine` | `all` | `none`); null follows `view_scope`. */
   calendar_scope?: string | null;
+  /** ADR-351 (P4) — opt-in blind cross-workspace busy projection. */
+  share_cross_workspace_busy?: boolean | null;
 }
 
-/** Each workspace with the caller's role, package, «lo mío / todo», Planner entry and calendar scope; null where there is no row to say. */
+/** Each workspace with the caller's role, package, «lo mío / todo», Planner entry, calendar scope and cross-busy flag; null where there is no row to say. */
 export function withMyRole<T extends { id: string }>(
   items: readonly T[],
   memberships: readonly OwnMembership[],
@@ -127,6 +144,7 @@ export function withMyRole<T extends { id: string }>(
   view_scope: string | null;
   planner_view: string | null;
   calendar_scope: string | null;
+  share_cross_workspace_busy: boolean;
 })[] {
   const own = new Map(memberships.map((m) => [m.workspace_id, m]));
   return items.map((w) => {
@@ -138,6 +156,7 @@ export function withMyRole<T extends { id: string }>(
       view_scope: m?.view_scope ?? null,
       planner_view: m?.planner_view ?? null,
       calendar_scope: m?.calendar_scope ?? null,
+      share_cross_workspace_busy: Boolean(m?.share_cross_workspace_busy),
     };
   });
 }

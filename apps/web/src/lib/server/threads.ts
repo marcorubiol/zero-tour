@@ -21,6 +21,7 @@ import {
   conversationThread,
   type ConversationThreadView,
   type FeedThread,
+  type RoomThreadView,
   type ThreadFeedView,
   type ThreadMessage,
 } from '$lib/threads';
@@ -141,6 +142,38 @@ export async function loadConversationThread(
   return {
     me,
     thread: conversationThread(row, messages, me, row ? loaded.reads[row.id] : null),
+    ...loaded,
+    messages,
+  };
+}
+
+/**
+ * ADR-351 (P3): carga el hilo de una sala de equipo (`workspace`, `circle` o
+ * `project`) mediante `room_thread` + mensajes/lecturas/autores.
+ */
+export async function loadRoomThread(
+  env: SupabaseEnv,
+  jwt: string,
+  me: string,
+  anchorKind: 'workspace' | 'circle' | 'project',
+  anchorId: string,
+): Promise<RoomThreadView | null> {
+  const { data } = await pgPostRpc<RoomThreadView['room']>(env, 'room_thread', jwt, {
+    p_anchor_kind: anchorKind,
+    p_anchor_id: anchorId,
+  });
+  const room = data[0] ?? null;
+  if (!room) return null;
+
+  const loaded = await loadThreadMessages(env, jwt, room.thread_id ? [room.thread_id] : []);
+  const messages = [...loaded.messages].reverse();
+  const threadRow = room.thread_id
+    ? { id: room.thread_id, last_message_at: room.last_message_at }
+    : null;
+  return {
+    me,
+    room,
+    thread: conversationThread(threadRow, messages, me, room.thread_id ? loaded.reads[room.thread_id] : null),
     ...loaded,
     messages,
   };

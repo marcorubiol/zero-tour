@@ -107,9 +107,25 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
           }).catch(() => ({ data: [] }))
         : Promise.resolve({ data: [] });
 
-    const [{ data }, busyRes] = await Promise.all([
+    const crossBusyPromise =
+      from && to
+        ? pgPostRpc<{
+            workspace_id: string;
+            person_id: string;
+            busy_day: string;
+            full_name: string | null;
+            slug: string | null;
+          }>(env, 'get_cross_workspace_busy_in_window', jwt, {
+            p_from: from,
+            p_to: to,
+            ...(workspaceIds.length > 0 ? { p_workspace_ids: workspaceIds } : {}),
+          }).catch(() => ({ data: [] }))
+        : Promise.resolve({ data: [] });
+
+    const [{ data }, busyRes, crossBusyRes] = await Promise.all([
       pgGet<AvailabilityItem>(env, 'availability_block', jwt, { search }),
       busyPromise,
+      crossBusyPromise,
     ]);
 
     // ADR-241 Fase 3: external calendar busy times join the availability feed
@@ -141,7 +157,24 @@ export const GET: RequestHandler = async ({ request, url, platform, locals }) =>
       };
     });
 
-    return json({ items: [...data, ...calendarItems] });
+    // ADR-351 (P4): blind cross-workspace busy days (opt-in per person/workspace),
+    // never exposing titles, projects or the source workspace.
+    const crossBusyItems: AvailabilityItem[] = crossBusyRes.data.filter(Boolean).map((b) => ({
+      id: `xwsbusy:${b.workspace_id}:${b.person_id}:${b.busy_day}`,
+      workspace_id: b.workspace_id,
+      person_id: b.person_id,
+      starts_on: b.busy_day,
+      ends_on: b.busy_day,
+      certainty: 'unavailable',
+      note: null,
+      created_at: `${b.busy_day}T00:00:00Z`,
+      updated_at: `${b.busy_day}T00:00:00Z`,
+      person: b.full_name ? { id: b.person_id, slug: b.slug ?? '', full_name: b.full_name } : null,
+      source: 'cross_workspace',
+      all_day: true,
+    }));
+
+    return json({ items: [...data, ...calendarItems, ...crossBusyItems] });
   } catch (err) {
     return pgErrorResponse(
       err,

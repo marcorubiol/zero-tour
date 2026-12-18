@@ -129,12 +129,19 @@ export function pickerRows(
     }
   }
   // Your own space says «Personal» (the component's word: label empty); any
-  // other space without shows, its name.
+  // other space without shows, its name. If a personal space holds solo shows
+  // alongside a collective company (ADR-351 P4), list them right underneath it.
   let own = false;
   for (const w of workspaces.filter((x) => !companyIds.has(x.id))) {
     const mine = !own && w.kind === 'personal' && (w.my_role ?? 'owner') === 'owner';
     if (mine) own = true;
     rows.push({ key: `s:${w.slug}`, kind: 'personal', label: mine ? '' : spaceName(w.name), pins: [spacePin(w.slug)], level: 0, spaceId: w.id });
+    for (const p of projects.filter((x) => x.workspaceId === w.id && x.status !== 'archived')) {
+      rows.push({ key: `p:${p.id}`, kind: 'project', label: p.name, pins: [projectPin(p.id)], level: 1, mark: showMark(p), spaceId: w.id });
+      for (const l of lines.filter((x) => x.projectId === p.id && x.kind === TOUR)) {
+        rows.push({ key: `l:${l.id}`, kind: 'line', label: l.name, pins: [linePin(l.id)], level: 2, spaceId: w.id });
+      }
+    }
   }
   return rows;
 }

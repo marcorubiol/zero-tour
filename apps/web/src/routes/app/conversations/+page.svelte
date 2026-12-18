@@ -64,6 +64,8 @@
   import { DEFAULT_ORDER, ORDERS, parseOrden, type Orden } from '$lib/conversation-order';
   import { dayMonth } from '$lib/datetime';
   import ConversationFeed from '$lib/components/ConversationFeed.svelte';
+  import TeamRoomsList from '$lib/components/TeamRoomsList.svelte';
+  import type { WorkspaceRoom } from '$lib/threads';
   import { conversationFeedQueryOptions } from '$lib/conversation-feed-query';
   import WhatsAppImportDialog from '$lib/components/WhatsAppImportDialog.svelte';
   import ChatDoneLine from '$lib/components/ChatDoneLine.svelte';
@@ -547,7 +549,7 @@
     }
   }
   function closePane() {
-    setParams({ abierta: null, grupo: null });
+    setParams({ abierta: null, grupo: null, sala: null });
     const back = openedFrom;
     openedFrom = null;
     void tick().then(() => back?.focus({ preventScroll: true }));
@@ -556,7 +558,7 @@
     const ws = workspaceSlugById.get(workspaceId);
     if (!wide || !ws || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
-    setParams({ abierta: `${ws}/${id}`, grupo: null });
+    setParams({ abierta: `${ws}/${id}`, grupo: null, sala: null });
     void afterOpen(event);
   }
   // A bolo's thread opens as a group (BoloGroup, the record lane's): beside on a wide screen.
@@ -569,13 +571,30 @@
   $effect(() => {
     if (wide && group) void boloGroup.load();
   });
+  // ADR-351 (P3): team room (`workspace`, `circle` or `project`) opens via `?sala=<kind>/<id>`.
+  let roomRaw = $derived(page.url.searchParams.get('sala'));
+  let activeRoom = $derived.by(() => {
+    const [kind, id] = (roomRaw ?? '').split('/');
+    if ((kind === 'workspace' || kind === 'circle' || kind === 'project') && id) {
+      return { kind, id } as { kind: 'workspace' | 'circle' | 'project'; id: string };
+    }
+    return null;
+  });
+  const roomGroup = lazy(() => import('$lib/components/RoomGroup.svelte'));
+  $effect(() => {
+    if (activeRoom) void roomGroup.load();
+  });
+  function openRoom(room: WorkspaceRoom) {
+    setParams({ sala: `${room.anchor_kind}/${room.anchor_id}`, abierta: null, grupo: null });
+    void tick().then(() => paneEl?.focus({ preventScroll: true }));
+  }
   function openThread(th: FeedThreadRow, event: MouseEvent) {
     const ws = workspaceSlugById.get(th.workspace_id);
     const performanceId = th.bolo?.performance_id;
     if (!wide || !ws || !performanceId || th.anchor_kind !== 'bolo') return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
-    setParams({ grupo: [ws, performanceId, th.facet_id].filter(Boolean).join('/'), abierta: null });
+    setParams({ grupo: [ws, performanceId, th.facet_id].filter(Boolean).join('/'), abierta: null, sala: null });
     void afterOpen(event);
   }
   const openFeedRow = (c: FeedConversationView, e: MouseEvent) => openBeside(c.workspace_id, c.id, e);
@@ -1183,7 +1202,30 @@
         {/if}
 
         {#if canEdit}<ChatDoneLine {locale} onclose={() => listHeading?.focus({ preventScroll: true })} />{/if}
-        {#if mixed}
+        {#if listChip === 'equipo'}
+          {#if !wide && activeRoom && roomGroup.component}
+            <div class="conversations__mobile-room">
+              {#key roomRaw}
+                <roomGroup.component
+                  anchorKind={activeRoom.kind}
+                  anchorId={activeRoom.id}
+                  {locale}
+                  onclose={closePane}
+                  onarchived={closePane}
+                />
+              {/key}
+            </div>
+          {:else}
+            <TeamRoomsList
+              filters={{ projectIds: filterIds.projectIds, workspaceIds: filterIds.workspaceIds, enabled: !scopeUnresolved }}
+              {workspaces}
+              {locale}
+              activeRoom={roomRaw}
+              onopenroom={openRoom}
+            />
+          {/if}
+        {/if}
+        {#if mixed && (wide || !activeRoom)}
           <ConversationFeed
             bind:this={optionFeed}
             optionFilters={optionsOnly ? filters : undefined}
@@ -1241,9 +1283,9 @@
           data-testid="conversation-pane"
           bind:this={paneEl}
           tabindex="-1"
-          aria-label={t(group ? 'chat.pane_group' : 'chat.pane_conversation', locale)}
+          aria-label={t(activeRoom ? 'rooms.pane_label' : group ? 'chat.pane_group' : 'chat.pane_conversation', locale)}
           onkeydown={(e) => {
-            if (e.key === 'Escape' && (shown || group) && !e.defaultPrevented && !(e.target as HTMLElement).closest('[role="menu"], [role="dialog"]')) {
+            if (e.key === 'Escape' && (shown || group || activeRoom) && !e.defaultPrevented && !(e.target as HTMLElement).closest('[role="menu"], [role="dialog"]')) {
               e.preventDefault();
               closePane();
             }
@@ -1254,7 +1296,17 @@
               <button type="button" class="block-head__act" aria-keyshortcuts="Escape" onclick={closePane}>{t('peek.close', locale)}</button>
             </div>
           {/if}
-          {#if group && boloGroup.component}
+          {#if activeRoom && roomGroup.component}
+            {#key roomRaw}
+              <roomGroup.component
+                anchorKind={activeRoom.kind}
+                anchorId={activeRoom.id}
+                {locale}
+                onclose={closePane}
+                onarchived={closePane}
+              />
+            {/key}
+          {:else if group && boloGroup.component}
             {#key groupRaw}
               <boloGroup.component workspaceSlug={group.ws} performanceId={group.performanceId} facetId={group.facetId} inPeek />
             {/key}
@@ -1262,7 +1314,7 @@
             {#key `${shown.ws}/${shown.id}`}
               <conversationRecord.component workspaceSlug={shown.ws} slug={shown.id} inPeek onclose={closePane} />
             {/key}
-          {:else if !shown && !group}
+          {:else if !shown && !group && !activeRoom}
             <!-- Nothing open: what waits, said calmly, and the one that waits longest one click away. -->
             <div class="conversations__rest" data-testid="pane-summary">
               {#if teamView}

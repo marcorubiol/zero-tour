@@ -868,8 +868,15 @@
   }
   function onPickAction(action: 'new-line' | 'new-project' | 'new-space') {
     if (action === 'new-line') creation.openLine();
-    else if (action === 'new-project') creation.openProject();
-    else creation.openWorkspace();
+    else if (action === 'new-project') {
+      const writable = spaceWriteWorkspaces(($workspacesQuery.data?.items ?? []) as NavWorkspace[]);
+      const target = defaultCreateSpace(
+        workspacesOnScreen(workspaceSlug, pins.pins, writable, lineIndex, projectIndex).map((w) => w.id),
+        writable,
+        projectIndex,
+      );
+      creation.openProject({ workspaceId: target ?? undefined, lockWorkspace: writable.length <= 1 });
+    } else creation.openWorkspace();
   }
 
   // ── What goes into the containers (ADR-139 «después»): ⌘K opens the

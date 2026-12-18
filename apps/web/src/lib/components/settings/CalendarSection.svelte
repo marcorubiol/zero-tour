@@ -32,6 +32,7 @@
   import { ApiError, fetchJSON, mutateJSON } from '$lib/api';
   import { copyText } from '$lib/clipboard';
   import { dayMonthYear, dayMonthYearTs } from '$lib/datetime';
+  import { invalidateAvailabilityFeeds } from '$lib/availability';
   import { appLocale, t } from '$lib/i18n';
   import { workspacesQueryOptions } from '$lib/nav-queries';
   import { SaveFlash } from '$lib/save-flash.svelte';
@@ -439,6 +440,37 @@
     $saveScope.mutate({ id: w.id, scope: scope === inherited ? null : scope });
   }
 
+  type CrossBusyVars = { id: string; enabled: boolean };
+  const saveCrossBusy = createMutation({
+    mutationFn: ({ id, enabled }: CrossBusyVars) =>
+      mutateJSON('PUT', `/api/workspaces/${id}/cross-busy`, { enabled }),
+    onMutate: async ({ id, enabled }: CrossBusyVars) => {
+      await queryClient.cancelQueries({ queryKey: ['workspaces'] });
+      const before = queryClient.getQueriesData<{ items: NavWorkspace[] }>({ queryKey: ['workspaces'] });
+      for (const [key, data] of before) {
+        if (!data) continue;
+        queryClient.setQueryData(key, {
+          ...data,
+          items: data.items.map((w) => (w.id === id ? { ...w, share_cross_workspace_busy: enabled } : w)),
+        });
+      }
+      return { before };
+    },
+    onSuccess: (_d, { id }) => {
+      saved.show(`xbusy:${id}`);
+      void invalidateAvailabilityFeeds(queryClient);
+    },
+    onError: (err, _v, ctx) => {
+      for (const [key, data] of ctx?.before ?? []) queryClient.setQueryData(key, data);
+      addToast({
+        tone: 'danger',
+        title: t('calendar.action_failed', locale),
+        message: err instanceof Error ? err.message : String(err),
+      });
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['workspaces'] }),
+  });
+
   const alarmOptions = () => [
     { value: 'none' as CalendarAlarmMode, label: t('calendar.alarm_none', locale) },
     { value: 'day_before' as CalendarAlarmMode, label: t('calendar.alarm_day_before', locale) },
@@ -620,6 +652,34 @@
                 onchange={(scope) => chooseScope(w, scope)}
               />
               <SavedMark shown={saved.is(w.id)} />
+            </div>
+          </div>
+        {/each}
+      </div>
+    </details>
+  </section>
+{/if}
+
+<!-- ADR-351 (P4): blind cross-workspace busy projection when the person belongs to 2+ spaces -->
+{#if workspaces.length > 1}
+  <section class="set-group" data-testid="calendar-cross-busy">
+    <details class="cal-fold">
+      <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.cross_busy_title', locale)}</summary>
+      <div class="set-group__body">
+        <p class="set-row__hint cal-spaces__lead">{t('calendar.cross_busy_lead', locale)}</p>
+        {#each workspaces as w (w.id)}
+          <div class="set-row">
+            <div class="set-row__lead">
+              <div class="set-row__label">{spaceName(w.name)}</div>
+            </div>
+            <div class="set-row__ctrl">
+              <Switch
+                label={t('calendar.cross_busy_aria', locale, { space: spaceName(w.name) })}
+                checked={Boolean(w.share_cross_workspace_busy)}
+                disabled={$saveCrossBusy.isPending}
+                onchange={(checked) => $saveCrossBusy.mutate({ id: w.id, enabled: checked })}
+              />
+              <SavedMark shown={saved.is(`xbusy:${w.id}`)} />
             </div>
           </div>
         {/each}

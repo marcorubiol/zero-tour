@@ -50,6 +50,13 @@ describe('companySpaces', () => {
   it('a team space is a company without shows', () => {
     expect(companySpaces([ws('t', 'T', 'team')], []).map((w) => w.id)).toEqual(['t']);
   });
+  it('a personal space with solo shows stays separated under its own row alongside a collective team (ADR-351 P4)', () => {
+    const collective = ws('col', 'Colectiva', 'team', 'owner');
+    const solo = proj('solo', 'Solo Show', 'me');
+    const rows = pickerRows([me, collective], [solo], []);
+    expect(rows.filter((r) => r.kind === 'space').map((r) => r.label)).toEqual(['marco rubiol', 'colectiva']);
+    expect(rows.find((r) => r.kind === 'project' && r.label === 'Solo Show')?.spaceId).toBe('me');
+  });
 });
 
 describe('pickerRows', () => {
