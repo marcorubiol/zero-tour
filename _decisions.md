@@ -11521,3 +11521,5 @@ sin el gate de la operación.
 6. **«Añadir hora» va antes de la vuelta**, no después del último viaje.
 
 **Datos y reversión.** Solo interfaz: sin migración, sin cambio en lo que guarda la caché del dispositivo. Se retiran `pass.fill`, `pass.fill_body` y `pass.fill_not_now`; entran `ficha.stay_suggest_in` y `ficha.stay_suggest_why` en los cuatro idiomas. Para revertir, deshacer el commit.
+
+**Enmienda (2026-12-18 · tras verlo Marco en producción).** El azul solo no bastaba para leer una propuesta como propuesta: parecía un enlace o una hora ya escrita. Marco eligió, entre tres dibujos, el más ligero que seguía entendiéndose: la palabra de cada propuesta de la línea va sobre un fondo suave, al tamaño y peso de la pieza de la cabecera y sin borde; la pieza de la cabecera lleva borde discontinuo y dice «Propuesto» delante de las horas (`pass.proposed`, cuatro idiomas). Se descartaron la cursiva, que en el Planificador ya significa opción, y bajar el tono, que se lee como desactivado. De paso, el punto, la marca y la flecha de viaje toman el papel de la ficha como fondo (`--ro-ground`): con el del lienzo se veían como un parche en oscuro.

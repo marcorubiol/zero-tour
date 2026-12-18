@@ -3931,6 +3931,7 @@
   "desk.fold_season_confirmed": "{n} confirmées",
   "desk.fold_season_holds": "{n} options",
   "pass.stop_hotel": "Hébergement",
+  "pass.proposed": "Proposé",
   "pass.call_name": "Appeler {name}",
   "pass.change_venue": "Changer de salle…",
   "pass.change_venue_title": "Changer de salle",
