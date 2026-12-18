@@ -93,6 +93,7 @@
   <div class="season__legend">
     {#each present(counts) as s (s)}
       <button type="button" class="season__item hit" onclick={() => onstage(s, linea)}>
+        <i class="season__sw" data-stage={s} aria-hidden="true"></i>
         <span class="season__n">{counts[s].count}</span>
         <span class="season__k" data-stage={s}>{stageWord(s)}</span>
       </button>
@@ -115,10 +116,6 @@
         >
       {/if}
     </div>
-    <!-- The colours' key, once for every bar: what each tone is. -->
-    <p class="season__key" aria-hidden="true">
-      {#each present(season.stages) as s (s)}<span><i data-stage={s}></i>{stageWord(s)}</span>{/each}
-    </p>
     {#if season.lines.length > 0}
       <!-- One bar per line, «sin línea» last and never hidden (ADR-135). -->
       <ol class="season__lines">
@@ -170,19 +167,6 @@
     .season__title {
       margin: 0;
     }
-    .season__key {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2xs) var(--space-s);
-      margin: 0;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-    .season__key span {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-xs);
-    }
     .season__all {
       align-self: start;
       font-size: var(--text-s);
@@ -198,7 +182,7 @@
     /* Una barra apilada en el tono de cada estado (`--status`, base.css, el
        mismo que sus pastillas), con una sola receta. */
     .season__seg,
-    .season__key i {
+    .season__sw {
       --seg: color-mix(in oklab, var(--status) 38%, transparent);
     }
     .season__bar {
@@ -246,13 +230,14 @@
       font-size: var(--text-xs);
       color: var(--text-muted);
     }
-    /* Under a bar, its figures as words: the key above says the colour. */
+    /* Under a bar, its figures as words, each with its tone: the key that
+       sat above said every word twice (Marco, 19-12). */
     .season__k {
       font-size: var(--text-xs);
       color: var(--text-faint);
     }
-    .season__key i {
-      display: inline-block;
+    .season__sw {
+      align-self: center;
       inline-size: var(--season-key);
       block-size: var(--season-key);
       border-radius: var(--radius-xs);

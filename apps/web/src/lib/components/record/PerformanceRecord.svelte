@@ -1877,7 +1877,7 @@
 <!-- Same attendance controls in Team and in chat Info, on all screen sizes. -->
 {#snippet teamWho()}
   <div class="perf__team-head">
-    <h2 class="perf__team-title">
+    <h2 class="block-title block-title--s perf__team-title">
       <svg class="perf__team-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="4.65" cy="5.25" r="2" />
         <circle cx="11.35" cy="5.25" r="2" />
@@ -3609,20 +3609,18 @@
     .perf__team-head:has(+ .perf__team-body) {
       padding-block-end: var(--space-xs);
     }
+    /* The card's title in the cards' one voice (`.block-title--s`), like
+       «Alojamiento» and «Dinero»: it was smaller than its own content. */
     .perf__team-title {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2xs);
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--text-muted);
+      gap: var(--space-xs);
     }
     .perf__team-ico {
-      inline-size: 0.9rem;
-      block-size: 0.9rem;
+      inline-size: 1rem;
+      block-size: 1rem;
       flex: none;
+      color: var(--text-muted);
     }
     .perf__team-add {
       appearance: none;

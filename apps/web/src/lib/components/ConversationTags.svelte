@@ -72,7 +72,7 @@
 </script>
 
 <div class="conv-tags-block" data-testid="conversation-tags">
-  <BlockHead title={t('conversations.tags', locale)}>
+  <BlockHead title={t('conversations.tags', locale)} level={3}>
     {#if canEdit && !editing && known.length > 0}
       <button type="button" class="block-head__act" onclick={startEdit}>{t('conversations.tags_edit', locale)}</button>
     {/if}

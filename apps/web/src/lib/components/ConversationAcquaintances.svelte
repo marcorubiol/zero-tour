@@ -24,7 +24,8 @@
 
 {#if current.length > 0}
   <div class="known">
-    <BlockHead  title={t('acquaintance.known', locale)} concept="known" />
+    <!-- A block of the conversation's panel, like «Contactos» beside it: level 3. -->
+    <BlockHead title={t('acquaintance.known', locale)} concept="known" level={3} />
     {#each current as c (c.person_id)}
       <Acquaintance {workspaceId} personId={c.person_id} name={c.person!.full_name} {locale} />
     {/each}

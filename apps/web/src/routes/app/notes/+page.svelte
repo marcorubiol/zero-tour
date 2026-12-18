@@ -137,9 +137,8 @@
   {#if items.length > 0}
     <DeskUnplaced {items} {today} {spaceLabel} onplace={place} onremove={remove} {busyId} {locale} />
   {:else if !$notesQuery.isPending}
-    <EmptyLine text={t('notes.empty', locale)}>
-      <button type="button" class="empty-line__act" onclick={() => creation.openNote({})}>{t('notes.new', locale)}</button>
-    </EmptyLine>
+    <!-- «+ Nueva nota» is in the header: not twice on one screen (Marco, 19-12). -->
+    <EmptyLine text={t('notes.empty', locale)} />
   {/if}
 </div>
 
