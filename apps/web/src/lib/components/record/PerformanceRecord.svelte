@@ -1567,11 +1567,9 @@
       queryFn: ({ signal }: { signal: AbortSignal }) => clashFeed(dayIso, signal),
     })),
   );
-  /** Whoever said «no voy» here has left this call: their other date is not this one's clash. */
-  let retired = $derived(new Set((perf?.commitments ?? []).filter((c) => c.state === 'not_going').map((c) => c.person_id)));
   let clashes = $derived(
     perf && $clashQuery.data
-      ? perfClashes(perf.id, $clashQuery.data.performances, $clashQuery.data.dates, $clashQuery.data.blackouts, dayTz, retired)
+      ? perfClashes(perf.id, $clashQuery.data.performances, $clashQuery.data.dates, $clashQuery.data.blackouts, dayTz)
       : [],
   );
   /** Kept knowingly this session («Mantener»): said quietly, never in red again until undone. */
@@ -1625,7 +1623,6 @@
     const name = teamNames.get(personId) ?? rosterNames.get(personId) ?? '—';
     try {
       await setCommitment(queryClient, 'performance', perf.id, personId, 'not_going');
-      void queryClient.invalidateQueries({ queryKey: ['perf-clash'] });
       addToast({ tone: 'success', message: t(replace ? 'clash.replace_hint' : 'clash.retired', locale, { name }) });
       if (replace) {
         whoPickerOpen = true;
