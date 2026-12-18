@@ -1632,7 +1632,9 @@
       inset-block-end: var(--shell-foot);
       z-index: var(--z-sticky);
       padding-block: var(--space-xs);
-      background: var(--bg-ultra-light);
+      /* The ground the thread scrolls on, not the paper: on the page it is
+         the canvas, and paper behind the composer was a slab in dark. */
+      background: var(--ground, var(--bg));
       max-block-size: 55dvh;
       flex-shrink: 0;
       overflow-y: auto;

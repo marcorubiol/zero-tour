@@ -11523,3 +11523,18 @@ sin el gate de la operación.
 **Datos y reversión.** Solo interfaz: sin migración, sin cambio en lo que guarda la caché del dispositivo. Se retiran `pass.fill`, `pass.fill_body` y `pass.fill_not_now`; entran `ficha.stay_suggest_in` y `ficha.stay_suggest_why` en los cuatro idiomas. Para revertir, deshacer el commit.
 
 **Enmienda (2026-12-18 · tras verlo Marco en producción).** El azul solo no bastaba para leer una propuesta como propuesta: parecía un enlace o una hora ya escrita. Marco eligió, entre tres dibujos, el más ligero que seguía entendiéndose: la palabra de cada propuesta de la línea va sobre un fondo suave, al tamaño y peso de la pieza de la cabecera y sin borde; la pieza de la cabecera lleva borde discontinuo y dice «Propuesto» delante de las horas (`pass.proposed`, cuatro idiomas). Se descartaron la cursiva, que en el Planificador ya significa opción, y bajar el tono, que se lee como desactivado. De paso, el punto, la marca y la flecha de viaje toman el papel de la ficha como fondo (`--ro-ground`): con el del lienzo se veían como un parche en oscuro.
+
+## [2026-12-18] ADR-353 · La interfaz se revisa mirando: el barrido visual y el fondo de la hoja
+
+**Contexto.** Marco llevaba tres o cuatro pases de agentes sobre la interfaz y seguía encontrando a mano fallos básicos: una marca fuera de su línea, unas pestañas a 2 px del título, un parche en oscuro. Todos pasaban la puerta. Los agentes leían código y corrían tests, y esos fallos solo existen en la pantalla.
+
+**Decisión** (Marco, 18-12: «sí», y que se haga de manera autónoma).
+1. **Un barrido que fotografía.** `apps/web/tests/sweep.spec.ts` abre cada pantalla en escritorio, oscuro y móvil y guarda una imagen. No comprueba nada y no es parte de la suite: corre solo con `PW_SWEEP=1`, contra la base local de las suites, y siembra una temporada cuando el fixture no la tiene.
+2. **Se revisan imágenes contra una lista fija**, no el código ni «la interfaz» en general: siete puntos (cosas que se tocan, desalineación, texto partido, oscuro, móvil, jerarquía, estados rotos). Quien revisa devuelve hallazgos con fichero y lugar, y no arregla.
+3. **Se arregla por causa.** Un hallazgo que sale en varias pantallas es una regla, y se toca la regla.
+4. **Lo de criterio no se arregla solo.** Un control repetido o una acción dibujada como texto pueden ser decisión de diseño: van a una lista para Marco.
+5. **El fondo de la hoja se nombra: `--ground`.** La hoja del Peek se dibuja sobre papel y la página sobre lienzo; en claro casi coinciden y en oscuro no. Lo que tapa o respalda con «el fondo» lee `var(--ground, var(--bg))`, y la hoja fija `--ground` en su papel. Sustituye al `--ro-ground` de la enmienda de ADR-352.
+
+**Límites.** El fixture local, aun sembrado, no enseña lo que solo sale con datos reales; capturar producción pide permiso aparte. Que algo «no se note» o «se sienta raro» lo sigue viendo una persona.
+
+**Datos y reversión.** Solo interfaz y un spec que no corre en la suite. Sin migración ni cambio de `CACHE_SCHEMA`. El primer barrido y lo que dejó abierto, en `_notes/ui-sweep-2026-12-18.md`.

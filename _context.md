@@ -76,6 +76,10 @@ aborta antes del primer test si la base no es local o el origen es el de producc
   `line-detail:61` y dos «the page has mounted» por la primera compilación de `vite dev`
   (`conversation-write:218`, `planner-margin:159`). Pasarlos a fixtures locales es trabajo pendiente; hasta entonces,
   esos rojos en local no dicen nada del código.
+- Barrido visual (ADR-353): `PW_SWEEP=1 pnpm exec playwright test sweep` (desde `apps/web`, tras `pnpm test:db`)
+  fotografía cada pantalla en escritorio, oscuro y móvil en `test-results/sweep`; siembra una temporada si el fixture
+  no la tiene. No comprueba nada: las imágenes se revisan contra la lista fija de `_notes/ui-sweep-2026-12-18.md`.
+  `SWEEP_ONLY` repite unas pocas. Fuera de la suite: sin `PW_SWEEP` se salta.
 - Humo tras desplegar producción, la única pasada contra ella: `PW_PRODUCTION_SMOKE=1
   PW_BASE_URL=https://appzerotour.zerosense.studio pnpm exec playwright test`. Corre solo `smoke.spec.ts`: un login con las
   credenciales de `.env.test` y navegación, sin escribir.

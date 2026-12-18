@@ -1700,9 +1700,11 @@
               <div class="piece__poster-meta">
                 {#if sub}<p class="piece__poster-venue" class:guess={leans}>{sub}</p>{/if}
                 <p class="piece__poster-time">
+                  <!-- The dot joins the hour to what follows: with no hour set it
+                       led the line («· Performance», sweep of 18-12). -->
                   {#if head?.atParts && head.atParts.length > 1}<strong>{#each head.atParts as part, idx (idx)}{#if idx > 0} · {/if}{part.text}{/each}</strong>{:else if headAt}<strong>{headAt}</strong>{/if}
-                  {#if departure && !shows}<span>·</span><span>{cap(word(focus))} · {departure.label}</span>
-                  {:else if headPhrase.place && headPhrase.kind && !shows}<span>·</span><span>{cap(headPhrase.kind.replace(/\s+(en|in|a|à)$/i, ''))}</span>{/if}
+                  {#if departure && !shows}{#if headAt || (head?.atParts && head.atParts.length > 1)}<span>·</span>{/if}<span>{cap(word(focus))} · {departure.label}</span>
+                  {:else if headPhrase.place && headPhrase.kind && !shows}{#if headAt || (head?.atParts && head.atParts.length > 1)}<span>·</span>{/if}<span>{cap(headPhrase.kind.replace(/\s+(en|in|a|à)$/i, ''))}</span>{/if}
                 </p>
               </div>
             {/if}

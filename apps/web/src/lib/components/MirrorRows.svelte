@@ -93,6 +93,11 @@
       padding-block: var(--space-xs);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
     }
+    /* The last row closes nothing: the block under it opens with its own
+       rule, and the two stacked with an empty band between (sweep of 18-12). */
+    .mirror__row:last-child {
+      border-block-end: 0;
+    }
 
     .mirror__day a:focus-visible {
       opacity: 0.75;

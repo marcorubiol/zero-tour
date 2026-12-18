@@ -253,7 +253,9 @@
 
       display: inline-flex;
       align-items: center;
-      gap: var(--mark-name-gap, var(--space-2xs, 0.375rem));
+      /* `--space-xs`, not `--space-2xs`: that one is 2 px, and at 2 px the
+         name reads as glued to its mark (sweep of 18-12). */
+      gap: var(--mark-name-gap, var(--space-xs));
       min-inline-size: 0;
     }
     /* Compact and bare marks hold a fixed-size tile with no truncating name:
@@ -431,7 +433,7 @@
       mask: var(--mark-src) center / contain no-repeat;
     }
     .mark--addr .mark__name:not(.mark__name--stage) {
-      margin-inline-start: var(--mark-name-gap, var(--space-2xs, 0.375rem));
+      margin-inline-start: var(--mark-name-gap, var(--space-xs));
     }
     .mark--addr {
       gap: 0;

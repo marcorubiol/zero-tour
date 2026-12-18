@@ -18,6 +18,18 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
 - [x] 235 **Bloque 6 · Cuentas (sin BD):** conservar lenguaje ganador (`Me deben · Tengo que facturar · Debo · Ha quedado · Pide atención · Exportar trimestre`) y sumar selector explícito por compañía/NIF sin mezclar dos NIF, etiquetas `IVA incluido` vs `Sin IVA · No es caja`, margen `Por proyecto` y tarjetas editoriales suaves (`0058c61f`, `74b3c3be`).
 - [x] 236 **Bloque 7 · Brecha musical profunda (migración BD + RLS):** promotor/contratante distinto de la sala en bolo/factura (`bolo.promoter_organization_id`), acuerdos de taquilla (garantizado vs % + merch) y ficha técnica musical (`Backline · Input list · Stage plot` con overrides por bolo) (`92b36b64`, migración `20261215180000_music_depth.sql`, `CACHE_SCHEMA` 66).
 
+## Barrido visual (Marco, 2026-12-18 · ADR-353)
+
+- [ ] Segundo pase del barrido: lo que quedó abierto en `_notes/ui-sweep-2026-12-18.md` § Queda abierto, por causa y
+  no por pantalla, y repetir el barrido después (`PW_SWEEP=1`). Lo de criterio de esa nota espera a Marco.
+- [ ] Barrido con datos reales: la base local se queda corta para lo que solo sale con una temporada de verdad. Pide
+  capturar producción en solo lectura, con permiso de Marco.
+- [ ] Cinco specs rojos en local que `_context.md` no lista (19-12, iguales en `main` 514e1eea y en la rama del
+  barrido): `performance-kv:25` (busca `record-details` en la ficha de función, que ya no lo tiene),
+  `performance-run:63` (no encuentra el botón «date» del Mes), `peek:109` (el panel de conversación no recibe el foco),
+  `peek:161` (la hoja de una fecha dice «Planner · date» sin día) y `money:381` (no hay chip `equipo`). Ver cuáles son
+  spec viejo, cuáles fixture y cuáles fallo real.
+
 ## Corte de identidad aprobado el 2026-12-05
 
 - [ ] Renombrado completo a Zerø Tour (ADR-346): código, migración, rutas `/app/`, origen público configurable,

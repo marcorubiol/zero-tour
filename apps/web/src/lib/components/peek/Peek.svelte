@@ -565,6 +565,11 @@
     /* El móvil: la hoja desde abajo. Mide la pantalla menos la franja de la
        lente y se mueve con `transform` (Peek la coloca). */
     .peek__sheet {
+      /* THE GROUND a piece inside the sheet is drawn on. Whatever masks or
+         backs something with «the background» (a dot over a line, a sticky
+         foot over a scroll) reads `var(--ground, var(--bg))`: with the
+         canvas colour it showed as a patch on the paper in dark (18-12). */
+      --ground: var(--dialog-paper);
       position: absolute;
       inset-inline: 0;
       inset-block-end: 0;

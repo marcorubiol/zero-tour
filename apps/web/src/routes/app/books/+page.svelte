@@ -2378,7 +2378,13 @@
     .att__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding-block: var(--space-s); border-block-end: var(--divider-light); }
     .att__row:focus-within { background: var(--row-hover, var(--bg-hover)); }
     @media (hover: hover) {
-      .att__row:hover, .book__row:hover, .card__row:hover, .mny__expenses li:hover { background: var(--row-hover, var(--bg-hover)); }
+      /* The hover reaches a step past the row on both sides (a shadow, so the
+         row does not move): flush on the text, the words touched its edge
+         (sweep of 18-12). */
+      .att__row:hover, .book__row:hover, .card__row:hover, .mny__expenses li:hover {
+        background: var(--row-hover, var(--bg-hover));
+        box-shadow: var(--space-xs) 0 0 0 var(--row-hover, var(--bg-hover)), calc(-1 * var(--space-xs)) 0 0 0 var(--row-hover, var(--bg-hover));
+      }
       .mny__season:hover, .card__more:hover { color: var(--text-color); }
       .card__what:hover .card__who, .att__who:hover,
       .book__toggle:hover, .book__fee:hover, .book__obra:not(:disabled):hover { opacity: 0.75; }
