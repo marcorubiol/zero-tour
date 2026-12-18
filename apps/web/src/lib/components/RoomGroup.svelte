@@ -76,33 +76,32 @@
   let membersOpen = $state(false);
   let selectedMemberIds = $state<string[]>([]);
 
-  type AccessMember = {
-    access_kind: 'member' | 'invitation';
-    user_id: string | null;
+  type WorkspaceMember = {
+    user_id: string;
     display_name: string;
-    email: string;
     role: string;
-    status: string;
   };
 
-  const wsAccessQuery = createQuery(
+  const wsMembersQuery = createQuery(
     ownedStore(() => ({
-      queryKey: ['workspace-access-circle-pick', view?.room.workspace_id ?? null] as const,
+      queryKey: ['workspace-members', view?.room.workspace_id ?? null] as const,
       enabled: membersOpen && Boolean(view?.room.workspace_id),
       retry: false,
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        fetchJSON<{ items: AccessMember[] }>(
-          `/api/workspaces/${view!.room.workspace_id}/access`,
+        fetchJSON<{ items: WorkspaceMember[] }>(
+          `/api/workspaces/${view!.room.workspace_id}/members`,
           signal,
         ).catch(() => ({ items: [] })),
     })),
   );
 
   let workspaceCandidates = $derived.by(() => {
-    const fromAccess = ($wsAccessQuery.data?.items ?? [])
-      .filter((i) => i.access_kind === 'member' && i.status === 'active' && i.user_id)
-      .map((i) => ({ user_id: i.user_id!, name: i.display_name || i.email, role: i.role }));
-    if (fromAccess.length > 0) return fromAccess;
+    const fromMembers = ($wsMembersQuery.data?.items ?? []).map((i) => ({
+      user_id: i.user_id,
+      name: i.display_name,
+      role: i.role,
+    }));
+    if (fromMembers.length > 0) return fromMembers;
     return (audience?.people ?? []).map((p) => ({
       user_id: p.user_id,
       name: p.name || p.user_id,

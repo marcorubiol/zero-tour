@@ -37,6 +37,7 @@
   import { workspacesQueryOptions } from '$lib/nav-queries';
   import { SaveFlash } from '$lib/save-flash.svelte';
   import { spaceName } from '$lib/utils/identity';
+  import { isGuestIn } from '$lib/workspace-role';
   import { viewScopeOf } from '$lib/view-scope';
   import type { CalendarAlarmMode } from '$lib/calendar-events';
   import {
@@ -660,32 +661,35 @@
   </section>
 {/if}
 
-<!-- ADR-351 (P4): blind cross-workspace busy projection when the person belongs to 2+ spaces -->
+<!-- ADR-351 (P4): blind cross-workspace busy projection into team spaces where the person is internal -->
 {#if workspaces.length > 1}
-  <section class="set-group" data-testid="calendar-cross-busy">
-    <details class="cal-fold">
-      <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.cross_busy_title', locale)}</summary>
-      <div class="set-group__body">
-        <p class="set-row__hint cal-spaces__lead">{t('calendar.cross_busy_lead', locale)}</p>
-        {#each workspaces as w (w.id)}
-          <div class="set-row">
-            <div class="set-row__lead">
-              <div class="set-row__label">{spaceName(w.name)}</div>
+  {@const crossBusySpaces = workspaces.filter((w) => w.kind === 'team' && !isGuestIn(w))}
+  {#if crossBusySpaces.length > 0}
+    <section class="set-group" data-testid="calendar-cross-busy">
+      <details class="cal-fold">
+        <summary class="cal-fold__summary">{@render disclosure()} {t('calendar.cross_busy_title', locale)}</summary>
+        <div class="set-group__body">
+          <p class="set-row__hint cal-spaces__lead">{t('calendar.cross_busy_lead', locale)}</p>
+          {#each crossBusySpaces as w (w.id)}
+            <div class="set-row">
+              <div class="set-row__lead">
+                <div class="set-row__label">{spaceName(w.name)}</div>
+              </div>
+              <div class="set-row__ctrl">
+                <Switch
+                  label={t('calendar.cross_busy_aria', locale, { space: spaceName(w.name) })}
+                  checked={Boolean(w.share_cross_workspace_busy)}
+                  disabled={$saveCrossBusy.isPending}
+                  onchange={(checked) => $saveCrossBusy.mutate({ id: w.id, enabled: checked })}
+                />
+                <SavedMark shown={saved.is(`xbusy:${w.id}`)} />
+              </div>
             </div>
-            <div class="set-row__ctrl">
-              <Switch
-                label={t('calendar.cross_busy_aria', locale, { space: spaceName(w.name) })}
-                checked={Boolean(w.share_cross_workspace_busy)}
-                disabled={$saveCrossBusy.isPending}
-                onchange={(checked) => $saveCrossBusy.mutate({ id: w.id, enabled: checked })}
-              />
-              <SavedMark shown={saved.is(`xbusy:${w.id}`)} />
-            </div>
-          </div>
-        {/each}
-      </div>
-    </details>
-  </section>
+          {/each}
+        </div>
+      </details>
+    </section>
+  {/if}
 {/if}
 
 <!-- Folded (or primary fallback): 1-click personal .ics subscription (Fase 1) -->

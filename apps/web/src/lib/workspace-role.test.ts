@@ -40,13 +40,6 @@ describe('a guest of a bolo writes nothing of the space', () => {
     expect(writesSpaceIn(ws('a', null))).toBe(true);
     expect(isGuestIn(null)).toBe(false);
   });
-
-  test('external finance writes no tasks or space projects (ADR-351 P2)', () => {
-    const fin = ws('cia', 'finance');
-    expect(writesTasksIn(fin)).toBe(false);
-    expect(writesSpaceIn(fin)).toBe(false);
-    expect(settingsSectionsFor(fin, ['profile', 'workspaces', 'space'], ['profile'])).toEqual(['profile']);
-  });
 });
 
 describe('a door points at a space that takes it, never at the first one', () => {

@@ -22,7 +22,6 @@ import { ISSUER_FISCAL_FIELDS, type IssuerFiscal, type WorkspaceFiscalResponse }
 import { pgGet, pgInsert, pgPatch, pgPostRpc, type SupabaseEnv } from '$lib/supabase';
 import { pgErrorResponse } from '$lib/server/errors';
 import { jsonNoStore, UUID_RE } from '$lib/server/http';
-import { decodeJwtPayload } from '$lib/server/auth';
 import { IssuerFiscalSchema } from '$lib/server/fiscal';
 
 type FiscalRow = IssuerFiscal & { id: string };
@@ -43,27 +42,15 @@ export const GET: RequestHandler = async ({ request, params, platform, locals })
   if (!UUID_RE.test(params.id)) return jsonNoStore({ error: 'invalid_id' }, 400);
 
   try {
-    const sub = decodeJwtPayload(jwt)?.sub;
-    const [ws, admin, money, ownMembership] = await Promise.all([
+    const [ws, canFinance, money] = await Promise.all([
       readWorkspace(env, jwt, params.id),
-      pgPostRpc<boolean>(env, 'is_workspace_admin', jwt, { ws_id: params.id }),
+      // Owner, admin, or workspace-level `diners:edit` (ADR-351).
+      pgPostRpc<boolean>(env, 'can_manage_workspace_finance', jwt, { p_workspace_id: params.id }),
       // Who may complete a client's fiscal data (`/api/organizations/:id/fiscal`):
       // «Emitir» and the draft rows say who can when it is not you (ADR-295).
       pgPostRpc<boolean>(env, 'can_edit_workspace_money', jwt, { p_workspace_id: params.id }),
-      typeof sub === 'string'
-        ? pgGet<{ workspace_role: string | null }>(env, 'membership', jwt, {
-            search: {
-              select: 'workspace_role',
-              level: 'eq.workspace',
-              workspace_id: `eq.${params.id}`,
-              user_id: `eq.${sub}`,
-              accepted_at: 'not.is.null',
-            },
-          }).catch(() => ({ data: [] }))
-        : Promise.resolve({ data: [] }),
     ]);
     if (!ws) return jsonNoStore({ error: 'not_found' }, 404);
-    const isFinanceRole = ownMembership.data[0]?.workspace_role === 'finance';
 
     let source: WorkspaceFiscalResponse['source'] = ws.fiscal_identity_id ? 'workspace' : null;
     let pointer = ws.fiscal_identity_id;
@@ -87,7 +74,7 @@ export const GET: RequestHandler = async ({ request, params, platform, locals })
       fiscal,
       source,
       hidden: Boolean(pointer) && !fiscal,
-      can_edit: admin.data[0] === true || isFinanceRole,
+      can_edit: canFinance.data[0] === true,
       can_edit_clients: money.data[0] === true,
     };
     return jsonNoStore(body);

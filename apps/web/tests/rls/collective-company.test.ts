@@ -5,16 +5,18 @@
  *   P1 · Gobierno compartido: múltiples `owner`, promover/bajar con guarda del
  *        último `owner`, `leave_workspace` bloqueado al último `owner`, y un
  *        `admin` no-owner no puede tocar a un `owner`.
- *   P2 · Administración externa (`finance`): lee/edita dinero de todos los
- *        proyectos + facturas sin proyecto + identidad fiscal emisora, ve solo
- *        organizaciones pagadoras, y tiene CERO acceso a conversaciones,
- *        funciones/riders, directorio interno (`workspace_person`), tareas y
- *        círculos abiertos/cerrados (salvo que se le añada explícitamente).
+ *   P2 · Administración externa (`guest` + faceta de espacio `diners:edit`):
+ *        lee/edita dinero de todos los proyectos + facturas sin proyecto +
+ *        identidad fiscal emisora, ve solo organizaciones pagadoras, y tiene
+ *        CERO acceso a conversaciones, funciones/riders, directorio interno
+ *        (`workspace_person`), tareas y círculos abiertos/cerrados (salvo que
+ *        se le añada explícitamente). El rol retirado `finance` se rechaza.
  *   P3 · Salas de equipo y círculos: hilo general de espacio, hilo de proyecto,
- *        círculo abierto (equipo interno, no `finance`) y círculo cerrado
- *        (SOLO miembros explícitos: ni siquiera el `owner` ajeno al círculo
- *        puede verlo, leerlo, escribir ni auditarlo).
- *   P4 · Espacio personal vs. equipo (`set_workspace_kind`) y disponibilidad
+ *        círculo abierto (equipo interno, no `guest`), círculo cerrado (SOLO
+ *        miembros explícitos: ni siquiera el `owner` ajeno al círculo puede
+ *        verlo, leerlo, escribir ni auditarlo) y `list_workspace_members`
+ *        accesible a `member` para elegir participantes.
+ *   P4 · `set_workspace_kind` retirada (inferencia automática) y disponibilidad
  *        cruzada ciega (`set_my_cross_workspace_busy` +
  *        `get_cross_workspace_busy_in_window` sin filtrar título/proyecto/espacio).
  *   P5 · Paquete `tecnica` (materials/tecnica edit, logistica/full_de_ruta/comidas
@@ -70,10 +72,10 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
   let externalUserId = '';
 
   let workspaceId = '';
-  let originalKind: 'personal' | 'team' = 'team';
   let ownerMembershipId = '';
   let limitedMembershipId = '';
   let projectId = '';
+  let dinersFacetId = '';
 
   const createdCircleIds: string[] = [];
 
@@ -110,12 +112,13 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
     limitedMembershipId = shared!.id;
     ownerMembershipId = ownerWs.rows.find((om) => om.workspace_id === workspaceId)!.id;
 
-    const wsRes = await pgGet<WorkspaceRow>(
-      'workspace',
+    const dinersRes = await pgGet<{ id: string }>(
+      'facet',
       ownerJwt,
-      new URLSearchParams({ id: `eq.${workspaceId}`, select: 'id,slug,name,kind,fiscal_identity_id' }),
+      new URLSearchParams({ workspace_id: 'is.null', key: 'eq.diners', select: 'id' }),
     );
-    originalKind = wsRes.rows[0]?.kind ?? 'team';
+    expect(dinersRes.rows).toHaveLength(1);
+    dinersFacetId = dinersRes.rows[0].id;
 
     // Usar un proyecto al que `limited` YA tiene acceso para no dejar membresías nuevas colgadas.
     const projRes = await pgGet<ProjectRow>(
@@ -128,16 +131,17 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
   });
 
   afterAll(async () => {
-    // Asegurar restauración limpia de roles, círculos y kind.
+    // Asegurar restauración limpia de roles, facetas de espacio, círculos y cross-busy.
+    await pgRpc('set_membership_facet', ownerJwt, {
+      p_membership_id: limitedMembershipId,
+      p_facet_id: dinersFacetId,
+      p_verb: null,
+    }).catch(() => {});
     await pgRpc('update_workspace_member_role', ownerJwt, {
       p_membership_id: limitedMembershipId,
       p_role: 'member',
     }).catch(() => {});
     await resetWorkspaceRole(ownerJwt, limitedMembershipId).catch(() => {});
-    await pgRpc('set_workspace_kind', ownerJwt, {
-      p_workspace_id: workspaceId,
-      p_kind: originalKind,
-    }).catch(() => {});
     await pgRpc('set_my_cross_workspace_busy', limitedJwt, {
       p_workspace_id: workspaceId,
       p_enabled: false,
@@ -217,17 +221,31 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
     }
   });
 
-  // ── P2 · Administración externa (`finance`) ───────────────────────────────
+  // ── P2 · Administración externa (`guest` + faceta `diners:edit`) ──────────
 
-  test('P2: rol finance accede a Cuentas y datos fiscales emisor, pero NO a difusión, funciones, directorio ni tareas', async () => {
-    const toFinance = await pgRpc('update_workspace_member_role', ownerJwt, {
+  test('P2: externo (guest + diners:edit) accede a Cuentas y datos fiscales emisor, sin difusión, directorio ni tareas; finance retirado', async () => {
+    // El rol retirado `finance` ya no se acepta en cambios de rol.
+    const retiredRole = await pgRpc('update_workspace_member_role', ownerJwt, {
       p_membership_id: limitedMembershipId,
       p_role: 'finance',
     });
-    expect(toFinance.status).toBeLessThan(300);
+    expect(retiredRole.status).toBe(400);
+
+    const toGuest = await pgRpc('update_workspace_member_role', ownerJwt, {
+      p_membership_id: limitedMembershipId,
+      p_role: 'guest',
+    });
+    expect(toGuest.status).toBeLessThan(300);
+
+    const grantDiners = await pgRpc('set_membership_facet', ownerJwt, {
+      p_membership_id: limitedMembershipId,
+      p_facet_id: dinersFacetId,
+      p_verb: 'edit',
+    });
+    expect(grantDiners.status).toBeLessThan(300);
 
     try {
-      // Permisos en proyecto: sí read/edit money, NO conversation, NO performance, NO edit_project_meta.
+      // Permisos en proyecto: sí read/edit money (por faceta de espacio), NO conversation, NO edit_project_meta.
       const readMoney = await pgRpc<boolean>('has_permission', limitedJwt, {
         p_project_id: projectId,
         p_perm: 'read:money',
@@ -240,10 +258,6 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
         p_project_id: projectId,
         p_perm: 'read:conversation',
       });
-      const readPerf = await pgRpc<boolean>('has_permission', limitedJwt, {
-        p_project_id: projectId,
-        p_perm: 'read:performance',
-      });
       const editMeta = await pgRpc<boolean>('has_permission', limitedJwt, {
         p_project_id: projectId,
         p_perm: 'edit:project_meta',
@@ -252,14 +266,17 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
       const canEditWsMoney = await pgRpc<boolean>('can_edit_workspace_money', limitedJwt, {
         p_workspace_id: workspaceId,
       });
+      const canManageFinance = await pgRpc<boolean>('can_manage_workspace_finance', limitedJwt, {
+        p_workspace_id: workspaceId,
+      });
 
       expect(readMoney.data).toBe(true);
       expect(editMoney.data).toBe(true);
       expect(readConv.data).toBe(false);
-      expect(readPerf.data).toBe(false);
       expect(editMeta.data).toBe(false);
       expect(moneyAny.data).toBe(true);
       expect(canEditWsMoney.data).toBe(true);
+      expect(canManageFinance.data).toBe(true);
 
       // Puede leer proyectos básicos (para etiquetar Cuentas), pero NO directorio interno, tareas ni conversaciones.
       const projs = await pgGet<ProjectRow>(
@@ -318,6 +335,11 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
       });
       expect(wsRoom.status).toBe(403);
     } finally {
+      await pgRpc('set_membership_facet', ownerJwt, {
+        p_membership_id: limitedMembershipId,
+        p_facet_id: dinersFacetId,
+        p_verb: null,
+      });
       await resetWorkspaceRole(ownerJwt, limitedMembershipId);
     }
   });
@@ -406,7 +428,16 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
     });
     expect(wsGeneral.status).toBeLessThan(300);
 
-    // Cambiamos limited a `finance`: pierde acceso al círculo abierto, pero SÍ accede a uno cerrado donde esté.
+    // Como miembro interno, limited SÍ puede listar candidatos de círculo (`list_workspace_members`).
+    const membersList = await pgRpc<Array<{ user_id: string; display_name: string; role: string }>>(
+      'list_workspace_members',
+      limitedJwt,
+      { p_workspace_id: workspaceId },
+    );
+    expect(membersList.status).toBeLessThan(300);
+    expect((membersList.data ?? []).some((m) => m.user_id === ownerUserId)).toBe(true);
+
+    // Cambiamos limited a `guest`: pierde acceso al círculo abierto y a `list_workspace_members`, pero SÍ accede al cerrado donde esté.
     const adminGestoriaRes = await pgRpc<{ id: string }>('create_workspace_circle', ownerJwt, {
       p_workspace_id: workspaceId,
       p_name: 'Administración y gestoría test',
@@ -419,20 +450,25 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
 
     await pgRpc('update_workspace_member_role', ownerJwt, {
       p_membership_id: limitedMembershipId,
-      p_role: 'finance',
+      p_role: 'guest',
     });
     try {
-      const openAsFinance = await pgRpc('room_thread', limitedJwt, {
+      const openAsGuest = await pgRpc('room_thread', limitedJwt, {
         p_anchor_kind: 'circle',
         p_anchor_id: openId,
       });
-      expect(openAsFinance.status).toBe(403);
+      expect(openAsGuest.status).toBe(403);
 
-      const gestoriaAsFinance = await pgRpc('room_thread', limitedJwt, {
+      const membersAsGuest = await pgRpc('list_workspace_members', limitedJwt, {
+        p_workspace_id: workspaceId,
+      });
+      expect(membersAsGuest.status).toBe(403);
+
+      const gestoriaAsGuest = await pgRpc('room_thread', limitedJwt, {
         p_anchor_kind: 'circle',
         p_anchor_id: gestoriaCircleId,
       });
-      expect(gestoriaAsFinance.status).toBeLessThan(300);
+      expect(gestoriaAsGuest.status).toBeLessThan(300);
 
       const gestoriaAudience = await pgRpc<{ reason: { external_ids?: string[] }; people: Array<{ user_id: string }> }>(
         'thread_audience',
@@ -446,20 +482,14 @@ describe.skipIf(!envReady() || !limitedEnvReady())('ADR-351 · compañía colect
     }
   });
 
-  // ── P4 · Espacio personal vs. equipo + disponibilidad cruzada ciega ───────
+  // ── P4 · Disponibilidad cruzada ciega (y retirada de `set_workspace_kind`) ─
 
-  test('P4: set_workspace_kind solo admin, y cross-workspace busy opt-in funciona sin filtrar datos', async () => {
-    const memberKind = await pgRpc('set_workspace_kind', limitedJwt, {
-      p_workspace_id: workspaceId,
-      p_kind: 'personal',
-    });
-    expect(memberKind.status).toBe(403);
-
-    const adminKind = await pgRpc('set_workspace_kind', ownerJwt, {
+  test('P4: set_workspace_kind retirada y cross-workspace busy opt-in funciona sin filtrar datos', async () => {
+    const droppedKind = await pgRpc('set_workspace_kind', ownerJwt, {
       p_workspace_id: workspaceId,
       p_kind: 'team',
     });
-    expect(adminKind.status).toBeLessThan(300);
+    expect(droppedKind.status).toBe(404);
 
     // Activar y consultar disponibilidad cruzada ciega: siempre devuelve solo columnas seguras.
     const toggleOn = await pgRpc('set_my_cross_workspace_busy', limitedJwt, {

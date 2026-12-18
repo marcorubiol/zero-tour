@@ -1906,7 +1906,7 @@
     [...blackoutVMs, ...awayVMs].forEach((it, i) => {
       if (!coversDay(selectedDay, it.from, it.to)) return;
       const raw = 'id' in it ? blackoutById.get(it.id) : undefined;
-      const editableId = raw && raw.source !== 'calendar' ? raw.id : undefined;
+      const editableId = raw && (!raw.source || raw.source === 'manual') ? raw.id : undefined;
       out.push({
         key: `${i}:${it.from}`,
         // `label`, NOT `subject`. The label is the one place an absence is
@@ -1959,7 +1959,7 @@
           tentative: b.tentative,
           company: b.company,
           personId: b.personId ?? null,
-          blackoutId: raw && raw.source !== 'calendar' ? raw.id : null,
+          blackoutId: raw && (!raw.source || raw.source === 'manual') ? raw.id : null,
           subject: b.subject ?? null,
         };
       });

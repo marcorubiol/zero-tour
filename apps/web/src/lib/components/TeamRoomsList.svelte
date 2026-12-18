@@ -14,6 +14,7 @@
   import type { NavWorkspace } from '$lib/nav';
   import { THREAD_REFRESH_MS, type WorkspaceRoom } from '$lib/threads';
   import Button from '$lib/components/Button.svelte';
+  import Checkbox from '$lib/components/Checkbox.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
   import Select from '$lib/components/Select.svelte';
@@ -53,12 +54,28 @@
     })),
   );
 
+  let me = $derived($roomsQuery.data?.me ?? '');
+  let authors = $derived($roomsQuery.data?.authors ?? {});
   let rooms = $derived($roomsQuery.data?.rooms ?? []);
   let companyRooms = $derived(rooms.filter((r) => r.anchor_kind === 'workspace' || r.anchor_kind === 'circle'));
   let projectRooms = $derived(rooms.filter((r) => r.anchor_kind === 'project'));
 
-  // Solo miembros internos (`owner`, `admin`, `member`) pueden crear círculos.
-  let writableSpaces = $derived(workspaces.filter(writesSpaceIn));
+  // Solo miembros internos (`owner`, `admin`, `member`) en espacios de compañía pueden crear círculos.
+  let writableSpaces = $derived(workspaces.filter((w) => w.kind === 'team' && writesSpaceIn(w)));
+
+  function roomExcerpt(room: WorkspaceRoom): { lead: string; body: string } | null {
+    const msg = room.last_message;
+    if (!msg) return null;
+    const body = msg.body.replace(/\s+/g, ' ').trim();
+    if (!body) return null;
+    const lead =
+      msg.author_id && msg.author_id === me
+        ? t('threads.you', locale)
+        : msg.author_id && authors[msg.author_id]
+          ? authors[msg.author_id].split(/\s+/)[0]
+          : '';
+    return { lead, body };
+  }
 
   // ── Nuevo círculo ────────────────────────────────────────────────────────
   let createOpen = $state(false);
@@ -66,12 +83,35 @@
   let newName = $state('');
   let newDescription = $state('');
   let newVisibility = $state<'open' | 'closed'>('open');
+  let newMemberIds = $state<string[]>([]);
+
+  type WorkspaceMember = { user_id: string; display_name: string; role: string };
+  const membersQuery = createQuery(
+    ownedStore(() => ({
+      queryKey: ['workspace-members', newWorkspaceId || null] as const,
+      enabled: createOpen && newVisibility === 'closed' && Boolean(newWorkspaceId),
+      retry: false,
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchJSON<{ items: WorkspaceMember[] }>(`/api/workspaces/${newWorkspaceId}/members`, signal).catch(() => ({
+          items: [],
+        })),
+    })),
+  );
+  let memberChoices = $derived(($membersQuery.data?.items ?? []).filter((m) => m.user_id !== me));
+
+  function toggleNewMember(uid: string) {
+    newMemberIds = newMemberIds.includes(uid)
+      ? newMemberIds.filter((id) => id !== uid)
+      : [...newMemberIds, uid];
+  }
 
   function openCreate() {
-    newWorkspaceId = filters.workspaceIds[0] ?? writableSpaces[0]?.id ?? '';
+    newWorkspaceId =
+      writableSpaces.find((w) => filters.workspaceIds.includes(w.id))?.id ?? writableSpaces[0]?.id ?? '';
     newName = '';
     newDescription = '';
     newVisibility = 'open';
+    newMemberIds = [];
     createOpen = true;
   }
 
@@ -81,6 +121,7 @@
         workspace_id: newWorkspaceId,
         name: newName.trim(),
         visibility: newVisibility,
+        member_ids: newVisibility === 'closed' && newMemberIds.length > 0 ? newMemberIds : undefined,
         description: newDescription.trim() || null,
       });
       return res?.circle ?? null;
@@ -139,6 +180,7 @@
         <ul class="team-rooms__list">
           {#each companyRooms as room (roomKey(room))}
             {@const active = activeRoom === roomKey(room)}
+            {@const excerpt = roomExcerpt(room)}
             <li>
               <button
                 type="button"
@@ -146,17 +188,24 @@
                 class:is-active={active}
                 onclick={() => onopenroom(room)}
               >
-                <span class="team-rooms__main">
-                  <span class="team-rooms__title">
-                    {room.anchor_kind === 'workspace'
-                      ? t('rooms.general_name', locale, { space: spaceName(room.workspace_name) })
-                      : room.title}
+                <span class="team-rooms__body">
+                  <span class="team-rooms__main">
+                    <span class="team-rooms__title">
+                      {room.anchor_kind === 'workspace'
+                        ? t('rooms.general_name', locale, { space: spaceName(room.workspace_name) })
+                        : room.title}
+                    </span>
+                    {#if room.anchor_kind === 'circle' && room.visibility === 'closed'}
+                      <span class="team-rooms__pill is-closed">{t('rooms.circle_closed_badge', locale)}</span>
+                    {/if}
+                    {#if room.has_external}
+                      <span class="team-rooms__pill is-external">{t('rooms.circle_external_badge', locale)}</span>
+                    {/if}
                   </span>
-                  {#if room.anchor_kind === 'circle' && room.visibility === 'closed'}
-                    <span class="team-rooms__pill is-closed">{t('rooms.circle_closed_badge', locale)}</span>
-                  {/if}
-                  {#if room.has_external}
-                    <span class="team-rooms__pill is-external">{t('rooms.circle_external_badge', locale)}</span>
+                  {#if excerpt}
+                    <span class="team-rooms__excerpt">
+                      {#if excerpt.lead}<span class="team-rooms__lead">{excerpt.lead}:</span> {/if}{excerpt.body}
+                    </span>
                   {/if}
                 </span>
                 <span class="team-rooms__meta">
@@ -180,6 +229,7 @@
         <ul class="team-rooms__list">
           {#each projectRooms as room (roomKey(room))}
             {@const active = activeRoom === roomKey(room)}
+            {@const excerpt = roomExcerpt(room)}
             <li>
               <button
                 type="button"
@@ -187,8 +237,15 @@
                 class:is-active={active}
                 onclick={() => onopenroom(room)}
               >
-                <span class="team-rooms__main">
-                  <span class="team-rooms__title">{room.title}</span>
+                <span class="team-rooms__body">
+                  <span class="team-rooms__main">
+                    <span class="team-rooms__title">{room.title}</span>
+                  </span>
+                  {#if excerpt}
+                    <span class="team-rooms__excerpt">
+                      {#if excerpt.lead}<span class="team-rooms__lead">{excerpt.lead}:</span> {/if}{excerpt.body}
+                    </span>
+                  {/if}
                 </span>
                 <span class="team-rooms__meta">
                   {t(room.member_count === 1 ? 'rooms.member_count_one' : 'rooms.member_count', locale, { n: room.member_count })}
@@ -254,6 +311,23 @@
         {t(newVisibility === 'closed' ? 'rooms.circle_closed_hint' : 'rooms.circle_open_hint', locale)}
       </p>
     </div>
+    {#if newVisibility === 'closed' && memberChoices.length > 0}
+      <div class="circle-form__members">
+        <span class="circle-form__vis-label">{t('rooms.circle_initial_members', locale)}</span>
+        <div class="circle-form__member-list">
+          {#each memberChoices as person (person.user_id)}
+            <label class="circle-form__member-row">
+              <Checkbox
+                checked={newMemberIds.includes(person.user_id)}
+                onchange={() => toggleNewMember(person.user_id)}
+              />
+              <span class="circle-form__member-name">{person.display_name}</span>
+              <span class="circle-form__member-role">{t(`settings.role_${person.role}`, locale)}</span>
+            </label>
+          {/each}
+        </div>
+      </div>
+    {/if}
     <button type="submit" hidden aria-hidden="true"></button>
   </form>
 
@@ -341,6 +415,13 @@
         background: var(--bg-light);
       }
     }
+    .team-rooms__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      min-inline-size: 0;
+      flex: 1;
+    }
     .team-rooms__main {
       display: flex;
       flex-wrap: wrap;
@@ -351,6 +432,17 @@
     .team-rooms__title {
       font-size: var(--text-s);
       color: var(--text-color);
+    }
+    .team-rooms__excerpt {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .team-rooms__lead {
+      color: var(--text-color);
+      font-weight: 500;
     }
     .team-rooms__pill {
       display: inline-flex;
@@ -414,6 +506,36 @@
       margin: 0;
       font-size: var(--text-xs);
       color: var(--text-muted);
+    }
+    .circle-form__members {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .circle-form__member-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+      max-block-size: 12rem;
+      overflow-y: auto;
+    }
+    .circle-form__member-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      padding-block: var(--space-2xs);
+      cursor: pointer;
+    }
+    .circle-form__member-name {
+      flex: 1;
+      font-size: var(--text-s);
+      color: var(--text-color);
+    }
+    .circle-form__member-role {
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      text-transform: uppercase;
+      color: var(--text-faint);
     }
   }
 </style>

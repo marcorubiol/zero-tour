@@ -58,7 +58,7 @@
   const queryClient = useQueryClient();
 
   // ─── workspace access lifecycle ──────────────────────────────────────
-  type AccessRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest' | 'finance';
+  type AccessRole = 'owner' | 'admin' | 'member' | 'viewer' | 'guest';
   type AccessItem = {
     access_kind: 'member' | 'invitation';
     id: string;
@@ -77,6 +77,7 @@
     user_id: string;
     workspace_role: AccessRole;
     workspace_diners: 'view' | 'edit' | null;
+    workspace_audience?: 'view' | 'edit' | null;
     projects: { id: string; name: string; initials: string | null; accent: string | null; preset: string | null }[];
     circles: { id: string; name: string; visibility: 'open' | 'closed' }[];
   };
@@ -110,21 +111,28 @@
   );
 
   let inviteEmail = $state('');
-  let inviteRole = $state<'admin' | 'member' | 'viewer' | 'guest' | 'finance'>('guest');
+  let inviteRole = $state<'admin' | 'member' | 'viewer' | 'guest'>('guest');
   let inviteProjectId = $state('');
   let inviteProjectRole = $state('performer');
   // El acceso lo da el paquete; el rol es etiqueta. Por defecto, Mínim (ADR-085 §11).
   let inviteProjectPreset = $state<'minim' | 'equip' | 'tecnica' | 'coordinacio' | 'direccio'>('minim');
-  // Turning the invitation into a guest's takes away a package that edits; finance spans whole books with no project.
+  let inviteWsFacet = $state<'' | 'diners:edit' | 'diners:view' | 'audience:edit' | 'audience:view'>('');
+  // Turning the invitation into a guest's takes away a package that edits; admin already holds all workspace facets.
   $effect(() => {
-    if (inviteRole === 'finance' && inviteProjectId) {
-      inviteProjectId = '';
+    if ((inviteRole === 'admin' || inviteProjectId) && inviteWsFacet) {
+      inviteWsFacet = '';
     }
     if (inviteRole === 'guest' && (inviteProjectPreset === 'coordinacio' || inviteProjectPreset === 'direccio')) {
       inviteProjectPreset = 'equip';
     }
   });
   let latestInviteUrl = $state('');
+
+  function selectedWorkspaceFacets(): Record<string, 'view' | 'edit'> | null {
+    if (!inviteWsFacet || inviteRole === 'admin' || inviteProjectId) return null;
+    const [key, verb] = inviteWsFacet.split(':') as ['diners' | 'audience', 'view' | 'edit'];
+    return { [key]: verb };
+  }
 
   const inviteMember = createMutation({
     mutationFn: async () => {
@@ -137,6 +145,7 @@
         project_id: inviteProjectId || null,
         project_role_code: inviteProjectId ? inviteProjectRole : null,
         project_preset: inviteProjectId ? inviteProjectPreset : null,
+        workspace_facets: selectedWorkspaceFacets(),
       });
       if (!response?.invitation) throw new Error(t('settings.access_invite_no_link', locale));
       return response.invitation;
@@ -332,9 +341,6 @@
           </div>
           <div class="set-ws__meta">
             {t(projectCount === 1 ? 'settings.ws_projects_one' : 'settings.ws_projects_other', locale, { n: projectCount })}
-            {#if w.kind === 'personal'}
-              · {t('settings.ws_kind_personal', locale)}
-            {/if}
           </div>
           <div class="set-ws__acts">
             {#if managesSpaceIn(w)}
@@ -344,7 +350,7 @@
                 onclick={() => openEditWorkspace(w)}
               >{t('person.edit', locale)}</button>
             {/if}
-            {#if workspaces.length > 1 && !(w.my_role === 'owner' && w.id === currentWorkspace?.id && ownerCount <= 1)}
+            {#if workspaces.length > 1 && w.kind !== 'personal' && !(w.my_role === 'owner' && w.id === currentWorkspace?.id && ownerCount <= 1)}
               <button
                 type="button"
                 class="btn--quiet btn--s"
@@ -377,18 +383,23 @@
         <option value="guest">{t('settings.access_opt_guest', locale)}</option>
         <option value="viewer">{t('settings.access_opt_viewer', locale)}</option>
         <option value="member">{t('settings.access_opt_member', locale)}</option>
-        <option value="finance">{t('settings.access_opt_finance', locale)}</option>
         <option value="admin">{t('settings.access_opt_admin', locale)}</option>
       </Select>
-      {#if inviteRole === 'finance'}
-        <p class="set-access__hint">{t('settings.access_finance_hint', locale)}</p>
-      {:else}
-        <Select id="invite-project" label={t('settings.access_project', locale)} bind:value={inviteProjectId}>
-          <option value="">{t('settings.access_no_project', locale)}</option>
-          {#each currentProjects as project (project.id)}
-            <option value={project.id}>{project.name}</option>
-          {/each}
+      <Select id="invite-project" label={t('settings.access_project', locale)} bind:value={inviteProjectId}>
+        <option value="">{t('settings.access_no_project', locale)}</option>
+        {#each currentProjects as project (project.id)}
+          <option value={project.id}>{project.name}</option>
+        {/each}
+      </Select>
+      {#if !inviteProjectId && inviteRole !== 'admin'}
+        <Select id="invite-ws-facet" label={t('settings.access_ws_facets', locale)} bind:value={inviteWsFacet}>
+          <option value="">{t('settings.access_ws_facets_none', locale)}</option>
+          <option value="diners:edit">{t('settings.access_ws_facets_diners_edit', locale)}</option>
+          <option value="diners:view">{t('settings.access_ws_facets_diners_view', locale)}</option>
+          <option value="audience:edit">{t('settings.access_ws_facets_audience_edit', locale)}</option>
+          <option value="audience:view">{t('settings.access_ws_facets_audience_view', locale)}</option>
         </Select>
+      {:else}
         <Select id="invite-project-role" label={t('settings.access_project_role', locale)} bind:value={inviteProjectRole} disabled={!inviteProjectId}>
           <option value="performer">{t('settings.prole_performer', locale)}</option>
           <option value="viewer">{t('settings.prole_viewer', locale)}</option>
@@ -438,13 +449,16 @@
           <div class="set-access__identity">
             <strong>{member.display_name}</strong>
             <span>{member.email}</span>
-            {#if ov && (member.role === 'finance' || ov.workspace_diners || ov.projects.length > 0 || ov.circles.length > 0)}
+            {#if ov && (ov.workspace_diners || ov.workspace_audience || ov.projects.length > 0 || ov.circles.length > 0)}
               <div class="set-access__chips">
-                {#if member.role === 'finance' || ov.workspace_diners}
+                {#if ov.workspace_diners}
                   <span class="set-access__chip">{t('settings.access_overview_books', locale)}</span>
                 {/if}
+                {#if ov.workspace_audience}
+                  <span class="set-access__chip">{t('settings.access_overview_audience', locale)}</span>
+                {/if}
                 {#each ov.projects as pr (pr.id)}
-                  <span class="set-access__chip">{pr.name}{pr.preset ? ` · ${t(`preset.${pr.preset}`, locale).split(' · ')[0]}` : ''}</span>
+                  <span class="set-access__chip">{pr.name}{pr.preset ? ` · ${t(`settings.facets_preset_${pr.preset}`, locale)}` : ''}</span>
                 {/each}
                 {#each ov.circles as c (c.id)}
                   <span class="set-access__chip">{c.name}</span>
@@ -469,7 +483,6 @@
                 {/if}
                 <option value="admin">{roleLabel('admin')}</option>
                 <option value="member">{roleLabel('member')}</option>
-                <option value="finance">{roleLabel('finance')}</option>
                 <option value="viewer">{roleLabel('viewer')}</option>
                 <option value="guest">{roleLabel('guest')}</option>
               </Select>
@@ -642,12 +655,6 @@
   }
   .set-ws__edit {
     justify-self: end;
-  }
-  .set-access__hint {
-    margin: var(--space-xs) 0 0;
-    font-size: var(--text-s);
-    color: var(--text-muted);
-    line-height: 1.45;
   }
   .set-access__chips {
     display: flex;
