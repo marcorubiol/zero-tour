@@ -2209,13 +2209,17 @@
       grid-column: 1 / -1;
       font-size: var(--text-xs);
     }
-    /* The mark keeps to the first line, by the name (baseline), however long
-       the line, lifted to the name's middle: a box centres on letters, not on
-       the line under them. */
+    /* The mark keeps to the first line, centred on the name's own line box
+       (its size, one line tall), however long the line. Not by baseline: a
+       mark of letters has one and an icon or a logo does not, so a lift tuned
+       for letters left the icons 3 to 5px high. */
     .ag-line__mark {
       display: flex;
+      align-items: center;
+      align-self: start;
       min-inline-size: var(--scope-mark);
-      translate: 0 -0.17em;
+      font-size: var(--text-m);
+      block-size: 1lh;
     }
     .ag--bare .ag-line {
       grid-template-columns: 4.5rem minmax(0, 1fr) auto;
