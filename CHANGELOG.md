@@ -6,9 +6,6 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Pendiente de publicación
 
-- **Hoy, varias funciones el mismo día.** El titular solo dice «2 funciones en» una ciudad cuando las dos son allí; si son en sitios distintos, dice cuántas y nombra las ciudades debajo.
-- **Pase de limpieza tras el primer barrido visual.** La marca de cada proyecto deja de ir pegada a su nombre; Hoy ya no abre una línea con un punto suelto; en la ficha, los botones de Viaje y Equipo se ven igual en claro y en oscuro, «sugerido» se lee como estado del viaje y Dinero pierde su línea suelta; en Proyecto desaparece la doble línea; el redactor de una conversación ya no lleva una losa detrás en oscuro.
-- **Propuestas que se leen como propuestas.** En la hoja de ruta, lo que Zerø Tour propone va sobre un fondo suave y la pieza de arriba dice «Propuesto» con borde discontinuo; en oscuro, la línea del día ya no deja parches. En el Planificador, las pestañas de vista dejan de tocar el título.
 - **Hoy y el equipo.** La tarjeta principal destaca la hora y el punto de salida. Las convocatorias se pueden revisar antes de responder en grupo. El chat del bolo muestra la fecha y permite gestionar asistentes desde Info según tus permisos.
 - **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
 - **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
@@ -16,6 +13,10 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Diciembre 2026 (en curso)
 
+- **Primer barrido visual y propuestas que se leen como propuestas, 19-12** (ADR-353 y enmienda de ADR-352; en producción desde el 19-12, `9c4add08`; sin migración; `CACHE_SCHEMA` sin cambios):
+  - **Propuestas que se leen como propuestas.** En la hoja de ruta, lo que Zerø Tour propone va sobre un fondo suave y la pieza de arriba dice «Propuesto» con borde discontinuo; en oscuro, la línea del día ya no deja parches. En el Planificador, las pestañas de vista dejan de tocar el título.
+  - **Pase de limpieza tras el primer barrido visual.** La marca de cada proyecto deja de ir pegada a su nombre; Hoy ya no abre una línea con un punto suelto; en la ficha, los botones de Viaje y Equipo se ven igual en claro y en oscuro, «sugerido» se lee como estado del viaje y Dinero pierde su línea suelta; en Proyecto desaparece la doble línea; el redactor de una conversación ya no lleva una losa detrás en oscuro.
+  - **Hoy, varias funciones el mismo día.** El titular solo dice «2 funciones en» una ciudad cuando las dos son allí; si son en sitios distintos, dice cuántas y nombra las ciudades debajo.
 - **La hoja de ruta se lee como un solo hilo, 18-12** (ADR-352; en producción desde el 18-12, `dae1734d`; sin migración; `CACHE_SCHEMA` sin cambios):
   - **El día, de la ida a la vuelta:** en la ficha de una función, la hoja de ruta es una sola línea. Los viajes de otros días la abren y la cierran con su fecha, la sala cuelga de la parada de la función y se despliega con accesos y promotor, y «Añadir hora» queda antes de la vuelta.
   - **Lo que Zerø Tour propone, en su hora:** montaje, prueba y desmontaje que falten salen en azul dentro de la línea. Un toque escribe esa hora; la propuesta de la cabecera escribe las que queden. Ya no hay formulario previo ni «ahora no»: la hora se cambia después en su fila.

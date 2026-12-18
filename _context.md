@@ -31,9 +31,9 @@ aprueba, el sistema ejecuta y deja auditoría. UI manual e IA leen y escriben lo
 fixtures. Sin billing ni self-service. Modelo ya multi-workspace y multi-account. La beta externa espera a cerrar lo
 de Phase 0.9 en `_tasks.md`. Pricing orientativo, no decidido.
 
-## Producción (verificado 2026-12-18; corte ADR-346 completado el 06-12)
+## Producción (verificado 2026-12-19; corte ADR-346 completado el 06-12)
 
-- Web `https://appzerotour.zerosense.studio`, Worker `zerotour-web` (versión `24cf2726-502a-4789-90b2-34773d9ebfb2`, crons `*/10 * * * *` y `* * * * *`), DO `zerotour-collab` (versión `c568050f-ae59-497d-af14-8ffc0f1fdcd7`, del 17-12; el despliegue del 18-12 fue solo de web). `/health/live`: SHA **`dae1734d`**, `dirty:false`, builtAt `2026-12-18T22:12:54Z`; `/health/ready`: `supabase: ok`; humo de solo lectura en verde tras desplegar. `CACHE_SCHEMA` 72. Antiguo Worker `hour-web` borrado; `hour-collab`, `hour-media` y `hour-backups` se retiran tras 24 a 72 h de observación.
+- Web `https://appzerotour.zerosense.studio`, Worker `zerotour-web` (versión `d2f30a62-daf9-4363-b0d2-b3d924413203`, crons `*/10 * * * *` y `* * * * *`), DO `zerotour-collab` (versión `c568050f-ae59-497d-af14-8ffc0f1fdcd7`, del 17-12; los despliegues del 18-12 y del 19-12 fueron solo de web). `/health/live`: SHA **`9c4add08`**, `dirty:false`, builtAt `2026-12-18T23:35:28Z`; `/health/ready`: `supabase: ok`; humo de solo lectura en verde tras desplegar. `CACHE_SCHEMA` 72. Antiguo Worker `hour-web` borrado; `hour-collab`, `hour-media` y `hour-backups` se retiran tras 24 a 72 h de observación.
 - R2: `zerotour-media` (2.860/2.860 objetos migrados desde `hour-media` sin errores) y `zerotour-backups` (EU, verificado con backup `47612233371`).
 - Supabase `zerotour-prod` · ref `lqlyorlccnniybezugme` · `eu-central-1` · Pro/Micro. Última migración aplicada: `20261218060000_cleanup_collective_model` (comprobada en la lista de migraciones de la base el 18-12, igual que la del repo; última pasada de `production-migrate.yml` en verde, `50232445071`).
 - Pendiente para Marco tras el corte: cargar los 8 secretos Wrangler en `zerotour-collab` y `zerotour-web`, actualizar callbacks de Google Cloud OAuth y reconectar buzones/calendarios; al comprar `zerotour.studio`, cambiar `PUBLIC_APP_ORIGIN` y el `custom_domain` en `apps/web/wrangler.jsonc` a `app.zerotour.studio`.
