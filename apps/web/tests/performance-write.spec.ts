@@ -95,18 +95,31 @@ test.describe('performance write path', () => {
     // of the app's languages, so the spec does not depend on the locale.
     const order = page.locator('.hours');
     const add = order.locator('.hours__row--add');
+    // What is written; a proposal of the day's thread is a line too, in blue.
+    const lines = order.locator('.hours__line:not([data-testid="ro-offer"])');
+    const offers = order.getByTestId('ro-offer');
     // The last stop of the line opens its form (and closes it once written).
     await add.getByTestId('ro-add-open').click();
     await add.getByLabel(/hour|hora/i).fill('11');
     await add.getByLabel(/moment/i).fill('load-in');
     await add.locator('button[type=submit]').click();
-    await expect(order.locator('.hours__line')).toHaveCount(1, { timeout: 10_000 });
+    await expect(lines).toHaveCount(1, { timeout: 10_000 });
+    // No show yet, so there is nothing to hang a proposal on.
+    await expect(offers).toHaveCount(0);
     await add.getByTestId('ro-add-open').click();
     await add.getByLabel(/hour|hora/i).fill('19h30');
     await add.getByLabel(/moment/i).fill('show');
     await add.locator('button[type=submit]').click();
-    await expect(order.locator('.hours__line')).toHaveCount(2, { timeout: 10_000 });
+    await expect(lines).toHaveCount(2, { timeout: 10_000 });
     await expect(order).toContainText('19h30');
+    // The day as one thread: with the show's hour the moments that are
+    // missing come proposed at their hour, in the line. One tap writes that
+    // one and leaves the other proposed.
+    await expect(offers).toHaveCount(2);
+    await expect(page.getByTestId('ro-fill-all')).toBeVisible();
+    await offers.first().click();
+    await expect(lines).toHaveCount(3, { timeout: 10_000 });
+    await expect(offers).toHaveCount(1);
     // ADR-308: where we eat is one more moment, a meal with its place (here
     // a loose address; the field shows up once the word is a meal).
     await add.getByTestId('ro-add-open').click();
@@ -114,7 +127,7 @@ test.describe('performance write path', () => {
     await add.getByLabel(/moment/i).fill('dinner');
     await add.getByTestId('ro-add-place').fill('Zzz Plaça Major 1');
     await add.locator('button[type=submit]').click();
-    await expect(order.locator('.hours__line')).toHaveCount(3, { timeout: 10_000 });
+    await expect(lines).toHaveCount(4, { timeout: 10_000 });
     await expect(order).toContainText('Zzz Plaça Major 1');
     // SINCE THE OFFLINE ORDER (P4, review of 28-11) a line is drawn before the
     // doc has synced: it waits on this device («saved when you're back») and

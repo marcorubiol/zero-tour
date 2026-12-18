@@ -6,7 +6,6 @@ import {
   otherDayTrips,
   showInstant,
   templateAt,
-  templateClockAt,
   templateFor,
   tripStops,
   weaveStops,
@@ -56,6 +55,34 @@ describe('weaveStops', () => {
     const rows = [slot('load_in', '2026-11-21T14:30:00Z'), slot('loadout', '2026-11-21T21:00:00Z')];
     const show: ExtraStop = { key: 's', kind: 'show', at: null };
     expect(weaveStops(rows, [show]).map((s) => (s.type === 'row' ? s.index : s.stop.key))).toEqual([0, 's', 1]);
+  });
+
+  test('a trip of another day stands outside the day: out before everything, back after the night', () => {
+    const extras: ExtraStop[] = [
+      { key: 'n', kind: 'night', at: null },
+      { key: 'b', kind: 'back', at: null, label: 'sáb 12' },
+      { key: 'd', kind: 'depart', at: '2026-11-21T11:00:00Z' },
+      { key: 'o', kind: 'out', at: null, label: 'vie 4' },
+    ];
+    expect(weaveStops(ROWS, extras).map((s) => (s.type === 'row' ? s.index : s.stop.key))).toEqual(['o', 'd', 0, 1, 2, 3, 'n', 'b']);
+  });
+
+  test('a proposed moment sits at its hour among the rows that are there', () => {
+    const rows = [slot('lunch', '2026-11-21T12:00:00Z'), slot('start', '2026-11-21T19:30:00Z')];
+    const offers: ExtraStop[] = [
+      { key: 'offer:load_in', kind: 'offer', at: '2026-11-21T14:30:00Z' },
+      { key: 'offer:soundcheck', kind: 'offer', at: '2026-11-21T17:30:00Z' },
+      { key: 'offer:loadout', kind: 'offer', at: '2026-11-21T21:30:00Z' },
+      { key: 'n', kind: 'night', at: null },
+    ];
+    expect(weaveStops(rows, offers).map((s) => (s.type === 'row' ? s.index : s.stop.key))).toEqual([
+      0,
+      'offer:load_in',
+      'offer:soundcheck',
+      1,
+      'offer:loadout',
+      'n',
+    ]);
   });
 
   test('a day with no rows is its extras alone', () => {
@@ -113,13 +140,6 @@ describe('the template («Rellenar el día»)', () => {
     );
     expect(next.map((s) => s.kind ?? s.label)).toEqual(['load_in', 'x', 'start', 'loadout']);
     expect(next[1]).toBe(order[0]);
-  });
-
-  test('a show after midnight keeps its proposed hours on the evening before', () => {
-    const start = '2026-11-21T00:00:00.000Z'; // 1h in Madrid
-    const loadIn = templateAt(start, DAY_TEMPLATE[0]!);
-    expect(templateClockAt(loadIn, { h: 20, m: 0 }, 'Europe/Madrid')).toBe(loadIn);
-    expect(templateClockAt(loadIn, { h: 19, m: 30 }, 'Europe/Madrid')).toBe('2026-11-20T18:30:00.000Z');
   });
 
   test('a show hour typed on the venue clock', () => {
