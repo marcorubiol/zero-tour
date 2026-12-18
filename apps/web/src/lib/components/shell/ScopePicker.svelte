@@ -1,18 +1,16 @@
 <script lang="ts">
   /**
-   * THE UNIFIED «QUÉ VES» SURFACE (S10, ADR-281 + single-surface scope/filter):
-   * One door for switching and combining what is on screen — companies, shows,
-   * tour lines, personal spaces, people, and saved views — with zero mode switch
-   * and zero Apply button:
+   * THE UNIFIED «QUÉ VES» PANEL (S10, ADR-281 + single-surface scope/filter):
+   * One centered panel (desktop) / bottom sheet (mobile) for switching and
+   * combining everything on screen — companies, shows, tour lines, personal
+   * spaces, people, and saved views — with zero mode switch and zero Apply:
    *   - Click a name (company, show, tour, person, saved view, All) → switches
    *     immediately and closes in 1 click.
    *   - Click `+` / `✓` on a pad (or Shift/⌘+click) → adds or removes it live
-   *     without closing; when 2+ items are active, the live mix bar surfaces
-   *     removable chips, «Save view» (`useScopes`) and «Done».
+   *     without closing; with 2+ active items, the live mix bar shows removable
+   *     chips, «Save view» (`useScopes`) and «Done».
    *   - Type in the inline search box → filters companies, shows, tours and
-   *     people together in place (replaces the old two-step «Find and filter…»).
-   *   - Desktop: adaptive floating popover (1–4 columns by company count).
-   *   - Mobile: bottom sheet in Peek's own visual language (`44 px` targets).
+   *     people together in place.
    */
   import { createQuery } from '@tanstack/svelte-query';
   import { tick } from 'svelte';
@@ -22,7 +20,7 @@
   import { teamQueryOptions } from '$lib/nav-queries';
   import { lineKindSvg } from '$lib/utils/line-kind';
   import IdentityMark from '$lib/components/IdentityMark.svelte';
-  import { personGlyph } from '$lib/components/Avatar.svelte';
+  import Avatar from '$lib/components/Avatar.svelte';
   import { personPin, usePins } from '$lib/stores/pins.svelte';
   import { sameSet, useScopes } from '$lib/stores/scopes.svelte';
   import { scopePillLabel, type ScopeDoor } from '$lib/scope-door';
@@ -67,16 +65,11 @@
   let saving = $state(false);
   let saveName = $state('');
 
-  let wrapEl: HTMLDivElement | undefined = $state();
   let triggerEl: HTMLButtonElement | undefined = $state();
   let dialogEl: HTMLDialogElement | undefined = $state();
   let panelEl: HTMLDivElement | undefined = $state();
   let searchEl: HTMLInputElement | undefined = $state();
   let saveInputEl: HTMLInputElement | undefined = $state();
-
-  let deskTop = $state(0);
-  let deskLeft = $state(0);
-  let deskMaxH = $state(560);
 
   let rows = $derived(pickerRows(workspaces, projects, lines));
   let picked = $derived(pickedRow(rows, pins.pins, workspaces, projects));
@@ -94,7 +87,7 @@
 
   let groups = $derived(pickerGroups(workspaces, projects, lines));
   let filteredGroups = $derived(filterPickerGroups(groups, query, t('scope.personal', locale)));
-  let colBucket = $derived(groups.length <= 1 ? 1 : groups.length === 2 ? 2 : groups.length <= 4 ? 3 : 4);
+  let colBucket = $derived(groups.length <= 1 ? 1 : groups.length === 2 ? 2 : groups.length === 3 ? 3 : 4);
 
   // People axis: reuses the warm `['planner-team', wsIds]` cache, fetched only when opened.
   const teamStore = ownedStore(() =>
@@ -165,19 +158,16 @@
     return g.label || t('scope.personal', locale);
   }
 
-  function updateDesktopPos() {
-    if (!triggerEl || phone.current) return;
-    const r = triggerEl.getBoundingClientRect();
-    const pad = 12;
-    const vw = document.documentElement.clientWidth || window.innerWidth;
-    const vh = window.innerHeight;
-    const top = Math.round(r.bottom + 6);
-    const panelW = panelEl?.offsetWidth ?? Math.min(vw - 2 * pad, colBucket === 1 ? 368 : colBucket === 2 ? 544 : colBucket === 3 ? 688 : 784);
-    const left = Math.round(Math.max(pad, Math.min(r.left, vw - panelW - pad)));
-    deskTop = top;
-    deskLeft = left;
-    deskMaxH = Math.max(240, vh - top - 16);
-  }
+  // Native top-layer <dialog> for both desktop (centered panel) and mobile (bottom sheet).
+  $effect(() => {
+    const dlg = dialogEl;
+    if (!dlg) return;
+    if (open) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  });
 
   function openPanel() {
     if (open) return;
@@ -185,7 +175,6 @@
     saving = false;
     open = true;
     void tick().then(() => {
-      updateDesktopPos();
       if (phone.current) {
         panelEl?.focus({ preventScroll: true });
       } else {
@@ -208,47 +197,6 @@
     else openPanel();
   }
 
-  // Sync mobile top-layer <dialog> so the sheet always floats above the bottom nav bar.
-  $effect(() => {
-    const dlg = dialogEl;
-    if (!dlg) return;
-    if (open && phone.current) {
-      if (!dlg.open) dlg.showModal();
-    } else if (dlg.open) {
-      dlg.close();
-    }
-  });
-
-  // Outside pointerdown closes on desktop; on mobile the top-layer dialog handles it.
-  $effect(() => {
-    if (!open || phone.current) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (wrapEl?.contains(target) || panelEl?.contains(target)) return;
-      close(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (saving) {
-        saving = false;
-        return;
-      }
-      close(true);
-    };
-    const onRelayout = () => updateDesktopPos();
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('resize', onRelayout);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('resize', onRelayout);
-    };
-  });
-
   function onDialogCancel(event: Event) {
     event.preventDefault();
     if (saving) {
@@ -257,16 +205,6 @@
     }
     close(true);
   }
-
-  // Re-clamp width after panel mounts or column count changes.
-  $effect(() => {
-    if (!open || !panelEl || phone.current) return;
-    void colBucket;
-    void filteredGroups.length;
-    void showPeopleRow;
-    void showMixBar;
-    updateDesktopPos();
-  });
 
   function pickAll() {
     if (pins.pins.length > 0) onpick([]);
@@ -354,320 +292,7 @@
   </svg>
 {/snippet}
 
-{#snippet panelBody()}
-  {#if phone.current}
-    <div class="pick__grab" aria-hidden="true"><span class="pick__grip"></span></div>
-    <div class="pick__sheet-head">
-      <span class="pick__sheet-title">{t('scope.group_what', locale)}</span>
-      <button type="button" class="pick__sheet-close hit" onclick={() => close(true)}>{t('scope.done', locale)}</button>
-    </div>
-  {/if}
-
-  <div class="pick__search">
-    <svg class="pick__search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="7" cy="7" r="4.5" />
-      <path d="m10.5 10.5 3 3" />
-    </svg>
-    <input
-      bind:this={searchEl}
-      bind:value={query}
-      type="search"
-      class="pick__search-input"
-      placeholder={t('scope.filter_placeholder', locale)}
-      aria-label={t('scope.filter_placeholder', locale)}
-      autocomplete="off"
-      onkeydown={onSearchKeydown}
-    />
-    {#if query}
-      <button
-        type="button"
-        class="pick__search-clear hit"
-        aria-label={t('scope.clear_search', locale)}
-        onclick={() => {
-          query = '';
-          searchEl?.focus();
-        }}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
-    {/if}
-  </div>
-
-  <div class="pick__strip">
-    <div class="pick__scenes">
-      <button
-        type="button"
-        role="menuitemradio"
-        aria-checked={isAll}
-        class="pick__pill pick__pill--all hit"
-        class:pick__pill--on={isAll}
-        onclick={pickAll}
-      >
-        {@render layers()}
-        <span>{t('scope.all', locale)}</span>
-      </button>
-
-      {#each savedScopes as sc (sc.name + sc.tokens.join(','))}
-        {@const scOn = sameSet(pins.pins, sc.tokens)}
-        <span class="pick__saved-wrap" class:pick__saved-wrap--on={scOn}>
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={scOn}
-            class="pick__saved-main"
-            onclick={() => pickSaved(sc.tokens)}
-          >{sc.name}</button>
-          <button
-            type="button"
-            class="pick__saved-x"
-            aria-label={t('scope.remove_saved', locale, { name: sc.name })}
-            title={t('scope.remove_saved', locale, { name: sc.name })}
-            onclick={() => scopes?.remove(sc.tokens)}
-          ><span aria-hidden="true">×</span></button>
-        </span>
-      {/each}
-    </div>
-
-    {#if people.length > 0}
-      <button
-        type="button"
-        class="pick__pill pick__pill--people hit"
-        class:pick__pill--people-on={showPeopleRow}
-        aria-expanded={showPeopleRow}
-        onclick={() => (peopleOpen = !peopleOpen)}
-      >
-        <svg class="pick__mini-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-          <circle cx="8" cy="5.2" r="2.6" />
-          <path d="M3 13.5c.8-2.3 2.5-3.5 5-3.5s4.2 1.2 5 3.5" />
-        </svg>
-        <span>{t('scope.people', locale)}{activePeopleCount > 0 ? ` · ${activePeopleCount}` : ''}</span>
-      </button>
-    {/if}
-  </div>
-
-  {#if showPeopleRow && filteredPeople.length > 0}
-    <div class="pick__people" role="group" aria-label={t('scope.people', locale)}>
-      {#each filteredPeople as person (person.id)}
-        {@const ptok = personPin(person.id)}
-        {@const pLit = pins.has(ptok)}
-        <span class="pick__person" class:pick__person--on={pLit}>
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={pins.pins.length === 1 && pLit}
-            class="pick__person-main"
-            onclick={(e) => pickSolo(ptok, e)}
-          >
-            <span class="pick__avatar" aria-hidden="true">{personGlyph(person.name)}</span>
-            <span class="pick__person-name">{person.name}</span>
-          </button>
-          <button
-            type="button"
-            class="pick__person-plus"
-            aria-pressed={pLit}
-            aria-label={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
-            title={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
-            onclick={() => toggleLive(ptok)}
-          >
-            {#if pLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
-          </button>
-        </span>
-      {/each}
-    </div>
-  {/if}
-
-  <div class="pick__scroll">
-    {#if filteredGroups.length === 0 && filteredPeople.length === 0}
-      <p class="pick__empty">{t('scope.no_matches', locale, { query: trimmedQuery })}</p>
-    {:else if filteredGroups.length > 0}
-      <div class="pick__grid" data-cols={colBucket} role="group" aria-label={t('scope.group_what', locale)}>
-        {#each filteredGroups as g (g.key)}
-          {@const rowSpace = workspaceById.get(g.spaceId) ?? null}
-          {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
-          {@const groupName = groupTitle(g)}
-          {@const directSpace = pins.has(g.pin)}
-          {@const groupLit = directSpace || g.shows.some((s) => isLit(s.pin) || s.lines.some((l) => isLit(l.pin)))}
-          {@const symbol = symbolById.get(g.spaceId) ?? null}
-          <section class="pick__co" class:pick__co--on={groupLit}>
-            <header class="pick__co-head">
-              <button
-                type="button"
-                role="menuitemradio"
-                aria-checked={pins.pins.length === 1 && directSpace}
-                class="pick__co-btn"
-                onclick={(e) => pickSolo(g.pin, e)}
-              >
-                <IdentityMark space={{ name: groupName, mark: symbol }} size="var(--scope-mark)" decorative />
-                <span class="pick__co-name" class:space-name={!g.isOwnPersonal}>{groupName}</span>
-              </button>
-              <span class="pick__co-acts">
-                {#if canEditSpace && rowSpace && creation}
-                  <button
-                    type="button"
-                    class="pick__co-act hit"
-                    aria-label={`${t('workspace.edit_title', locale)}: ${groupName}`}
-                    title={t('workspace.edit_title', locale)}
-                    data-testid="scope-space-edit"
-                    onclick={() => {
-                      close(false);
-                      creation.openEditWorkspace(rowSpace.id);
-                    }}
-                  >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
-                    </svg>
-                  </button>
-                {/if}
-                {#if rowSpace && !g.isOwnPersonal}
-                  <a
-                    class="pick__co-act hit"
-                    href="/app/{rowSpace.slug}"
-                    aria-label={t('project.open_company', locale, { name: groupName })}
-                    title={t('project.open_company', locale, { name: groupName })}
-                    onclick={() => close(false)}
-                  >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
-                    </svg>
-                  </a>
-                {/if}
-              </span>
-            </header>
-
-            {#if g.shows.length > 0}
-              <div class="pick__pads">
-                {#each g.shows as show (show.key)}
-                  {@const showLit = isLit(show.pin)}
-                  <div class="pick__pad" class:pick__pad--on={showLit} style:--pick-accent={show.mark.accent}>
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={pins.pins.length === 1 && pins.has(show.pin)}
-                      class="pick__pad-main"
-                      onclick={(e) => pickSolo(show.pin, e)}
-                    >
-                      <span class="pick__pad-mark">
-                        <IdentityMark variant="full" {...show.mark} size="var(--pick-icon)" decorative />
-                        <span class="visually-hidden">{show.label}</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      class="pick__plus"
-                      aria-pressed={showLit}
-                      aria-label={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
-                      title={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
-                      onclick={() => toggleLive(show.pin)}
-                    >
-                      {#if showLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
-                    </button>
-                  </div>
-
-                  {#each show.lines as line (line.key)}
-                    {@const lineLit = isLit(line.pin)}
-                    <div class="pick__line" class:pick__line--on={lineLit} style:--pick-accent={show.mark.accent}>
-                      <button
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={pins.pins.length === 1 && pins.has(line.pin)}
-                        class="pick__line-main"
-                        onclick={(e) => pickSolo(line.pin, e)}
-                      >
-                        <span class="pick__route">{@render lineKindSvg('tour')()}</span>
-                        <span class="pick__line-name">{line.label}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="pick__plus pick__plus--line"
-                        aria-pressed={lineLit}
-                        aria-label={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
-                        title={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
-                        onclick={() => toggleLive(line.pin)}
-                      >
-                        {#if lineLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
-                      </button>
-                    </div>
-                  {/each}
-                {/each}
-              </div>
-            {:else}
-              <div class="pick__pads">
-                <div class="pick__pad" class:pick__pad--on={directSpace}>
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={pins.pins.length === 1 && directSpace}
-                    class="pick__pad-main"
-                    onclick={(e) => pickSolo(g.pin, e)}
-                  >
-                    <span class="pick__pad-plain">{groupName}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="pick__plus"
-                    aria-pressed={directSpace}
-                    aria-label={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
-                    title={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
-                    onclick={() => toggleLive(g.pin)}
-                  >
-                    {#if directSpace}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
-                  </button>
-                </div>
-              </div>
-            {/if}
-          </section>
-        {/each}
-      </div>
-    {/if}
-  </div>
-
-  {#if showMixBar}
-    <div class="pick__mix" data-testid="scope-mix-bar">
-      <div class="pick__mix-chips">
-        {#each pins.pins as tok (tok)}
-          {@const lbl = door.tokenLabel(tok)}
-          <button
-            type="button"
-            class="pick__chip"
-            aria-label={t('scope.remove_from_view', locale, { name: lbl })}
-            onclick={() => toggleLive(tok)}
-          >
-            <span class="pick__chip-dot" style:--pick-accent={accentForPin(tok)} aria-hidden="true"></span>
-            <span class="pick__chip-txt">{lbl}</span>
-            <span class="pick__chip-x" aria-hidden="true">×</span>
-          </button>
-        {/each}
-      </div>
-
-      <div class="pick__mix-acts">
-        {#if saving}
-          <form class="pick__save-form" onsubmit={commitSaveView}>
-            <input
-              bind:this={saveInputEl}
-              bind:value={saveName}
-              type="text"
-              class="pick__save-input"
-              placeholder={t('scope.save_name_placeholder', locale)}
-              aria-label={t('scope.save_name_placeholder', locale)}
-            />
-            <button type="submit" class="pick__done-btn">{t('ui.save', locale)}</button>
-          </form>
-        {:else}
-          {#if !alreadySaved && scopes}
-            <button type="button" class="pick__ghost-btn" onclick={startSaveView}>{t('scope.save_view', locale)}</button>
-          {/if}
-          {#if !phone.current}
-            <button type="button" class="pick__done-btn" onclick={() => close(true)}>{t('scope.done', locale)}</button>
-          {/if}
-        {/if}
-      </div>
-    </div>
-  {:else if !phone.current}
-    <p class="pick__hint">{t('scope.hint_single', locale)}</p>
-  {/if}
-{/snippet}
-
-<div class="pick__wrap menu-wrapper" class:pick__wrap--compact={compact} bind:this={wrapEl}>
+<div class="pick__wrap menu-wrapper" class:pick__wrap--compact={compact}>
   <button
     type="button"
     bind:this={triggerEl}
@@ -703,40 +328,347 @@
   </button>
 
   {#if open}
-    {#if phone.current}
-      <dialog
-        bind:this={dialogEl}
-        class="pick__dialog"
-        aria-label={t('scope.group_what', locale)}
-        oncancel={onDialogCancel}
-      >
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div class="pick__veil" onclick={() => close(false)}></div>
-        <div
-          bind:this={panelEl}
-          class="pick__panel pick__panel--sheet"
-          tabindex="-1"
-          data-testid="scope-panel"
-        >
-          {@render panelBody()}
-        </div>
-      </dialog>
-    {:else}
+    <dialog
+      bind:this={dialogEl}
+      class="pick__dialog"
+      aria-label={t('scope.group_what', locale)}
+      oncancel={onDialogCancel}
+    >
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="pick__veil" onclick={() => close(true)}></div>
       <div
         bind:this={panelEl}
-        class="pick__panel pick__panel--desk"
+        class="pick__panel"
         data-cols={colBucket}
-        role="dialog"
-        aria-label={t('scope.group_what', locale)}
         tabindex="-1"
         data-testid="scope-panel"
-        style:inset-block-start={`${deskTop}px`}
-        style:inset-inline-start={`${deskLeft}px`}
-        style:max-block-size={`${deskMaxH}px`}
       >
-        {@render panelBody()}
+        <div class="pick__grab" aria-hidden="true"><span class="pick__grip"></span></div>
+
+        <header class="pick__head">
+          <div class="pick__head-left">
+            <span class="pick__head-title">{t('scope.group_what', locale)}</span>
+            <span class="pick__head-now">{companyOnly ? head.company : what}</span>
+          </div>
+          {#if phone.current}
+            <button type="button" class="pick__sheet-close hit" onclick={() => close(true)}>{t('scope.done', locale)}</button>
+          {:else}
+            <button
+              type="button"
+              class="pick__x hit"
+              aria-label={t('scope.done', locale)}
+              title={t('scope.done', locale)}
+              onclick={() => close(true)}
+            ><span aria-hidden="true">×</span></button>
+          {/if}
+        </header>
+
+        <div class="pick__search">
+          <svg class="pick__search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="m10.5 10.5 3 3" />
+          </svg>
+          <input
+            bind:this={searchEl}
+            bind:value={query}
+            type="search"
+            class="pick__search-input"
+            placeholder={t('scope.filter_placeholder', locale)}
+            aria-label={t('scope.filter_placeholder', locale)}
+            autocomplete="off"
+            onkeydown={onSearchKeydown}
+          />
+          {#if query}
+            <button
+              type="button"
+              class="pick__search-clear hit"
+              aria-label={t('scope.clear_search', locale)}
+              onclick={() => {
+                query = '';
+                searchEl?.focus();
+              }}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          {/if}
+        </div>
+
+        <div class="pick__strip">
+          <div class="pick__scenes">
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={isAll}
+              class="pick__pill pick__pill--all hit"
+              class:pick__pill--on={isAll}
+              onclick={pickAll}
+            >
+              {@render layers()}
+              <span>{t('scope.all', locale)}</span>
+            </button>
+
+            {#each savedScopes as sc (sc.name + sc.tokens.join(','))}
+              {@const scOn = sameSet(pins.pins, sc.tokens)}
+              <span class="pick__saved-wrap" class:pick__saved-wrap--on={scOn}>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={scOn}
+                  class="pick__saved-main"
+                  onclick={() => pickSaved(sc.tokens)}
+                >{sc.name}</button>
+                <button
+                  type="button"
+                  class="pick__saved-x"
+                  aria-label={t('scope.remove_saved', locale, { name: sc.name })}
+                  title={t('scope.remove_saved', locale, { name: sc.name })}
+                  onclick={() => scopes?.remove(sc.tokens)}
+                ><span aria-hidden="true">×</span></button>
+              </span>
+            {/each}
+          </div>
+
+          {#if people.length > 0}
+            <button
+              type="button"
+              class="pick__pill pick__pill--people hit"
+              class:pick__pill--people-on={showPeopleRow}
+              aria-expanded={showPeopleRow}
+              onclick={() => (peopleOpen = !peopleOpen)}
+            >
+              <svg class="pick__mini-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="8" cy="5.2" r="2.6" />
+                <path d="M3 13.5c.8-2.3 2.5-3.5 5-3.5s4.2 1.2 5 3.5" />
+              </svg>
+              <span>{t('scope.people', locale)}{activePeopleCount > 0 ? ` · ${activePeopleCount}` : ''}</span>
+            </button>
+          {/if}
+        </div>
+
+        {#if showPeopleRow && filteredPeople.length > 0}
+          <div class="pick__people" role="group" aria-label={t('scope.people', locale)}>
+            {#each filteredPeople as person (person.id)}
+              {@const ptok = personPin(person.id)}
+              {@const pLit = pins.has(ptok)}
+              <span class="pick__person" class:pick__person--on={pLit}>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={pins.pins.length === 1 && pLit}
+                  class="pick__person-main"
+                  onclick={(e) => pickSolo(ptok, e)}
+                >
+                  <Avatar name={person.name} size="2xs" home decorative />
+                  <span class="pick__person-name">{person.name}</span>
+                </button>
+                <button
+                  type="button"
+                  class="pick__person-plus"
+                  aria-pressed={pLit}
+                  aria-label={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
+                  title={t(pLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: person.name })}
+                  onclick={() => toggleLive(ptok)}
+                >
+                  {#if pLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                </button>
+              </span>
+            {/each}
+          </div>
+        {/if}
+
+        <div class="pick__scroll">
+          {#if filteredGroups.length === 0 && filteredPeople.length === 0}
+            <p class="pick__empty">{t('scope.no_matches', locale, { query: trimmedQuery })}</p>
+          {:else if filteredGroups.length > 0}
+            <div class="pick__grid" data-cols={colBucket} role="group" aria-label={t('scope.group_what', locale)}>
+              {#each filteredGroups as g (g.key)}
+                {@const rowSpace = workspaceById.get(g.spaceId) ?? null}
+                {@const canEditSpace = Boolean(rowSpace && creation && managesSpaceIn(rowSpace))}
+                {@const groupName = groupTitle(g)}
+                {@const directSpace = pins.has(g.pin)}
+                {@const groupLit = directSpace || g.shows.some((s) => isLit(s.pin) || s.lines.some((l) => isLit(l.pin)))}
+                {@const symbol = symbolById.get(g.spaceId) ?? null}
+                <section class="pick__co" class:pick__co--on={groupLit}>
+                  <header class="pick__co-head">
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={pins.pins.length === 1 && directSpace}
+                      class="pick__co-btn"
+                      onclick={(e) => pickSolo(g.pin, e)}
+                    >
+                      <IdentityMark space={{ name: groupName, mark: symbol }} size="var(--scope-mark)" decorative />
+                      <span class="pick__co-name" class:space-name={!g.isOwnPersonal}>{groupName}</span>
+                    </button>
+                    <span class="pick__co-acts">
+                      {#if canEditSpace && rowSpace && creation}
+                        <button
+                          type="button"
+                          class="pick__co-act hit"
+                          aria-label={`${t('workspace.edit_title', locale)}: ${groupName}`}
+                          title={t('workspace.edit_title', locale)}
+                          data-testid="scope-space-edit"
+                          onclick={() => {
+                            close(false);
+                            creation.openEditWorkspace(rowSpace.id);
+                          }}
+                        >
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M11.3 2.4a1.6 1.6 0 0 1 2.3 2.3L5.4 12.9l-3 .7.7-3 8.2-8.2Z" />
+                          </svg>
+                        </button>
+                      {/if}
+                      {#if rowSpace && !g.isOwnPersonal}
+                        <a
+                          class="pick__co-act hit"
+                          href="/app/{rowSpace.slug}"
+                          aria-label={t('project.open_company', locale, { name: groupName })}
+                          title={t('project.open_company', locale, { name: groupName })}
+                          onclick={() => close(false)}
+                        >
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" />
+                          </svg>
+                        </a>
+                      {/if}
+                    </span>
+                  </header>
+
+                  {#if g.shows.length > 0}
+                    <div class="pick__pads" class:pick__pads--wide={colBucket === 1 && g.shows.length > 1}>
+                      {#each g.shows as show (show.key)}
+                        {@const showLit = isLit(show.pin)}
+                        <div class="pick__show-stack">
+                          <div class="pick__pad" class:pick__pad--on={showLit} style:--pick-accent={show.mark.accent}>
+                            <button
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={pins.pins.length === 1 && pins.has(show.pin)}
+                              class="pick__pad-main"
+                              onclick={(e) => pickSolo(show.pin, e)}
+                            >
+                              <span class="pick__pad-mark">
+                                <IdentityMark variant="full" {...show.mark} size="var(--pick-icon)" decorative />
+                                <span class="visually-hidden">{show.label}</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              class="pick__plus"
+                              aria-pressed={showLit}
+                              aria-label={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
+                              title={t(showLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: show.label })}
+                              onclick={() => toggleLive(show.pin)}
+                            >
+                              {#if showLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                            </button>
+                          </div>
+
+                          {#each show.lines as line (line.key)}
+                            {@const lineLit = isLit(line.pin)}
+                            <div class="pick__line" class:pick__line--on={lineLit} style:--pick-accent={show.mark.accent}>
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={pins.pins.length === 1 && pins.has(line.pin)}
+                                class="pick__line-main"
+                                onclick={(e) => pickSolo(line.pin, e)}
+                              >
+                                <span class="pick__route">{@render lineKindSvg('tour')()}</span>
+                                <span class="pick__line-name">{line.label}</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="pick__plus pick__plus--line"
+                                aria-pressed={lineLit}
+                                aria-label={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
+                                title={t(lineLit ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: line.label })}
+                                onclick={() => toggleLive(line.pin)}
+                              >
+                                {#if lineLit}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                              </button>
+                            </div>
+                          {/each}
+                        </div>
+                      {/each}
+                    </div>
+                  {:else}
+                    <div class="pick__pads">
+                      <div class="pick__pad" class:pick__pad--on={directSpace}>
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={pins.pins.length === 1 && directSpace}
+                          class="pick__pad-main"
+                          onclick={(e) => pickSolo(g.pin, e)}
+                        >
+                          <span class="pick__pad-plain">{groupName}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="pick__plus"
+                          aria-pressed={directSpace}
+                          aria-label={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
+                          title={t(directSpace ? 'scope.remove_from_view' : 'scope.add_to_view', locale, { name: groupName })}
+                          onclick={() => toggleLive(g.pin)}
+                        >
+                          {#if directSpace}{@render checkIcon()}{:else}{@render plusIcon()}{/if}
+                        </button>
+                      </div>
+                    </div>
+                  {/if}
+                </section>
+              {/each}
+            </div>
+          {/if}
+        </div>
+
+        {#if showMixBar}
+          <div class="pick__mix" data-testid="scope-mix-bar">
+            <div class="pick__mix-chips">
+              {#each pins.pins as tok (tok)}
+                {@const lbl = door.tokenLabel(tok)}
+                <button
+                  type="button"
+                  class="pick__chip"
+                  aria-label={t('scope.remove_from_view', locale, { name: lbl })}
+                  onclick={() => toggleLive(tok)}
+                >
+                  <span class="pick__chip-dot" style:--pick-accent={accentForPin(tok)} aria-hidden="true"></span>
+                  <span class="pick__chip-txt">{lbl}</span>
+                  <span class="pick__chip-x" aria-hidden="true">×</span>
+                </button>
+              {/each}
+            </div>
+
+            <div class="pick__mix-acts">
+              {#if saving}
+                <form class="pick__save-form" onsubmit={commitSaveView}>
+                  <input
+                    bind:this={saveInputEl}
+                    bind:value={saveName}
+                    type="text"
+                    class="pick__save-input"
+                    placeholder={t('scope.save_name_placeholder', locale)}
+                    aria-label={t('scope.save_name_placeholder', locale)}
+                  />
+                  <button type="submit" class="pick__done-btn">{t('ui.save', locale)}</button>
+                </form>
+              {:else}
+                {#if !alreadySaved && scopes}
+                  <button type="button" class="pick__ghost-btn" onclick={startSaveView}>{t('scope.save_view', locale)}</button>
+                {/if}
+                {#if !phone.current}
+                  <button type="button" class="pick__done-btn" onclick={() => close(true)}>{t('scope.done', locale)}</button>
+                {/if}
+              {/if}
+            </div>
+          </div>
+        {:else if !phone.current}
+          <p class="pick__hint">{t('scope.hint_single', locale)}</p>
+        {/if}
       </div>
-    {/if}
+    </dialog>
   {/if}
 </div>
 
@@ -827,7 +759,7 @@
       transform: rotate(180deg);
     }
 
-    /* ── Panel surfaces (Desktop Popover & Mobile Top-Layer Bottom Sheet) ── */
+    /* ── Top-layer <dialog>: mobile bottom sheet → desktop centered panel ── */
     .pick__dialog {
       position: fixed;
       inset: 0;
@@ -855,47 +787,27 @@
       inset: 0;
       background: var(--peek-backdrop);
     }
+
     .pick__panel {
       --pick-icon: 1.35rem;
       --pick-accent: var(--border-color-dark);
       --mark-name-gap: var(--space-xs);
       --mark-name-ink: currentColor;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-s);
-      padding: var(--space-m);
-      background: var(--dialog-paper);
-      color: var(--text-color);
-      border: var(--line-hairline) solid var(--border-color-light);
-      outline: none;
-    }
-    .pick__panel--desk {
-      position: fixed;
-      z-index: var(--z-dropdown);
-      inline-size: min(48rem, 100vw - 2 * var(--shell-gutter));
-      border-radius: var(--radius-xl);
-      box-shadow: var(--box-shadow-3);
-      overflow: hidden;
-    }
-    .pick__panel--desk[data-cols='1'] {
-      inline-size: min(24.5rem, 100vw - 2 * var(--shell-gutter));
-    }
-    .pick__panel--desk[data-cols='2'] {
-      inline-size: min(34rem, 100vw - 2 * var(--shell-gutter));
-    }
-    .pick__panel--desk[data-cols='3'] {
-      inline-size: min(44rem, 100vw - 2 * var(--shell-gutter));
-    }
-    .pick__panel--sheet {
+      --mark-name-max: 100%;
       position: relative;
       z-index: 1;
       inline-size: 100%;
-      max-block-size: min(86svh, 44rem);
+      max-block-size: min(86svh, 46rem);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-s);
       padding: var(--space-xs) var(--space-m) max(var(--space-m), env(safe-area-inset-bottom));
-      border-inline: 0;
-      border-block-end: 0;
+      background: var(--dialog-paper);
+      color: var(--text-color);
+      border-block-start: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
       box-shadow: var(--box-shadow-4);
+      outline: none;
     }
 
     .pick__grab {
@@ -909,16 +821,80 @@
       border-radius: var(--radius-circle);
       background: var(--border-color-dark);
     }
-    .pick__sheet-head {
+
+    @media (min-width: 48rem) {
+      .pick__dialog[open] {
+        display: grid;
+        place-items: center;
+        place-content: center;
+        padding: var(--space-l);
+      }
+      .pick__veil {
+        backdrop-filter: blur(var(--space-2xs));
+      }
+      .pick__grab {
+        display: none;
+      }
+      .pick__panel {
+        inline-size: min(62rem, calc(100vw - 3rem));
+        max-block-size: min(84dvh, 46rem);
+        padding: var(--space-l);
+        gap: var(--space-m);
+        border: var(--border-size) solid var(--dialog-edge);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--box-shadow-4);
+      }
+      .pick__panel[data-cols='1'],
+      .pick__panel[data-cols='2'] {
+        inline-size: min(42rem, calc(100vw - 3rem));
+      }
+      .pick__panel[data-cols='3'] {
+        inline-size: min(50rem, calc(100vw - 3rem));
+      }
+    }
+
+    /* ── Panel header ── */
+    .pick__head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-s);
     }
-    .pick__sheet-title {
-      font-size: var(--text-m);
+    .pick__head-left {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-s);
+      min-inline-size: 0;
+    }
+    .pick__head-title {
+      font-size: var(--text-l);
       font-weight: 600;
+      letter-spacing: var(--heading-letter-spacing);
       color: var(--heading-color);
+      white-space: nowrap;
+    }
+    .pick__head-now {
+      font-size: var(--text-s);
+      color: var(--text-muted);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .pick__x {
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--control-size-s);
+      block-size: var(--control-size-s);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-circle);
+      background: var(--bg-box);
+      color: var(--text-color);
+      font: inherit;
+      font-size: var(--text-l);
+      line-height: 1;
+      cursor: pointer;
+      flex: none;
     }
     .pick__sheet-close {
       min-block-size: var(--control-size-s);
@@ -931,6 +907,7 @@
       font-size: var(--text-s);
       font-weight: 600;
       cursor: pointer;
+      flex: none;
     }
 
     /* ── Inline search ── */
@@ -1116,18 +1093,6 @@
       color: var(--heading-color);
       font-weight: 600;
     }
-    .pick__avatar {
-      display: inline-grid;
-      place-items: center;
-      inline-size: var(--control-size-xs);
-      block-size: var(--control-size-xs);
-      border-radius: var(--radius-circle);
-      background: var(--bg-box);
-      color: var(--heading-color);
-      font-size: var(--text-xs);
-      font-weight: 600;
-      flex: none;
-    }
     .pick__person-name {
       white-space: nowrap;
     }
@@ -1162,8 +1127,8 @@
     .pick__grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-xs);
-      align-items: start;
+      gap: var(--space-s);
+      align-items: stretch;
     }
     .pick__grid[data-cols='1'] {
       grid-template-columns: minmax(0, 1fr);
@@ -1174,14 +1139,19 @@
     .pick__grid[data-cols='4'] {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    @media (max-width: 47.999rem) {
-      .pick__grid,
-      .pick__grid[data-cols='3'],
-      .pick__grid[data-cols='4'] {
+    @media (max-width: 63.999rem) {
+      .pick__grid[data-cols='4'],
+      .pick__grid[data-cols='3'] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .pick__grid[data-cols='1'] {
+    }
+    @media (max-width: 47.999rem) {
+      .pick__grid,
+      .pick__grid[data-cols='2'],
+      .pick__grid[data-cols='3'],
+      .pick__grid[data-cols='4'] {
         grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
       }
     }
 
@@ -1189,7 +1159,7 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
-      padding: var(--space-xs);
+      padding: var(--space-s);
       border-radius: var(--radius-l);
       border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-light);
@@ -1200,6 +1170,7 @@
       border-color: var(--border-color-dark);
     }
     .pick__co-head {
+      position: relative;
       display: flex;
       align-items: center;
       gap: var(--space-2xs);
@@ -1253,9 +1224,20 @@
       block-size: 0.9rem;
     }
     @media (hover: hover) {
-      .pick__co:not(:hover, :has(:focus-visible)) .pick__co-act {
+      .pick__co-acts {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block: 0;
+        padding-inline-start: var(--space-xs);
+        border-radius: var(--radius-m);
+        background: var(--bg-light);
         opacity: 0;
         pointer-events: none;
+        transition: opacity var(--transition);
+      }
+      .pick__co:is(:hover, :has(:focus-visible)) .pick__co-acts {
+        opacity: 1;
+        pointer-events: auto;
       }
     }
 
@@ -1263,7 +1245,21 @@
     .pick__pads {
       display: flex;
       flex-direction: column;
+      gap: var(--space-xs);
+    }
+    @media (min-width: 48rem) {
+      .pick__pads--wide {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-xs);
+        align-items: start;
+      }
+    }
+    .pick__show-stack {
+      display: flex;
+      flex-direction: column;
       gap: var(--space-2xs);
+      min-inline-size: 0;
     }
     .pick__pad {
       display: flex;
@@ -1321,7 +1317,7 @@
       border-inline-start: var(--line-hairline) solid transparent;
       background: transparent;
       color: var(--text-faint);
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: pointer;
       transition: opacity var(--transition), background var(--transition), color var(--transition), border-color var(--transition);
     }
@@ -1414,9 +1410,9 @@
     .pick__chip {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2xs);
+      gap: var(--space-xs);
       min-block-size: var(--control-size-xs);
-      padding-inline: var(--space-xs);
+      padding-inline: var(--space-s);
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-circle);
       background: var(--bg-ultra-light);
@@ -1496,6 +1492,8 @@
     }
 
     /* ── Focus & Hover (guarded inside hover: hover) ── */
+    .pick__x:focus-visible,
+    .pick__sheet-close:focus-visible,
     .pick__pill:focus-visible,
     .pick__saved-main:focus-visible,
     .pick__saved-x:focus-visible,
@@ -1515,6 +1513,7 @@
 
     @media (hover: hover) {
       :global(.pick:hover),
+      .pick__x:hover,
       .pick__pill:not(.pick__pill--on):hover,
       .pick__co-btn:hover,
       .pick__co-act:hover,
