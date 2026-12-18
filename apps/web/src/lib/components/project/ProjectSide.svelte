@@ -18,7 +18,6 @@
    */
   import SectionIcon from '$lib/components/shell/SectionIcon.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
-  import Button from '$lib/components/Button.svelte';
   import EmptyLine from '$lib/components/EmptyLine.svelte';
   import ProjectLines, { type ProjectLineRow } from '$lib/components/project/ProjectLines.svelte';
   import { appLocale, t } from '$lib/i18n';
@@ -43,7 +42,9 @@
     <section class="pside__block" aria-label={t('project.lines_active', locale)} data-testid="project-side-lines">
       <BlockHead title={t('project.lines_active', locale)} count={lines.length > 0 ? lines.length : null}>
         {#if onnewline}
-          <Button variant="secondary" size="xs" onclick={onnewline}>+ {t('line.new_title', locale)}</Button>
+          <!-- A block's action is quiet text at the end of its head (base.css,
+               `.block-head__act`): the border is for the screen's one main act. -->
+          <button type="button" class="block-head__act" onclick={onnewline}>+ {t('line.new_title', locale)}</button>
         {/if}
       </BlockHead>
       {#if lines.length > 0}

@@ -1219,8 +1219,13 @@
       {/each}
 
       {#if firstBackKey === null}{@render dayFoot(false)}{/if}
+      <!-- «+ Añadir hora» closes the thread from inside it, on the words'
+           column: under the list and at the left edge it read as a sibling of
+           the block below (Marco, 19-12). -->
+      {#if firstBackKey === null && canEdit && stops && !adding && addAtFoot}
+        <li class="hours__row ro__add-row ro__add-row--foot">{@render quietAdd(true)}</li>
+      {/if}
     </ol>
-    {#if firstBackKey === null}{@render quietAdd(true)}{/if}
     {#if bookendBottom}
       <div class="ro__bookend ro__bookend--bottom">{@render bookendBottom()}</div>
     {/if}
@@ -1334,6 +1339,16 @@
     }
     .ro--stops .hours__list > .hours__row:only-child::before,
     .ro--stops .hours__row--add:not(.ro__add)::before {
+      display: none;
+    }
+    /* The foot's «+ Añadir hora» is a row without a stop: the line ends at
+       the last dot above it, and a single stop draws none. */
+    .ro--stops .hours__list > .hours__row:has(+ .ro__add-row--foot)::before {
+      inset-block-end: auto;
+      block-size: var(--stop-mid);
+    }
+    .ro--stops .hours__list > .ro__add-row--foot::before,
+    .ro--stops .hours__list > .hours__row:first-child:has(+ .ro__add-row--foot)::before {
       display: none;
     }
     .ro--stops .hours__row + .hours__row {
@@ -1536,11 +1551,14 @@
       border: var(--line-hairline) solid var(--border-color-light);
       border-radius: var(--radius-l);
     }
+    /* The card's sentence, under the block's title («El día, aún sin horas»):
+       one step below it, never above (Marco, 19-12). */
     .ro__ask-title {
       margin: 0;
-      font-weight: var(--heading-font-weight);
-      font-size: var(--text-l);
-      line-height: 1.2;
+      font-weight: 500;
+      font-size: var(--text-m);
+      line-height: 1.3;
+      color: var(--heading-color);
     }
     .ro__ask-body {
       margin: 0;

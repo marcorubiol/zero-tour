@@ -1382,7 +1382,9 @@
       <a class="road__act" href={tripHref}>
         {@render actIcon('ticket')}{t(trip.ticket ? 'desk.my_ticket' : 'create.type_travel', locale)}
       </a>
-    {:else}
+    {:else if !headRoadsheetHref}
+      <!-- The card above already carries «Hoja de ruta →»: not twice on one
+           screen (Marco, 19-12). Only a card without it leaves it here. -->
       <a class="road__act" href={sheetHref(actionPoint?.ref) ?? peekHref({ kind: 'day', day }, page.url)}>
         {@render actIcon('sheet')}{t(actionPoint ? 'roadsheet.title' : 'palette.day', locale)}
       </a>
