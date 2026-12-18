@@ -84,14 +84,16 @@ describe('AgendaList', () => {
     tourLines: [{ id: 'ln-w', name: "Gira d'hivern", projectId: 'pr-vr' }],
   };
 
-  it('nada hoy: la pieza hueca; la próxima gira abierta en «Lo siguiente»; la otra, una línea en «Después»', () => {
+  it('nada hoy: la pieza hueca; la próxima gira abierta bajo el encabezado de su mes y la siguiente en una línea sin rótulos relativos', () => {
     const { container } = mount(base);
     const today = container.querySelector('[data-testid="agenda-today"]')!;
     expect(today.classList.contains('ag-now--hollow')).toBe(true);
     const next = container.querySelector('[data-testid="agenda-next"]')!;
+    expect(next.querySelector('[data-month="2026-12"]')).not.toBeNull();
     expect(next.querySelectorAll('[data-testid="agenda-stop"]')).toHaveLength(2);
     expect(next.querySelectorAll('[data-testid="agenda-row"]')).toHaveLength(3);
     const after = container.querySelector('[data-testid="agenda-after"]')!;
+    expect(after.querySelector('[data-month="2026-12"]')).toBeNull();
     expect(after.querySelectorAll('[data-testid="agenda-tour-line"]')).toHaveLength(1);
     expect(after.querySelectorAll('[data-testid="agenda-row"]')).toHaveLength(0);
   });
