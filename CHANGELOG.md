@@ -6,6 +6,7 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Pendiente de publicación
 
+- **Hoy, varias funciones el mismo día.** El titular solo dice «2 funciones en» una ciudad cuando las dos son allí; si son en sitios distintos, dice cuántas y nombra las ciudades debajo.
 - **Pase de limpieza tras el primer barrido visual.** La marca de cada proyecto deja de ir pegada a su nombre; Hoy ya no abre una línea con un punto suelto; en la ficha, los botones de Viaje y Equipo se ven igual en claro y en oscuro, «sugerido» se lee como estado del viaje y Dinero pierde su línea suelta; en Proyecto desaparece la doble línea; el redactor de una conversación ya no lleva una losa detrás en oscuro.
 - **Propuestas que se leen como propuestas.** En la hoja de ruta, lo que Zerø Tour propone va sobre un fondo suave y la pieza de arriba dice «Propuesto» con borde discontinuo; en oscuro, la línea del día ya no deja parches. En el Planificador, las pestañas de vista dejan de tocar el título.
 - **Hoy y el equipo.** La tarjeta principal destaca la hora y el punto de salida. Las convocatorias se pueden revisar antes de responder en grupo. El chat del bolo muestra la fecha y permite gestionar asistentes desde Info según tus permisos.

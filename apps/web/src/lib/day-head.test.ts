@@ -467,3 +467,52 @@ describe('la frase al cambiar de zona, revisión del 02-12 (tarea 211)', async (
     expect(s?.show).toBeNull();
   });
 });
+
+describe('several shows: the city is said only when it is every show\'s (Marco, 19-12)', () => {
+  const iso = (h: string) => at(h).toISOString();
+  const mk = (id: string, hour: string, over: Partial<PerformanceEvent>): PerformanceEvent =>
+    ({
+      id,
+      slug: id,
+      performed_at: DAY,
+      status: 'confirmed',
+      start_at: iso(hour),
+      venue_name: null,
+      city: null,
+      country: null,
+      line_id: null,
+      project: { id: `pr-${id}`, name: id, workspace_id: 'ws-a' } as PerformanceEvent['project'],
+      venue: { timezone: TZ } as PerformanceEvent['venue'],
+      schedule: [{ kind: 'start', label: null, at: iso(hour), ends_at: null }],
+      ...over,
+    }) as PerformanceEvent;
+  const head = (shows: PerformanceEvent[]) =>
+    dayHead(dayAgenda({ performances: shows, dates: [], viewerTz: TZ }, DAY, at('08:00')), {
+      locale: 'es',
+      viewerTz: TZ,
+      slipCtx,
+      day: DAY,
+      now: at('08:00'),
+      me: null,
+      today: DAY,
+    });
+
+  test('one show named by its town and another elsewhere: no city claimed for both, both said under', () => {
+    // «Alpens» has no venue: its name IS its city, and the slip hides it.
+    const h = head([mk('avi', '10:00', { city: 'Alpens' }), mk('mam', '12:00', { venue_name: 'CRR de Chalon', city: 'Chalon-sur-Saône' })]);
+    expect(h.phrase.place).toBeNull();
+    expect(h.what).not.toContain('Chalon');
+    expect(h.sub).toBe('Alpens · Chalon-sur-Saône');
+  });
+
+  test('both in the same city: it is said once, in the phrase', () => {
+    const h = head([mk('a', '10:00', { city: 'Toulouse' }), mk('b', '12:00', { venue_name: 'Théâtre Garonne', city: 'Toulouse' })]);
+    expect(h.phrase.place).toBe('Toulouse');
+    expect(h.sub).toBe('');
+  });
+
+  test('one without a city at all: the other\'s is not claimed for both', () => {
+    const h = head([mk('a', '10:00', { venue_name: 'Sala X' }), mk('b', '12:00', { venue_name: 'Théâtre Garonne', city: 'Toulouse' })]);
+    expect(h.phrase.place).toBeNull();
+  });
+});

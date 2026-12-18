@@ -229,8 +229,7 @@ export function dayHead(agenda: DayAgenda, o: DayWordsCtx & { now: Date; me: str
     const voices = new Set(shows.shows.map((p) => tradeFor(perfWorkspaceId(p.ref.row))));
     const showsVoice: Voice = voices.size === 1 ? [...voices][0]! : 'mixed';
     const count = t('desk.shows_n', locale, { n: shows.shows.length }, showsVoice);
-    const cities = [...new Set(shows.shows.map((p) => pulseSlip(p.ref, agenda.day, o.slipCtx).city).filter((c): c is string => Boolean(c)))];
-    const one = cities.length === 1 ? cities[0]! : null;
+    const { cities, one } = showsCities(shows.shows);
     const showsPhrase: Phrase = one ? { kind: `${count} ${t('phrase.at', locale)}`, place: one } : { kind: count, place: null };
     // Show every show hour on the right (`12h · 21h`) with faint separator and
     // past shows dimmed once finished (Marco + Opus, 30-11).
@@ -346,6 +345,21 @@ export interface NightHead {
   project: ProjectLite | null | undefined;
   lead: string;
   sub: string;
+}
+
+/**
+ * Where several shows are: each one's own city, and `one` only when EVERY show
+ * is in it. Read from the row and not from the slip, which leaves a city out
+ * when the name already says it: a show named by its town («Alpens») would not
+ * count, and the day would claim the other's city for both (Marco, 19-12).
+ */
+export function showsCities(shows: AgendaPoint[]): { cities: string[]; one: string | null } {
+  const each = shows.map((p) => {
+    const row = p.ref.row as PerformanceEvent;
+    return row.venue?.city ?? row.city ?? null;
+  });
+  const cities = [...new Set(each.filter((c): c is string => Boolean(c)))];
+  return { cities, one: cities.length === 1 && each.every(Boolean) ? cities[0]! : null };
 }
 
 export function nightHead(
