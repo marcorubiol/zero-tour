@@ -6,7 +6,6 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Pendiente de publicación
 
-- **Todo empieza en el mismo borde.** El título de un bloque, su línea y sus filas se alinean en Hoy, Proyecto, Conversaciones, Cuentas, Oficina, Ajustes y el Tablero; los iconos dejan de colgar bajo su etiqueta; en oscuro, el elemento activo de la barra lateral, el buscador y la marca del espacio se distinguen del fondo. Un control ya no sale dos veces en la misma pantalla (Hoy en móvil, Apuntes, Envíos) y los títulos de las tarjetas de la ficha van al mismo tamaño. En la página de una línea, las filas empiezan en el borde del título. En Cuentas en el móvil, cada cifra lleva su palabra arriba y su nota debajo. En oscuro, un interruptor apagado se distingue. Y la ficha de una persona, una organización o una sala de un espacio que no es tuyo dice que no existe en vez de quedarse cargando.
 - **Hoy y el equipo.** La tarjeta principal destaca la hora y el punto de salida. Las convocatorias se pueden revisar antes de responder en grupo. El chat del bolo muestra la fecha y permite gestionar asistentes desde Info según tus permisos.
 - **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
 - **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
@@ -14,6 +13,12 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Diciembre 2026 (en curso)
 
+- **Segundo y tercer pase del barrido visual, 19-12** (ADR-354 y ADR-355; en producción desde el 19-12, `c391a5cc`; sin migración; `CACHE_SCHEMA` sin cambios):
+  - **Todo empieza en el mismo borde.** El título de un bloque, su línea y sus filas se alinean en Hoy, Proyecto, la página de una línea, Conversaciones, Cuentas, Oficina, Ajustes y el Tablero; los iconos dejan de colgar bajo su etiqueta.
+  - **Un control, una vez.** «Hoja de ruta» en Hoy en el móvil, «+ Nueva nota» en Apuntes y la leyenda de Envíos ya no salen dos veces; «+ Nueva línea» es texto al final de su cabecera y los títulos de las tarjetas de la ficha van al mismo tamaño.
+  - **Modo oscuro.** El elemento activo de la barra lateral, el buscador, la marca del espacio y un interruptor apagado se distinguen del fondo.
+  - **Móvil.** En Cuentas, cada cifra lleva su palabra arriba y su nota debajo; en el Mes, la palabra de la gira ya no toca el borde de su banda; en la ficha, «Compartir» respira y la cuenta atrás no cae sobre el sol.
+  - **Una ficha que no es tuya lo dice.** La de una persona, una organización o una sala de un espacio que no es tuyo dice que no existe o no puedes verla, en vez de quedarse cargando.
 - **Primer barrido visual y propuestas que se leen como propuestas, 19-12** (ADR-353 y enmienda de ADR-352; en producción desde el 19-12, `9c4add08`; sin migración; `CACHE_SCHEMA` sin cambios):
   - **Propuestas que se leen como propuestas.** En la hoja de ruta, lo que Zerø Tour propone va sobre un fondo suave y la pieza de arriba dice «Propuesto» con borde discontinuo; en oscuro, la línea del día ya no deja parches. En el Planificador, las pestañas de vista dejan de tocar el título.
   - **Pase de limpieza tras el primer barrido visual.** La marca de cada proyecto deja de ir pegada a su nombre; Hoy ya no abre una línea con un punto suelto; en la ficha, los botones de Viaje y Equipo se ven igual en claro y en oscuro, «sugerido» se lee como estado del viaje y Dinero pierde su línea suelta; en Proyecto desaparece la doble línea; el redactor de una conversación ya no lleva una losa detrás en oscuro.
