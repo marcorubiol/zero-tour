@@ -6,7 +6,6 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Pendiente de publicación
 
-- **Mes.** En el último día de una gira, la palabra del viaje («Vuelta») ya no toca la marca del proyecto.
 - **Hoy y el equipo.** La tarjeta principal destaca la hora y el punto de salida. Las convocatorias se pueden revisar antes de responder en grupo. El chat del bolo muestra la fecha y permite gestionar asistentes desde Info según tus permisos.
 - **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
 - **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
@@ -14,6 +13,7 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 
 ## Diciembre 2026 (en curso)
 
+- **Mes: «Vuelta» ya no toca la marca del proyecto, 19-12** (cierra ADR-355; en producción desde el 19-12, `f7e66c0b`; sin migración; `CACHE_SCHEMA` sin cambios). En el último día de una gira, la palabra del viaje tiene aire antes de la marca del proyecto, también con «Días de viaje» activado.
 - **Segundo y tercer pase del barrido visual, 19-12** (ADR-354 y ADR-355; en producción desde el 19-12, `c391a5cc`; sin migración; `CACHE_SCHEMA` sin cambios):
   - **Todo empieza en el mismo borde.** El título de un bloque, su línea y sus filas se alinean en Hoy, Proyecto, la página de una línea, Conversaciones, Cuentas, Oficina, Ajustes y el Tablero; los iconos dejan de colgar bajo su etiqueta.
   - **Un control, una vez.** «Hoja de ruta» en Hoy en el móvil, «+ Nueva nota» en Apuntes y la leyenda de Envíos ya no salen dos veces; «+ Nueva línea» es texto al final de su cabecera y los títulos de las tarjetas de la ficha van al mismo tamaño.
