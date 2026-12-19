@@ -1,4 +1,6 @@
-import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test, type Page } from '@playwright/test';
 import { AGENDA_PROJECT } from './agenda-fixture';
 
@@ -20,8 +22,15 @@ import { AGENDA_PROJECT } from './agenda-fixture';
  *
  * The local fixture has two performances, and an empty Planner hides what a
  * full one shows, so the first test plants a season on the fixture project
- * when there is none. The base is rebuilt on every `pnpm test:db`, so
+ * when there is none, and a thread on one conversation (an empty thread
+ * hides the message heads). The base is rebuilt on every `pnpm test:db`, so
  * nothing is taken back.
+ *
+ * And it reads as a company, not as a fixture (Marco, 19-12: «quitar el ZZZ,
+ * no me deja verlo bien»): before photographing, `sweep-names.sql` gives the
+ * fixture's projects, venues and people the names of a small company on
+ * tour. Slugs stay, so every address opens; the E2E look names up, so they
+ * need the base rebuilt after a sweep.
  */
 
 const ON = process.env.PW_SWEEP === '1';
@@ -30,6 +39,13 @@ const WS = 'playwright';
 const PROJECT_SLUG = 'zzz-e2e-collab';
 /** The one login of the run (auth.setup.ts), as playwright.config names it. */
 const STORAGE_STATE = '.playwright/auth.json';
+
+/** The suites base's own container (`scripts/test-db.mjs`): local by construction. */
+const SUITES_DB = 'supabase_db_zerotour-suites';
+const NAMES_SQL = resolve(process.cwd(), '../../supabase/fixtures/sweep-names.sql');
+
+/** The conversation that gets a thread: `conversation` (001) stays the empty one. */
+const THREAD_SLUG = 'zzz-difusion-conversation-002';
 
 type Screen = { name: string; path: string; tab?: string };
 
@@ -151,6 +167,8 @@ async function screens(page: Page): Promise<Screen[]> {
     { name: 'ficha-viaje', path: ficha, tab: 'Travel' },
     { name: 'ficha-equipo', path: ficha, tab: 'Team' },
     { name: 'ficha-gestion', path: ficha, tab: 'Admin' },
+    // Last, so the numbers of the screens above stay what the notes cite.
+    { name: 'conversation-hilo', path: `/app/${WS}/conversation/${THREAD_SLUG}` },
   ];
 }
 
@@ -173,6 +191,11 @@ test.describe('sweep', () => {
   test.setTimeout(15 * 60_000);
 
   test('plant a season when the fixture has none', async ({ page }) => {
+    // Names a person reads, first: every screen is drawn with them.
+    execFileSync('docker', ['exec', '-i', SUITES_DB, 'psql', '-U', 'postgres', '-d', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1'], {
+      input: readFileSync(NAMES_SQL),
+      stdio: ['pipe', 'ignore', 'inherit'],
+    });
     await page.goto('/app/today');
     await settle(page);
     const have = await api(
@@ -210,6 +233,33 @@ test.describe('sweep', () => {
         destination_city: to,
         city: to,
         status: 'confirmed',
+      });
+    }
+    // A thread with something said: an empty one hides the message heads
+    // (their icon, who, when), which the second pass could not look at.
+    const conv = await api(page, 'GET', `/api/conversations/${THREAD_SLUG}?workspace=${WS}`);
+    const convId = (conv.json?.item as { id?: string } | undefined)?.id;
+    if (convId) {
+      const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+      await api(page, 'POST', `/api/conversations/${convId}/events`, {
+        kind: 'call',
+        direction: 'outbound',
+        body: 'Called about the autumn dates. They ask for the dossier and two options in October.',
+        occurred_at: ago(6),
+      });
+      await api(page, 'POST', `/api/conversations/${convId}/events`, {
+        kind: 'email',
+        direction: 'inbound',
+        body: 'Thanks for the dossier. The 17th works for us; can you hold it until Friday?',
+        occurred_at: ago(3),
+      });
+      await api(page, 'POST', `/api/conversations/${convId}/events`, { kind: 'note', direction: null, body: 'They pay travel for five.', occurred_at: ago(2) });
+      await api(page, 'POST', '/api/messages', {
+        anchor_kind: 'conversation',
+        anchor_id: convId,
+        facet_id: null,
+        performance_id: null,
+        body: 'I hold the 17th in the Planner. Who answers them?',
       });
     }
   });

@@ -16,7 +16,7 @@
   import { ownedStore } from '$lib/owned-store.svelte';
   import { tick } from 'svelte';
   import { ApiError, fetchJSON, mutateJSON } from '$lib/api';
-  import { retryLoad } from '$lib/load-fail';
+  import { retryLoad, spaceFail } from '$lib/load-fail';
   import { refreshAfterWrite } from '$lib/query-refresh';
   import { CREATED_TOAST_MS, toastCreated } from '$lib/created';
   import { addToast } from '$lib/components/Toast.svelte';
@@ -85,7 +85,9 @@
   );
 
   let file = $derived($query.data ?? null);
-  let loading = $derived($query.isPending);
+  // The space of the address is not one of yours: the read never starts (`spaceFail`).
+  let spaceError = $derived(spaceFail($workspacesQuery, workspaceId));
+  let loading = $derived($query.isPending && !spaceError);
   let org = $derived(file?.organization ?? null);
 
   // The fiscal block reads the same query (one request): «Falta» needs to
@@ -420,13 +422,13 @@
 </svelte:head>
 
 <article class="record organization" aria-busy={loading} data-testid="organization-record">
-  {#if loading || ($query.isError && !file)}
+  {#if loading || spaceError || ($query.isError && !file)}
     <RecordState
       {loading}
-      error={$query.error}
+      error={spaceError ?? $query.error}
       missingText={t('organization.not_found', locale)}
       failedText={t('organization.load_error', locale)}
-      onretry={() => void $query.refetch()}
+      onretry={() => void (spaceError ? $workspacesQuery.refetch() : $query.refetch())}
       {locale}
     />
   {:else if file && org}

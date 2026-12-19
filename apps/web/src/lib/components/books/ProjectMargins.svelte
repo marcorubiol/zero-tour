@@ -71,10 +71,17 @@
   }
 </script>
 
+<!-- A figure's own word, for a hand and for a screen reader: «Ingresos · sin IVA» is the word and its
+     note. In a hand the note goes under the word, so the «·» never hangs at a line end. -->
+{#snippet word(key: 'books.pm_income' | 'books.pm_spent' | 'books.pm_margin')}
+  {@const [main, note] = t(key, locale).split(' · ')}
+  <span class="pm__lbl">{main}{#if note}<span class="pm__lbl-dot"> · </span><span class="pm__lbl-note">{note}</span>{/if}</span>
+{/snippet}
+
 {#snippet figures(f: MarginFigures)}
-  <span class="pm__num" data-fig="income"><span class="pm__lbl">{t('books.pm_income', locale)}</span>{fmtAmount(f.income, f.currency)}</span>
-  <span class="pm__num" data-fig="spent"><span class="pm__lbl">{t('books.pm_spent', locale)}</span>{spentWords(f)}</span>
-  <span class="pm__num pm__margin" data-fig="margin"><span class="pm__lbl">{t('books.pm_margin', locale)}</span>{fmtAmount(f.margin, f.currency)}{#if f.pct !== null}<span class="pm__pct" data-testid="books-margin-pct">{pctWords(f.pct)}</span>{/if}</span>
+  <span class="pm__num" data-fig="income">{@render word('books.pm_income')}{fmtAmount(f.income, f.currency)}</span>
+  <span class="pm__num" data-fig="spent">{@render word('books.pm_spent')}{spentWords(f)}</span>
+  <span class="pm__num pm__margin" data-fig="margin">{@render word('books.pm_margin')}{fmtAmount(f.margin, f.currency)}{#if f.pct !== null}<span class="pm__pct" data-testid="books-margin-pct">{pctWords(f.pct)}</span>{/if}</span>
 {/snippet}
 
 <section class="pm" aria-label={t('books.by_project', locale)} data-testid="books-result">
@@ -185,7 +192,10 @@
       .pm__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); column-gap: var(--space-s); align-items: end; }
       .pm__who { grid-column: 1 / -1; }
       .pm__num { text-align: start; white-space: normal; }
-      .pm__lbl { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
+      /* Two lines for every word, so a word without a note («Gastos directos») stands on the line of the others. */
+      .pm__lbl { display: block; min-block-size: 2lh; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
+      .pm__lbl-dot { display: none; }
+      .pm__lbl-note { display: block; }
       .pm__row--line .pm__who:empty { display: none; }
     }
   }

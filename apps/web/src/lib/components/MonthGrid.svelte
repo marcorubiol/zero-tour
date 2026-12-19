@@ -1468,6 +1468,10 @@
       /* The cut mark leans: with 2 px each side it touched the band's edge
          and the tour's word. */
       .cal__cut { margin-inline: var(--space-xs); }
+      /* Without a cut mark the word and the line's end begin where the mark
+         would: the same inset from the band's edge either way (§ 25). */
+      .cal__rail:not(:has(.cal__cut:first-child)) { padding-inline-start: var(--space-xs); }
+      .cal__rail:not(:has(.cal__cut:last-child)) { padding-inline-end: var(--space-xs); }
       .cal__bar { gap: var(--space-2xs); padding-inline: var(--space-2xs); }
       .cal__wd--l, .cal__closed-w--l, .cal__today, .cal__leg-head :global(.mark) { display: none; }
       .cal__stack .cal__company, .cal__stack .cal__stop-head .cal__hh, .cal__stack .cal__stop-venue,

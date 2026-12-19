@@ -597,6 +597,20 @@
       gap: var(--space-s);
       /* Clear the shell bar + the sticky chips row on #hash jumps. */
       scroll-margin-block-start: calc(var(--header-height) + 3rem);
+      /* One project here, so no tile column (design-system § 25). */
+      --chat-mark: var(--chat-mono);
+    }
+    /* On a desk the row's padding is only its hover: it bleeds out, so the
+       mark starts on the module title's edge, and the rule between rows
+       follows it. On a phone each row is a drawn box (ADR-248) and stays in
+       the column. */
+    @media (min-width: 48rem) {
+      .line-detail__module :global(.chat) {
+        margin-inline: calc(-1 * var(--space-s));
+      }
+      .line-detail__module :global(.crow-list--chat > li + li::before) {
+        inset-inline: calc(var(--chat-mark) + var(--space-s)) 0;
+      }
     }
     /* A module that is only a reading draws nothing when empty (ADR-145 § 1,
        LineModule): its section does not hold a gap in the stack. */

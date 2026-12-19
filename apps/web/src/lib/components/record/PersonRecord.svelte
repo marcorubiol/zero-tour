@@ -21,7 +21,7 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Input from '$lib/components/Input.svelte';
   import { ApiError } from '$lib/api';
-  import { retryLoad } from '$lib/load-fail';
+  import { retryLoad, spaceFail } from '$lib/load-fail';
   import RecordState from '$lib/components/RecordState.svelte';
   import { copyText } from '$lib/clipboard';
   import Select from '$lib/components/Select.svelte';
@@ -187,7 +187,9 @@
       };
     }),
   );
-  let loading = $derived($query.isPending);
+  // The space of the address is not one of yours: the read never starts (`spaceFail`).
+  let spaceError = $derived(spaceFail($workspacesQuery, contextWorkspaceId));
+  let loading = $derived($query.isPending && !spaceError);
 
   // ── Note composer ────────────────────────────────────────────────────
   const queryClient = useQueryClient();
@@ -570,13 +572,13 @@
 </svelte:head>
 
 <article class="record person" aria-busy={loading}>
-  {#if loading || ($query.isError && !file)}
+  {#if loading || spaceError || ($query.isError && !file)}
     <RecordState
       {loading}
-      error={$query.error}
+      error={spaceError ?? $query.error}
       missingText={t('person.not_found', locale)}
       failedText={t('person.load_error', locale)}
-      onretry={() => void $query.refetch()}
+      onretry={() => void (spaceError ? $workspacesQuery.refetch() : $query.refetch())}
       {locale}
     />
   {:else if file}

@@ -8,7 +8,7 @@ vi.mock('$lib/session.svelte', () => ({
 }));
 
 const { ApiError } = await import('$lib/api');
-const { loadFailKind, retryLoad } = await import('./load-fail');
+const { loadFailKind, retryLoad, spaceFail } = await import('./load-fail');
 
 describe('loadFailKind', () => {
   it.each([404, 403])('%i is missing: not there for you', (status) => {
@@ -45,5 +45,24 @@ describe('fetchJSON', () => {
     vi.stubGlobal('fetch', reply(500, { detail: 'boom' }));
     await expect(fetchJSON('/x')).rejects.toMatchObject({ status: 500, message: 'boom' });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('spaceFail', () => {
+  const list = { isSuccess: true, isFetching: false, isError: false, error: null };
+  it('says nothing when the space is one of yours', () => {
+    expect(spaceFail(list, 'ws-1')).toBeNull();
+  });
+  it('a space that is not yours is missing, not «Loading…» for ever', () => {
+    expect(loadFailKind(spaceFail(list, ''))).toBe('missing');
+  });
+  it('waits while the list is on its way, also over a cached one', () => {
+    expect(spaceFail({ ...list, isSuccess: false, isFetching: true }, '')).toBeNull();
+    expect(spaceFail({ ...list, isFetching: true }, '')).toBeNull();
+  });
+  it('the list failing is a failure, with its retry', () => {
+    const boom = new ApiError(503, 'boom');
+    expect(spaceFail({ isSuccess: false, isFetching: false, isError: true, error: boom }, '')).toBe(boom);
+    expect(loadFailKind(spaceFail({ isSuccess: false, isFetching: false, isError: true, error: boom }, ''))).toBe('failed');
   });
 });

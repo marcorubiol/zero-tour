@@ -20,7 +20,7 @@
   import { createQuery } from '@tanstack/svelte-query';
   import { ownedStore } from '$lib/owned-store.svelte';
   import { fetchJSON } from '$lib/api';
-  import { retryLoad } from '$lib/load-fail';
+  import { retryLoad, spaceFail } from '$lib/load-fail';
   import RecordState from '$lib/components/RecordState.svelte';
   import RecordHead from '$lib/components/RecordHead.svelte';
   import BlockHead from '$lib/components/BlockHead.svelte';
@@ -78,7 +78,9 @@
   );
 
   let file = $derived($query.data ?? null);
-  let loading = $derived($query.isPending);
+  // The space of the address is not one of yours: the read never starts (`spaceFail`).
+  let spaceError = $derived(spaceFail($workspacesQuery, workspaceId));
+  let loading = $derived($query.isPending && !spaceError);
   let venue = $derived(file?.venue ?? null);
 
   let crumbs = $derived([spaceCrumb(workspace?.name, workspaceSlug), { label: t('venue.eyebrow', locale) }]);
@@ -128,13 +130,13 @@
 </svelte:head>
 
 <article class="record venue" aria-busy={loading} data-testid="venue-record">
-  {#if loading || ($query.isError && !file)}
+  {#if loading || spaceError || ($query.isError && !file)}
     <RecordState
       {loading}
-      error={$query.error}
+      error={spaceError ?? $query.error}
       missingText={t('venue.not_found', locale)}
       failedText={t('venue.load_error', locale)}
-      onretry={() => void $query.refetch()}
+      onretry={() => void (spaceError ? $workspacesQuery.refetch() : $query.refetch())}
       {locale}
     />
   {:else if file && venue}

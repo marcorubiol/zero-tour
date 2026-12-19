@@ -61,6 +61,12 @@
       box-shadow: var(--box-shadow-1);
       transition: transform var(--transition);
     }
+    /* In dark the raised paper is dark too: an off knob drawn in it sank
+       into its track (barrido del 18-12). Off, the knob is drawn in ink;
+       on, the track is the ink and the knob the paper, as in light. */
+    :global(:root[data-mode='dark']) .switch:not(.is-on) .switch__dot {
+      background: var(--text-faint);
+    }
     .switch.is-on {
       background: var(--text-color);
     }
