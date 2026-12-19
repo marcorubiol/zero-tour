@@ -30,6 +30,11 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
   `performance-run:63` (no encuentra el botón «date» del Mes), `peek:109` (el panel de conversación no recibe el foco),
   `peek:161` (la hoja de una fecha dice «Planner · date» sin día) y `money:381` (no hay chip `equipo`). Ver cuáles son
   spec viejo, cuáles fixture y cuáles fallo real.
+- [ ] `planner-agenda:72` (el viaje de mañana como fila de su ficha) sale rojo a la 01:36 del 19-12, igual en `main`
+  (`e8a6a892`) que en la rama del segundo pase, y verde la tarde del 18-12: la Agenda no pinta ningún `agenda-trip`.
+  Sin mirar la causa. Sospecha, no comprobada: entre medianoche y el cambio de día operativo (`operativeDay`) el viaje
+  de «mañana» se queda fuera; en esa misma franja Hoy rotula el día siguiente con su nombre («Sunday») y no «Mañana».
+  Ver si es el test o la pantalla.
 
 ## Corte de identidad aprobado el 2026-12-05
 
