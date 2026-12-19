@@ -10,10 +10,10 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 - **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
 - **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
 - **Hoja de ruta.** Menos apartados vacíos, búsqueda de personas por función, acceso al alojamiento desde Viaje y avisos de conexión más discretos en Apuntes.
-- **Conversaciones.** En el hilo, la fecha de cada mensaje acaba en el borde de su columna, y «Comentar al equipo» aparece a su izquierda sin dejar un hueco cuando no se ve. En el móvil, ese botón ya no se queda solo en una línea.
 
 ## Diciembre 2026 (en curso)
 
+- **Hilo de una conversación: la fecha llega al borde, 19-12** (cierra lo que quedaba de ADR-355; en producción desde el 19-12, `cc6e1741`; sin migración; `CACHE_SCHEMA` sin cambios). La fecha de cada mensaje acaba en el borde de su columna, y «Comentar al equipo» aparece a su izquierda sin dejar un hueco cuando no se ve. En el móvil, ese botón ya no se queda solo en una línea.
 - **Mes: «Vuelta» ya no toca la marca del proyecto, 19-12** (cierra ADR-355; en producción desde el 19-12, `f7e66c0b`; sin migración; `CACHE_SCHEMA` sin cambios). En el último día de una gira, la palabra del viaje tiene aire antes de la marca del proyecto, también con «Días de viaje» activado.
 - **Segundo y tercer pase del barrido visual, 19-12** (ADR-354 y ADR-355; en producción desde el 19-12, `c391a5cc`; sin migración; `CACHE_SCHEMA` sin cambios):
   - **Todo empieza en el mismo borde.** El título de un bloque, su línea y sus filas se alinean en Hoy, Proyecto, la página de una línea, Conversaciones, Cuentas, Oficina, Ajustes y el Tablero; los iconos dejan de colgar bajo su etiqueta.
