@@ -1304,7 +1304,13 @@
     .cal__leg { background: var(--calendar-trip-paper); color: var(--calendar-trip-ink); }
     .cal__leg-head { font-size: 0.93em; font-weight: 600; letter-spacing: var(--tracking-tight); }
     .cal__leg-head span { overflow-wrap: normal; hyphens: auto; }
-    .cal__stack--tour .cal__leg { padding-inline: var(--space-xs); }
+    /* In a tour the trip draws no box, so its end padding holds nothing: the
+       row takes it, and the word stops meeting the project's mark in the
+       week's narrowest column (2 px, barrido del 18-12; Marco, 19-12). With
+       «Días de viaje» on the trip is a drawn box again: it keeps its padding
+       and the box takes the end margin instead. */
+    .cal__stack--tour .cal__leg { padding-inline: var(--space-xs) 0; }
+    .cal__grid--travel .cal__stack--tour .cal__leg { padding-inline-end: var(--space-xs); margin-inline-end: 0; }
     .cal__stack--tour .cal__leg-head { gap: var(--space-2xs); }
     .cal__leg-to { font-weight: 550; color: var(--text-color); }
     .cal__stack--tour { padding-block-end: var(--space-s); }
