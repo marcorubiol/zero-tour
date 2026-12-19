@@ -25,3 +25,22 @@ export function loadFailKind(err: unknown): LoadFail {
 export function retryLoad(count: number, err: unknown): boolean {
   return loadFailKind(err) === 'failed' && count < 1;
 }
+
+/**
+ * A RECORD IS ASKED WITH ITS SPACE'S ID, read from the list of your spaces.
+ * When the address names a space that is not one of yours the read never
+ * starts, and a read that never starts is «pending» for ever: a person, an
+ * organization or a venue said «Loading…» without end (barrido del 18-12).
+ * That is the `missing` answer; the list itself failing is a failure, with
+ * its «Try again».
+ */
+export function spaceFail(
+  spaces: { isSuccess: boolean; isFetching: boolean; isError: boolean; error: unknown },
+  workspaceId: string,
+): unknown {
+  if (workspaceId) return null;
+  // A list from the device's cache may predate a space you joined: wait for the fresh one.
+  if (spaces.isFetching) return null;
+  if (spaces.isSuccess) return new ApiError(404, 'Not found');
+  return spaces.isError ? spaces.error : null;
+}

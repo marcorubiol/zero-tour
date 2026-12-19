@@ -20,9 +20,9 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
 
 ## Barrido visual (Marco, 2026-12-18 · ADR-353)
 
-- [ ] Tercer pase del barrido: lo que sigue abierto en `_notes/ui-sweep-2026-12-18.md` § Segundo pase (ocho cosas,
-  varias de copy o de dato), siguiendo `build/design-system.md` § 25, y repetir el barrido después (`PW_SWEEP=1`). El
-  segundo pase y las diez de criterio están hechos (19-12, ADR-354).
+- [ ] Del tercer pase (19-12, ADR-355) quedan dos cosas, en `_notes/ui-sweep-2026-12-18.md` § Tercer pase: «Vuelta»
+  contra la marca del proyecto en la celda más estrecha del Mes (pide decidir qué cede) y el borde de la fecha de un
+  mensaje entrante en el hilo.
 - [ ] Barrido con datos reales: la base local se queda corta para lo que solo sale con una temporada de verdad. Pide
   capturar producción en solo lectura, con permiso de Marco.
 - [ ] Cinco specs rojos en local que `_context.md` no lista (19-12, iguales en `main` 514e1eea y en la rama del
@@ -30,11 +30,10 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
   `performance-run:63` (no encuentra el botón «date» del Mes), `peek:109` (el panel de conversación no recibe el foco),
   `peek:161` (la hoja de una fecha dice «Planner · date» sin día) y `money:381` (no hay chip `equipo`). Ver cuáles son
   spec viejo, cuáles fixture y cuáles fallo real.
-- [ ] `planner-agenda:72` (el viaje de mañana como fila de su ficha) sale rojo a la 01:36 del 19-12, igual en `main`
-  (`e8a6a892`) que en la rama del segundo pase, y verde la tarde del 18-12: la Agenda no pinta ningún `agenda-trip`.
-  Sin mirar la causa. Sospecha, no comprobada: entre medianoche y el cambio de día operativo (`operativeDay`) el viaje
-  de «mañana» se queda fuera; en esa misma franja Hoy rotula el día siguiente con su nombre («Sunday») y no «Mañana».
-  Ver si es el test o la pantalla.
+- [ ] `planner-agenda:72` (el viaje de mañana como fila de su ficha) sale rojo cuando corre sobre una base que ya han
+  usado otros specs (19-12: tras `ahora`, `desk`, `mobile-guard`, `note-margin`, `planner-month`, `money` y `peek`,
+  igual en `main` que en la rama) y verde sobre la base recién hecha. No es la pantalla: en limpio el viaje se dibuja.
+  Ver qué spec deja el dato que lo tapa.
 
 ## Corte de identidad aprobado el 2026-12-05
 
