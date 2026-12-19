@@ -20,9 +20,8 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
 
 ## Barrido visual (Marco, 2026-12-18 · ADR-353)
 
-- [ ] Del tercer pase (19-12, ADR-355) quedan dos cosas, en `_notes/ui-sweep-2026-12-18.md` § Tercer pase: «Vuelta»
-  contra la marca del proyecto en la celda más estrecha del Mes (pide decidir qué cede) y el borde de la fecha de un
-  mensaje entrante en el hilo.
+- [ ] Del tercer pase (19-12, ADR-355) queda una cosa, en `_notes/ui-sweep-2026-12-18.md` § Tercer pase: el borde
+  de la fecha de un mensaje entrante en el hilo de una conversación.
 - [ ] Barrido con datos reales: la base local se queda corta para lo que solo sale con una temporada de verdad. Pide
   capturar producción en solo lectura, con permiso de Marco.
 - [ ] Cinco specs rojos en local que `_context.md` no lista (19-12, iguales en `main` 514e1eea y en la rama del
