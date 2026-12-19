@@ -11556,3 +11556,23 @@ sin el gate de la operación.
 **Comprobado.** Barrido repetido tras los cambios (97 capturas) y dos revisores comparando cada defecto antes y después: 30 arreglados de 32 mirados, y cuatro efectos secundarios que salieron en esa comparación (la fila de atajos de Hoy en móvil, el ancho del botón de viajes, el sol de la ficha y dos alineaciones de Cuentas), corregidos y vueltos a fotografiar.
 
 **Datos y reversión.** Solo interfaz. Sin migración ni cambio de `CACHE_SCHEMA`.
+
+## [2026-12-19] ADR-355 · Tercer pase del barrido: las fotos se leen como una compañía y una ficha de un espacio ajeno dice que no existe
+
+**Contexto.** El segundo pase (ADR-354) dejó ocho cosas abiertas. Marco dio el visto bueno al tercero y, al mirar las fotos, pidió quitar el «ZZZ» de los datos de prueba: «no me deja verlo bien».
+
+**Decisión.**
+
+1. **El barrido fotografía nombres de verdad.** `supabase/fixtures/sweep-names.sql` da a la compañía, los proyectos, las líneas, las 24 salas y los 24 contactos del fixture nombres legibles (personas inventadas; teatros y festivales públicos). Lo carga solo `sweep.spec.ts`, por el contenedor de la base de las suites, antes de fotografiar. Los fixtures de los tests no cambian: la marca `ZZZ` es lo que los specs buscan y barren. Slugs e ids no se tocan. Tras un barrido, `pnpm test:db` antes de cualquier E2E.
+2. **El barrido planta un hilo** en una conversación (pantalla `conversation-hilo`): un hilo vacío escondía las cabeceras de mensaje.
+3. **Una ficha de un espacio que no es tuyo es `missing`.** Persona, organización y sala se leen con el id del espacio; si la dirección nombra un espacio que no está en tu lista, la lectura no arrancaba y la página decía «Cargando…» sin fin. `spaceFail` (`load-fail.ts`) lo responde como «no existe o no puedes verla»; si lo que falla es la lista de espacios, es un fallo con su «Reintentar»; con la lista aún refrescando, espera.
+4. **Arreglos en la causa:** en Línea, las filas empiezan en el borde del título y la raya las sigue (en escritorio; en móvil cada fila es una caja, ADR-248); en Cuentas en móvil, la nota de cada palabra baja a su línea; en el Mes en móvil, la palabra de la gira sin marca de corte empieza donde empezaría la marca; en oscuro, el interruptor apagado dibuja su botón en tinta.
+
+**No se toca, y por qué.** «Domingo» y no «Mañana» de madrugada en Hoy es la revisión del 28-11: hasta las 5 el día operativo es el anterior y «mañana» sería ambiguo. «Chalon-sur-Saône» parte por el guion que le cabe en cada fila; un guion de no separación lo sacaría de la columna en las celdas estrechas.
+
+**Límites.** «Vuelta» sigue a 2 px de la marca del proyecto en la celda más estrecha del Mes: un margen propio parte la palabra, así que pide decidir qué cede. En el hilo, la fecha de un mensaje entrante no acaba en el borde de las demás (visto al fotografiarlo por primera vez). El «antes» de la ficha de un espacio ajeno se conoce por el código (una lectura con `enabled: false` queda pendiente), no por una captura.
+
+**Comprobado.** Barrido completo desde una base limpia (100 capturas) y recorte de cada arreglo contra su captura anterior. Las cuatro direcciones de una ficha ajena o inexistente dicen su frase; una persona que sí existe se abre. `check` sin errores en lo tocado, unitarios en verde (4202; `spaceFail` con sus casos). E2E de las pantallas tocadas contra `zerotour-suites`: 61 verdes y 4 rojos, los cuatro iguales en `main` sobre la base recién hecha (`money:381`, `conversation-overview:89`, `conversation-venue:32`, `doc-title:15`). `planner-agenda:72` es verde en limpio: su rojo del segundo pase venía de una base usada por otros specs.
+
+**Datos y reversión.** Solo interfaz y fixtures locales. Sin migración ni cambio de `CACHE_SCHEMA`.
+

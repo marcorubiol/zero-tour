@@ -29,7 +29,9 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
   barrido): `performance-kv:25` (busca `record-details` en la ficha de función, que ya no lo tiene),
   `performance-run:63` (no encuentra el botón «date» del Mes), `peek:109` (el panel de conversación no recibe el foco),
   `peek:161` (la hoja de una fecha dice «Planner · date» sin día) y `money:381` (no hay chip `equipo`). Ver cuáles son
-  spec viejo, cuáles fixture y cuáles fallo real.
+  spec viejo, cuáles fixture y cuáles fallo real. Tres más, también iguales en `main` (`e8a6a892`) sobre la base
+  recién hecha (19-12): `conversation-overview:89` (el chip «Hablando» sin cifra), `conversation-venue:32` (la casilla
+  del proyecto queda fuera de la vista en el diálogo) y `doc-title:15` (la navegación por cliente no llega a su URL).
 - [ ] `planner-agenda:72` (el viaje de mañana como fila de su ficha) sale rojo cuando corre sobre una base que ya han
   usado otros specs (19-12: tras `ahora`, `desk`, `mobile-guard`, `note-margin`, `planner-month`, `money` y `peek`,
   igual en `main` que en la rama) y verde sobre la base recién hecha. No es la pantalla: en limpio el viaje se dibuja.
