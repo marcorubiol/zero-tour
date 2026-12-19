@@ -491,9 +491,11 @@
       background: var(--bg);
       box-sizing: border-box;
     }
+    /* Hung from the line, not from the dot's own box: today's ring is larger
+       than the others and its name sat 2 px lower than the far end's. */
     .trace__name {
       position: absolute;
-      inset-block-start: 100%;
+      inset-block-start: calc(50% + var(--dot-l) / 2 + var(--line-thin));
       max-inline-size: calc(100cqi / var(--trace-n));
       font-size: var(--text-2xs);
       line-height: 1.4;
@@ -503,7 +505,7 @@
       white-space: nowrap;
     }
     .trace__name--up {
-      inset-block: auto 100%;
+      inset-block: auto calc(50% + var(--dot-l) / 2 + var(--line-thin));
     }
     /* The ends hang inward: the first name starts at its dot, the last ends at it. */
     .trace__name[data-anchor='start'] {

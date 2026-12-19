@@ -64,6 +64,10 @@
       white-space: nowrap;
       transition: border-color var(--transition);
     }
+    /* In dark the box is a point and a half over the canvas: its line says it. */
+    :global(:root[data-mode='dark']) .field {
+      border-color: var(--border-color-light);
+    }
     @media (hover: hover) {
       .field:hover {
         border-color: var(--border-color-dark);

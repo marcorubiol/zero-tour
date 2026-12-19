@@ -707,6 +707,11 @@
       cursor: pointer;
       transition: background var(--transition), border-color var(--transition);
     }
+    /* The space's mark is a box on this raised button: in dark the root's
+       `--bg-box` (a step over the canvas) is darker than the button's paper. */
+    :global(:root[data-mode='dark'] .pick) {
+      --bg-box: color-mix(in oklch, var(--bg-ultra-light), var(--text-color) 6%);
+    }
     :global(.pick.pick--compact) {
       inline-size: auto;
       min-block-size: var(--control-size-s);

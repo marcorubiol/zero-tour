@@ -456,6 +456,16 @@
         white-space: nowrap;
         align-self: center;
       }
+      /* Without its word it is an icon button: the kebab's box beside it,
+         not a bare 16 px glyph. After `.cal__add`, which is the same element at the same weight; single
+         class, so the pressed state still wins. */
+      .cal__travel {
+        inline-size: var(--control-size-s);
+        padding: 0;
+        justify-content: center;
+        border: var(--line-hairline) solid var(--border-color-light);
+        background: var(--bg-ultra-light);
+      }
       .cal__toolbar :global(.cal__kebab) {
         inline-size: var(--control-size-s);
         block-size: var(--control-size-s);

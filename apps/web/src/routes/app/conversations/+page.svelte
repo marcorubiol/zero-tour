@@ -1672,8 +1672,18 @@
       z-index: var(--z-sticky);
       background: var(--bg-ultra-light);
       padding-block: var(--space-m);
+      /* The bar's words start where the rows' words start: the rows pad
+         `--space-m`, so the bar does too, and its two end controls bleed
+         their own hover padding (design-system § 25). */
+      padding-inline: var(--space-m);
       border-block-end: var(--line-hairline) solid var(--border-color-light);
       gap: var(--space-xs);
+    }
+    .conversations__chips :global(.inbox-view) {
+      margin-inline-start: calc(-1 * var(--space-s));
+    }
+    .conversations__chips .conversations__filter-open {
+      margin-inline-end: calc(-1 * var(--space-s));
     }
     .conversations__list :global(.crow-list--chat > li + li)::before {
       content: none;

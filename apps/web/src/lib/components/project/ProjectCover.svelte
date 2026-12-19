@@ -194,7 +194,9 @@
   @layer components {
     .cover, .cover__body, .cover__editor { display: grid; min-inline-size: 0; gap: var(--space-s); }
     .cover :global(.show-banner--hero) { min-block-size: 0; }
-    .cover__body { width: min(68%, var(--calm-measure)); justify-items: start; overflow-wrap: anywhere; }
+    /* Company, title and description are one head: a step tighter than the
+       cover's blocks, or the description reads as a line apart. */
+    .cover__body { width: min(68%, var(--calm-measure)); justify-items: start; overflow-wrap: anywhere; gap: var(--space-xs); }
     .cover__company, .cover__title, .cover__foot, .cover__facts, .cover__actions {
       display: flex;
       align-items: center;

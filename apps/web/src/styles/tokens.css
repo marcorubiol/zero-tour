@@ -1565,7 +1565,7 @@
   :root {
     --theme-hue: 275;
     --swatch-editorial: oklch(35% 0.13 275);
-    --swatch-monocromo: oklch(22% 0 0);
+    --swatch-monocromo: oklch(from var(--neutral) l 0 h); /* the mode's own ink: a fixed 22% vanished in dark */
     --swatch-punk: oklch(54% 0.24 5);
     --swatch-teatro: oklch(42% 0.14 20);
     /* The swatch of a hue (the theme picker and its presets): one recipe,

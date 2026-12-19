@@ -2231,7 +2231,10 @@
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: minmax(min-content, 1.3fr) repeat(3, minmax(min-content, 1fr));
+      /* As many equal columns as acts: the row fills the card's width with
+         three as with four (the road sheet leaves it when the card has it). */
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(min-content, 1fr);
       gap: var(--space-2xs);
     }
     .road :global(.road__act),
@@ -2582,14 +2585,15 @@
         0 0 0 var(--line-thin) var(--bg),
         0 0 0 calc(var(--line-thin) + var(--line-hairline)) var(--_fg, var(--heading-color));
     }
-    .day__sheet .piece__act,
+    /* Only the chat is boxed. The acts keep piece-acts.css's quiet form: this
+       rule used to box «Dónde comer» (a button of this template) and miss
+       «Cómo llegar» (MapLink's own anchor), two acts drawn apart. */
     .day__sheet .piece__chat {
       border: var(--line-hairline) solid var(--border-color-light);
       background: var(--bg-ultra-light);
       color: var(--heading-color);
     }
     @media (hover: hover) {
-      .day__sheet .piece__act:hover,
       .day__sheet .piece__chat:hover {
         border-color: var(--border-color-dark);
         background: var(--bg-hover);
@@ -3353,13 +3357,12 @@
       display: grid;
     }
     /* THE APRON (Marco, 15-12): the reading parts of the day, on the paper
-       under the filled piece, its words on the piece's left edge; no box and
+       under the filled piece, its words on the sheet's left edge; no box and
        no fill (rules 1 and 2). Its blocks are parted by a hairline, each a
        step quieter than the piece. */
     .day__apron {
       display: grid;
       gap: var(--space-s);
-      padding-inline: var(--space-m);
     }
     .day__apron > :first-child {
       padding-block-start: 0;

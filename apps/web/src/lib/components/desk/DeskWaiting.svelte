@@ -1133,6 +1133,9 @@
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: var(--space-xs);
+    /* Each word carries its hover padding: the line bleeds it out, so the
+       first word starts on the heading's edge (design-system § 25). */
+    margin-inline-start: calc(-1 * var(--space-xs));
     font-size: var(--text-s);
     color: var(--text-faint);
   }

@@ -122,5 +122,10 @@
     .rel-stub__footer {
       padding-block-start: var(--space-xs);
     }
+    /* A row's hover padding bleeds out (design-system § 25): its mark starts
+       on the block title's edge, like the deals above. */
+    .rel-stub :global(.chat) {
+      margin-inline: calc(-1 * var(--space-s));
+    }
   }
 </style>

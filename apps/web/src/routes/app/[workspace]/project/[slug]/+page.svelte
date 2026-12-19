@@ -604,6 +604,10 @@
       flex-direction: column;
       gap: var(--space-s);
       min-inline-size: 0;
+      /* No 5:3 project tile in these rows (they are all this project's): the
+         mark's column is the square itself, so a row's icon starts on the
+         block title's edge, as in «Líneas activas» beside it. */
+      --chat-mark: var(--chat-mono);
     }
 
     .project__block :global(.mirror__bolo) {

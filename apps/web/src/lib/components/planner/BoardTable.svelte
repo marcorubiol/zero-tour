@@ -819,7 +819,9 @@
       flex-direction: column;
       justify-content: flex-end;
       gap: var(--space-2xs);
-      padding: var(--space-xs) var(--space-s);
+      /* The cell's own padding (`.board__cell`): the day's label starts on
+         the edge of the cards under it. */
+      padding: var(--space-xs);
       border: 0;
       border-inline-end: var(--line-hairline) solid var(--border-color-light);
       border-block-end: var(--line-hairline) solid var(--border-color-dark);

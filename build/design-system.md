@@ -395,6 +395,30 @@ medio (`--piece-text`, `--piece-act-weight`); la grande se distingue por su rell
 `src/styles/headline-guard.test.ts` (en `test:unit`): un componente con dos escalones de titular falla, salvo la
 declaración que lleva `/* headline: por qué */` (una variante que nunca sale junto a la otra, un tamaño de una marca).
 
+### 25. Un borde por columna; nada se alinea a empujones. DECIDIDO (ADR-354; Marco, 19-12)
+
+El título de un bloque, su divisor y las palabras de sus filas empiezan en **el mismo borde**. Tres recetas, y ninguna
+más:
+
+- **La fila que se pulsa sangra su relleno.** Lo que lleva relleno horizontal para su fondo al pasar o al tocar
+  (`padding-inline`) lleva el mismo margen en negativo (`margin-inline: calc(-1 * …)`), o lo sangra su contenedor: el
+  fondo sale hacia fuera y la palabra se queda en el borde del título. Una fila con relleno y sin sangrado empieza unos
+  píxeles a la derecha de su título: es el fallo que más se repitió en el barrido del 18-12.
+- **El icono va en un hueco de un solo ancho.** En una misma pantalla, las listas hermanas usan el mismo hueco para su
+  marca o su icono; un hueco más ancho (`--chat-mark`, para la tesela 5:3 de un proyecto) solo donde esa tesela sale.
+- **Una fila se alinea por su línea base; solo el icono se centra.** Un icono junto a su palabra: `display:
+  inline-flex`, `align-items: baseline`, `gap`, y el `svg` con `align-self: center`. Una cabecera de alto fijo se
+  centra con `align-content`, no con `align-items`, para que sus palabras sigan en una línea base. Nunca un empujón en
+  píxeles (`translateY(2px)`, `vertical-align: 1px`, `top: 2px`): acierta donde se midió y falla en todos los demás
+  sitios donde se usa la pieza.
+
+Un bloque que sangra a propósito para que su **texto** caiga en los raíles de las filas (la gira plegada de la Agenda)
+cumple la regla: lo que se alinea es la palabra, no la caja.
+
+Lo guarda `src/styles/nudge-guard.test.ts` (en `test:unit`): un movimiento vertical en píxeles nuevo falla, salvo el
+que está en su lista por ser movimiento (un hover, una entrada) u ornamento. Los bordes no se pueden comprobar leyendo
+código: se miran en el barrido (`PW_SWEEP=1`, ADR-353), punto 2 de su lista.
+
 ## Reglas de oficio para cualquier agente (venían de la memoria de Claude, 30-11)
 
 - **Un valor, un sitio.** Un componente nunca escribe un color, un `px`, un tono base, una duración ni un `letter-spacing`

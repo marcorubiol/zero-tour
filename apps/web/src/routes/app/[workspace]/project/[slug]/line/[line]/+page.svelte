@@ -457,13 +457,18 @@
     .line-detail {
       gap: var(--space-l);
     }
+    /* A word in a baseline row keeps the row's baseline; only its icon is
+       centred on the line (design-system § 25). */
     .line-detail__kind {
       display: inline-flex;
-      align-items: center;
-      gap: var(--space-2xs);
+      align-items: baseline;
+      gap: var(--space-xs);
       font-size: var(--text-s);
       font-weight: 500;
       color: var(--text-muted);
+    }
+    .line-detail__kind :global(svg) {
+      align-self: center;
     }
 
     .line-detail__stats {

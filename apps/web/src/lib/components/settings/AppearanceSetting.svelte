@@ -144,9 +144,11 @@
       align-items: stretch;
     }
 
+    /* Columns, not a wrapping row: each wrapped line grew on its own and the
+       cards of two lines never shared an edge. */
     .set-theme__list {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
       gap: var(--space-xs);
       margin: 0;
       padding: 0;
@@ -156,8 +158,7 @@
     }
 
     .set-theme__item {
-      display: inline-flex;
-      flex: 1 1 8rem;
+      display: flex;
       align-items: center;
       gap: var(--space-xs);
       min-block-size: max(var(--control-size-m), var(--touch-target));

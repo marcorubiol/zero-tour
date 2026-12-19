@@ -20,8 +20,9 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
 
 ## Barrido visual (Marco, 2026-12-18 · ADR-353)
 
-- [ ] Segundo pase del barrido: lo que quedó abierto en `_notes/ui-sweep-2026-12-18.md` § Queda abierto, por causa y
-  no por pantalla, y repetir el barrido después (`PW_SWEEP=1`). Lo de criterio de esa nota espera a Marco.
+- [ ] Tercer pase del barrido: lo que sigue abierto en `_notes/ui-sweep-2026-12-18.md` § Segundo pase (ocho cosas,
+  varias de copy o de dato), siguiendo `build/design-system.md` § 25, y repetir el barrido después (`PW_SWEEP=1`). El
+  segundo pase y las diez de criterio están hechos (19-12, ADR-354).
 - [ ] Barrido con datos reales: la base local se queda corta para lo que solo sale con una temporada de verdad. Pide
   capturar producción en solo lectura, con permiso de Marco.
 - [ ] Cinco specs rojos en local que `_context.md` no lista (19-12, iguales en `main` 514e1eea y en la rama del

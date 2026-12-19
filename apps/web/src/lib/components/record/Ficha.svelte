@@ -346,6 +346,14 @@
       mask-image: linear-gradient(to right, transparent 30%, currentColor);
       pointer-events: none;
     }
+    /* On a phone the head's first line runs the full width: the art also
+       fades from the top, or the countdown is written over the sun. */
+    @media (max-width: 47.999rem) {
+      .ficha__art {
+        mask-image: linear-gradient(to right, transparent 30%, currentColor), linear-gradient(to bottom, transparent 28%, currentColor 62%);
+        mask-composite: intersect;
+      }
+    }
     .ficha__art :global(.show-banner) {
       block-size: 100%;
       border: 0;

@@ -222,6 +222,12 @@
       color: var(--heading-color);
       font-weight: 600;
     }
+    /* In dark the raised paper is four points of lightness over the rail and
+       a black shadow adds nothing: the item is said with ink and a line. */
+    :global(:root[data-mode='dark']) .snav--rail .snav__item.is-on {
+      background: color-mix(in oklch, var(--text-color) 12%, var(--bg-light));
+      box-shadow: inset 0 0 0 var(--line-hairline) var(--border-color-dark);
+    }
 
     /* ── THE BAR (phone): the one bar at the foot of the screen, a hairline
        over it, each cell a mark over its word, the finger's 48 at least. ── */
