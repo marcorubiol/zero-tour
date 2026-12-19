@@ -794,10 +794,13 @@
                 <p class="bub__head">
                   <span class="bub__what"><ThreadIcon name="mail" />{evLabel(e, x.side)}</span>
                   {#if e.mailbox_scope === 'workspace'}<span class="mb mb--shared" title={e.mailbox_address ?? ''}>{t('mail.via_shared', locale)}</span>{/if}
-                  <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
-                  {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.subject ? `${e.subject}. ${e.body ?? ''}` : e.body)}
-                      ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
-                    >{/if}
+                  <!-- La fecha cierra la cabecera en el borde; «Comentar al equipo» va delante y no le guarda sitio (§ 25). -->
+                  <span class="bub__end">
+                    {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.subject ? `${e.subject}. ${e.body ?? ''}` : e.body)}
+                        ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
+                      >{/if}
+                    <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
+                  </span>
                 </p>
                 {#if x.showSubject}<p class="bub__subject">{e.subject}</p>{/if}
                 {#if e.body}
@@ -855,10 +858,13 @@
                   {:else}
                     <span class="bub__logged">{logger ? t('thread.ev_logged_by', locale, { name: logger }) : t('thread.ev_logged', locale)}</span>
                   {/if}
-                  <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
-                  {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.body)}
-                      ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
-                    >{/if}
+                  <!-- La fecha cierra la cabecera en el borde; «Comentar al equipo» va delante y no le guarda sitio (§ 25). -->
+                  <span class="bub__end">
+                    {#if team}<button type="button" class="bub__cite hit" title={t('thread.comment_team', locale)} onclick={() => commentOn(evLabel(e, x.side), e.occurred_at, e.body)}
+                        ><ThreadIcon name="team" /><span class="visually-hidden">{t('thread.comment_team', locale)}</span></button
+                      >{/if}
+                    <time datetime={e.occurred_at}>{stamp(e.occurred_at, x.day)}</time>
+                  </span>
                 </p>
                 {#if e.body}<p class="bub__text">{e.body}</p>{/if}
                 {#if e.attachments?.length}
@@ -1510,7 +1516,13 @@
       color: var(--text-muted);
       font-weight: 500;
     }
-    .bub__head time {
+    /* The date closes the head on the column's edge, and «Comentar al
+       equipo» sits before it: hidden until the bubble is under the pointer,
+       it reserves no room past the date (design-system § 25). */
+    .bub__end {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--space-xs);
       margin-inline-start: auto;
       padding-inline-start: var(--space-m);
     }
@@ -1520,7 +1532,10 @@
       min-inline-size: var(--control-size-xs);
       justify-content: center;
       display: inline-flex;
-      align-items: baseline;
+      /* An icon alone has no baseline: it sits on the centre of its line,
+         like the icon of the label. */
+      align-self: center;
+      align-items: center;
       gap: var(--space-2xs);
       padding: 0;
       color: var(--thread-team-fg);

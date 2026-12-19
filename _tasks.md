@@ -20,8 +20,6 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
 
 ## Barrido visual (Marco, 2026-12-18 · ADR-353)
 
-- [ ] Del tercer pase (19-12, ADR-355) queda una cosa, en `_notes/ui-sweep-2026-12-18.md` § Tercer pase: el borde
-  de la fecha de un mensaje entrante en el hilo de una conversación.
 - [ ] Barrido con datos reales: la base local se queda corta para lo que solo sale con una temporada de verdad. Pide
   capturar producción en solo lectura, con permiso de Marco.
 - [ ] Cinco specs rojos en local que `_context.md` no lista (19-12, iguales en `main` 514e1eea y en la rama del
@@ -31,6 +29,9 @@ Plan cerrado en 7 bloques + pase de limpieza visual (desplegado el 15-12, `18183
   spec viejo, cuáles fixture y cuáles fallo real. Tres más, también iguales en `main` (`e8a6a892`) sobre la base
   recién hecha (19-12): `conversation-overview:89` (el chip «Hablando» sin cifra), `conversation-venue:32` (la casilla
   del proyecto queda fuera de la vista en el diálogo) y `doc-title:15` (la navegación por cliente no llega a su URL).
+  Y `thread-feed:140` (19-12, igual en `main` `15959e88`): espera «Conversaciones» marcada en la navegación al entrar
+  por `?etiqueta=team`, y desde ADR-349 esa vista es la sección «Equipo»; es el spec, no la pantalla, y deja dos tests
+  sin correr detrás.
 - [ ] `planner-agenda:72` (el viaje de mañana como fila de su ficha) sale rojo cuando corre sobre una base que ya han
   usado otros specs (19-12: tras `ahora`, `desk`, `mobile-guard`, `note-margin`, `planner-month`, `money` y `peek`,
   igual en `main` que en la rama) y verde sobre la base recién hecha. No es la pantalla: en limpio el viaje se dibuja.

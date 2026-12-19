@@ -10,6 +10,7 @@ hasta entonces, sacado de esos documentos; lo anterior a julio de 2026 está sol
 - **Proyectos y compañías.** Puedes desplegar líneas desde la barra lateral, editar la identidad y la descripción en el resumen y elegir una portada en este navegador. El selector mantiene a mano el filtro activo y la vuelta a todas las compañías.
 - **Planificador.** Las vistas siguen a la vista al desplazarte. Puedes saltar a un mes y año, consultar todas las funciones del siguiente día, identificar cruces en el tablero y revisar las giras sugeridas. Separar fechas solo cambia tu vista en ese dispositivo.
 - **Hoja de ruta.** Menos apartados vacíos, búsqueda de personas por función, acceso al alojamiento desde Viaje y avisos de conexión más discretos en Apuntes.
+- **Conversaciones.** En el hilo, la fecha de cada mensaje acaba en el borde de su columna, y «Comentar al equipo» aparece a su izquierda sin dejar un hueco cuando no se ve. En el móvil, ese botón ya no se queda solo en una línea.
 
 ## Diciembre 2026 (en curso)
 

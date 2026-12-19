@@ -188,7 +188,18 @@ test.describe('import a WhatsApp chat', () => {
       expect(Math.abs(Date.parse(when) - Date.now())).toBeLessThan(2 * 3_600_000);
 
       await page.goto(`/app/playwright/conversation/${created}`);
-      await expect(page.getByTestId('thread-logged').filter({ hasText: `${mark}: do you have dates in May?` })).toContainText('imported');
+      const theirs = page.getByTestId('thread-logged').filter({ hasText: `${mark}: do you have dates in May?` });
+      await expect(theirs).toContainText('imported');
+      // The date closes the head on the edge of the column: «Comment for the
+      // team», hidden until the bubble is under the pointer, keeps no room
+      // past it (19-12).
+      const edge = await theirs.evaluate((li) => ({
+        row: li.getBoundingClientRect().right,
+        date: li.querySelector('.bub__head time')!.getBoundingClientRect().right,
+        cite: li.querySelector('.bub__cite') !== null,
+      }));
+      expect(edge.cite).toBe(true);
+      expect(Math.abs(edge.row - edge.date)).toBeLessThan(1);
       await expect(page.getByTestId('thread-attachments').filter({ hasText: `Rider-${mark}.pdf` })).toContainText('Document');
 
       // The same file again: everything is already there.
