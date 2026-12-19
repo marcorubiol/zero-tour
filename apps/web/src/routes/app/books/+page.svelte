@@ -2263,10 +2263,13 @@
         box-shadow: var(--box-shadow-1);
       }
     }
+    /* The head's line is centred in its height with `align-content`; its
+       words stay on one baseline (`align-items: center` lifted «26-27» off
+       the title's line; design-system § 25). */
     .card__summary :global(.block-head) {
       min-block-size: var(--control-size-xs);
       gap: var(--space-xs);
-      align-items: center;
+      align-content: center;
     }
     .card__summary :global(.block-head__title) {
       font-size: var(--text-m);
@@ -2323,7 +2326,8 @@
     .card__why.card__need { color: var(--text-color); font-weight: 500; }
     .fiscal-notice__who { font-weight: 400; color: var(--text-muted); }
     .fiscal-notice__acts { display: inline-flex; align-items: center; gap: var(--space-xs); margin-inline-start: auto; }
-    .card__season { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); margin-inline-start: var(--space-xs); }
+    /* `line-height: 1`: the mono's taller line box grew the head's line and moved this card's title off its three siblings'. */
+    .card__season { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1; color: var(--text-muted); margin-inline-start: var(--space-xs); }
     .card__empty { margin: var(--space-xs) 0 0; font-size: var(--text-s); color: var(--text-muted); }
     /* One grid for the rows of a card (rows are subgrids): amounts and verbs in columns. */
     .card__rows { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-s); margin: 0; padding: 0; list-style: none; }

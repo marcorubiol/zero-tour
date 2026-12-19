@@ -11538,3 +11538,21 @@ sin el gate de la operación.
 **Límites.** El fixture local, aun sembrado, no enseña lo que solo sale con datos reales; capturar producción pide permiso aparte. Que algo «no se note» o «se sienta raro» lo sigue viendo una persona.
 
 **Datos y reversión.** Solo interfaz y un spec que no corre en la suite. Sin migración ni cambio de `CACHE_SCHEMA`. El primer barrido y lo que dejó abierto, en `_notes/ui-sweep-2026-12-18.md`.
+
+## [2026-12-19] ADR-354 · Un borde por columna: la alineación es una regla, no un arreglo por pantalla
+
+**Contexto.** El barrido del 18-12 (ADR-353) dejó 27 defectos abiertos. Marco preguntó si la causa era de fondo: «¿estás utilizando estándares de CSS para que la alineación siempre quede bien?». Los valores sí salen de una lista única (en toda la app hay 11 medidas a mano), pero la estructura no: de 323 componentes, 259 llevan su estilo y cada uno decide dónde empieza su borde izquierdo (51 sangrías con 21 valores). Tres revisores buscaron la causa exacta de cada defecto y casi todos caían en tres: una fila con relleno para su fondo y sin el margen negativo que lo compensa; un hueco de icono de distinto ancho entre listas hermanas; y un icono alineado a empujones de píxeles o un `align-items: center` dentro de una fila de línea base.
+
+**Decisión** (Marco, 19-12: «todo como tú harías»).
+1. **La regla.** `build/design-system.md` § 25: un borde por columna y tres recetas (la fila que se pulsa sangra su relleno; el icono en un hueco de un solo ancho; la fila por su línea base y solo el icono centrado). Sin clases nuevas de utilidad: cada arreglo va en la causa, y una clase compartida solo se justifica cuando haya varios usos reales.
+2. **La guarda.** `apps/web/src/styles/nudge-guard.test.ts`: un movimiento vertical en píxeles nuevo falla. Los bordes izquierdos no se pueden comprobar leyendo código y siguen siendo del barrido de imágenes.
+3. **Los arreglos, por causa.** `ThreadIcon` pierde su `translateY(2px)` (afecta a todas las filas con icono de hilo); Hoy, Proyecto, Conversaciones, Cuentas, Oficina, Ajustes, el raíl, el Tablero y la hoja siguen § 25. En oscuro, una caja sobre papel elevado se deriva de ese papel (`--bg-box` en la hoja del Peek y en el selector de espacio), no del lienzo.
+4. **Las decisiones de criterio del primer barrido** quedan cerradas: un control no sale dos veces en la misma pantalla; la acción de un bloque es texto al final de su cabecera (`.block-head__act`) y el borde es para la acción principal; los títulos de las tarjetas de la ficha van en `.block-title--s`.
+
+**No se toca, y por qué.** «1 por decidir» gris en Mes no es un fallo: la pantalla tiene un solo ámbar (`urgentClaim`) y en Mes lo lleva el propio día. La gira plegada de la Agenda sangra a propósito para que su texto caiga en los raíles. «Día libre» en dos líneas en el Mes del móvil es lo previsto. El «0» apagado de las tarjetas de La temporada es ADR-154. En Cuentas en móvil, las cifras de una sublínea siguen la columna de su fila madre aunque su nombre vaya sangrado: sangrarlas las sacaba de columna. El atajo «Dónde comer» del pie se queda (Marco).
+
+**Límites.** Queda sin tocar lo que pide dato o decisión: la etiqueta «Ingresos · sin IVA» que parte en móvil (es de copy), el guion de «Chalon-sur-Saône» (necesita un guion de no separación en el dato o en la fuente), «Vuelta» a 1 px de su marca en la celda más estrecha del Mes, los interruptores apagados en oscuro (no salen en las capturas), los iconos de las cabeceras de mensaje tras el cambio de `ThreadIcon` (el hilo del fixture está vacío: no se han visto) y «Cargando…» sin fin en una ficha que el usuario no puede ver (comportamiento).
+
+**Comprobado.** Barrido repetido tras los cambios (97 capturas) y dos revisores comparando cada defecto antes y después: 30 arreglados de 32 mirados, y cuatro efectos secundarios que salieron en esa comparación (la fila de atajos de Hoy en móvil, el ancho del botón de viajes, el sol de la ficha y dos alineaciones de Cuentas), corregidos y vueltos a fotografiar.
+
+**Datos y reversión.** Solo interfaz. Sin migración ni cambio de `CACHE_SCHEMA`.

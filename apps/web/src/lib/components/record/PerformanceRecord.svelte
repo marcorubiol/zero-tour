@@ -2885,7 +2885,8 @@
       )}
       {#if tab === 'hoja' && (canEdit || hasVenueDetails)}
         <details class="perf__room" id="venue">
-          <summary>
+          <!-- `.hit`: the finger's 44 px on a phone (rule 21); the line is 22 px tall. -->
+          <summary class="hit">
             <span class="perf__room-title"
               ><strong>{heroVenue || t('ficha.venue_title', locale)}</strong>{#if placeLine}{' · '}{placeLine}{/if}</span
             >

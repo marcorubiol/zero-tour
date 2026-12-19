@@ -381,8 +381,15 @@
         background var(--transition),
         color var(--transition);
     }
-    .rail__show-row:has(.rail__show-edit) .rail__show {
+    /* Room for the pencil only while it shows: reserved at rest, it cut the
+       name short with the rail's width free. */
+    .rail__show-row:has(:focus-visible):has(.rail__show-edit) .rail__show {
       padding-inline-end: calc(var(--control-size-xs) + var(--space-s));
+    }
+    @media (hover: hover) {
+      .rail__show-row:hover:has(.rail__show-edit) .rail__show {
+        padding-inline-end: calc(var(--control-size-xs) + var(--space-s));
+      }
     }
     .rail__show-edit {
       position: absolute;
@@ -409,6 +416,9 @@
     }
     @media (hover: none) {
       .rail__show-edit { opacity: 1; }
+      .rail__show-row:has(.rail__show-edit) .rail__show {
+        padding-inline-end: calc(var(--control-size-xs) + var(--space-s));
+      }
     }
     @media (hover: hover) and (pointer: fine) {
       .rail__show-row:not(:hover, :has(:focus-visible)) .rail__show-edit { pointer-events: none; }

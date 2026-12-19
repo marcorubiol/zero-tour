@@ -232,6 +232,12 @@
       gap: var(--space-xs);
       --hint-reach: var(--control-size-s);
     }
+    /* The toggle is a 32 px target around a small glyph: it bleeds its own
+       margin, so the glyph ends on the row's edge like the «i» above and the
+       chevron below (design-system § 25). */
+    .office__theme :global(.theme-toggle) {
+      margin-inline-end: calc((1rem - var(--control-size-s)) / 2);
+    }
     .office__settings {
       display: inline-flex;
       align-items: center;

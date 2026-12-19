@@ -88,8 +88,12 @@
       flex: none;
       inline-size: var(--icon-size);
       block-size: var(--icon-size);
-      /* Sits on the text's baseline, not above it. */
-      transform: translateY(2px);
+      /* In running text it sits a touch under the baseline, like a letter's
+         descender; in a flex row it is centred on the line. A pixel nudge
+         (`translateY(2px)`) did the first and broke the second: the icon
+         hung under its label wherever the parent already centred it. */
+      vertical-align: -0.15em;
+      align-self: center;
     }
   }
 </style>

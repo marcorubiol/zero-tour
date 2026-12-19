@@ -138,8 +138,10 @@
     @media (max-width: 47.999rem) {
       .cbar {
         inset-block-start: calc(var(--header-height) - 1px);
-        margin-inline: calc(-1 * var(--gutter));
-        padding-inline: var(--gutter);
+        /* The page pads with the shell's gutter: bleeding by another one left
+           the rule 5 px short of the screen on each side. */
+        margin-inline: calc(-1 * var(--shell-gutter, var(--gutter)));
+        padding-inline: var(--shell-gutter, var(--gutter));
         z-index: calc(var(--z-sticky) - 2);
       }
       .cbar__label { position: absolute; inline-size: var(--line-hairline); block-size: var(--line-hairline); margin: calc(-1 * var(--line-hairline)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

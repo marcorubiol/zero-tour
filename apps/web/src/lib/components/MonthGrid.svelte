@@ -1465,6 +1465,9 @@
       .cal__day-head { margin-inline: auto; justify-content: center; min-inline-size: 2rem; }
       .cal__mname { font-size: var(--text-2xs); }
       .cal__rail { gap: var(--space-2xs); font-size: var(--text-2xs); }
+      /* The cut mark leans: with 2 px each side it touched the band's edge
+         and the tour's word. */
+      .cal__cut { margin-inline: var(--space-xs); }
       .cal__bar { gap: var(--space-2xs); padding-inline: var(--space-2xs); }
       .cal__wd--l, .cal__closed-w--l, .cal__today, .cal__leg-head :global(.mark) { display: none; }
       .cal__stack .cal__company, .cal__stack .cal__stop-head .cal__hh, .cal__stack .cal__stop-venue,

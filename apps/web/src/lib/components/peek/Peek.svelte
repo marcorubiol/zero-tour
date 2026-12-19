@@ -484,7 +484,10 @@
             aria-label={closeLabel}
             aria-keyshortcuts="Escape"
             data-testid="peek-close"
-            onclick={() => requestClose()}><span aria-hidden="true">×</span></button
+            onclick={() => requestClose()}
+            ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"
+              ><path d="M4 4l8 8M12 4l-8 8" /></svg
+            ></button
           >
         {/if}
       </span>
@@ -564,6 +567,13 @@
 
     /* El móvil: la hoja desde abajo. Mide la pantalla menos la franja de la
        lente y se mueve con `transform` (Peek la coloca). */
+    /* A BOX ON THIS PAPER is a step over the paper. The root's `--bg-box` is
+       a step over the canvas, which in dark is darker than the paper: every
+       box in the sheet (the close button, a chip, a mark) read as a hole. */
+    :global(:root[data-mode='dark']) .peek__sheet {
+      --bg-box: color-mix(in oklch, var(--dialog-paper), var(--text-color) 6%);
+      --bg-box-hover: color-mix(in oklch, var(--dialog-paper), var(--text-color) 10%);
+    }
     .peek__sheet {
       /* THE GROUND a piece inside the sheet is drawn on. Whatever masks or
          backs something with «the background» (a dot over a line, a sticky
@@ -638,7 +648,7 @@
       flex: none;
       display: grid;
       gap: var(--space-xs);
-      padding: var(--space-xs) var(--space-l) max(var(--space-xs), env(safe-area-inset-bottom));
+      padding: var(--space-xs) var(--space-l) max(var(--space-s), env(safe-area-inset-bottom));
       background: var(--bg-light);
       color: var(--heading-color);
       border-block-start: var(--line-hairline) solid var(--border-color-light);

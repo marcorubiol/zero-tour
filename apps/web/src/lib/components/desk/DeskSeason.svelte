@@ -201,9 +201,11 @@
       box-shadow: var(--box-shadow-1);
     }
   }
+  /* The window always under the lens' name: wrapping put it beside the name
+     when it fitted and under it when it did not, a card built each way. */
   .doors--horizontal .door__lens {
-    flex-wrap: wrap;
-    row-gap: 0;
+    flex-direction: column;
+    gap: 0;
   }
   .doors--horizontal .door__arrow {
     align-self: baseline;
